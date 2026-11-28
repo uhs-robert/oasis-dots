@@ -10,6 +10,7 @@ down: initial 200 ms, so a counted quick failure doubles it to 400 ms.
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -212,6 +213,8 @@ SCENARIOS = {
 
 
 def main():
+    # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
     for name in names:
