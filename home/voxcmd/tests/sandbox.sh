@@ -624,7 +624,7 @@ stubbed_commands=(
   voxcmd-pick voxcmd-autostop hyprshot satty slurp hyprpicker
 )
 read -ra extra_stubs <<<"${SANDBOX_EXTRA_STUBS:-}"
-for command_name in "${stubbed_commands[@]}" "${extra_stubs[@]}"; do ln -s .stub "$stub_dir/$command_name"; done
+for command_name in "${stubbed_commands[@]}" "${extra_stubs[@]}"; do ln -sf .stub "$stub_dir/$command_name"; done
 # Called by path, under $XDG_CONFIG_HOME/hypr/scripts.
 for script_name in qs-ipc qs-picker screenshot.sh toggle-autolock.sh tmux-layout; do
   ln -s "$stub_dir/.stub" "$config_home/hypr/scripts/$script_name"
