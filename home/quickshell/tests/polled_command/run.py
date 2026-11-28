@@ -20,6 +20,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "..", ".config", "quickshell", "core", "PolledCommand.qml")
 
 
+def socket_base_dir():
+    """Short base for a test root: qs binds its socket below it and unix socket paths stop at 107 bytes, which
+    the long check TMPDIR leaves little room for. Inlined in each run.py because they run under python3 -I."""
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", "")
+    if runtime_dir and os.path.isdir(runtime_dir) and os.access(runtime_dir, os.W_OK):
+        return runtime_dir
+    return "/tmp"
+
+
 def run_qs(scenario, state_home):
     """Runs the harness shell once; returns (event list or None, qs output)."""
     cfg = os.path.join(state_home, "cfg")
@@ -117,7 +126,7 @@ def main():
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
     for name in names:
-        state_home = tempfile.mkdtemp(prefix="polled_command_")
+        state_home = tempfile.mkdtemp(prefix="df-pc-", dir=socket_base_dir())
         try:
             events, out = run_qs(name, state_home)
         finally:

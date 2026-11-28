@@ -26,6 +26,15 @@ IN_MOVED_TO, IN_CLOSE_WRITE = 0x80, 0x8
 EVENT_HEAD = struct.Struct("iIII")
 
 
+def socket_base_dir():
+    """Short base for a test root: qs binds its socket below it and unix socket paths stop at 107 bytes, which
+    the long check TMPDIR leaves little room for. Inlined in each run.py because they run under python3 -I."""
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", "")
+    if runtime_dir and os.path.isdir(runtime_dir) and os.access(runtime_dir, os.W_OK):
+        return runtime_dir
+    return "/tmp"
+
+
 class Watch:
     """Counts the times each name in one directory was written or renamed into place until stop()."""
 
@@ -327,7 +336,7 @@ def main():
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
     for name in names:
-        root = tempfile.mkdtemp(prefix="bar_editor_")
+        root = tempfile.mkdtemp(prefix="df-be-", dir=socket_base_dir())
         try:
             problems = SCENARIOS[name](root)
         except Exception:
