@@ -38,7 +38,7 @@ The parallel output of a step is buffered and a passing step prints one line; af
 
 At the start of a run the runner deletes the entries directly inside that folder whose own mtime is over a day old (what a killed run left behind). It unlinks a symlink and never follows it. A run lasts well under a day, so its entry never counts as stale. `ship-batch.sh` runs outside the runner and exports the same `TMPDIR` itself (`use_check_tmpdir` in `.claude/skills/ship-batch/base.sh`) for its check log and temporary worktree. `lib/check/tests/test_cache_tmpdir.py` pins this.
 
-Still on `/tmp` by design: the `/tmp/shadow-*` dirs (`shadow.sh` matches that name), the `lock.sh` fallback when `XDG_RUNTIME_DIR` is unset, the scratch dir of `cursor-drag` (its daemon socket path is over the 107-byte limit under the cache folder) and the shadow runtime of the ship-batch tests. The longest unix socket path under the new folder is 103 bytes (`qs` in `restarting-stream`) of the 107 allowed, so a longer home path can break the Quickshell tests.
+Still on `/tmp` by design: the `/tmp/shadow-*` dirs (`shadow.sh` matches that name), the `lock.sh` fallback when `XDG_RUNTIME_DIR` is unset, and the shadow runtime of the ship-batch tests. Tests that bind a unix socket (`bar-editor`, `polled-command`, `polled-file`, `restarting-stream`, `colors-preview`, `cursor-drag`) make their root with a short unique prefix under `$XDG_RUNTIME_DIR` instead, falling back to `/tmp` when it is unset or not a writable dir. This keeps the path under the 107-byte limit whatever the home path is. Each removes its folder on pass, fail and interrupt.
 
 ### Temp HOME
 

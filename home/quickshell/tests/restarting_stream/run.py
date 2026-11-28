@@ -20,6 +20,15 @@ SOURCE = os.path.join(HERE, "..", "..", ".config", "quickshell", "core", "Restar
 ABSENT_AT_START = {"missing_then_installed", "probe_in_flight"}
 
 
+def socket_base_dir():
+    """Short base for a test root: qs binds its socket below it and unix socket paths stop at 107 bytes, which
+    the long check TMPDIR leaves little room for. Inlined in each run.py because they run under python3 -I."""
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", "")
+    if runtime_dir and os.path.isdir(runtime_dir) and os.access(runtime_dir, os.W_OK):
+        return runtime_dir
+    return "/tmp"
+
+
 def run_qs(scenario, root_dir):
     """Runs the harness shell once; returns (event list or None, qs output, probe count)."""
     cfg = os.path.join(root_dir, "cfg")
@@ -206,7 +215,7 @@ def main():
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
     for name in names:
-        root_dir = tempfile.mkdtemp(prefix="restarting_stream_")
+        root_dir = tempfile.mkdtemp(prefix="df-rs-", dir=socket_base_dir())
         try:
             events, out, probes = run_qs(name, root_dir)
         finally:

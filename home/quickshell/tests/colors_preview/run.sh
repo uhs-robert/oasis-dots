@@ -3,7 +3,10 @@
 # not overlap (#1293). Runs shell.qml against a copy of the Quickshell tree in a headless qs.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-tmp="$(mktemp -d)"
+# Short root under the runtime dir: qs binds its socket below it and the check TMPDIR leaves little room under 107 bytes.
+base="${XDG_RUNTIME_DIR:-}"
+[[ -n "$base" && -d "$base" && -w "$base" ]] || base=/tmp
+tmp="$(mktemp -d "$base/df-cp.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 cp -rL "$here/../../.config/quickshell" "$tmp/cfg"
 cp "$here/shell.qml" "$tmp/cfg/shell.qml"

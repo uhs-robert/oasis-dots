@@ -6,9 +6,11 @@ set -u
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel) || exit 1
-# Kept on /tmp, not the check's TMPDIR: the daemon socket path ($work/run/hypr-cursor-drag/<uuid>-<n>/sock) is over the
-# 107-byte unix socket limit under ~/.cache/dotfiles/check.
-work=$(mktemp -d /tmp/cursor-drag.XXXXXX)
+# Short root under the runtime dir: the daemon socket path ($work/run/hypr-cursor-drag/<uuid>-<n>/sock) must stay under
+# the 107-byte unix socket limit, which the check TMPDIR leaves little room for.
+base="${XDG_RUNTIME_DIR:-}"
+[ -n "$base" ] && [ -d "$base" ] && [ -w "$base" ] || base=/tmp
+work=$(mktemp -d "$base/df-cd.XXXXXX") || exit 1
 trap 'pkill -f "$work" 2>/dev/null; rm -rf "$work"' EXIT
 
 stub="$work/stub"
