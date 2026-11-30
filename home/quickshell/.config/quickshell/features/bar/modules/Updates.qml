@@ -69,7 +69,7 @@ BarModule {
             icon_variant: "official"
             glyph: "󰮯"
             tint: Theme.fg_dim
-            glyph_opacity: 0.55
+            slashed: true
         }
 
         // A failed check with no counts would otherwise leave an empty, clickable gap.

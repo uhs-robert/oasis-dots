@@ -15,6 +15,8 @@ Item {
     // Pango rise in 1/1024pt, for a bobbing glyph (keeptabs' running/done icons).
     property real glyph_rise: 0
     property real glyph_opacity: 1
+    // A thin diagonal slash over the icon in `tint`, for an icon whose feature is switched off. Sized from the icon, so it holds in every skin and on a side bar.
+    property bool slashed: false
     property string icon_name: ""
     property string icon_variant: ""
     // On a side bar the glyph, not glyph plus badge, sits on the column's axis, and the badge stays inside `cross`: tucked at the top right when it fits there, else a line under the glyph.
@@ -45,6 +47,17 @@ Item {
         ink_centre: root.vertical
         tint: root.icon_body.a > 0 ? root.icon_body : root.tint
         opacity: root.glyph_opacity
+    }
+
+    Rectangle {
+        visible: root.slashed
+        width: Math.hypot(glyph_icon.width, glyph_icon.height)
+        height: Math.max(1, Math.round(glyph_icon.height / 9))
+        x: glyph_icon.x + (glyph_icon.width - width) / 2
+        y: glyph_icon.y + (glyph_icon.height - height) / 2
+        rotation: -Math.atan2(glyph_icon.height, glyph_icon.width) * 180 / Math.PI
+        color: root.tint
+        antialiasing: true
     }
 
     Binding {
