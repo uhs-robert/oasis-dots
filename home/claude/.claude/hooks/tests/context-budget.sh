@@ -3,7 +3,7 @@
 # other sessions, agents and a sidechain's usage are ignored.
 set -u
 # The checks assume the default budget, so overrides from the caller's shell must not reach the hook.
-unset CLAUDE_CONTEXT_BUDGET CLAUDE_CONTEXT_WIND_DOWN CLAUDE_CONTEXT_HANDOFF
+unset CLAUDE_CONTEXT_BUDGET CLAUDE_CONTEXT_WIND_DOWN CLAUDE_CONTEXT_HANDOFF CLAUDE_ORCH_ROLE
 hook="$(dirname "$0")/../context-budget.sh"
 failures=0
 tmp=$(mktemp -d)
@@ -109,5 +109,45 @@ echo junk >"$tmp/state/s10.budget"
 check "a malformed budget file falls back to the env var" grep -q 'of 200k' <<<"$(CLAUDE_CONTEXT_BUDGET=200000 run_hook "$b" s10)"
 echo 080000 >"$tmp/state/s11.budget"
 check "a budget file with a leading zero is read as decimal" grep -q 'of 80k' <<<"$(run_hook "$f" s11)"
+
+# An overseer finishes its piece and replaces itself at the boundary. An orchestrator's notes hold none of that.
+spawn_step='spawn-orchestrator.sh ov-<area>-<n+1> <prompt-file> --into overseers-<repo> --permission-mode auto --role overseer --budget'
+without() { ! grep -qF -- "$2" <<<"$1"; }
+v="$tmp/overseer.jsonl"
+{
+  skill_line
+  usage_line 440000
+} >"$v"
+run_overseer() { CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=${2:-500000} run_hook "$v" "$1"; }
+out=$(run_overseer v1)
+check "an overseer's wind-down note says to finish the piece" grep -q 'Finish the piece in flight and take no new piece' <<<"$out"
+check "it carries the replacement, because a boundary can come before the second note" grep -qF -- "$spawn_step 500000" <<<"$out"
+check "it does not offer small pieces" without "$out" 'Start only pieces'
+check "it does not ask the owner" without "$out" AskUserQuestion
+check "the overseer's wind-down note comes once" test -z "$(run_overseer v1)"
+usage_line 480000 >>"$v"
+out=$(run_overseer v1)
+check "an overseer past the handoff point still finishes the piece" grep -q 'past the handoff point. Finish the piece' <<<"$out"
+check "its handoff note carries the replacement" grep -qF -- "$spawn_step 500000" <<<"$out"
+check "its handoff note hands the docs over" grep -qF 'plans handoff --to ov-<area>-<n+1>' <<<"$out"
+check "its handoff note has no baton step" without "$out" spawn-successor.sh
+check "the overseer's handoff note comes once" test -z "$(run_overseer v1)"
+echo 450000 >"$tmp/state/v2.budget"
+check "the replacement gets the budget the owner set" grep -qF -- "$spawn_step 450000" <<<"$(run_overseer v2)"
+
+for role in '' planner; do
+  {
+    skill_line
+    usage_line 240000
+  } >"$tmp/plain.jsonl"
+  out=$(CLAUDE_ORCH_ROLE=$role run_hook "$tmp/plain.jsonl" "p1$role")
+  check "role '$role': the wind-down note is the orchestrator's" grep -q 'Start only pieces' <<<"$out"
+  check "role '$role': it names no replacement" without "$out" '--role overseer'
+  usage_line 280000 >>"$tmp/plain.jsonl"
+  out=$(CLAUDE_ORCH_ROLE=$role run_hook "$tmp/plain.jsonl" "p1$role")
+  check "role '$role': the handoff note is the orchestrator's" grep -q 'spawn-successor.sh' <<<"$out"
+  check "role '$role': it names no replacement either" without "$out" '--role overseer'
+done
+check "the overseer prompt loads the skill that the hook looks for" grep -q '^/orchestrator overseer\b' "$(dirname "$0")/../../skills/fleet/overseer-prompt.txt"
 
 ((failures == 0)) && echo "all passed" || exit 1
