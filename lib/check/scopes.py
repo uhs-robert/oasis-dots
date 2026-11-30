@@ -150,6 +150,8 @@ PATH_SCOPES = [
     ("home/voxcmd/tests/bench.sh", ""),
     ("home/voxcmd/tests/bench-phrases.tsv", ""),
     ("home/voxcmd/tests/wake-sample.sh", ""),
+    # The wake model training recipe: run by hand on a GPU, read by no step (ruff still lints its Python).
+    ("home/voxcmd/wake-train/*", ""),
     # Fixtures: phrase-fixtures.sh loads the desktop's JSON for the phrases suite, window-fixtures.sh a part of it for the
     # click suite; applications/ is the XDG_DATA_HOME both export, and calendar.sh's suite exports it too.
     ("home/voxcmd/tests/fixtures/clients.json", VOX_PHRASES + " " + VOX_CLICK),

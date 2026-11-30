@@ -1,4 +1,4 @@
-# Stow-default ignores, which a local list replaces, plus what stays in the repo: the tests and the Rust crate.
+# Stow-default ignores, which a local list replaces, plus what stays in the repo: the tests, the Rust crate and the wake model recipe.
 \.gitignore
 ^/README.*
 ^/tests
@@ -6,3 +6,4 @@
 ^/Cargo\..*
 ^/target
 ^/rustfmt\.toml
+^/wake-train
