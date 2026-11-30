@@ -59,7 +59,11 @@ seed_generated_defaults() {
       [[ -e "$dest" ]] && continue
       # A link left by stow before the file became generated would block cp.
       [[ -L "$dest" ]] && rm -f "$dest"
-      mkdir -p "$(dirname "$dest")" && cp "$tpl" "$dest" && info "Seeded default ${dest##*/}"
+      if mkdir -p "$(dirname "$dest")" && cp "$tpl" "$dest"; then
+        info "Seeded default ${dest##*/}"
+      else
+        warn "Could not seed default $dest from $tpl"
+      fi
     done < <(find "$DOTFILES_DIR/home/$pkg" -name '*.template.*' -type f)
   done
 }

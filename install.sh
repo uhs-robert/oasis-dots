@@ -4,6 +4,7 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$DOTFILES_DIR/lib/install/load.sh"
+install_run_log_reexec "$@"
 require_arch
 
 OPT_AUR=1
@@ -109,7 +110,7 @@ run_optional_step() {
 
 main() {
   parse_args "$@"
-  trap print_failed_packages EXIT
+  install_traps
 
   echo ""
   info "Oasis dotfiles install: $DISTRO"
