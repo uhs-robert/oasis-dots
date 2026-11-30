@@ -99,7 +99,7 @@ It watches each doc, in any project, whose `handed_by` names `--name`. `handoff`
 | `UNREADABLE <path>` | the doc left the front matter subset |
 | `NONE` | no doc is in scope at the start |
 
-After a wake, start the same command again first, then handle the lines. After `NONE`, start it again at the next handoff to an overseer. A wait that is cleared and set again to the same text while no watcher runs gives no event. After a `/clear` or a resume, also read the tail of `.logs/<project>/plans-watch.md`, because a run can have printed to a task that no longer wakes you.
+After a wake, start the same command again first, then handle the lines. After each handoff to an overseer, or each `plans set <id> handed_by=<self>`, start the watch if none runs. After `NONE`, start it again only if you did one of these since that run started. A wait that is cleared and set again to the same text while no watcher runs gives no event. After a `/clear` or a resume, also read the tail of `.logs/<project>/plans-watch.md`, because a run can have printed to a task that no longer wakes you.
 
 The state file `.logs/<project>/plans-watch-<name>.state` holds what was printed. So a change between two runs shows once, and nothing repeats after a successful run. A run that fails during the print or the save repeats its batch. A new start with the same name and project stops the old one. Give each orchestrator its own name, and always the same `--project`.
 
