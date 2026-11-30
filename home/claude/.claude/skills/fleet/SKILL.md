@@ -152,8 +152,8 @@ Fill these in `launch-prompt.txt` and `roster.md`, and the same names in `overse
 | `<orchestrator>` | the orchestrator's session name. After a baton the name is stale, so an overseer reads `handed_by` instead |
 | `<tmux_session>` | the tmux session of the overseers, `overseers-<repo>`, with a dot in the repo name written as a dash |
 | `<merge_step>` | the repo's merge command or skill, used inside `<merge_rule>`. Read it from the repo's `AGENTS.md` or `CLAUDE.md`. If neither names one, ask the owner |
-| `<merge_rule>` | the owner's answer on finished work, in one or two sentences. To merge: "Merge only through the repo's merge step, `<merge_step>`, and through no other merge command. Run it once its check passes and the reviewer agent approves with no revisions." To stop at review-ready PRs: "Do not merge. Stop when each PR is review-ready." |
-| `<hand_check_rule>` | the owner's hand-check choice, in one sentence. An overseer gets the merge text and the hold text: it merges when the check passes and the reviewer approves, and it holds a hand check |
+| `<merge_rule>` | the owner's answer on finished work, in one or two sentences. To merge: "Merge only through the repo's merge step, `<merge_step>`, and through no other merge command. Run it once its check passes and the reviewer agent approves with no revisions." To stop at review-ready PRs: "Do not merge. Stop when each PR is review-ready." An overseer gets the merge text |
+| `<hand_check_rule>` | the owner's hand-check choice, in one sentence. An overseer gets the hold text, so it holds a hand check |
 | `<date>`, `<coordinator_line>` | the roster's date, and one sentence on whether a coordinator runs |
 | `<release_rule>`, `<excluded_pieces_rule>` | the owner's release and exclusion rules, one sentence each |
 | `<waiting_session>`, `<other_session>`, `<piece>`, `<file>`, `<outside_session>` | the roster's rows for order, shared files and outside sessions |
