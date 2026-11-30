@@ -112,15 +112,16 @@ bootstrap_tmuxifier() {
 # Writes ~/.config/git/identity when absent; the tracked git config includes it.
 setup_git_identity() {
   local file="$HOME/.config/git/identity" name email
-  [[ -e "$file" ]] && return
+  [[ -e "$file" ]] && return 0
   if [[ $OPT_YES -eq 1 ]]; then
     warn "No git identity at $file, set user.name and user.email there"
     return
   fi
-  read -rp "Git user.name (blank to skip): " name
-  [[ -n "$name" ]] || return
-  read -rp "Git user.email: " email
-  [[ -n "$email" ]] || return
+  # A blank answer or end of input skips the identity. read returns 1 at end of input, which would stop the install.
+  read -rp "Git user.name (blank to skip): " name || name=""
+  [[ -n "$name" ]] || return 0
+  read -rp "Git user.email: " email || email=""
+  [[ -n "$email" ]] || return 0
   mkdir -p "$(dirname "$file")"
   printf '[user]\n\tname = %s\n\temail = %s\n' "$name" "$email" >"$file"
   success "Wrote git identity to $file"
