@@ -19,3 +19,5 @@ font_family_mono = "Maple Mono NF"
 font_family = "Maple Mono NF"
 item_navigator = "shipped"
 default_site_rows_off = []
+browser_bar = true
+blur_on_load = true
