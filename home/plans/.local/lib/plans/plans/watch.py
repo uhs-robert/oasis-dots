@@ -26,8 +26,6 @@ SECONDS_PER_HOUR = 3600
 STATE_VERSION = 1
 # A writer outside plans.store can leave a doc half written for a moment, so one failed parse proves nothing.
 UNREADABLE_POLLS = 2
-# Nothing writes this key yet. watched_by is the only reader.
-HANDED_BY = "handed_by"
 OWNER_WAIT = "owner:"
 STOPPED_STATUSES = ("blocked", "parked")
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
@@ -67,7 +65,7 @@ class Due(NamedTuple):
 def watched_by(doc, name):
     """The one place that decides which docs belong to the orchestrator `name`. Its own docs do not count, so its own
     writes never wake it. A doc outside the front matter subset is judged by the lines that did parse."""
-    return doc.keys.get(HANDED_BY) == name and validate.owner_of(doc) != name
+    return doc.keys.get(validate.HANDED_BY) == name and validate.owner_of(doc) != name
 
 
 def one_line(value):
@@ -325,9 +323,10 @@ class Watcher:
             known = self.reported.get(item.key)
             if known is not None and known.reminded_at is not None and any(line.startswith("ASK ") for line in item.lines):
                 self.reported[item.key] = known._replace(reminded_at=wall_now)
-        self.files.save_state(self.reported)
+        # Before the save: a printed line whose wake-up is lost stays findable in the log, also after a kill in between.
         for line in lines:
             self.files.log(line)
+        self.files.save_state(self.reported)
 
     def mark_reported(self, key, observation, now):
         known = after_report(self.reported[key], observation, now)

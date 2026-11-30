@@ -323,6 +323,55 @@ class CliTest(unittest.TestCase):
         self.plans("handoff", "--to", "next-2", "theirs", "--as", "me-1", "--force")
         self.assertEqual(parse.load(theirs).keys["owner_session"], "next-2")
 
+    def handed_by(self, path):
+        return parse.load(path).keys.get("handed_by")
+
+    def test_handoff_writes_handed_by_only_from_an_orchestrator_to_an_overseer(self):
+        path = self.add("demo", 10, owner="orch-1")
+        self.plans("handoff", "--to", "orch-2", "demo", "--as", "orch-1")
+        self.assertNotIn("handed_by", self.read(path))
+        # The receiver's own name is written, not the older orchestrator's.
+        self.plans("handoff", "--to", "ov-bar-1", "demo", "--as", "orch-2")
+        self.assertEqual(self.handed_by(path), "orch-2")
+        self.plans("handoff", "--to", "ov-bar-2", "demo", "--as", "ov-bar-1")
+        self.assertEqual(self.handed_by(path), "orch-2")
+        # A hand-back, then a baton, then a new overseer of the successor.
+        self.plans("handoff", "--to", "orch-2", "demo", "--as", "ov-bar-2")
+        self.plans("handoff", "--to", "orch-3", "demo", "--as", "orch-2")
+        self.assertEqual(self.handed_by(path), "orch-2")
+        self.plans("handoff", "--to", "ov-bar-3", "demo", "--as", "orch-3")
+        self.assertEqual(self.handed_by(path), "orch-3")
+        self.assertEqual(self.plans("lint").stdout, "")
+
+    def test_a_successor_sets_handed_by_on_a_doc_an_overseer_owns(self):
+        path = self.add_owned("demo", 10, "ov-bar-1", "id-a", 100)
+        self.plans("set", "demo", "handed_by=orch-2", env=SESSION_B)
+        self.assertEqual((self.handed_by(path), parse.load(path).keys["owner_session"], *self.proof(path)),
+                         ("orch-2", "ov-bar-1", "id-a", 100))
+        before = self.read(path)
+        self.assertIn("no session name", self.plans("set", "demo", "handed_by=Bob", code=2).stderr)
+        self.assertEqual(self.read(path), before)
+        self.plans("claim", "demo", "--as", "ov-bar-1", env=SESSION_A)
+        self.assertEqual(self.handed_by(path), "orch-2")
+        self.plans("set", "demo", "handed_by=")
+        self.assertEqual(self.handed_by(path), "")
+
+    def test_a_dead_overseer_release_keeps_handed_by(self):
+        path = self.add_owned("demo", 10, "ov-bar-1", "id-a", DEAD_PID)
+        self.plans("set", "demo", "handed_by=orch-1")
+        self.plans("ls")
+        self.assertEqual((parse.load(path).keys["owner_session"], self.handed_by(path)), ("none", "orch-1"))
+
+    def test_a_doc_without_handed_by_stays_without_it(self):
+        path = self.add("demo", 10)
+        self.plans("claim", "demo", "--as", "ov-bar-1")
+        self.plans("set", "demo", "status=building")
+        self.plans("handoff", "--to", "ov-bar-2", "demo", "--as", "ov-bar-1")
+        self.assertNotIn("handed_by", self.read(path))
+        self.assertEqual(self.plans("lint").stdout, "")
+        self.plans("new", "proj", "fresh")
+        self.assertNotIn("handed_by", self.read(os.path.join(self.repo, ".plans/proj/fresh.md")))
+
     def add_owned(self, doc_id, rank, owner, session_id, pid):
         path = self.add(doc_id, rank, owner=owner)
         self.write(path, self.read(path).replace("updated:", f"owner_session_id: {session_id}\nowner_session_pid: {pid}\nupdated:"))

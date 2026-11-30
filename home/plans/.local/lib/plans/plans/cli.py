@@ -16,6 +16,8 @@ SESSION_PID_ENV = "CLAUDE_PID"
 # `set` leaves these alone. The id and the project come from the doc's path, every write sets `updated` itself, and
 # the owner's values come from the environment and its host from this machine.
 UNSETTABLE = ("id", "project", store.UPDATED, *validate.OWNER_VALUE_KEYS)
+# `handed_by` is settable so that a successor orchestrator can take over a doc that an overseer owns.
+SETTABLE = (*parse.KEY_ORDER, validate.HANDED_BY)
 NEW_RANK_GAP = 10
 
 
@@ -408,8 +410,8 @@ def parse_pair(pair):
         raise UsageError(f"{pair!r} is no key=value pair")
     if key in UNSETTABLE:
         raise UsageError(f"{key} cannot be set")
-    if key not in parse.KEY_ORDER:
-        raise UsageError(f"unknown key {key!r}; the keys are {', '.join(parse.KEY_ORDER)}")
+    if key not in SETTABLE:
+        raise UsageError(f"unknown key {key!r}; the keys are {', '.join(SETTABLE)}")
     if "\n" in raw or "\r" in raw:
         raise UsageError(f"{key}: a value must be one line")
     return key, coerce(key, raw.strip())
@@ -491,7 +493,8 @@ def run_handoff(args):
     for doc in docs:
         try:
             # The sender does not know the receiver's values. The receiver's first claim writes them.
-            store.update(doc, {"owner_session": args.to_session, **validate.cleared_owner_values()})
+            store.update(doc, {"owner_session": args.to_session, **validate.cleared_owner_values(),
+                               **validate.handed_by_change(caller.name, args.to_session)})
         except store.Conflict as error:
             print(f"plans: {error}", file=sys.stderr)
             stale.append(doc.id)
