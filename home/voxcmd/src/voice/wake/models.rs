@@ -1,8 +1,9 @@
 //! the three model files and the first-use download of the two that are not tracked
 //!
-//! The head (`cortana.onnx`) is trained for this repo and tracked in voxcmd's share folder. The mel and embedding models
-//! every openWakeWord model runs on are not packaged: they download from the v0.5.1 release into the cache. Every file
-//! is checked against a sha256 pin, so a changed download is refused and a changed file in place is not used.
+//! The head (`cortana.onnx`) is trained for this repo on synthetic voices saying the word, against public audio, and
+//! tracked in voxcmd's share folder. The mel and embedding models every openWakeWord model runs on are not packaged: they
+//! download from the v0.5.1 release into the cache. Every file is checked against a sha256 pin, so a changed download is
+//! refused and a changed file in place is not used.
 //!
 //! Self-contained so `tests/wake_models.rs` includes it by path.
 use sha2::{Digest, Sha256};
@@ -11,7 +12,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 pub const WAKE_MODEL: &str = "cortana.onnx";
-pub const WAKE_MODEL_SHA256: &str = "4c8ef56a302ed1b2863dabeaf5c84bb473dcdaf3a9ae65191608bf17ac8b1fe9";
+pub const WAKE_MODEL_SHA256: &str = "ccd7160c4dca387e67f6f556e79a5045e168a0d5e254c7e220e372ff4306e1cc";
 pub const RELEASE_URL: &str = "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/";
 pub const FEATURE_MODELS: [(&str, &str); 2] = [
     (

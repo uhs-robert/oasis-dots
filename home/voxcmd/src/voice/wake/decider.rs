@@ -6,16 +6,14 @@ use std::collections::VecDeque;
 
 pub const DEFAULT_COOLDOWN_SECS: f64 = 3.0;
 
-/// A named sensitivity of the cortana model. The numbers come from 20 recorded takes. At 3 frames in a row only 10
-/// trigger at strict (0.8), 11 at balanced and 12 at relaxed: takes 03, 05, 12 and 19 score high for 1 or 2 frames,
-/// then drop, and takes 11 and 13 to 17 never get there. The burst rule adds 03 (all levels), 05 (strict and balanced),
-/// 12 (strict) and 10 (relaxed), 13 of 20 at strict. Take 19 stays out of reach because only one frame passes any
-/// threshold. The 9 run-in takes ("cortana exit" in one breath) peak at 0.39 and trigger under neither rule: only
-/// retraining fixes them.
+/// A named sensitivity of the cortana model. On the owner's 29 recorded takes (20 plain, 9 run straight into another
+/// word) the model triggers on every take at every level, with and without the burst rule. The takes come from one
+/// microphone on one day and cannot tell the levels apart. On 13.9 h of public audio without the word, with the burst
+/// rule on, the model fires 0.72 times an hour at strict, 1.58 at balanced and 2.80 at relaxed. At 3 frames in a row
+/// those are 0.43, 1.01 and 1.51.
 ///
-/// With the burst rule on, two frames at the threshold usually trigger. Whisper confirms every trigger, so a false one
-/// costs a transcription. The 74 per 3.2 h of everyday audio was counted at 3 frames in a row: the false-trigger rate of
-/// this looser rule is unmeasured.
+/// Whisper confirms every trigger, so a false one costs a transcription. The model also fires on words close to
+/// "cortana" far more often than on other speech (nearly every "cortado"), and only the confirmation can reject those.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
     Strict,
@@ -35,9 +33,9 @@ impl Level {
         }
     }
 
-    /// The burst rule shared by every level. K=2 of the last W=6 frames (0.48 s) with a mean of 0.3 replays on the
-    /// recorded takes with no loss and no trigger on a run-in take. A lone high frame never passes K, and the mean
-    /// keeps two scattered frames in a long quiet window from counting.
+    /// The burst rule shared by every level: K=2 of the last W=6 frames (0.48 s) with a mean of 0.3. It was set for an
+    /// earlier model, which often scored the word high for only a frame or two. A lone high frame never passes K, and
+    /// the mean keeps two scattered frames in a long quiet window from counting.
     pub fn smoothing(self) -> Smoothing {
         Smoothing {
             frames: 2,
