@@ -149,7 +149,7 @@ fn downloaded_model() -> Option<String> {
 /// The wake prompt, from `voxtype-prompt --wake` on PATH. A non-zero exit (an unknown flag) counts as no prompt.
 fn initial_prompt() -> Option<String> {
     let prompt = on_path("voxtype-prompt")
-        .and_then(|script| process::run_with_timeout(&mut Command::new(script).arg("--wake"), PROMPT_TIMEOUT).ok())
+        .and_then(|script| process::run_with_timeout(Command::new(script).arg("--wake"), PROMPT_TIMEOUT).ok())
         .filter(|outcome| outcome.code() == Some(0))
         .map(|outcome| outcome.stdout.trim_end_matches('\n').to_string())
         .filter(|prompt| !prompt.is_empty());
