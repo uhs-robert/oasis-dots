@@ -12,11 +12,15 @@ BarModule {
     readonly property int official_count: UpdatesState.official.length
     readonly property int aur_count: UpdatesState.aur.length
 
-    shown: UpdatesState.available && (UpdatesState.total > 0 || UpdatesState.error !== "")
+    readonly property bool off: UpdatesState.reminders_off
+
+    // While off the module stays as a quiet icon, even at zero updates or after a failed check.
+    shown: UpdatesState.available && (root.off || UpdatesState.total > 0 || UpdatesState.error !== "")
     implicitWidth: shown ? row.implicitWidth : 0
     implicitHeight: row.implicitHeight
 
     tooltip_text: {
+        if (root.off) return "Update reminders are off\nPress t in the popup to turn them on";
         const lines = ["Official: " + root.official_count, "AUR: " + root.aur_count];
         if (UpdatesState.checking) lines.push("Checking…");
         else if (UpdatesState.error) lines.push(UpdatesState.error);
@@ -34,7 +38,7 @@ BarModule {
             Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
             vertical: root.vertical
             cross: root.cross
-            visible: root.official_count > 0
+            visible: !root.off && root.official_count > 0
             icon_name: "updates"
             icon_variant: "official"
             glyph: "󰮯"
@@ -47,7 +51,7 @@ BarModule {
             Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
             vertical: root.vertical
             cross: root.cross
-            visible: root.aur_count > 0
+            visible: !root.off && root.aur_count > 0
             icon_name: "updates"
             icon_variant: "aur"
             glyph: "󰏗"
@@ -56,12 +60,24 @@ BarModule {
             icon_accent: Style.bar_updates_accent
         }
 
+        BadgedGlyph {
+            Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+            vertical: root.vertical
+            cross: root.cross
+            visible: root.off
+            icon_name: "updates"
+            icon_variant: "official"
+            glyph: "󰮯"
+            tint: Theme.fg_dim
+            glyph_opacity: 0.55
+        }
+
         // A failed check with no counts would otherwise leave an empty, clickable gap.
         BadgedGlyph {
             Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
             vertical: root.vertical
             cross: root.cross
-            visible: root.official_count === 0 && root.aur_count === 0 && UpdatesState.error !== ""
+            visible: !root.off && root.official_count === 0 && root.aur_count === 0 && UpdatesState.error !== ""
             icon_name: "updates"
             icon_variant: "official"
             glyph: "󰮯"
