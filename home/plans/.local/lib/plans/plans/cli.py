@@ -2,10 +2,11 @@
 
 import argparse
 import json
+import math
 import os
 import sys
 
-from . import backup, gh, issues, liveness, parse, placement, query, retire, roots, server, store, validate
+from . import backup, gh, issues, liveness, parse, placement, query, retire, roots, server, store, validate, watch
 
 OK, FINDINGS, USAGE, STALE = 0, 1, 2, 3
 SESSION_ENV = "PLANS_SESSION"
@@ -143,7 +144,33 @@ def build_parser():
     serve = commands.add_parser("serve", help=f"a web board over every repo's docs, on {server.HOST}")
     serve.add_argument("--port", type=int, default=server.DEFAULT_PORT)
     serve.set_defaults(run=run_serve)
+
+    watch_ = commands.add_parser("watch", help="wait until a doc this orchestrator handed over needs it, print the events and exit")
+    watch_.add_argument("--project", required=True, help="the project whose .logs/ folder holds the watcher's files")
+    watch_.add_argument("--name", required=True, help="the orchestrator's session name; one watcher runs per name")
+    watch_.add_argument("--debounce", type=seconds_or_hours, default=watch.DEFAULT_DEBOUNCE_SECONDS, metavar="SECONDS",
+                        help="how long a doc must stay unchanged before its change counts")
+    watch_.add_argument("--poll", type=seconds_or_hours, default=watch.DEFAULT_POLL_SECONDS, metavar="SECONDS")
+    watch_.add_argument("--remind", type=seconds_or_hours, default=watch.DEFAULT_REMIND_HOURS, metavar="HOURS",
+                        help="repeat an unanswered ASK this often")
+    watch_.add_argument("--parent-pid", type=positive_pid, metavar="PID", help="exit when this process is gone")
+    watch_.set_defaults(run=run_watch)
     return parser
+
+
+def seconds_or_hours(raw):
+    value = float(raw)
+    # The bound keeps the poll inside what a timed wait takes.
+    if not math.isfinite(value) or not 0 <= value <= 1_000_000:
+        raise argparse.ArgumentTypeError(f"{raw} is not between 0 and 1000000")
+    return value
+
+
+def positive_pid(raw):
+    value = int(raw)
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"{raw} is no pid")
+    return value
 
 
 def add_scope_options(parser):
@@ -671,6 +698,24 @@ def run_serve(args):
         return server.serve(args.port)
     except OSError as error:
         raise UsageError(f"cannot serve on {server.HOST}:{args.port}: {error.strerror or error}") from None
+
+
+def run_watch(args):
+    if not validate.SESSION.fullmatch(args.name):
+        raise UsageError(f"{args.name!r} is no session name (like dotfiles-56)")
+    if not validate.NAME.fullmatch(args.project):
+        raise UsageError(f"{args.project!r} is no project name")
+    if args.poll == 0:
+        raise UsageError("--poll must be above 0")
+    root = roots.main_checkout()
+    try:
+        watch.run(root, args.project, args.name, args.parent_pid, poll_seconds=args.poll,
+                  debounce_seconds=args.debounce, remind_hours=args.remind)
+    except (watch.WatchError, OSError) as error:
+        # The failed bytes still sit in stdout's buffer. Without this, Python flushes them again at exit and fails.
+        if sys.stdout is not None:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        raise Refused(f"watch: {error}") from None
 
 
 def run_backup(args):

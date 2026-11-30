@@ -23,6 +23,7 @@ plans close <id> [--as S] [--force] [--dry-run]    # delete the doc and its log 
 plans cancel <id> [--as S] [--force] [--dry-run]   # close, plus the PR, the issue and a clean worktree
 plans lint [--gh] [--all]
 plans reclaim                         # for a SessionStart hook: take back this session's docs
+plans watch --project P --name N [--parent-pid PID] [--debounce S] [--poll S] [--remind H]   # wait for a handed piece to need you, print the events, exit; see Watch
 plans serve [--port N]                # the web board, see below
 plans backup [--init]                 # restic snapshot of every repo's .plans/ and .logs/, see Backup
 plans restore --list | <snapshot> [--repo R] [--apply]   # see Backup
@@ -77,6 +78,30 @@ ask	#94	closed: drop it from cursor-drag-reenter
 A `rank` line is an open issue that no doc ranks. A `closed` line names the first doc by rank that still ranks a closed issue. With `--json`, these rows carry `"issue": N`, and `path` is the doc, or null. The check only reports. It never edits a doc.
 
 The repo comes from the `origin` remote, so a repo without a GitHub origin gets no check and no network call. The answers from `gh` are cached in `$XDG_CACHE_HOME/plans/<owner>/<repo>.json` (default `~/.cache`, readable by you only) for 10 minutes, and a ranked number the cache does not know fetches again. Each `gh` call gets 5 seconds. When `gh` is missing or fails, `next` uses the old cache, and without one it prints no issue lines. After a failure, `next` waits a minute before it asks `gh` again, so an offline `next` pays the timeout once. Delete the file to fetch at once.
+
+## Watch
+
+An orchestrator that handed pieces to other sessions runs `plans watch` as a background task. The task ends when a piece needs the orchestrator, and its end wakes the session.
+
+```bash
+plans watch --project claude --name dotfiles-56 --parent-pid "$CLAUDE_PID"
+```
+
+It watches each doc, in any project, whose `handed_by` names `--name`. It skips a doc that this session owns itself. It prints one batch of lines and exits 0:
+
+| Line | Meaning |
+| --- | --- |
+| `ASK <id> <owner>: <text>` | `waiting_on` starts with `owner:`. The line repeats every 2 hours (`--remind`) while the wait stays, with `(still waiting 2h)`. |
+| `HELD <id> <owner>: <text>` | any other `waiting_on` |
+| `BLOCKED <id> <owner>` | the status became blocked or parked |
+| `CLOSED <id> <owner>` | the doc is gone: merged or dropped |
+| `ORPHAN <id>` | an unfinished doc has no owner, for example because its owner died |
+| `UNREADABLE <path>` | the doc left the front matter subset |
+| `NONE` | no doc is in scope at the start |
+
+Handle the lines, then run the same command again. The state file `.logs/<project>/plans-watch-<name>.state` holds what was printed. So a change between two runs shows once, and nothing repeats after a successful run. A run that fails during the print or the save repeats its batch. A new start with the same name and project stops the old one. Give each orchestrator its own name, and always the same `--project`.
+
+A change counts after the doc stays the same for 20 seconds (`--debounce`). The batch then waits 20 seconds more for other events. SIGTERM, or the end of the `--parent-pid` process, ends the run with no output and exit 0. Exit 1 is a failure, such as a closed stdout or an old watcher that does not stop. `.logs/<project>/plans-watch.md` logs each start, takeover and event.
 
 ## Serve
 
@@ -245,10 +270,11 @@ The body has five `##` sections: Goal, Decisions, Plan, Open questions and Owner
 - `retire.py`: `close` and `cancel`: the step list (the dry run and the board's prompt) and the ordered apply.
 - `issues.py`: the issue check of `next`: the ranking rule, the GitHub calls and the cache.
 - `liveness.py`: the dead-owner check on the stored pid and host, the release write every read runs, and the take-back that `reclaim` runs.
+- `watch.py`: `plans watch`: the event rules, the poll loop, the state file and the takeover between two starts. `watched_by` decides the scope.
 - `cli.py`: argument parsing and output only.
 - `server.py`: `plans serve`, the board's HTTP API (the body edits are `toggle_task` and `edit_section`), the mtime watcher and the event stream, and the phone check (`remote.json`, `Handler.is_remote`) with the laptop key (`load_laptop_key`, `Handler.has_laptop_key`). `board.html` is the whole page, plain JavaScript with no build step. Its phone layout starts at `render_phone`, and the sheet there is also the desktop doc view. The markdown renderer sits between the `markdown:start` and `markdown:end` markers.
 
 `.config/systemd/user/plans-serve.service` runs `plans serve`. `plans` is stowed unfolded (see [stowing](../../lib/install/README.md#stowing)), so the unit links in beside the other packages' units.
 `.config/systemd/user/plans-backup.service` and `plans-backup.timer` run `plans backup` hourly, and `plans-backup-notify.service` notifies when systemd kills a run. `test_backup.py` drives backup and restore with a stub `restic` on PATH.
 
-`tests/` holds the unittest suite, which the `plans` check step runs (see [the check runner](../../lib/check/README.md)). `test_issues.py` drives the issue check with a stub `gh`. `test_store.py` races forked writers on one doc. `test_liveness.py` judges processes it spawns and a fake `/proc`, which the other tests use too. `markdown.test.mjs` feeds the renderer hostile and random docs and checks that only its own tags and attributes come out, and `test_board_markdown.py` runs it, as `test_board_fuzzy.py` runs `fuzzy.test.mjs`. `help_keys.test.mjs` fails when the help modal and the board's key map list different keys, and `test_board_fuzzy.py` runs it too. `test_server.py` covers the board's reads, the phone host and login check, the doc text, the watcher and shutdown, and `test_server_writes.py` its writes and conflicts, from the laptop and the phone, the body edits included. `test_server_laptop_key.py` covers the key file and the gate it opens, and runs `laptop_key.test.mjs`, which checks that the page takes the key from the fragment and strips it. `test_board_themes.py` checks the generated theme block (contrast, and a regenerate-and-diff when `repos/oasis.nvim` exists) and the desktop theme read, and runs `theme.test.mjs` for the choice logic. `test_retire.py` drives `close` and `cancel` with a fake `gh` and a `git` wrapper on PATH, so no test reaches GitHub or a real repo.
+`tests/` holds the unittest suite, which the `plans` check step runs (see [the check runner](../../lib/check/README.md)). `test_issues.py` drives the issue check with a stub `gh`. `test_store.py` races forked writers on one doc. `test_watch.py` runs the poll loop on a fake clock, and the takeover, stop and kill paths on real processes. `test_liveness.py` judges processes it spawns and a fake `/proc`, which the other tests use too. `markdown.test.mjs` feeds the renderer hostile and random docs and checks that only its own tags and attributes come out, and `test_board_markdown.py` runs it, as `test_board_fuzzy.py` runs `fuzzy.test.mjs`. `help_keys.test.mjs` fails when the help modal and the board's key map list different keys, and `test_board_fuzzy.py` runs it too. `test_server.py` covers the board's reads, the phone host and login check, the doc text, the watcher and shutdown, and `test_server_writes.py` its writes and conflicts, from the laptop and the phone, the body edits included. `test_server_laptop_key.py` covers the key file and the gate it opens, and runs `laptop_key.test.mjs`, which checks that the page takes the key from the fragment and strips it. `test_board_themes.py` checks the generated theme block (contrast, and a regenerate-and-diff when `repos/oasis.nvim` exists) and the desktop theme read, and runs `theme.test.mjs` for the choice logic. `test_retire.py` drives `close` and `cancel` with a fake `gh` and a `git` wrapper on PATH, so no test reaches GitHub or a real repo.

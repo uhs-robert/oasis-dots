@@ -195,6 +195,11 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.plans("waiting").stdout, "asks\tplanned\tnone\t10\towner: which colour\n")
         self.assertEqual(self.plans("questions").stdout, "asks\tWhich colour?\n")
 
+    def test_waiting_lists_a_doc_another_session_owns(self):
+        self.add("asks", 10, status="building", owner="ov-bar-1", waiting_on='"owner: which colour"')
+        self.assertEqual(self.plans("waiting", env={**SESSION_A, "PLANS_SESSION": "me-1"}).stdout,
+                         "asks\tbuilding\tov-bar-1\t10\towner: which colour\n")
+
     def test_show(self):
         path = self.add("demo", 10, questions="- [ ] One?\n")
         self.assertEqual(self.plans("show", "demo").stdout, self.read(path))
