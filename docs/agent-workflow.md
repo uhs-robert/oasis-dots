@@ -59,11 +59,11 @@ A piece moves only when the receiver acknowledges it, so a lost message leaves t
 
 ## Overseers
 
-By default the orchestrator plans a piece with the owner and an overseer builds it. The orchestrator runs `plans handoff --to ov-<area>-<n> <id>`, which also records the orchestrator in the doc's `handed_by`, and sends `BUILD <id>`. The overseer claims the doc, builds the piece, merges it through the repo's merge step and closes the doc. The orchestrator builds a piece itself only when it is trivial, when it is the only small piece and no overseer runs for its area, or when the owner says `solo`.
+By default the orchestrator plans a piece with the owner and an overseer builds it. The orchestrator runs `plans handoff --to ov-<area>-<n> <id>`, which also records the orchestrator in the doc's `handed_by`, and sends `BUILD <id>`. The overseer claims the doc, builds the piece, merges it through the repo's merge step and closes the doc. The builder rule is in the orchestrator skill.
 
 The plan doc is the only channel up. An overseer sends no message to the orchestrator. For a question it adds the text to Open questions and sets `waiting_on="owner: ..."`. For a piece that needs the owner's hand test it sets the same. Each step goes to `.logs/<project>/<id>/progress.md` with its reason, so a status needs no message to the overseer.
 
-The orchestrator runs `plans watch` in the background. It watches the docs whose `handed_by` names the orchestrator and wakes it for a question (`ASK`), a hold (`HELD`), a block (`BLOCKED`), a merge (`CLOSED`), a dead overseer (`ORPHAN`) or a doc it cannot read (`UNREADABLE`). The orchestrator asks the owner, writes the answer into Decisions, clears `waiting_on` and sends `ANSWER <id>`. The rules are in the Watch section of the `plans` README.
+The orchestrator runs `plans watch` in the background. It watches the docs whose `handed_by` names the orchestrator and wakes it when a piece needs it: a question, a hold, a block, a merge or a dead overseer. The orchestrator asks the owner, writes the answer into Decisions, clears `waiting_on` and sends `ANSWER <id>`. The line list is in the Watch section of the `plans` README.
 
 The overseers run in the tmux session `overseers-<repo>`, which the fleet watchdog also checks with `FLEET_STANDING=1`. Near its context budget an overseer finishes its piece, writes an area log, hands its docs to `ov-<area>-<n+1>` and starts it, with no baton and no message. A held piece counts as such a boundary. Its replacement merges it after the owner's test. The rules are in `home/claude/.claude/skills/orchestrator/overseer.md`.
 

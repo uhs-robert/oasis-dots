@@ -38,9 +38,9 @@ Target: `$target`
 
 To start one more orchestrator in its own tmux window, write its prompt to a file and run:
 
-`~/.claude/skills/orchestrator-handoff/spawn-orchestrator.sh <name> <prompt-file> [--model M] [--budget N]`
+`~/.claude/skills/orchestrator-handoff/spawn-orchestrator.sh <name> <prompt-file> [--model M] [--budget N] [--permission-mode auto] [--into <tmux-session>] [--role overseer]`
 
-`<name>` is a session name like `df-help`. The window opens in your tmux session, in this repo's main checkout. Pass `--model` with the model the owner asked for. `--budget` is the context budget in tokens. The script sets no permission mode. For two or more full-auto sessions use `fleet`, not this script.
+`<name>` is a session name like `df-help`. The window opens in your tmux session, in this repo's main checkout. Pass `--model` with the model the owner asked for. `--budget` is the context budget in tokens. By default the script sets no permission mode. The last three flags start an overseer (see Overseers). For two or more full-auto sessions use `fleet`, not this script.
 
 ## Overseers
 
@@ -48,15 +48,14 @@ An overseer is a standing session for one area. It builds the pieces you hand it
 
 Who builds: an overseer by default. You run the agents yourself only for a trivial piece, or for the only small piece in progress when no overseer runs for its area. The word `solo` in `$ARGUMENTS`, or said by the owner mid-session, means you run all agents yourself and hand nothing over.
 
-- Start one: fill `~/.claude/skills/fleet/overseer-prompt.txt` (the placeholders are in the `fleet` skill) into a file, then run `~/.claude/skills/orchestrator-handoff/spawn-orchestrator.sh ov-<area>-1 <prompt-file> --into overseers-<repo> --permission-mode auto --role overseer`. The name must start with `ov-`. The tmux session is `overseers-<repo>` (the repo directory name, a dot written as a dash), and the script prints the `tmux switch-client` command for the owner. Add the overseer to `<main checkout>/.logs/<project>/overseers.md`: its area, session, owned paths, queue order and predecessors' session logs.
-- Hand a piece: finish the plan and set `status=approved`. Then run `plans handoff --to <overseer> <id> --as <your session>`, which also records you in `handed_by`. Send `BUILD <id>` to an idle overseer. The first piece of a new overseer needs no message. Hand the next ready piece while the current one runs.
-- After the handoff you write only the answer (Decisions and `waiting_on`) and, on the owner's word, `status=parked`. The overseer writes the rest of its doc, closes it after the merge and keeps no message channel up.
-- Watch: run `plans watch --project <project> --name <your session> --parent-pid "$CLAUDE_PID"` with `run_in_background`. The rules for when to start it again, after `/clear`, a resume and `NONE` are in the Watch part of `home/plans/README.md`. After a wake, start the next watch first, then handle the lines.
-- `ASK <id>`: brief the owner and ask with `AskUserQuestion`. Write the answer with `plans note <id> --section Decisions`, clear the wait with `plans set <id> waiting_on=""`, then send `ANSWER <id>` to the overseer. For a hand check, give the test in its own message and ask about the result in a later turn.
+- Start one: hand it its first pieces first (next bullet), because its first act is to claim them. Fill `~/.claude/skills/fleet/overseer-prompt.txt` (the placeholders are in the `fleet` skill) into a file, then run `~/.claude/skills/orchestrator-handoff/spawn-orchestrator.sh ov-<area>-1 <prompt-file> --into overseers-<repo> --permission-mode auto --role overseer`. The name must start with `ov-`. The tmux session is `overseers-<repo>` (the repo directory name, a dot written as a dash), and the script prints the `tmux switch-client` command for the owner. Add the overseer to `<main checkout>/.logs/<project>/overseers.md`: its area, session, owned paths, queue order and predecessors' session logs.
+- Hand a piece: finish the plan and set `status=approved`. Then run `plans handoff --to <overseer> <id> --as <your session>`, which also records you in `handed_by`. Send `BUILD <id>` to an idle overseer. A new overseer finds its first pieces by itself, so it needs no message. Hand the next ready piece while the current one runs.
+- After the handoff you write only the answer (Decisions and `waiting_on`), `handed_by` when you take over a piece, and, on the owner's word, `status=parked`. The overseer writes the rest of its doc and closes it after the merge.
+- Watch: run `plans watch --project <project> --name <your session> --parent-pid "$CLAUDE_PID"` with `run_in_background`. After a wake, start the next watch first, then handle the lines. After each handoff to an overseer, or each `plans set <id> handed_by=<you>`, start it if none runs. After `NONE`, start it again only if you did one of these since that run started. After `/clear` or a resume, run the same command (a new start takes over from an old one) and read the tail of `.logs/<project>/plans-watch.md`.
+- `ASK <id>`: brief the owner and ask with `AskUserQuestion`. Write the answer with `plans note <id> --section Decisions`, clear the wait with `plans set <id> waiting_on=""`, then send `ANSWER <id>` to the doc's current `owner_session`, which can be a replacement. For a hand check, give the test in its own message and ask about the result in a later turn. Clear the wait only when the test passed or the piece goes back for fixes, and record which in Decisions. A failed test that the owner wants held keeps its wait.
 - `CLOSED <id>`: a piece merged or dropped. Tell the owner and hand the next ready piece.
 - `HELD <id>` and `BLOCKED <id>`: tell the owner what waits and why. `ORPHAN <id>` means the overseer died: look at its window and tell the owner. `UNREADABLE <path>`: run `plans lint` and tell the owner what it names.
-- A successor orchestrator runs `plans set <id> handed_by=<self>` for each piece an overseer owns (see `orchestrator-handoff`).
-- For a status, read the overseers' logs as `orchestrator-status` says.
+- Watchdog: with the first overseer, start the standing watchdog (`fleet`, Standing overseers). It finds a stuck overseer and has the nudge for a held message. Stop it when no overseer remains.
 
 ## Briefing the owner
 
