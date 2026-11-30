@@ -256,7 +256,7 @@ mkdir "$work/note-state"
   printf '{"message":{"usage":{"input_tokens":480000}}}\n'
 } >"$work/note.jsonl"
 command=$(jq -nc --arg t "$work/note.jsonl" '{transcript_path: $t, session_id: "n1"}' |
-  TMUX=x CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=500000 CLAUDE_CONTEXT_STATE_DIR=$work/note-state "$skill/../../hooks/context-budget.sh" |
+  env -u CLAUDE_CONTEXT_HANDOFF -u CLAUDE_CONTEXT_WIND_DOWN TMUX=x CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=500000 CLAUDE_CONTEXT_STATE_DIR="$work/note-state" "$skill/../../hooks/context-budget.sh" |
   jq -r .hookSpecificOutput.additionalContext | grep -o 'spawn-orchestrator\.sh .*--budget [0-9]*')
 command=${command/'ov-<area>-<n+1>'/ov-bar-3}
 command=${command/'<prompt-file>'/"'$work/prompt.txt'"}
