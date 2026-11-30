@@ -92,10 +92,41 @@ esac
 EOF
 
 cat >"$scratch/drive.py" <<'EOF'
-import os, pty, re, select, shlex, shutil, signal, stat, subprocess, sys, time
+import atexit, os, pty, re, select, shlex, shutil, signal, stat, subprocess, sys, time
 
 scratch, tree, bash = sys.argv[1], sys.argv[2], shutil.which("bash")
 failures = []
+
+# Every process a case starts carries TMPDIR=<scratch>/tmp, so one scan finds what a failed case left behind. The inner
+# run has its own session, which a kill of the outer process group misses.
+def ours(pid):
+    try:
+        with open("/proc/%d/environ" % pid, "rb") as f:
+            return (b"TMPDIR=" + (scratch + "/tmp").encode()) in f.read().split(b"\0")
+    except OSError:
+        return False
+
+
+def reap_ours():
+    for entry in os.listdir("/proc"):
+        if entry.isdigit() and int(entry) != os.getpid() and ours(int(entry)):
+            try:
+                os.kill(int(entry), signal.SIGKILL)
+            except OSError:
+                pass
+
+
+atexit.register(reap_ours)
+# A TERM or Ctrl-C on the driver still runs the cleanup. A background job inherits SIGINT as ignored, so set it here.
+for _sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    signal.signal(_sig, lambda number, frame: sys.exit(128 + number))
+
+
+def reset_signals():
+    # An ignored signal stays ignored through exec, and bash cannot trap one that was ignored when it started, so a run
+    # started from a background job (the merge run) would not see Ctrl-C.
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+        signal.signal(number, signal.SIG_DFL)
 
 
 def fail(message):
@@ -128,7 +159,7 @@ def logs_in(home):
 def run_plain(name, args, scenario="", stdin=b"", extra=None, path=None):
     env, home = make_env(name, scenario, extra, path)
     proc = subprocess.run([bash, tree + "/install.sh"] + args, input=stdin, env=env, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, timeout=60)
+                          stderr=subprocess.STDOUT, timeout=60, preexec_fn=reset_signals)
     return proc.returncode, proc.stdout.decode(errors="replace"), home
 
 
@@ -138,6 +169,7 @@ class Tty:
         self.out = ""
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
+            reset_signals()
             if shell:
                 # An interactive shell with job control, like the owner's terminal: it hangs up its job on close.
                 flags = ["-f", "-i"] if shell.endswith("zsh") else ["--norc", "--noprofile", "-i"]
@@ -190,6 +222,7 @@ class Tty:
             pass
         self.rc = -9
         self.close()
+        reap_ours()
 
     def send(self, data):
         os.write(self.fd, data)
@@ -215,6 +248,7 @@ class Tty:
         os.waitpid(self.pid, 0)
         self.rc = -9
         self.close()
+        reap_ours()
         return self.rc
 
     def close(self):
@@ -287,7 +321,7 @@ check(rc == 0 and "name = Some Name" in open(home + "/.config/git/identity").rea
 for sig, code in [(signal.SIGINT, 130), (signal.SIGTERM, 143), (signal.SIGHUP, 129)]:
     env, home = make_env("sig" + sig.name, "hold")
     proc = subprocess.Popen([bash, tree + "/install.sh", "-y"], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, start_new_session=True)
+                            stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=reset_signals)
     text = ""
     end = time.time() + 20
     while "HOLD-READY" not in text and time.time() < end:
@@ -304,6 +338,7 @@ for sig, code in [(signal.SIGINT, 130), (signal.SIGTERM, 143), (signal.SIGHUP, 1
         os.killpg(proc.pid, signal.SIGKILL)
     except OSError:
         pass
+    reap_ours()
     text += proc.stdout.read().decode()
     check(proc.returncode == code, "%s: exit code %s, wanted %s" % (sig.name, proc.returncode, code))
     check(count(text, "interrupted by SIG%s" % sig.name[3:]) == 1 and count(text, "Install stopped") == 0,
@@ -317,7 +352,7 @@ open(tree + "/home/pkg/.config/x.template.conf", "w").write("x\n")
 seed = subprocess.run(
     [bash, "-c", 'set -euo pipefail; source "$1/lib/common/output.sh"; DOTFILES_DIR="$1"; source "$1/lib/install/stow.sh"; '
                  'seed_generated_defaults pkg; echo AFTER', "_", tree],
-    capture_output=True, env={"HOME": seed_home, "PATH": "/usr/bin:/bin"}, timeout=30)
+    capture_output=True, env={"HOME": seed_home, "PATH": "/usr/bin:/bin"}, timeout=30, preexec_fn=reset_signals)
 seed_out = (seed.stdout + seed.stderr).decode()
 check(seed.returncode == 0 and "Could not seed default" in seed_out and "AFTER" in seed_out,
       "a failed seed warns and goes on: %r" % seed_out)
@@ -538,7 +573,11 @@ else:
 print("python: %d failure(s), logged-run cases %s" % (len(failures), "ran" if have_script else "skipped"))
 sys.exit(1 if failures else 0)
 EOF
-python3 -I "$scratch/drive.py" "$scratch" "$tree" || failures=$((failures + 1))
+# python runs in the background so a TERM on this script reaches it and its cleanup runs.
+python3 -I "$scratch/drive.py" "$scratch" "$tree" &
+driver=$!
+trap 'kill "$driver" 2>/dev/null; wait "$driver"; exit 143' TERM HUP
+wait "$driver" || failures=$((failures + 1))
 
 if [[ $failures -ne 0 ]]; then
   echo "$failures failure group(s)"
