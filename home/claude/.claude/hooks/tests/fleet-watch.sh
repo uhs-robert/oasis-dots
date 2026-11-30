@@ -476,5 +476,22 @@ check "the changed set is reported after the stuck time" grep -q '^WAITING piece
 rm "$PLANS_DATA/APPROVED.json"
 stuck=
 
+# A building or approved piece with waiting_on set is blocked, not active: the fleet can finish
+win f15 df-blocked pane-idle
+sleep 1
+for st in building approved; do
+  doc df-blocked piece-blocked "$st"
+  out=$(watch f15 p 2>&1)
+  check "a $st piece with waiting_on empty keeps the fleet from finishing" test -z "$(grep 'all finished' <<<"$out")"
+  doc df-blocked piece-blocked "$st" "fix: piece-gate"
+  out=$(watch f15 p 2>&1)
+  check "a $st piece with waiting_on set lets all finished fire" test "$out" = "all finished"
+done
+# An approved doc without an owner that waits on something does not hold the fleet either
+jq -n '[{id: "piece-wait", project: "p", status: "approved", owner_session: "none", waiting_on: "owner: piece-wait is held"}]' >"$PLANS_DATA/APPROVED.json"
+out=$(watch f15 p 2>&1)
+check "an unowned approved doc with waiting_on set does not block finishing" test "$out" = "all finished"
+rm "$PLANS_DATA/APPROVED.json"
+
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

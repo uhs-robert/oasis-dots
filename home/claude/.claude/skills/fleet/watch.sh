@@ -4,7 +4,8 @@
 #        watch.sh --nudge <fleet-session> <project> <name>
 # Output, and the exit status is 0 for all of these:
 #   ok             every session is moving or already handled; the planner's loop keeps sleeping
-#   all finished   every fleet session is finished and no approved doc waits without an owner
+#   all finished   every fleet session is finished and no approved doc without `waiting_on` lacks an owner; a piece with
+#                  `waiting_on` set is held or blocked, so it counts as finished
 #   one line per problem, each wakes the planner once per stall:
 #     STUCK <name>    idle with an empty prompt box, no activity for the stuck time, an unfinished piece (`building`,
 #                     `review` or `approved`) with `waiting_on` empty
@@ -363,7 +364,7 @@ pass() {
     fi
     ids=$(jq -r '[.[].id] | join(",")' <<<"$docs")
     unfinished=$(jq '[.[] | select((.status == "building" or .status == "review" or .status == "approved") and .waiting_on == "")] | length' <<<"$docs")
-    active=$(jq '[.[] | select(.status == "approved" or .status == "building" or (.status == "review" and .waiting_on == ""))] | length' <<<"$docs")
+    active=$unfinished
     [[ -z $ids ]] || ever_owned[$name]=1
     progress=$(latest_progress "$docs")
 
@@ -432,7 +433,7 @@ pass() {
     check_hung "$name" "$docs"
 
     # Finished: left claude with nothing unfinished, or went idle after owning pieces that are all merged, closed or
-    # held for the owner. A session that left claude with unfinished pieces is lost, not finished.
+    # held or blocked (`waiting_on` set). A session that left claude with unfinished pieces is lost, not finished.
     if [[ $state == exited ]]; then
       ((active == 0)) && [[ ${ever_owned[$name]:-0} == 1 ]] || all_finished=0
     elif [[ $state != idle ]] || [[ ${ever_owned[$name]:-0} != 1 ]] || ((active > 0)); then
@@ -450,7 +451,7 @@ pass() {
       continue
     fi
     ids=$(jq -r '[.[].id] | join(",")' <<<"$docs")
-    active=$(jq '[.[] | select(.status == "approved" or .status == "building" or (.status == "review" and .waiting_on == ""))] | length' <<<"$docs")
+    active=$(jq '[.[] | select((.status == "building" or .status == "review" or .status == "approved") and .waiting_on == "")] | length' <<<"$docs")
     [[ -z $ids ]] || ever_owned[$name]=1
     if ((active > 0)) || [[ ${ever_owned[$name]:-0} != 1 ]]; then
       all_finished=0
@@ -470,7 +471,7 @@ pass() {
     if ! unowned=$(plans ls --status approved "${project_filter[@]}" --json 2>/dev/null) || [[ -z $unowned ]]; then
       log "plans ls for unowned approved docs failed; fleet not finished"
       all_finished=0
-    elif ids=$(jq -r '[.[] | select(.status == "approved" and ((.owner_session // "") == "" or .owner_session == "none")) | .id] | join(",")' <<<"$unowned" 2>/dev/null); then
+    elif ids=$(jq -r '[.[] | select(.status == "approved" and (.waiting_on // "") == "" and ((.owner_session // "") == "" or .owner_session == "none")) | .id] | join(",")' <<<"$unowned" 2>/dev/null); then
       if [[ -n $ids ]]; then
         log "waiting: $ids"
         all_finished=0

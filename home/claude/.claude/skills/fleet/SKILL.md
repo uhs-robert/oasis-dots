@@ -47,8 +47,9 @@ Arguments: `$ARGUMENTS`
 8. Bundle the pieces. Add up the cost per piece from the table below and fill each session to about 60 percent of the budget. Keep pieces that edit the same files in sequence in one bundle. Put the order between bundles in `depends_on` and in the roster.
 9. Write the roster from `roster.md` in this directory to `<main checkout>/.logs/<project>/fleet-planning/ROSTER.md`. Name every outside session that works in the same repo, so the fleet expects its rebases.
 10. Write one launch prompt per bundle from `launch-prompt.txt` to `<main checkout>/.logs/<project>/fleet-planning/prompts/<session>.txt`. A Haiku agent can fill both templates from your bundle table. Read the result before you launch.
-11. Launch with `launch.sh`, or hand the prompts to the owner if the owner chose to start the sessions by hand.
-12. Start the watchdog. See "Watchdog".
+11. Check main before the launch. Have an agent run, once on unchanged main, the unit tests and the checks the gate selects for the files of the planned pieces and open PRs. A check that fails but passes alone twice does not count. If a failure blocks merges under the repo's gate, do not launch. Otherwise write the failures and the main sha to `<main checkout>/.logs/<project>/fleet-planning/main-gate.md` and launch.
+12. Launch with `launch.sh`, or hand the prompts to the owner if the owner chose to start the sessions by hand.
+13. Start the watchdog. See "Watchdog".
 
 ## Cost table
 
@@ -83,6 +84,10 @@ Check each item against the scout reports and ask the owner about each one that 
 - Hot shared files and byte budgets. Name each one in the roster with its rule.
 - An outside session in the same repo. The fleet rebases onto its merges.
 
+## Stop rule
+
+The rule is the Blocked bullet in `~/.claude/skills/orchestrator/full-auto.md`. A session stops when all its pieces are merged, held or blocked. The planner starts no new work for a stopped session and sends it no nudge. It sets no timer and sends no notification of its own. Blocked pieces carry `waiting_on`, which the watchdog reads as not unfinished.
+
 ## Watchdog
 
 The watchdog is silent until a session needs the planner. `watch.sh` makes one check per run. It never types into a pane, claims a piece, merges or answers a permission prompt.
@@ -104,12 +109,12 @@ A check prints `ok`, `all finished`, or one line per problem:
 - `LOST <name>`: claude exited while the session still owns unfinished pieces, or before its first claim. Such a session never counts as finished.
 - `EXITED <name>`: claude exited with nothing unfinished.
 - `GONE <name>`: the session's tmux window is gone while it still owns unfinished pieces, or never claimed. It never counts as finished.
-- `WAITING <ids>`: an `approved` doc has had no owner for the stuck time. No session works on it, so the fleet cannot finish. Reported once per set of docs. Claim the doc, hold it or close it.
+- `WAITING <ids>`: an `approved` doc with `waiting_on` empty has had no owner for the stuck time. No session works on it, so the fleet cannot finish. Reported once per set of docs. Claim the doc, hold it or close it.
 - `STOPPED <fleet>`: the fleet's tmux session is gone.
 - `HUNG <name> <pid> <elapsed>`: a test or e2e runner (`node --test`, `npm test`, `npm run e2e`, `just test`, `labwc`, or Betterbird or Thunderbird on a `/tmp` profile) runs longer than 2 hours. Its cwd or command line is inside a worktree of that session. Set the time with `FLEET_HUNG_SECONDS`. The owner's own Betterbird and Firefox never match. Each pid is reported once.
 - `CI_RED <repo> <run url>`: the latest completed GitHub Actions run on the repo's default branch failed. Each head sha is reported once. The check is skipped when `gh` is missing or offline.
 
-A doc that is `approved` with no owner keeps the fleet from finishing, and the log shows `waiting: <ids>`. `all finished` means every session is finished and no such doc is left.
+A doc that is `approved` with no owner and no `waiting_on` keeps the fleet from finishing, and the log shows `waiting: <ids>`. A piece with `waiting_on` set is held or blocked and counts as finished. `all finished` means every session is finished and no such doc is left.
 
 When the loop exits, read its output, then:
 
