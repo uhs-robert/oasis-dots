@@ -39,11 +39,11 @@ sha256 of the large files:
 | What | Source (pinned) | License | Used for |
 | --- | --- | --- | --- |
 | Kokoro-82M v1.0 (onnx timestamped export) | huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped @ dd4401a9 | Apache-2.0 (read: huggingface.co/hexgrad/Kokoro-82M, the base model's card, and the onnx export's front matter) | TTS train (28 voices and blends), dev (13 other voices) |
-| Piper en_GB-aru | huggingface.co/rhasspy/piper-voices @ a2a2ad27 || CC BY 4.0 (read: the voice's MODEL_CARD, which `dl.sh` saves) | TTS train |
-| Piper en_US-kristin, en_US-john, en_US-ljspeech | same || public domain (read: the voice's MODEL_CARD, which `dl.sh` saves) | TTS train |
-| Piper en_GB-cori, en_GB-alba | same || CC BY 4.0 (read: the voice's MODEL_CARD, which `dl.sh` saves) | TTS train |
-| Piper en_GB-vctk | same || CC BY 4.0 (read: the voice's MODEL_CARD, which `dl.sh` saves) | dev only |
-| Piper en_US-joe, en_US-sam, en_US-norman | same || CC0, Apache-2.0, public domain (read: the voice's MODEL_CARD, which `dl.sh` saves) | dev only |
+| Piper en_GB-aru | huggingface.co/rhasspy/piper-voices @ a2a2ad27 | CC BY 4.0 (read: the voice's MODEL_CARD, which `dl.sh` saves) | TTS train |
+| Piper en_US-kristin, en_US-john, en_US-ljspeech | same | public domain (read: the voice's MODEL_CARD, which `dl.sh` saves) | TTS train |
+| Piper en_GB-cori, en_GB-alba | same | CC BY 4.0 (read: the voice's MODEL_CARD, which `dl.sh` saves) | TTS train |
+| Piper en_GB-vctk | same | CC BY 4.0 (read: the voice's MODEL_CARD, which `dl.sh` saves) | dev only |
+| Piper en_US-joe, en_US-sam, en_US-norman | same | CC0, Apache-2.0, public domain (read: the voice's MODEL_CARD, which `dl.sh` saves) | dev only |
 | LibriSpeech dev-clean and test-clean | openslr.org/12 (sha256 in dl.sh) | CC BY 4.0 (carried over) | false-wake SEL and TEST |
 | AMI meetings, Array1-01 (far field), 20 meetings | groups.inf.ed.ac.uk/ami (not pinned) | CC BY 4.0 (carried over) | false-wake SEL and TEST |
 
