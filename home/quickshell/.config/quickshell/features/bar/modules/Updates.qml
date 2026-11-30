@@ -14,9 +14,10 @@ BarModule {
 
     readonly property bool off: UpdatesState.reminders_off
 
-    // What is really drawn behind the icon: the island's plate at the island opacity. No plate (none, underline,
-    // brackets) gives no gap; lualine cells draw their own, lit-dependent fill that the module cannot read, so no gap.
-    readonly property color gap_fill: !Style.bar_lualine && (Style.island_plate || Style.strip_shape) ? Style.island_fill(root.island_color) : "transparent"
+    // The plate behind the icon, so a line of it under the slash cuts the slash out of the icon. No gap where no plate
+    // is drawn (none, underline, brackets), on lualine (a cell's fill depends on its lit state, which the module cannot
+    // read) and on translucent islands (no pixel may be filled twice, see the bar README).
+    readonly property color gap_fill: Style.island_filled && !Style.bar_lualine && !Style.islands_translucent ? root.island_color : "transparent"
 
     // While off the module stays as a quiet icon, even at zero updates or after a failed check.
     shown: UpdatesState.available && (root.off || UpdatesState.total > 0 || UpdatesState.error !== "")
