@@ -70,6 +70,7 @@ BarModule {
             glyph: "󰮯"
             tint: Theme.fg_dim
             slashed: true
+            gap_color: root.island_color
         }
 
         // A failed check with no counts would otherwise leave an empty, clickable gap.
