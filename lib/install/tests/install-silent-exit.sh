@@ -107,6 +107,31 @@ def ours(pid):
         return False
 
 
+def parent_of(pid):
+    try:
+        with open("/proc/%d/stat" % pid) as f:
+            return int(f.read().rsplit(")", 1)[1].split()[1])
+    except (OSError, ValueError, IndexError):
+        return 0
+
+
+def has_sleeper(inner):
+    """True once a sleep of ours runs under the inner run, directly or in the subshell of an optional step."""
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit() or not ours(int(entry)):
+            continue
+        try:
+            with open("/proc/%s/cmdline" % entry, "rb") as f:
+                if not f.read().startswith(b"sleep\0"):
+                    continue
+        except OSError:
+            continue
+        parent = parent_of(int(entry))
+        if parent == inner or parent_of(parent) == inner:
+            return True
+    return False
+
+
 def reap_ours():
     for entry in os.listdir("/proc"):
         if entry.isdigit() and int(entry) != os.getpid() and ours(int(entry)):
@@ -200,14 +225,15 @@ class Tty:
         return True
 
     def ready_pid(self, timeout=20):
-        """Waits for a whole HOLD-READY <pid> line. Ends the run and returns None when it never comes."""
+        """Waits for a whole HOLD-READY <pid> line and for the step's sleep to run: a signal that lands while bash is
+        still forking it is lost. Ends the run and returns None when either never comes."""
         end = time.time() + timeout
         while time.time() < end:
             match = re.search(r"HOLD-READY (\d+)\r?\n", self.out)
-            if match:
+            if match and has_sleeper(int(match.group(1))):
                 return int(match.group(1))
-            self.pump(0.2)
-        fail("no complete HOLD-READY line in %r" % self.out[-300:])
+            self.pump(0.1)
+        fail("no complete HOLD-READY line and running sleep in %r" % self.out[-300:])
         self.kill_group()
         return None
 
@@ -328,6 +354,9 @@ for sig, code in [(signal.SIGINT, 130), (signal.SIGTERM, 143), (signal.SIGHUP, 1
         ready, _, _ = select.select([proc.stdout], [], [], 0.2)
         if ready:
             text += os.read(proc.stdout.fileno(), 4096).decode()
+    # The sleep must run before the signal, or bash may lose it while forking.
+    while not has_sleeper(proc.pid) and time.time() < end:
+        time.sleep(0.05)
     proc.send_signal(sig)
     # The held sleep keeps the pipe open, so wait for the run itself, then end the group and read what is left.
     try:
@@ -493,11 +522,15 @@ else:
         log_text = open(logs[-1], errors="replace").read() if logs else ""
         check(logs and count(log_text, text) == 1, "%s: the log holds the report once: %r" % (label, log_text[-300:]))
 
-    for scenario in ["hold", "hold_fg"]:
-        t, inner = hold_run("ctrlc-" + scenario, scenario)
-        if t:
-            t.send(b"\x03")
-            report_once(t, "Ctrl-C (%s)" % scenario, "interrupted by SIGINT", 130)
+    # INSTALL_SILENT_EXIT_CTRLC_REPEAT repeats the Ctrl-C cases, to look for a race.
+    for attempt in range(int(os.environ.get("INSTALL_SILENT_EXIT_CTRLC_REPEAT", "1"))):
+        for scenario in ["hold", "hold_fg", "optional_hold"]:
+            t, inner = hold_run("ctrlc-%s-%d" % (scenario, attempt), scenario)
+            if t:
+                t.send(b"\x03")
+                report_once(t, "Ctrl-C (%s)" % scenario, "interrupted by SIGINT", 130)
+                if scenario == "optional_hold":
+                    check("install_steam" in t.text(), "an interrupt names the optional step: %r" % t.text()[-300:])
     # The whole process group, as a logout sends it, while a foreground child blocks.
     t, inner = hold_run("group-term", "hold_fg")
     if t:
@@ -527,13 +560,6 @@ else:
         t.signal(inner, signal.SIGKILL)
         rc = t.finish()
         check(rc == 137 and count(t.text(), "without a report") == 1, "SIGKILL on the inner run: reported once: rc=%s %r" % (rc, t.text()[-300:]))
-
-    # The interrupt names the optional step and the command.
-    t, inner = hold_run("optional-hold", "optional_hold")
-    if t:
-        t.send(b"\x03")
-        rc = t.finish()
-        check(rc == 130 and "install_steam" in t.text(), "an interrupt names the optional step: %r" % t.text()[-300:])
 
     # Closing the terminal under an interactive shell, which hangs up its job. The step blocks in a foreground child.
     # INSTALL_SILENT_EXIT_CLOSE_REPEAT repeats it, to look for a race.
@@ -576,7 +602,7 @@ EOF
 # python runs in the background so a TERM on this script reaches it and its cleanup runs.
 python3 -I "$scratch/drive.py" "$scratch" "$tree" &
 driver=$!
-trap 'kill "$driver" 2>/dev/null; wait "$driver"; exit 143' TERM HUP
+trap 'kill "$driver" 2>/dev/null; wait "$driver"; exit 143' TERM HUP INT
 wait "$driver" || failures=$((failures + 1))
 
 if [[ $failures -ne 0 ]]; then
