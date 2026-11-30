@@ -5,7 +5,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("TRAIN_ROOT", Path.home() / ".cache/voxcmd-wake-train"))   # venv, src, data (README: layout)
 WORK = Path(os.environ.get("WORK_DIR", ROOT / "work"))                                 # generated clips, features, models
 SR, FRAME = 16000, 1280
-SHIPPED = str(HERE.parent / ".local/share/voxcmd/cortana.onnx")   # the head the repo tracks now
+# The old head to compare against. Once the repo tracks the new head, the tracked file is no longer the old one, so
+# OLD_ONNX names it (README: where the blob lives). Unset, the tracked file is used.
+SHIPPED = os.environ.get("OLD_ONNX", str(HERE.parent / ".local/share/voxcmd/cortana.onnx"))
 # The stock-recipe head the synthetic-only recipe replaced, kept only for the comparison rows. Empty skips them.
 BASELINE = os.environ.get("BASELINE_ONNX", "")
 RES = ROOT / "src/openWakeWord/openwakeword/resources/models"

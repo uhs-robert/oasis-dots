@@ -11,7 +11,7 @@ head the repo ships after issue 1696. Stow ignores this folder, so it never reac
 - About 30 GB of disk: 19.5 GB of downloads in `$TRAIN_ROOT/data`, 3 GB of voices and test audio and about 4 GB of
   generated clips in `$WORK_DIR`.
 - A Python 3.10 (`PYTHON310`, default `python3.10`), `wget`, `curl`, `git` and `sha256sum`. Python 3.11 or newer runs `make_phrases.py`.
-- Network access for the downloads. Everything is pinned (see [MANIFEST.md](MANIFEST.md)).
+- Network access for the downloads. Most sources are pinned, the AMI recordings are not (see [MANIFEST.md](MANIFEST.md)).
 
 `TRAIN_ROOT` (default `~/.cache/voxcmd-wake-train`) holds `venv/`, `src/` and `data/`. `WORK_DIR` (default
 `$TRAIN_ROOT/work`) holds the generated files. Both stay outside the repo. Nothing here touches the live desktop.
@@ -20,12 +20,17 @@ head the repo ships after issue 1696. Stow ignores this folder, so it never reac
 
 ```bash
 cd home/voxcmd/wake-train
+# make_phrases.py needs Python 3.11 (tomllib), so run it with the system python3 before env.sh puts the 3.10 venv first
+T=${TRAIN_ROOT:-$HOME/.cache/voxcmd-wake-train}; mkdir -p "$T/data"
+python3 -I make_phrases.py ../.config/voxcmd/integrations "$T/data/command_phrases.txt"
 bash setup_env.sh                  # venv from requirements.lock.txt, the two pinned source repos, the v0.5.1 feature models
 bash fetch_data.sh                 # about 19.5 GB, resumable, sha256 checked
-source env.sh
-python3 -I make_phrases.py ../.config/voxcmd/integrations "$TRAIN_ROOT/data/command_phrases.txt"
 bash run.sh                        # downloads voices, makes the pools, renders, trains c1 then c3_drop0.2
 ```
+
+The phrase list depends on the integrations in the checkout. The original run read 108 phrases, and a public checkout
+gives 104, because the original machine also had a local integration that is not in the repo. Every run-in text differs
+as a result, so a rerun makes an equivalent model and not the same bytes.
 
 `run.sh` is the order of every step and ends at `$WORK_DIR/models/c3_drop0.2.onnx`. `pick.py` prints the operating
 point from public false-wake audio (SEL) and held-out synthetic voices. It never reads a real recording. The shipped
@@ -43,25 +48,32 @@ decider (`sweep.py`) and prints false wakes per hour on the public TEST audio. P
 git and out of training. The script appends one line to `$WORK_DIR/looks.jsonl` per look, so a look at a threshold
 chosen beforehand stays honest. Run it once per model.
 
-`finalrates.py` prints false wakes per hour on TEST and SEL for the shipped head and the new one.
-`render_specific.py` then `spec_eval.py shipped@0.8@A <model.onnx>@0.8@A` gives the share of mic-like utterances
-that fire without the wake word. `BASELINE_ONNX` names an older head for the comparison rows and may stay unset.
+`finalrates.py` prints false wakes per hour on TEST and SEL for the old head and the new one. `OLD_ONNX` must name the
+old head (below), because `cortana.onnx` in the repo is the new head once it is swapped in.
+`render_specific.py` then `spec_eval.py shipped@0.8@A <model.onnx>@0.8@A` (`shipped` means `OLD_ONNX`) gives the share of mic-like utterances
+that fire without the wake word. `BASELINE_ONNX` names the stock-recipe head for extra comparison rows and may stay unset.
+
+The old head is the blob that commit b7572fcba tracked: `git show b7572fcba:home/voxcmd/.local/share/voxcmd/cortana.onnx > old.onnx`.
+Export `OLD_ONNX=$PWD/old.onnx`. Unset, it falls back to the tracked file, which is only right before the swap.
 
 ## Result
 
 `c3_drop0.2` at 0.8 and 3 frames: 20 of 20 plain and 9 of 9 run-in takes, 0.31 false wakes per hour on 19.2 h of
-public audio no training saw. The shipped head before it: 10 of 20, 0 of 9, 4.78 per hour. Near words ("kortina")
-fire more often than before (20 to 29 percent of near-word utterances against 3 to 21), and Whisper confirmation
-catches them in the live path. The model was checked in a Python port of the decider, not live.
+public audio no training saw, with the frames-only rule (rule A of `sweep.py`). The head before it, same rule: 10 of 20,
+0 of 9, 4.78 per hour. With the live decider's burst rule added (rule B) the new head gives 0.68 per hour, and the old
+one 13 of 20 and 13.15 per hour. Near words that no training text held (for example "bor-TAH-na", "kor-TAH-ra") fire
+on 20 to 29 percent of utterances against 2.5 to 13.5 for the old head, both rule A. Whisper confirmation catches them
+in the live path. The model was checked in a Python port of the decider, not live.
 
 ## Licenses
 
 [MANIFEST.md](MANIFEST.md) lists every source with its license and pinned revision. Two notes:
 
 - Kokoro-82M is Apache-2.0, but its model card says its training set includes synthetic audio from closed TTS
-  vendors. The owner accepted this. Without Kokoro the development score falls from 0.834 to 0.706.
-- The ACAV100M negative features are CC BY-NC-SA 4.0, as are openWakeWord's own released models. The shipped head
-  before this recipe used them too.
+  vendors. The owner accepted this. No matched run without Kokoro exists, so its effect is unmeasured: an earlier,
+  smaller model without it scored 0.706 on the development set, against 0.834 for the final one (see the manifest).
+- The ACAV100M negative features are CC BY-NC-SA 4.0, as are openWakeWord's own released models. The head before
+  this recipe was not documented, and openWakeWord's own training uses these features.
 
 ## Files
 
@@ -89,8 +101,11 @@ Left out on purpose:
   needed, and it now sits in `train2.py`.
 - `looks.jsonl`, logs, models, features and takes: data, not recipe.
 
-Rerunning `run.sh` gives slightly different dev numbers than the findings, because the dev pool files were replaced
-once between the two renders.
+A rerun does not reproduce the bytes or the exact numbers. Training is nondeterministic (loader threads seeded by
+thread id, queue order, CUDA), the phrase list differs (above), and the dev pool files were replaced once between two
+renders of the original run. `run.sh` ends at `models/c3_drop0.2.onnx`. The shipped `cortana_synth2.onnx` is the same
+weights from a run made before the last edit of `train2.py`, with the weight names carrying a `model.` prefix. The
+tracked `train2.py` writes unprefixed names, which is what `check_model_shape.py` compares.
 
 ## Code
 
