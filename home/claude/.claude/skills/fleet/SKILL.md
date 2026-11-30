@@ -125,15 +125,15 @@ When the loop exits, read its output, then:
 5. A `CI_RED` main: find the session that merged the failed run's head. Take the run id from the URL, then `gh run view <run id> --json headSha -q .headSha`, `git fetch origin` and `git log -1 --format=%an%n%s <head sha>`. Find the merged piece's owner in `plans ls`, and tell it by `SendMessage` that main is red, with the run URL. Tell the owner as well.
 6. Start the loop again with the same command.
 
+One stall wakes the planner once. The check keeps the stall in its state file, so the restarted loop stays quiet on it until the pane or the progress moves again. The state, kept per fleet, also carries the stall timing across runs. The log is `<main checkout>/.logs/<project>/fleet-watch.md`.
+
+A session in another permission mode than the fleet sessions (`auto`) can have its `SendMessage` held for approval or lost. A test from an `auto` session reached an `auto` fleet session, but it could not cover a default-mode sender. So after a nudge, check the pane after a few minutes. If a `[Cross-session delivery notice]` says the message is held, or the session did not react, run `~/.claude/skills/fleet/watch.sh --nudge <fleet-session> <project> <name>`. It types the nudge text into that window only when the pane is idle with an empty prompt box and a claude process below it, and it logs the nudge.
+
 ### Standing overseers
 
 The same check covers the windows of the overseers that an orchestrator starts (orchestrator skill, Overseers). Their tmux session is `overseers-<repo>`, so pass that as `<fleet-session>`. Set `FLEET_STANDING=1` before `timeout`, as for `FLEET_ALL_PROJECTS`. Then an empty queue is normal, and the check prints `ok` where it prints `all finished`, so the loop does not end on it. Nothing then ends the loop while the tmux session stays. Stop it by hand when no overseer remains.
 
 A window named `<name>-done` is a replaced overseer. It raises nothing while it owns no docs. A doc left under that old name still raises `LOST` or `GONE`. Handle each line as in the list above. Questions and merges do not come through this check: `plans watch` carries them.
-
-One stall wakes the planner once. The check keeps the stall in its state file, so the restarted loop stays quiet on it until the pane or the progress moves again. The state, kept per fleet, also carries the stall timing across runs. The log is `<main checkout>/.logs/<project>/fleet-watch.md`.
-
-A session in another permission mode than the fleet sessions (`auto`) can have its `SendMessage` held for approval or lost. A test from an `auto` session reached an `auto` fleet session, but it could not cover a default-mode sender. So after a nudge, check the pane after a few minutes. If a `[Cross-session delivery notice]` says the message is held, or the session did not react, run `~/.claude/skills/fleet/watch.sh --nudge <fleet-session> <project> <name>`. It types the nudge text into that window only when the pane is idle with an empty prompt box and a claude process below it, and it logs the nudge.
 
 ## Placeholders
 
@@ -153,7 +153,7 @@ Fill these in `launch-prompt.txt` and `roster.md`, and the same names in `overse
 | `<tmux_session>` | the tmux session of the overseers, `overseers-<repo>`, with a dot in the repo name written as a dash |
 | `<merge_step>` | the repo's merge command or skill, used inside `<merge_rule>`. Read it from the repo's `AGENTS.md` or `CLAUDE.md`. If neither names one, ask the owner |
 | `<merge_rule>` | the owner's answer on finished work, in one or two sentences. To merge: "Merge only through the repo's merge step, `<merge_step>`, and through no other merge command. Run it once its check passes and the reviewer agent approves with no revisions." To stop at review-ready PRs: "Do not merge. Stop when each PR is review-ready." |
-| `<hand_check_rule>` | the owner's hand-check choice, in one sentence |
+| `<hand_check_rule>` | the owner's hand-check choice, in one sentence. An overseer gets the merge text and the hold text: it merges when the check passes and the reviewer approves, and it holds a hand check |
 | `<date>`, `<coordinator_line>` | the roster's date, and one sentence on whether a coordinator runs |
 | `<release_rule>`, `<excluded_pieces_rule>` | the owner's release and exclusion rules, one sentence each |
 | `<waiting_session>`, `<other_session>`, `<piece>`, `<file>`, `<outside_session>` | the roster's rows for order, shared files and outside sessions |

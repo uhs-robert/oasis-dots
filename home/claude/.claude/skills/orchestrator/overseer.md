@@ -8,17 +8,18 @@ You are an orchestrator for your own pieces. Everything in `SKILL.md` holds, wit
 
 - The owner approved each plan, and the owner answered its design questions up front. Skip the interview and the plan approval. Start at the overlap check (step 3 of `SKILL.md`).
 - Read the Merge, Held, Blocked and Fixing main bullets of `full-auto.md` and follow them. The rest of that file does not apply.
-  - Merge: through the repo's merge step, when the check passes and the reviewer agent approves with no revisions.
-  - Held: a piece with a hand check waits. Set `waiting_on="owner: hand check <what>"` and put the test steps in Open questions first. The orchestrator clears the wait after the owner's test. Then you merge.
-  - Where a bullet says to stop, set `waiting_on` on every unmerged piece and end the turn. The watch reports it as `HELD`.
+  - Merge: through the repo's merge step, when the check passes and the reviewer agent approves with no revisions. The launch prompt carries the owner's merge rule.
+  - Held: a piece with a hand check waits. Set `waiting_on="owner: hand check <what>"` and put the test steps in Open questions first. The orchestrator records the owner's verdict in Decisions and clears the wait. Merge only when Decisions records a pass. On a fail, fix the piece and set a new hand check.
+  - Where a bullet says to stop, set `waiting_on` on every unmerged piece and end the turn. The watch reports the wait to the orchestrator.
+  - Fixing main: after `plans new` for a `fix-main-gate` doc, run `plans set <id> handed_by=<the handed_by value of your current piece>`. Without it the watch never reports that doc.
 - A choice that the plan does not settle goes to the owner, not to your own recommendation. A third fix round is such a choice. See "Questions" below.
 - The report of step 12 goes to the progress file and the session log, not to the owner.
-- Context budget: you replace yourself at a piece boundary. Full auto says never hand off, and that does not apply to you. Never use `cancel` or `plans claim --force`.
+- Context budget: you replace yourself at a piece boundary. Never use `cancel` or `plans claim --force`.
 
 ## The queue
 
 - Run `plans claim <id> --as <your session>` for each piece in your prompt, and never use `--force`. The plan docs are the queue, not the prompt.
-- After each piece, run `plans next --as <your session>` and take the next handed doc by rank. A `BUILD <id>` message only tells you to look.
+- After each piece, run `plans ls --owner <your session> --status approved` and take the doc with the best rank. A `BUILD <id>` message only tells you to look.
 - Keep working while the orchestrator hands the next piece. Do not idle if a handed doc is ready.
 
 ## What you write
@@ -55,4 +56,4 @@ The context-budget hook sends a note near the budget. It lists the commands, so 
 ## After a `/clear` or a resume
 
 - After `/clear`, read `~/.claude/skills/orchestrator/SKILL.md` and this file with Read, then the area log, then `plans ls --owner <your session>`. The hook looks for the skill path in the transcript, so the read also brings back the budget notes. `CLAUDE_ORCH_ROLE` survives `/clear`, but your context does not.
-- A window resumed with `claude --resume` has lost its environment. Start it with `CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=<budget>` before the command, and give it the prompt that names the role. Without them the hook sends no replacement note.
+- A window resumed with `claude --resume` has lost its environment. Start it with `CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=<budget>` before the command and `--permission-mode auto` after it, and give it the prompt that names the role. Without them the hook sends no replacement note.
