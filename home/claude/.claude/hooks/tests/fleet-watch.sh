@@ -6,6 +6,8 @@
 set -uo pipefail
 skill=${FLEET_SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)/../../skills/fleet}
 guard=$(cd "$(dirname "$0")" && pwd)/../guard-wait-loops.sh
+# shellcheck source=../../skills/fleet/claude-runs-in.sh
+source "$skill/claude-runs-in.sh"
 pass=0 fail=0
 
 work=$(mktemp -d)
@@ -494,9 +496,27 @@ check "an unowned approved doc with waiting_on set does not block finishing" tes
 rm "$PLANS_DATA/APPROVED.json"
 
 # A standing overseer session: an empty queue is ok and does not end the loop, and the problems still show
+# Readiness is observed, never through a check, which consumes the reports that come once.
+# wait_for <command...>: up to 10 s
+wait_for() {
+  for _ in $(seq 1 100); do
+    ! "$@" || return 0
+    sleep 0.1
+  done
+  return 1
+}
+claude_in() { claude_runs_in "$(t display-message -p -t "$1" '#{pane_pid}')"; }
+pane_has() { t capture-pane -p -t "$1" | grep -qF -- "$2"; }
+idle_pane() { claude_in "$1" && pane_has "$1" '❯'; }
+idle_ready() { for target in "$@"; do wait_for idle_pane "$target"; done; }
+# leave_claude <target>: the pane becomes the shell that is left when claude exits
+leave_claude() {
+  t respawn-window -k -t "$1" "PS1='shell ready>' exec sh"
+  wait_for pane_has "$1" 'shell ready>'
+}
 standing() { FLEET_STANDING=1 watch "$@"; }
 win f17 ov-a-1 pane-idle
-sleep 1
+idle_ready '=f17:=ov-a-1'
 doc ov-a-1 piece-a1 building
 standing f17 st >/dev/null 2>&1
 rm "$PLANS_DATA/ov-a-1.json"
@@ -512,11 +532,7 @@ out=$(standing f17 st 2>&1)
 check "a stuck standing overseer is still reported" grep -q '^STUCK ov-a-1' <<<"$out"
 # The last overseer leaves claude, so only a shell is left in the session
 rm "$PLANS_DATA/ov-a-1.json"
-t respawn-window -k -t '=f17:=ov-a-1' "exec sh"
-sleep 1
-standing f17 st >/dev/null 2>&1
-t send-keys -t '=f17:=ov-a-1' 'echo moved' Enter
-sleep 1
+leave_claude '=f17:=ov-a-1'
 out=$(standing f17 st 2>&1)
 check "a last overseer that left claude is reported EXITED" grep -q '^EXITED ov-a-1' <<<"$out"
 out=$(standing f17 st 2>&1)
@@ -524,6 +540,52 @@ check "with no overseer left the check stays ok" test "$out" = ok
 t kill-session -t '=f17'
 out=$(standing f17 st 2>&1)
 check "a standing session that is gone prints STOPPED" test "${out%% *}" = STOPPED
+
+# A replaced overseer: its window is <name>-done and its docs are with the replacement, so it raises nothing
+win f18 ov-b-1 pane-idle
+win f18 ov-c-1 pane-idle
+win f18 ov-c-2 pane-idle
+idle_ready '=f18:=ov-b-1' '=f18:=ov-c-1' '=f18:=ov-c-2'
+doc ov-b-1 piece-b1 building
+doc ov-c-2 piece-c2 review "owner: look"
+standing f18 dn >/dev/null 2>&1
+rm "$PLANS_DATA/ov-b-1.json"
+t rename-window -t '=f18:=ov-b-1' ov-b-1-done
+# ov-c-1 never owned a doc at any check
+t rename-window -t '=f18:=ov-c-1' ov-c-1-done
+out=$(standing f18 dn 2>&1)
+check "a replaced overseer raises no GONE under its old name" test "$out" = ok
+leave_claude '=f18:=ov-b-1-done'
+out=$(standing f18 dn 2>&1)
+check "a -done window whose claude left raises no LOST" test "$out" = ok
+t kill-window -t '=f18:=ov-b-1-done'
+t kill-window -t '=f18:=ov-c-1-done'
+out=$(standing f18 dn 2>&1)
+check "a closed -done window raises no GONE" test "$out" = ok
+out=$(watch f18 dn 2>&1)
+check "a -done window does not hold up finishing" test "$out" = "all finished"
+
+# A window that still owns a doc keeps LOST and GONE, -done or not
+win f19 ov-d-1 pane-idle
+win f19 ov-e-1-done pane-idle
+win f19 ov-f-1-done pane-idle
+win f19 ov-g-1 pane-idle
+win f19 ov-h-2 pane-idle
+idle_ready '=f19:=ov-d-1' '=f19:=ov-e-1-done' '=f19:=ov-f-1-done' '=f19:=ov-g-1' '=f19:=ov-h-2'
+for n in ov-d-1 ov-e-1-done ov-f-1-done ov-g-1; do doc "$n" "piece-$n" building; done
+standing f19 dk >/dev/null 2>&1
+t rename-window -t '=f19:=ov-d-1' ov-d-1-done
+leave_claude '=f19:=ov-e-1-done'
+t kill-window -t '=f19:=ov-f-1-done'
+leave_claude '=f19:=ov-g-1'
+out=$(standing f19 dk 2>&1)
+check "a doc left with the old name of a -done window is reported GONE" grep -q '^GONE ov-d-1: .*piece-ov-d-1$' <<<"$out"
+check "a -done window that still owns a doc is reported LOST" grep -q '^LOST ov-e-1-done: ' <<<"$out"
+check "a closed -done window that still owns a doc is reported GONE" grep -q '^GONE ov-f-1-done: ' <<<"$out"
+check "another window that still owns a doc is reported LOST" grep -q '^LOST ov-g-1: ' <<<"$out"
+leave_claude '=f19:=ov-h-2'
+out=$(standing f19 dk 2>&1)
+check "a window that left claude before its first claim is still LOST" grep -q '^LOST ov-h-2: .*first claim' <<<"$out"
 
 # A long-idle session whose pieces all wait is never STUCK
 win f16 df-quiet pane-idle

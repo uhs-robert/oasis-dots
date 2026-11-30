@@ -23,7 +23,8 @@ cat >"$work/bin/claude" <<'STANDIN'
 echo "standin budget=${CLAUDE_CONTEXT_BUDGET:-none} args=$#"
 echo "standin role=${CLAUDE_ORCH_ROLE:-none}"
 for a in "$@"; do echo "arg:$a"; done
-sleep 60
+echo "standin end"
+sleep 300
 STANDIN
 chmod +x "$work/bin/claude"
 
@@ -45,7 +46,7 @@ flag_has_value() { grep -x -A1 -- "arg:$2" <<<"$1" | grep -qx -- "arg:$3"; }
 has_name() { t list-windows -a -F '#{window_name}' | grep -qx "$1"; }
 pane_of() { t capture-pane -p -t "$1"; }
 
-PATH=$work/bin:$PATH t new-session -d -s main -c "$work" "sleep 60" || {
+PATH=$work/bin:$PATH t new-session -d -s main -c "$work" "sleep 300" || {
   echo "FAIL could not start the private tmux server"
   exit 1
 }
@@ -53,10 +54,19 @@ git -C "$work" init -q
 # shellcheck disable=SC2016 # the dollar sign is literal test text
 printf '/orchestrator Start on the piece. Line one.\nsecond line with "quotes" and $dollar\n' >"$work/prompt.txt"
 
-caller=$(t new-window -d -P -F '#{pane_id}' -n caller "sleep 60")
+caller=$(t new-window -d -P -F '#{pane_id}' -n caller "sleep 300")
 # spawn [env...] -- args: runs the script from the repo as the pane of the caller window
 spawn() { (cd "$work" && TMUX=$(t display-message -p '#{socket_path},#{pid},0') TMUX_PANE=$caller PATH=$work/bin:$PATH "$skill/spawn-orchestrator.sh" "$@"); }
 settle() { sleep 1; }
+# pane_shows <target> <line>: waits up to 10 s until the pane holds that line
+pane_shows() {
+  for _ in $(seq 1 100); do
+    ! pane_of "$1" 2>/dev/null | grep -qxF -- "$2" || return 0
+    sleep 0.1
+  done
+  return 1
+}
+standin_ready() { pane_shows "$1" "standin end"; }
 
 # A plain spawn: no model, no budget, no permission mode
 spawn df-one "$work/prompt.txt" >/dev/null 2>&1
@@ -174,7 +184,7 @@ windows_in() { t list-windows -t "=$1" -F '#{window_name}' | sort | tr '\n' ' ';
 t new-session -d -s overseers-r-other -n other-win "sleep 300"
 out=$(spawn ov-bar-1 "$work/prompt.txt" --into overseers-r --permission-mode auto --role overseer 2>&1)
 check "a start into a new tmux session exits 0" test $? -eq 0
-settle
+standin_ready '=overseers-r:=ov-bar-1'
 check "a session whose name only starts the same is not used" test "$(windows_in overseers-r-other)" = "other-win "
 check "--into makes the session with the one window" test "$(windows_in overseers-r)" = "ov-bar-1 "
 check "it prints the command that switches the client" grep -qx "tmux switch-client -t overseers-r" <<<"$out"
@@ -189,7 +199,7 @@ mkdir "$work/ov 'q' dir"
 printf '/orchestrator overseer odd $path "prompt".\n' >"$work/ov 'q' dir/p.txt"
 spawn ov-bar-2 "$work/ov 'q' dir/p.txt" --role overseer --budget 424242 --model 'opus[1m]' --into overseers-r --permission-mode auto >/dev/null 2>&1
 check "a start into the standing session exits 0" test $? -eq 0
-settle
+standin_ready '=overseers-r:=ov-bar-2'
 check "a second start adds a window to it" test "$(windows_in overseers-r)" = "ov-bar-1 ov-bar-2 "
 pane=$(pane_of '=overseers-r:=ov-bar-2')
 check "--budget replaces the overseer's default" grep -q "standin budget=424242 args=7" <<<"$pane"
@@ -200,31 +210,61 @@ check "an odd prompt path reaches an overseer intact" grep -qF 'overseer odd $pa
 check "a new window in the session is not made active" test "$(t display-message -p -t '=overseers-r:=ov-bar-2' '#{window_active}')" = 0
 
 spawn ov-solo-1 "$work/prompt.txt" --role overseer >/dev/null 2>&1
-settle
+standin_ready '=main:=ov-solo-1'
 pane=$(pane_of '=main:=ov-solo-1')
 check "a role alone sets no permission mode" not grep -q -e --permission-mode <<<"$pane"
 spawn df-mode "$work/prompt.txt" --permission-mode auto >/dev/null 2>&1
-settle
+standin_ready '=main:=df-mode'
 pane=$(pane_of '=main:=df-mode')
 check "a mode alone sets no role" grep -qx "standin role=none" <<<"$pane"
 check "a mode alone sets no budget" grep -q "standin budget=none args=5" <<<"$pane"
 
 # The role and budget stay with claude and do not reach the shell that follows it.
-printf '#!/bin/sh\nexit 0\n' >"$work/bin/claude-quick"
+printf '#!/bin/sh\necho quick ran\n' >"$work/bin/claude-quick"
 chmod +x "$work/bin/claude-quick"
-# The owner's own shell can be slow to show its prompt.
 t set-option -g default-shell /bin/sh
+t set-environment -g PS1 'shell ready>'
 t new-session -d -s quick -n quick-win "sleep 300"
 mv "$work/bin/claude" "$work/bin/claude-slow"
 mv "$work/bin/claude-quick" "$work/bin/claude"
 spawn ov-quick-1 "$work/prompt.txt" --into quick --role overseer >/dev/null 2>&1
-settle
+pane_shows '=quick:=ov-quick-1' 'quick ran'
 mv "$work/bin/claude-slow" "$work/bin/claude"
+pane_shows '=quick:=ov-quick-1' 'shell ready>'
 t set-option -gu default-shell
+t set-environment -gu PS1
 # shellcheck disable=SC2016 # the pane's shell expands it
 t send-keys -t '=quick:=ov-quick-1' 'echo "after=[$CLAUDE_ORCH_ROLE$CLAUDE_CONTEXT_BUDGET]"' Enter
-settle
-check "the shell after claude has no role" grep -qF 'after=[]' <<<"$(pane_of '=quick:=ov-quick-1')"
+check "the shell after claude has no role" pane_shows '=quick:=ov-quick-1' 'after=[]'
+
+# A plain start from an overseer's window: the role and the budget of the caller do not reach the new session.
+overseer_pane=$(t display-message -p -t '=overseers-r:=ov-bar-1' '#{pane_id}')
+spawn_as_overseer() { caller=$overseer_pane CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=500000 spawn "$@" >/dev/null 2>&1; }
+spawn_as_overseer df-child "$work/prompt.txt"
+spawn_as_overseer df-child-into "$work/prompt.txt" --into child-s
+for window in =overseers-r:=df-child =child-s:=df-child-into; do
+  standin_ready "$window"
+  pane=$(pane_of "$window")
+  check "a plain start from an overseer passes no role to $window" grep -qx "standin role=none" <<<"$pane"
+  check "a plain start from an overseer passes no budget to $window" grep -q "standin budget=none" <<<"$pane"
+done
+
+# The replacement command of the overseer's note, run as written in the overseer's window
+mkdir "$work/note-state"
+{
+  printf '{"message":{"content":[{"type":"text","text":"Base directory for this skill: %s/.claude/skills/orchestrator\\n"}]}}\n' "$HOME"
+  printf '{"message":{"usage":{"input_tokens":480000}}}\n'
+} >"$work/note.jsonl"
+command=$(jq -nc --arg t "$work/note.jsonl" '{transcript_path: $t, session_id: "n1"}' |
+  TMUX=x CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=500000 CLAUDE_CONTEXT_STATE_DIR=$work/note-state "$skill/../../hooks/context-budget.sh" |
+  jq -r .hookSpecificOutput.additionalContext | grep -o 'spawn-orchestrator\.sh .*--budget [0-9]*')
+command=${command/'ov-<area>-<n+1>'/ov-bar-3}
+command=${command/'<prompt-file>'/"'$work/prompt.txt'"}
+(cd "$work" && TMUX=$(t display-message -p '#{socket_path},#{pid},0') TMUX_PANE=$overseer_pane PATH=$work/bin:$PATH bash -c "'$skill'/$command" >/dev/null 2>&1)
+check "the note's replacement command runs as written" test $? -eq 0
+standin_ready '=overseers-r:=ov-bar-3'
+check "it opens the replacement beside the overseer" grep -qw ov-bar-3 <<<"$(windows_in overseers-r)"
+check "the replacement has the role" grep -qx "standin role=overseer" <<<"$(pane_of '=overseers-r:=ov-bar-3')"
 
 # Two starts at the same moment. The slow has-session puts both past any check for the missing session.
 mkdir "$work/slowbin"
@@ -264,6 +304,9 @@ refused "an overseer without the ov- prefix is refused" 2 df-x "$work/prompt.txt
 refused "an overseer name that only holds ov is refused" 2 ovx-1 "$work/prompt.txt" --into new-s --role overseer
 refused "an empty session name is refused" 2 ov-x-1 "$work/prompt.txt" --into ''
 refused "a session name with a colon is refused" 2 ov-x-1 "$work/prompt.txt" --into 'a:b'
+refused "a session name with a dot is refused" 2 ov-x-1 "$work/prompt.txt" --into overseers-foo.js
+refused "a session name with a slash is refused, as in watch.sh" 2 ov-x-1 "$work/prompt.txt" --into overseers-a/b
+refused "a session name with a leading underscore is refused, as in watch.sh" 2 ov-x-1 "$work/prompt.txt" --into _x
 refused "a session name starting with a dash is refused" 2 ov-x-1 "$work/prompt.txt" --into -a
 refused "--into without a value is refused" 2 ov-x-1 "$work/prompt.txt" --into
 check "the refusals made no tmux session" test "$(sessions)" = "$sessions_before"
