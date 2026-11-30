@@ -12,7 +12,7 @@ work=$(mktemp -d)
 socket=fleet-watch-test-$$
 # TMUX_TMPDIR keeps even a stray bare `tmux` away from the owner's default socket.
 export TMUX_TMPDIR=$work
-unset TMUX TMUX_PANE
+unset TMUX TMUX_PANE FLEET_STANDING
 t() { tmux -L "$socket" "$@"; }
 cleanup() {
   jobs -p | xargs -r kill 2>/dev/null
@@ -492,6 +492,38 @@ jq -n '[{id: "piece-wait", project: "p", status: "approved", owner_session: "non
 out=$(watch f15 p 2>&1)
 check "an unowned approved doc with waiting_on set does not block finishing" test "$out" = "all finished"
 rm "$PLANS_DATA/APPROVED.json"
+
+# A standing overseer session: an empty queue is ok and does not end the loop, and the problems still show
+standing() { FLEET_STANDING=1 watch "$@"; }
+win f17 ov-a-1 pane-idle
+sleep 1
+doc ov-a-1 piece-a1 building
+standing f17 st >/dev/null 2>&1
+rm "$PLANS_DATA/ov-a-1.json"
+out=$(standing f17 st 2>&1)
+check "an empty queue of a standing overseer is ok" test "$out" = ok
+for value in 0 ''; do
+  out=$(FLEET_STANDING=$value watch f17 st 2>&1)
+  check "FLEET_STANDING='$value' still gives all finished" test "$out" = "all finished"
+done
+doc ov-a-1 piece-a2 building
+sleep 4
+out=$(standing f17 st 2>&1)
+check "a stuck standing overseer is still reported" grep -q '^STUCK ov-a-1' <<<"$out"
+# The last overseer leaves claude, so only a shell is left in the session
+rm "$PLANS_DATA/ov-a-1.json"
+t respawn-window -k -t '=f17:=ov-a-1' "exec sh"
+sleep 1
+standing f17 st >/dev/null 2>&1
+t send-keys -t '=f17:=ov-a-1' 'echo moved' Enter
+sleep 1
+out=$(standing f17 st 2>&1)
+check "a last overseer that left claude is reported EXITED" grep -q '^EXITED ov-a-1' <<<"$out"
+out=$(standing f17 st 2>&1)
+check "with no overseer left the check stays ok" test "$out" = ok
+t kill-session -t '=f17'
+out=$(standing f17 st 2>&1)
+check "a standing session that is gone prints STOPPED" test "${out%% *}" = STOPPED
 
 # A long-idle session whose pieces all wait is never STUCK
 win f16 df-quiet pane-idle
