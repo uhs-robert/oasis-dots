@@ -58,7 +58,8 @@ while (($#)); do
     ;;
   --into)
     [[ $# -ge 2 ]] || usage
-    valid_session_name "$2" && [[ $2 != *[.:]* ]] || refuse "bad tmux session name: $2"
+    # The grammar of fleet/watch.sh, so the watchdog can check every session made here.
+    [[ $2 =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || refuse "bad tmux session name (letters, digits, _ and -): $2"
     into=$2
     shift 2
     ;;

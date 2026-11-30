@@ -17,6 +17,7 @@
 #                     a test or e2e runner started from a worktree of the session runs past the hung time
 #     CI_RED <repo> <run url>
 #                     the latest completed CI run on the repo's default branch failed; reported once per head sha
+# A window named <name>-done that owns no docs is a replaced session: it raises nothing and does not hold up finishing.
 # A stall that was reported prints `ok` on later checks until the pane or the progress moves again, so a loop that
 # restarts after the planner handled it does not wake on it twice. The state between checks is
 # <main checkout>/.logs/<project>/fleet-watch-<fleet>.state, with a lock of the same stem. The log is fleet-watch.md
@@ -346,7 +347,7 @@ nudge() { # <window name>
 }
 
 pass() {
-  local now windows pane name dead pane_pid text new_hash docs ids active unfinished state quiet progress
+  local now windows pane name dead pane_pid text new_hash docs ids active unfinished state quiet progress replaced_window
   now=$(date +%s)
   ps_out=$(ps -eo pid=,ppid=,etimes=,args= 2>/dev/null)
   windows=$(tmux list-windows -t "=$fleet" -F '#{pane_id}|#{window_name}|#{pane_dead}|#{pane_pid}' 2>/dev/null) || return 2
@@ -365,6 +366,11 @@ pass() {
       continue
     fi
     ids=$(jq -r '[.[].id] | join(",")' <<<"$docs")
+    # A handoff renames the replaced session's window to <name>-done, which owns no docs and has no work left to lose.
+    if [[ $name == *-done && -z $ids ]]; then
+      log "$name replaced, owns nothing"
+      continue
+    fi
     unfinished=$(jq '[.[] | select((.status == "building" or .status == "review" or .status == "approved") and .waiting_on == "")] | length' <<<"$docs")
     active=$unfinished
     [[ -z $ids ]] || ever_owned[$name]=1
@@ -454,7 +460,9 @@ pass() {
     fi
     ids=$(jq -r '[.[].id] | join(",")' <<<"$docs")
     active=$(jq '[.[] | select((.status == "building" or .status == "review" or .status == "approved") and .waiting_on == "")] | length' <<<"$docs")
-    [[ -z $ids ]] || ever_owned[$name]=1
+    # A window renamed to <name>-done was replaced, not closed before its first claim. Only docs it left behind count.
+    replaced_window=$name-done
+    [[ -z $ids && -z ${seen[$replaced_window]:-} ]] || ever_owned[$name]=1
     if ((active > 0)) || [[ ${ever_owned[$name]:-0} != 1 ]]; then
       all_finished=0
       if [[ -z ${acted_hash[$name]:-} ]]; then
