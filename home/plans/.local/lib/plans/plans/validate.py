@@ -27,6 +27,10 @@ OWNER_VALUE_KEYS = (*SESSION_VALUE_KEYS, OWNER_HOST)
 LAST_OWNER_SESSION = "last_owner_session"
 LAST_OWNER_SESSION_ID = "last_owner_session_id"
 LAST_OWNER_KEYS = (LAST_OWNER_SESSION, LAST_OWNER_SESSION_ID)
+# The orchestrator that handed the piece to an overseer (a session that builds pieces for it). `plans watch` filters on
+# it. The key is optional, and only `handoff` and `set` write it.
+HANDED_BY = "handed_by"
+OVERSEER_PREFIX = "ov-"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 CHECKLIST_ITEM = re.compile(r"- \[[ xX]\] .*")
 # The keys whose value a write must take from a closed set.
@@ -92,6 +96,8 @@ def key_findings(doc):
         flag(LAST_OWNER_SESSION, "last-owner-session", f'{LAST_OWNER_SESSION} {keys[LAST_OWNER_SESSION]!r} is no session name (like dotfiles-56), "" when unset')
     if LAST_OWNER_SESSION_ID in keys and not isinstance(keys[LAST_OWNER_SESSION_ID], str):
         flag(LAST_OWNER_SESSION_ID, "last-owner-session-id", f'{LAST_OWNER_SESSION_ID} must be a string, "" when unset')
+    if HANDED_BY in keys and write_problem(HANDED_BY, keys[HANDED_BY]):
+        flag(HANDED_BY, "handed-by", f"{HANDED_BY} {write_problem(HANDED_BY, keys[HANDED_BY])}")
     if "waiting_on" in keys and not isinstance(keys["waiting_on"], str):
         flag("waiting_on", "waiting-on", 'waiting_on must be a string, "" when the doc waits on nothing')
     for key in parse.LIST_KEYS:
@@ -159,12 +165,23 @@ def is_session_or_none(value):
     return value == NO_SESSION or (isinstance(value, str) and SESSION.fullmatch(value) is not None)
 
 
+def is_overseer(session):
+    return session.startswith(OVERSEER_PREFIX)
+
+
+def handed_by_change(sender, receiver):
+    """The handed_by write of a handoff. One between two overseers, or between two orchestrators, keeps the value."""
+    return {HANDED_BY: sender} if is_overseer(receiver) and not is_overseer(sender) else {}
+
+
 def write_problem(key, value):
     """Why a write may not set `key` to `value`, or None. `plans set`, `plans claim` and the board all check with it."""
     if key in CLOSED_VALUES and value not in CLOSED_VALUES[key]:
         return f"{key} {value!r} is none of {', '.join(CLOSED_VALUES[key])}"
     if key == "owner_session" and not is_session_or_none(value):
         return f"{value!r} is no session name (like dotfiles-56) or none"
+    if key == HANDED_BY and value != "" and not is_session_or_none(value):
+        return f"{value!r} is no session name (like dotfiles-56) or none, \"\" when unset"
     return None
 
 

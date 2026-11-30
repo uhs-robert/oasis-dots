@@ -87,7 +87,7 @@ An orchestrator that handed pieces to other sessions runs `plans watch` as a bac
 plans watch --project claude --name dotfiles-56 --parent-pid "$CLAUDE_PID"
 ```
 
-It watches each doc, in any project, whose `handed_by` names `--name`. It skips a doc that this session owns itself. It prints one batch of lines and exits 0:
+It watches each doc, in any project, whose `handed_by` names `--name`. `handoff` writes the caller there when the receiver is named `ov-*` and the caller is not. Every other `handoff` keeps the value, so a piece stays with its orchestrator when it moves between overseers. A successor orchestrator runs `plans set <id> handed_by=<self>` for each piece that an overseer owns. The watch skips a doc that the `--name` session owns itself. It prints one batch of lines and exits 0:
 
 | Line | Meaning |
 | --- | --- |
@@ -99,7 +99,9 @@ It watches each doc, in any project, whose `handed_by` names `--name`. It skips 
 | `UNREADABLE <path>` | the doc left the front matter subset |
 | `NONE` | no doc is in scope at the start |
 
-Handle the lines, then run the same command again. The state file `.logs/<project>/plans-watch-<name>.state` holds what was printed. So a change between two runs shows once, and nothing repeats after a successful run. A run that fails during the print or the save repeats its batch. A new start with the same name and project stops the old one. Give each orchestrator its own name, and always the same `--project`.
+After a wake, start the same command again first, then handle the lines. After `NONE`, start it again at the next handoff to an overseer. A wait that is cleared and set again to the same text while no watcher runs gives no event. After a `/clear` or a resume, also read the tail of `.logs/<project>/plans-watch.md`, because a run can have printed to a task that no longer wakes you.
+
+The state file `.logs/<project>/plans-watch-<name>.state` holds what was printed. So a change between two runs shows once, and nothing repeats after a successful run. A run that fails during the print or the save repeats its batch. A new start with the same name and project stops the old one. Give each orchestrator its own name, and always the same `--project`.
 
 A change counts after the doc stays the same for 20 seconds (`--debounce`). The batch then waits 20 seconds more for other events. SIGTERM, or the end of the `--parent-pid` process, ends the run with no output and exit 0. Exit 1 is a failure, such as a closed stdout or an old watcher that does not stop. `.logs/<project>/plans-watch.md` logs each start, takeover and event.
 
@@ -243,6 +245,7 @@ updated: "2026-11-05"
 | `owner_session_id`, `owner_session_pid` | the owner's session id and pid, `""` when unknown; optional, and a new owner name clears them |
 | `owner_host` | the host the owner session runs on, written by `claim`, `""` when unset; optional, and a new owner name clears it |
 | `last_owner_session`, `last_owner_session_id` | the dead owner that a release freed the doc from, `""` once anyone writes `owner_session`; optional |
+| `handed_by` | the orchestrator that handed the piece to an overseer (a session named `ov-*`), `""` or `none` when unset; optional, see Watch |
 | `rank` | one order per repo, lowest first, in steps of 10 |
 | `depends_on` | the ids that must be finished first |
 | `waiting_on` | what the doc waits on the owner for, else `""` |

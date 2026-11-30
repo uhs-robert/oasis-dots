@@ -10,11 +10,13 @@ import tempfile
 import time
 import unittest
 
+from unittest import mock
+
 sys.dont_write_bytecode = True
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIBRARY = os.path.join(PACKAGE, ".local", "lib", "plans")
 sys.path.insert(0, LIBRARY)
-from plans import parse, store, watch  # noqa: E402
+from plans import parse, store, validate, watch  # noqa: E402
 
 for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
              "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX"):
@@ -29,7 +31,7 @@ FAST = ("--poll", "0.05", "--debounce", "0.1")
 
 
 def doc_text(doc_id, owner="ov-bar-1", status="building", waiting_on="", handed_by=ME, extra=""):
-    by = f"{watch.HANDED_BY}: {handed_by}\n" if handed_by else ""
+    by = f"{validate.HANDED_BY}: {handed_by}\n" if handed_by else ""
     return (f'---\nid: {doc_id}\nproject: proj\nkind: feature\nstatus: {status}\nowner_session: {owner}\nrank: 10\n'
             f'depends_on: []\nwaiting_on: "{waiting_on}"\nissue: none\npr: none\nbranch: none\nupdated: "2026-11-01"\n'
             f"{by}{extra}---\n# {doc_id}\n\n## Open questions\n")
@@ -265,7 +267,7 @@ class WatchRulesTest(RepoTest):
         self.assertEqual(self.run_watch({30: lambda: self.put_text("demo", "nothing")}), unreadable)
         self.assertEqual(self.run_watch(end=HOUR), [])
         self.assertEqual(self.run_watch({30: lambda: self.put("demo")}), [])
-        self.assertEqual(self.run_watch({30: lambda: self.put_text("demo", "nothing")}), unreadable)
+        self.assertEqual(self.run_watch({30: lambda: self.put_text("demo", doc_text("demo").replace("feature", "plan"))}), unreadable)
         self.remove("demo")
         self.assertEqual(self.run_watch(), ["CLOSED demo ov-bar-1"])
 
@@ -513,6 +515,49 @@ class WatchProcessTest(RepoTest):
         self.assertEqual(self.finish(process)[0], "ASK demo ov-bar-1: owner: a\n")
         self.assertEqual(self.state()["proj/demo"]["waiting_on"], "owner: a")
 
+    def test_a_takeover_during_the_poll_that_finds_a_batch_leaves_it_to_the_next_start(self):
+        self.put("demo", waiting_on="owner: a")
+        process = self.start(timing=("--poll", "0.05", "--debounce", "0"), setup=(
+            "import os, signal\nreal = watch.Watcher.due_and_silent_changes\n"
+            "def due_then_stop(self):\n    due = real(self); os.kill(os.getpid(), signal.SIGTERM); return due\n"
+            "watch.Watcher.due_and_silent_changes = due_then_stop"))
+        self.assertEqual(self.finish(process), ("", ""))
+        self.assertEqual(self.finish(self.start())[0], "ASK demo ov-bar-1: owner: a\n")
+
+    def test_a_takeover_before_none_prints_nothing(self):
+        process = self.start(setup="import os, signal\nreal = watch.observe\n"
+                                   "def stop_then_observe(*args):\n    os.kill(os.getpid(), signal.SIGTERM); return real(*args)\n"
+                                   "watch.observe = stop_then_observe")
+        self.assertEqual(self.finish(process), ("", ""))
+
+    def test_a_kill_between_the_log_and_the_save_leaves_the_event_in_the_log(self):
+        self.put("demo", waiting_on="owner: a")
+        process = self.start(setup="import os, signal\nreal = watch.Files.save_state\n"
+                                   "def save(self, reported):\n"
+                                   "    if any(known.waiting_on for known in reported.values()): os.kill(os.getpid(), signal.SIGKILL)\n"
+                                   "    real(self, reported)\n"
+                                   "watch.Files.save_state = save")
+        self.assertEqual(self.finish(process, code=-signal.SIGKILL)[0], "ASK demo ov-bar-1: owner: a\n")
+        with open(self.files.log_path, encoding="utf-8") as handle:
+            self.assertIn("ASK demo ov-bar-1: owner: a", handle.read())
+
+    def test_a_handed_piece_that_asks_wakes_its_orchestrator_only(self):
+        def plans(*args):
+            subprocess.run([sys.executable, "-B", ENTRY, *args], cwd=self.root, env=self.env, check=True,
+                           stdout=subprocess.DEVNULL, timeout=DEADLINE_SECONDS)
+        plans("new", "proj", "demo")
+        plans("claim", "demo", "--as", ME)
+        self.assertEqual(self.finish(self.start()), ("NONE\n", ""))
+        plans("handoff", "--to", "ov-bar-1", "demo", "--as", ME)
+        process = self.watching()
+        plans("claim", "demo", "--as", "ov-bar-1")
+        plans("set", "demo", "waiting_on=owner: which colour")
+        self.assertEqual(self.finish(process), ("ASK demo ov-bar-1: owner: which colour\n", ""))
+        self.assertEqual(self.finish(self.start(name="orch-2")), ("NONE\n", ""))
+        plans("set", "demo", "handed_by=orch-2")
+        self.assertEqual(self.finish(self.start(name="orch-2")), ("ASK demo ov-bar-1: owner: which colour\n", ""))
+        self.assertEqual(self.finish(self.start()), ("NONE\n", ""))
+
     def test_a_kill_between_the_temp_write_and_the_rename_keeps_the_old_state(self):
         self.put("demo")
         process = self.watching()
@@ -567,6 +612,12 @@ class WatchProcessTest(RepoTest):
         parent.wait()
         self.assertEqual(self.finish(self.start("--parent-pid", str(parent.pid))), ("", ""))
         self.assertIsNone(running.poll())
+
+    def test_a_reused_parent_pid_counts_as_gone(self):
+        starts = iter([5, 5, 6])
+        with mock.patch.object(watch, "process_start", lambda pid: next(starts)):
+            parent_is_alive = watch.parent_check(100)
+            self.assertEqual([parent_is_alive(), parent_is_alive()], [True, False])
 
     def test_the_parent_dying_ends_the_run(self):
         self.put("demo")

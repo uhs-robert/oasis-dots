@@ -84,6 +84,12 @@ class DocRulesTest(unittest.TestCase):
         for bad in ("5", "[a]"):
             self.assertEqual(rules(make({"owner_host": bad})), ["owner-host"], bad)
 
+    def test_handed_by_is_a_session_or_unset(self):
+        for good in ("dotfiles-56", "none", '""'):
+            self.assertEqual(rules(make({"handed_by": good})), [], good)
+        for bad in ("Bob", "[a]", "12"):
+            self.assertEqual(rules(make({"handed_by": bad})), ["handed-by"], bad)
+
     def test_last_owner_values(self):
         for good in ({"last_owner_session": "dotfiles-56", "last_owner_session_id": "47d3359c"}, {"last_owner_session": '""', "last_owner_session_id": '""'}):
             self.assertEqual(rules(make(good)), [], good)
