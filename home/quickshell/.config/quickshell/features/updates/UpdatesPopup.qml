@@ -18,7 +18,7 @@ Popup {
     fit_island: true
     min_width: 400
     body_height: content.implicitHeight + 24
-    key_help: "Tab/[ ] views · " + (root.grid_columns > 0 ? "hjkl" : "j/k") + " move · gg/G ends · r refresh · u upgrade · q close"
+    key_help: "Tab/[ ] views · " + (root.grid_columns > 0 ? "hjkl" : "j/k") + " move · gg/G ends · r refresh · u upgrade · t " + (UpdatesState.reminders_off ? "reminders on" : "reminders off") + " · q close"
 
     readonly property int content_height: Style.px(320)
     readonly property bool nes: root.st.console_views === "nes"
@@ -121,6 +121,10 @@ Popup {
             UpdatesState.refresh();
             ThemeAudio.play("confirm");
             event.accepted = true;
+        } else if (event.key === Qt.Key_T) {
+            UpdatesState.toggle_reminders();
+            ThemeAudio.play("confirm");
+            event.accepted = true;
         } else if (event.key === Qt.Key_U || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             root.run_selected_upgrade();
             event.accepted = true;
@@ -201,7 +205,7 @@ Popup {
                 Text {
                     width: Math.min(implicitWidth, parent.width)
                     elide: Text.ElideRight
-                    text: UpdatesState.checking ? "Checking…" : UpdatesState.error ? UpdatesState.error : (UpdatesState.last_checked > 0 ? "Checked " + TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked")
+                    text: UpdatesState.reminders_off && !UpdatesState.checking ? "Reminders off · t turns them on" : UpdatesState.checking ? "Checking…" : UpdatesState.error ? UpdatesState.error : (UpdatesState.last_checked > 0 ? "Checked " + TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked")
                     color: UpdatesState.error && !UpdatesState.checking ? Style.pal.warning : root.st.text_muted
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-3)

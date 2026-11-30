@@ -32,15 +32,41 @@ Singleton {
 
     readonly property int refresh_interval_ms: 1800000
 
-    Component.onCompleted: root.refresh_if_due()
+    // True while the owner has turned reminders off (t in the popup). A missing or corrupt file reads as on.
+    readonly property bool reminders_off: store.values.reminders_off
+    // The saved flag arrives asynchronously, so no automatic check may run before it is known. The store sets
+    // loaded_once just before it adopts the file's values, so the check waits one turn of the event loop.
+    readonly property bool settled: store.loaded_once
 
-    onOfflineChanged: if (!root.offline) root.refresh_if_due()
+    Component.onCompleted: Qt.callLater(root.auto_check)
+
+    onSettledChanged: Qt.callLater(root.auto_check)
+
+    onReminders_offChanged: if (!root.reminders_off) root.refresh()
+
+    onOfflineChanged: if (!root.offline) root.auto_check()
+
+    function toggle_reminders() {
+        store.set_key("reminders_off", !root.reminders_off);
+    }
+
+    // Startup, the 30 minute timer and coming online; checks the owner starts call refresh() and ignore the flag.
+    function auto_check() {
+        if (root.settled && !root.reminders_off) root.refresh_if_due();
+    }
+
+    JsonStore {
+        id: store
+        path: Paths.state_dir + "/updates.json"
+        defaults: ({ reminders_off: false })
+        validate: raw => ({ reminders_off: raw.reminders_off === true })
+    }
 
     Timer {
         interval: 60000
         running: true
         repeat: true
-        onTriggered: root.refresh_if_due()
+        onTriggered: root.auto_check()
     }
 
     function refresh_if_due() {
