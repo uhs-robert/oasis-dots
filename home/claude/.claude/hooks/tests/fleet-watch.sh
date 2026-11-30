@@ -493,5 +493,14 @@ out=$(watch f15 p 2>&1)
 check "an unowned approved doc with waiting_on set does not block finishing" test "$out" = "all finished"
 rm "$PLANS_DATA/APPROVED.json"
 
+# A long-idle session whose pieces all wait is never STUCK
+win f16 df-quiet pane-idle
+sleep 1
+doc df-quiet piece-quiet building "fix: piece-gate"
+watch f16 p >/dev/null 2>&1
+sleep 4
+out=$(watch f16 p 2>&1)
+check "an idle session with only waiting_on pieces is not STUCK past the stuck time" test -z "$(grep ^STUCK <<<"$out")"
+
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]
