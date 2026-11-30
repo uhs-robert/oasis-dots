@@ -19,7 +19,8 @@ You are an orchestrator for your own pieces. Everything in `SKILL.md` holds, wit
 ## The queue
 
 - Run `plans claim <id> --as <your session>` for each piece in your prompt, and never use `--force`. The plan docs are the queue, not the prompt.
-- After each piece, run `plans ls --owner <your session> --status approved` and take the doc with the best rank. A `BUILD <id>` message only tells you to look.
+- After each piece, read `plans ls --owner <your session> --json`. First continue a doc of your own that is `building` or `review` with an empty `waiting_on`. Otherwise take the `approved` doc with the best rank that has an empty `waiting_on` and no unmerged `depends_on`. A `BUILD <id>` message only tells you to look.
+- A `STOP <id>` message, with the stop noted in Decisions of that doc, ends the queue for now. Finish the piece in flight, claim nothing new, keep your queued docs in your name and end the turn with `Idle.`. A later `BUILD <id>` resumes.
 - Keep working while the orchestrator hands the next piece. Do not idle if a handed doc is ready.
 
 ## What you write
@@ -49,11 +50,11 @@ You are an orchestrator for your own pieces. Everything in `SKILL.md` holds, wit
 The context-budget hook sends a note near the budget. It lists the commands, so do not copy them from here.
 
 - Finish the piece in flight and take no new one. Past the handoff point, finish it all the same.
-- A boundary is a merged piece with its doc closed, or a piece held for a hand check, and nothing in flight. A held piece moves to your replacement with its `waiting_on` unchanged, and the replacement merges it after the owner's test.
+- A boundary is a merged piece with its doc closed, or a piece held for a hand check, and nothing in flight. A held piece moves to your replacement with its `waiting_on` unchanged, and the replacement merges it when Decisions records a pass.
 - At the boundary, write the area log `<main checkout>/.logs/<project>/overseer-<area>.md` with its fields: area, owned files, conventions learned, last piece, queue order and held pieces. Update `overseers.md` beside it. Hand over your docs, then start `ov-<area>-<n+1>`, then rename your window `-done` and stop.
-- The new prompt carries the merge rule and the hand-check rule. Copy both word for word from your own launch prompt.
+- The orchestrator saved your launch prompt at `<main checkout>/.logs/<project>/overseer-<area>-prompt.txt`. Fill the new prompt from `overseer-prompt.txt` with the merge rule and the hand-check rule copied word for word from that file, and save it at the same path.
 
 ## After a `/clear` or a resume
 
-- After `/clear`, read `~/.claude/skills/orchestrator/SKILL.md` and this file with Read, then the area log, then `plans ls --owner <your session>`. The hook looks for the skill path in the transcript, so the read also brings back the budget notes. `CLAUDE_ORCH_ROLE` survives `/clear`, but your context does not.
+- After `/clear`, read `~/.claude/skills/orchestrator/SKILL.md` and this file with Read, then your launch prompt at `<main checkout>/.logs/<project>/overseer-<area>-prompt.txt`, then the area log, then `plans ls --owner <your session>`. The hook looks for the skill path in the transcript, so the read also brings back the budget notes. `CLAUDE_ORCH_ROLE` survives `/clear`, but your context does not.
 - A window resumed with `claude --resume` has lost its environment. Start it with `CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=<budget>` before the command and `--permission-mode auto` after it, and give it the prompt that names the role. Without them the hook sends no replacement note.
