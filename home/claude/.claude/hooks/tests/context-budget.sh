@@ -57,6 +57,7 @@ usage_line 276000 >>"$t"
 out=$(run_hook "$t" s1)
 check "at 275k the orchestrator is told to hand off" grep -q 'Hand off now' <<<"$out"
 check "the handoff note carries the spawn step" grep -q 'spawn-successor.sh' <<<"$out"
+check "the handoff note gives the fixed line" grep -q 'Handing off at the context budget' <<<"$out"
 check "the handoff note comes once" test -z "$(run_hook "$t" s1)"
 
 h="$tmp/handoff.jsonl"
