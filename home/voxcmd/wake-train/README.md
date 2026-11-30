@@ -61,8 +61,10 @@ Export `OLD_ONNX=$PWD/old.onnx`. Unset, it falls back to the tracked file, which
 `c3_drop0.2` at 0.8 and 3 frames: 20 of 20 plain and 9 of 9 run-in takes, 0.31 false wakes per hour on 19.2 h of
 public audio no training saw, with the frames-only rule (rule A of `sweep.py`). The head before it, same rule: 10 of 20,
 0 of 9, 4.78 per hour. With the live decider's burst rule added (rule B) the new head gives 0.68 per hour, and the old
-one 13 of 20 and 13.15 per hour. Near words that no training text held (for example "bor-TAH-na", "kor-TAH-ra") fire
-on 20 to 29 percent of utterances against 2.5 to 13.5 for the old head, both rule A. Whisper confirmation catches them
+one 13 of 20 and 13.15 per hour. Near words from the evaluation set (two voices) fire on 20 to 29 percent of utterances against 2.5 to 13.5 for the old
+head, both rule A. 5 of its 10 spoken words (Fontana, Santana, Quintana, curtains, courtyard) and 1 of its 25 phoneme
+strings also appear in the training near-word texts, so the rate is probably understated for words no training text
+held (for example "bor-TAH-na", "kor-TAH-ra"). Whisper confirmation catches them
 in the live path. The model was checked in a Python port of the decider, not live.
 
 ## Licenses
@@ -103,9 +105,10 @@ Left out on purpose:
 
 A rerun does not reproduce the bytes or the exact numbers. Training is nondeterministic (loader threads seeded by
 thread id, queue order, CUDA), the phrase list differs (above), and the dev pool files were replaced once between two
-renders of the original run. `run.sh` ends at `models/c3_drop0.2.onnx`. The shipped `cortana_synth2.onnx` is the same
-weights from a run made before the last edit of `train2.py`, with the weight names carrying a `model.` prefix. The
-tracked `train2.py` writes unprefixed names, which is what `check_model_shape.py` compares.
+renders of the original run. `run.sh` ends at `models/c3_drop0.2.onnx`. The original `models/c3_drop0.2.onnx`
+carries `model.`-prefixed weight names. The shipped `cortana_synth2.onnx` has the same weights (equal arrays, same ops)
+under plain names, made by a rename that no tracked script holds. The tracked `train2.py` writes plain names, which is
+what `check_model_shape.py` compares, so a rerun passes that check without the rename.
 
 ## Code
 

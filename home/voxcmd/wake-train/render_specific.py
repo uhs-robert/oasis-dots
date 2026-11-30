@@ -1,5 +1,5 @@
 """Specificity set in the take format (2 s digital silence, then one utterance through the mic simulation), no wake word in it:
-gen/spec.npz F [N,75,96], src. near_*: near words (held-out voices, texts unseen in training); real_*: LibriSpeech test-clean utterances."""
+gen/spec.npz F [N,75,96], src. near_*: near words (held-out voices; 5 of 10 spoken words and 1 of 25 phoneme strings also occur in the training texts); real_*: LibriSpeech test-clean utterances."""
 import sys, io, tarfile, soundfile, random
 import gen_tts as G
 from render import *
