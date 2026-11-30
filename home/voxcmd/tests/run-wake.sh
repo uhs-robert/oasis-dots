@@ -150,7 +150,7 @@ confirm() {
 reset_calls
 check "the wake word alone is the wake word" "0 wake" "$(confirm "Cortana.")"
 check "the stdin path reaches voxtype, and it reads the WAV" 1 "$(calls | grep -c '^voxtype transcribe /dev/stdin riff=RIFF$')"
-check "the daemon's prompt is passed to voxtype transcribe" 1 "$(calls | grep -c '^voxtype prompt: stub base prompt. Voice commands start with Cortana.$')"
+check "the wake prompt is passed to voxtype transcribe" 1 "$(calls | grep -c '^voxtype prompt: stub base prompt. Voice commands start with Cortana.$')"
 # The confirmation's model is base.en when its file is in the data dir, and the daemon's model (no --model) when not.
 model_data="$SANDBOX_DIR/model-data"
 mkdir -p "$model_data/voxtype/models"
