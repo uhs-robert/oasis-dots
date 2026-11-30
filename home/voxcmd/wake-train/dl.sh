@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Public downloads of the synthetic-only recipe into $WORK_DIR/dl (about 3 GB; licenses in MANIFEST.md). Resumable.
 # Each source is pinned to the revision (or release) the model was built from.
-set -u
+set -euo pipefail # a failed download or checksum stops the run
 here=$(cd "$(dirname "$0")" && pwd)
 source "$here/env.sh"
 d=$WORK_DIR/dl
@@ -21,4 +21,14 @@ done
 for s in dev-clean test-clean; do wget -c -q -P "$d/libri" "https://www.openslr.org/resources/12/$s.tar.gz"; done
 (cd "$d/libri" && echo "76f87d090650617fca0cac8f88b9416e0ebf80350acb97b343a85fa903728ab3  dev-clean.tar.gz
 39fde525e59672dc6d1551919b1478f724438a95aa55f874b576be21967e6c23  test-clean.tar.gz" | sha256sum -c -)
+n=$(find "$d/kokoro/voices" -name '*.bin' | wc -l)
+[ "$n" -eq 41 ] || {
+  echo "dl.sh: expected 41 Kokoro voices, found $n" >&2
+  exit 1
+}
+n=$(find "$d/piper" -name '*.onnx' | wc -l)
+[ "$n" -eq 10 ] || {
+  echo "dl.sh: expected 10 Piper voices, found $n" >&2
+  exit 1
+}
 echo ok >"$d/done"

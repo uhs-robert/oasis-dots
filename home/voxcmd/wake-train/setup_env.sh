@@ -11,8 +11,9 @@ mkdir -p "$TRAIN_ROOT/src"
 "${PYTHON310:-python3.10}" -m venv "$TRAIN_ROOT/venv"
 pip="$TRAIN_ROOT/venv/bin/pip"
 "$pip" install -q -U pip wheel setuptools
-"$pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cu126
-grep -v -E '^(torch|torchaudio|nvidia-|triton)' "$here/requirements.lock.txt" | "$pip" install -q -r /dev/stdin
+"$pip" install -q torch==2.14.1 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu126
+# The filter is anchored: torch-audiomentations, torch_pitch_shift, torchinfo and torchmetrics stay in the install.
+grep -v -E '^(torch|torchaudio|triton)==|^nvidia-' "$here/requirements.lock.txt" | "$pip" install -q -r /dev/stdin
 
 cd "$TRAIN_ROOT/src"
 [ -d openWakeWord ] || git clone -q https://github.com/dscripka/openWakeWord.git
