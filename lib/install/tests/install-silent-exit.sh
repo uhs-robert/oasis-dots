@@ -46,6 +46,8 @@ for _step in require_cmd ensure_cmd install_packages install_aur_packages instal
 done
 require_arch() { DISTRO=arch; }
 hold() { echo "HOLD-READY $$"; sleep 30 & local sleeper=$!; wait "$sleeper"; }
+# A real step blocks in a foreground child, so bash defers its trap until the child ends.
+hold_foreground() { echo "HOLD-READY $$"; sleep 30; }
 helper_fails() { false; }
 case ${STUB_SCENARIO:-} in
 plain_fail) bootstrap_tmuxifier() { false; echo NOT-REACHED; } ;;
@@ -70,6 +72,12 @@ quiet)
   ;;
 optional_fail) install_steam() { false; echo STEP-FALSE-SUCCESS; } ;;
 hold) clone_repos() { hold; } ;;
+hold_fg) clone_repos() { hold_foreground; } ;;
+optional_hold) install_steam() { hold_foreground; } ;;
+stale)
+  install_steam() { false; }
+  setup_tailnet_ssh() { : "$UNSET_STUB_VARIABLE"; }
+  ;;
 prompts)
   clone_repos() {
     local answer
@@ -83,7 +91,7 @@ esac
 EOF
 
 cat >"$scratch/drive.py" <<'EOF'
-import os, pty, select, shutil, signal, stat, subprocess, sys, time
+import os, pty, re, select, shutil, signal, stat, subprocess, sys, time
 
 scratch, tree, bash = sys.argv[1], sys.argv[2], shutil.which("bash")
 failures = []
@@ -121,11 +129,15 @@ def run_plain(name, args, scenario="", stdin=b"", extra=None, path=None):
 
 
 class Tty:
-    def __init__(self, name, args, scenario="", extra=None, path=None):
+    def __init__(self, name, args, scenario="", extra=None, path=None, shell=None):
         self.env, self.home = make_env(name, scenario, extra, path)
         self.out = ""
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
+            if shell:
+                # An interactive shell with job control, like the owner's terminal: it hangs up its job on close.
+                flags = ["-f", "-i"] if shell.endswith("zsh") else ["--norc", "--noprofile", "-i"]
+                os.execve(shell, [shell] + flags, self.env)
             os.execve(bash, [bash, tree + "/install.sh"] + args, self.env)
         self.rc = None
 
@@ -150,6 +162,29 @@ class Tty:
             fail("never saw %r in %r" % (text, self.out[-300:]))
             return False
         return True
+
+    def ready_pid(self, timeout=20):
+        """Waits for a whole HOLD-READY <pid> line. Ends the run and returns None when it never comes."""
+        end = time.time() + timeout
+        while time.time() < end:
+            match = re.search(r"HOLD-READY (\d+)\r?\n", self.out)
+            if match:
+                return int(match.group(1))
+            self.pump(0.2)
+        fail("no complete HOLD-READY line in %r" % self.out[-300:])
+        self.kill_group()
+        return None
+
+    def kill_group(self):
+        try:
+            os.killpg(self.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        try:
+            os.waitpid(self.pid, 0)
+        except OSError:
+            pass
+        self.rc = -9
 
     def send(self, data):
         os.write(self.fd, data)
@@ -211,6 +246,10 @@ check(rc == 0 and "QUIET-DONE" in out and "Install stopped" not in out,
 rc, out, home = run_plain("optional", ["-y"], "optional_fail")
 check(rc == 0 and "Install stopped" not in out and "STEP-FALSE-SUCCESS" not in out and count(out, "Steam was not installed") == 1,
       "an optional step failure warns once and goes on without a report: rc=%s %r" % (rc, out[-300:]))
+
+rc, out, home = run_plain("stale", ["-y"], "stale")
+check(rc != 0 and "run_optional_step" not in out.split("Steam was not installed")[-1],
+      "a tolerated optional failure is not blamed for a later stop: %r" % out[-300:])
 
 for scenario, flags, text in [("die", ["-y"], "boom from die"), ("die_in_tailnet", ["-y"], "deliberate tailnet abort"),
                               ("die_in_agent_host", ["-y", "--agent-host"], "deliberate agent host abort")]:
@@ -303,7 +342,8 @@ else:
     for odd in ["a b", "it's", 'say "hi"', "*", "$(echo x)", "--flag=-e x", "back\\slash"]:
         t = Tty("quote", [odd])
         rc = t.finish()
-        check(rc == 1 and ("Unknown flag: " + odd) in t.text(), "argument %r survives the re-exec: rc=%s %r" % (odd, rc, t.text()[-200:]))
+        check(rc == 1 and ("Unknown flag: " + odd) in t.text() and "without a report" not in t.text() and not logs_in(t.home),
+              "argument %r survives the re-exec, with no second report or log: rc=%s %r" % (odd, rc, t.text()[-200:]))
 
     # The env guard: with it set there is no re-exec and no log.
     t = Tty("guard", ["-y"], extra={"INSTALL_LOGGED": "1"})
@@ -314,7 +354,17 @@ else:
     t = Tty("tty-help", ["--help"])
     check(t.finish() == 0 and not logs_in(t.home) and "Usage: install.sh" in t.text(), "--help on a terminal writes no log")
     t = Tty("tty-bad", ["--nope"])
-    check(t.finish() == 1 and count(t.text(), "Unknown flag: --nope") == 1, "bad option on a terminal: rc 1, one message")
+    check(t.finish() == 1 and count(t.text(), "Unknown flag: --nope") == 1 and "without a report" not in t.text() and not logs_in(t.home),
+          "bad option on a terminal: rc 1, one message, no log: %r" % t.text()[-200:])
+    # Typos prune nothing: five old logs stay through three typos.
+    env, home = make_env("typos")
+    state = os.path.join(home, ".local/state/dotfiles")
+    os.makedirs(state)
+    for i in range(5):
+        open("%s/install-2020010100000%d.log" % (state, i), "w").write("old\n")
+    for _ in range(3):
+        Tty("typos", ["--nope"]).finish()
+    check(len(logs_in(home)) == 5 and all("2020" in p for p in logs_in(home)), "typos leave the existing logs alone")
 
     # script missing: a PATH with the basic tools but no script.
     farm = os.path.join(scratch, "farm")
@@ -362,36 +412,112 @@ else:
     check(logs and "install-20200101000000.log" not in [os.path.basename(p) for p in logs], "the oldest logs are gone")
 
     # Signals under the re-exec.
-    def hold_run(name):
-        t = Tty(name, ["-y"], "hold")
-        t.expect("HOLD-READY")
-        inner = t.out.split("HOLD-READY")[1].split()[0]
-        return t, inner
+    def hold_run(name, scenario="hold", extra_args=None):
+        t = Tty(name, extra_args or ["-y"], scenario)
+        pid = t.ready_pid()
+        return (t, pid) if pid else (None, None)
 
-    t, inner = hold_run("ctrlc")
-    t.send(b"\x03")
-    rc = t.finish()
-    check(rc == 130 and count(t.text(), "interrupted by SIGINT") == 1, "Ctrl-C: rc 130, one message: rc=%s %r" % (rc, t.text()[-300:]))
-    logs = logs_in(t.home)
-    check(logs and count(open(logs[0], errors="replace").read(), "interrupted by SIGINT") == 1, "Ctrl-C message is in the log once")
+    def report_once(t, label, text, rc_wanted):
+        rc = t.finish()
+        out = t.text()
+        check(rc == rc_wanted and count(out, text) == 1 and "Install stopped" not in out,
+              "%s: rc %s (wanted %s), %d reports on screen: %r" % (label, rc, rc_wanted, count(out, text), out[-300:]))
+        logs = logs_in(t.home)
+        log_text = open(logs[-1], errors="replace").read() if logs else ""
+        check(logs and count(log_text, text) == 1, "%s: the log holds the report once: %r" % (label, log_text[-300:]))
 
+    for scenario in ["hold", "hold_fg"]:
+        t, inner = hold_run("ctrlc-" + scenario, scenario)
+        if t:
+            t.send(b"\x03")
+            report_once(t, "Ctrl-C (%s)" % scenario, "interrupted by SIGINT", 130)
+        for sig, code in [(signal.SIGTERM, 143), (signal.SIGHUP, 129)]:
+            # The whole process group, as a terminal close or a logout sends it.
+            t, inner = hold_run("group-%s-%s" % (sig.name, scenario), scenario)
+            if t:
+                os.killpg(t.pid, sig)
+                report_once(t, "%s to the group (%s)" % (sig.name, scenario), "interrupted by SIG" + sig.name[3:], code)
+            # The inner run only. A foreground child defers its trap, so only the asynchronous hold is signalled.
+            t, inner = hold_run("inner-%s-%s" % (sig.name, scenario), scenario) if scenario == "hold" else (None, None)
+            if t:
+                t.signal(inner, sig)
+                report_once(t, "%s to the inner run (%s)" % (sig.name, scenario), "interrupted by SIG" + sig.name[3:], code)
+
+    # The outer shell alone: it records the signal, and script ends when the installer does.
     for sig, code in [(signal.SIGTERM, 143), (signal.SIGHUP, 129)]:
-        t, inner = hold_run("inner" + sig.name)
-        t.signal(inner, sig)
-        rc = t.finish()
-        check(rc == code and count(t.text(), "interrupted by SIG" + sig.name[3:]) == 1,
-              "%s to the inner run: rc %s, one message: %r" % (sig.name, rc, t.text()[-300:]))
-        t, inner = hold_run("outer" + sig.name)
-        t.signal(t.pid, sig)
-        rc = t.finish()
-        check(rc == code and count(t.text(), "interrupted by SIG" + sig.name[3:]) == 1,
-              "%s to the outer shell: rc %s, one message: %r" % (sig.name, rc, t.text()[-300:]))
+        t, inner = hold_run("outer-" + sig.name)
+        if t:
+            t.signal(t.pid, sig)
+            t.signal(inner, signal.SIGINT)
+            rc = t.finish()
+            check(rc == code, "%s to the outer shell then the run ends: rc %s, wanted %s" % (sig.name, rc, code))
+
+    # A signal to script alone: script exits 0, the outer shell still reports and fails.
+    t, inner = hold_run("script-alone", "hold_fg")
+    if t:
+        children = open("/proc/%d/task/%d/children" % (t.pid, t.pid)).read().split()
+        if children:
+            os.kill(int(children[0]), signal.SIGTERM)
+            rc = t.finish()
+            logs = logs_in(t.home)
+            check(rc != 0 and count(t.text(), "without a report") == 1, "TERM to script alone: rc %s, one report: %r" % (rc, t.text()[-300:]))
+            check(logs and count(open(logs[-1], errors="replace").read(), "without a report") == 1, "script-alone report is in the log")
+        else:
+            fail("no child of the outer shell to signal")
+            t.kill_group()
 
     # Killed outright: the outer shell reports, since the inner run could not.
     t, inner = hold_run("kill9")
-    t.signal(inner, signal.SIGKILL)
-    rc = t.finish()
-    check(rc != 0 and count(t.text(), "no report") == 1, "SIGKILL on the inner run: the outer shell reports once: rc=%s %r" % (rc, t.text()[-300:]))
+    if t:
+        t.signal(inner, signal.SIGKILL)
+        rc = t.finish()
+        check(rc != 0 and count(t.text(), "without a report") == 1, "SIGKILL on the inner run: reported once: rc=%s %r" % (rc, t.text()[-300:]))
+
+    # The interrupt names the optional step and the command.
+    t, inner = hold_run("optional-hold", "optional_hold")
+    if t:
+        t.send(b"\x03")
+        rc = t.finish()
+        check(rc == 130 and "install_steam" in t.text(), "an interrupt names the optional step: %r" % t.text()[-300:])
+
+    # Closing the terminal under an interactive shell, which hangs up its job.
+    for shell_name in ["bash", "zsh"]:
+        shell = shutil.which(shell_name)
+        if not shell:
+            print("note: %s is missing here, skipping its terminal close case" % shell_name)
+            continue
+        t = Tty("close-" + shell_name, [], "hold_fg", shell=shell)
+        t.send(("%s %s/install.sh -y\n" % (bash, tree)).encode())
+        pid = t.ready_pid()
+        if not pid:
+            continue
+        os.close(t.fd)
+        end = time.time() + 30
+        log_text = ""
+        while time.time() < end:
+            logs = logs_in(t.home)
+            log_text = open(logs[-1], errors="replace").read() if logs else ""
+            if "interrupted by SIGHUP" in log_text:
+                break
+            time.sleep(0.2)
+        check(count(log_text, "interrupted by SIGHUP") == 1, "%s: terminal close leaves one report in the log: %r" % (shell_name, log_text[-300:]))
+        end = time.time() + 30
+        while time.time() < end:
+            try:
+                os.kill(pid, 0)
+            except OSError:
+                break
+            time.sleep(0.2)
+        else:
+            fail("%s: the install is still running after the terminal closed" % shell_name)
+        try:
+            os.killpg(t.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        try:
+            os.waitpid(t.pid, 0)
+        except OSError:
+            pass
 
     # Prompts work under the re-exec.
     t = Tty("prompts", [], "prompts")

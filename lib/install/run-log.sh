@@ -3,11 +3,12 @@
 #
 # install_run_log_reexec runs the whole installer again under script(1), which keeps a real terminal (prompts, sudo,
 # pacman progress) and writes everything to a log. The inner run sees INSTALL_LOGGED and carries on. The outer run waits
-# for it and passes its exit code through.
+# in the foreground and passes the exit code through.
 #
-# The inner run reports its own end (install_finish). The outer run reports only when the inner run could not: it was
-# killed outright, or the outer shell itself was signalled before the inner run said anything. They talk through a mark
-# file whose first word is "started" or "reported".
+# The inner run reports its own end (install_finish) and then writes "reported <exit code>" to a mark file. Closing the
+# terminal or a signal to the process group reaches script too, which stops copying output and kills the inner shell
+# without a word. So the outer run reports whenever the run did not end cleanly and the log lacks the report, and a
+# signal it records itself decides the exit code.
 
 INSTALL_LOG_KEEP=5
 
@@ -33,7 +34,7 @@ install_prune_logs() {
   done
 }
 
-# Prints the signal name for the exit code a signal gives (128 plus its number).
+# Prints the exit code for a signal name.
 install_signal_code() {
   case $1 in
   INT) echo 130 ;;
@@ -42,18 +43,18 @@ install_signal_code() {
   esac
 }
 
+# The terminal may be gone (closed window), so a failed print must not stop the log append after it.
+install_print_error() { printf '\n\e[31m ✗  \e[0m%s\n' "$1" >&2 || true; }
+
 # Starts the logged run, or returns so the caller goes on without a log. It never returns after a logged run: it exits
 # with the inner exit code.
 install_run_log_reexec() {
-  local arg
   if [[ -n ${INSTALL_LOGGED:-} ]]; then
-    # The inner run: tell the outer run it started, and where to send signals.
-    [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'started %s\n' "$$" >"$INSTALL_RUN_MARK"
+    # The inner run. The variables stay shell variables here and stop reaching children.
+    export -n INSTALL_LOGGED INSTALL_RUN_LOG INSTALL_RUN_MARK
+    [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'started\n' >"$INSTALL_RUN_MARK"
     return 0
   fi
-  for arg in "$@"; do
-    case $arg in -h | --help) return 0 ;; esac
-  done
   if [[ ! -t 0 || ! -t 1 ]]; then
     info "No terminal: running without a log"
     return 0
@@ -81,63 +82,56 @@ install_run_log_reexec() {
   local command_line
   printf -v command_line '%q ' "$BASH" "$DOTFILES_DIR/install.sh" "$@"
 
-  # Background, so this shell can catch a signal while it waits: a foreground wait defers traps until it ends. Bash
-  # ignores INT and QUIT for a background job and takes stdin from /dev/null, so both are undone here. Without the
-  # terminal as stdin, script would not put it in raw mode and Ctrl-C would hit this shell, not the install.
-  (
-    trap - INT QUIT
-    exec env INSTALL_LOGGED=1 INSTALL_RUN_LOG="$log" INSTALL_RUN_MARK="$mark" script -qefc "$command_line" "$log"
-  ) <&0 &
-  local script_pid=$! rc=0 sig outer_signal=""
+  # The traps only record. A foreground wait runs them after script returns, which is also when the report is due.
+  local sig rc=0
   for sig in INT TERM HUP; do
     # shellcheck disable=SC2064  # sig is meant to expand now
-    trap "install_forward_signal $sig $script_pid '$mark'" "$sig"
+    trap "INSTALL_SIGNAL=$sig" "$sig"
   done
-  while true; do
-    rc=0
-    wait "$script_pid" || rc=$?
-    kill -0 "$script_pid" 2>/dev/null || break
-  done
+  env INSTALL_LOGGED=1 INSTALL_RUN_LOG="$log" INSTALL_RUN_MARK="$mark" script -qefc "$command_line" "$log" || rc=$?
   trap - INT TERM HUP
-  outer_signal=$INSTALL_SIGNAL
 
-  local state=""
-  read -r state _ <"$mark" 2>/dev/null || true
+  local state="" inner_rc=""
+  read -r state inner_rc <"$mark" 2>/dev/null || true
   rm -f -- "$mark"
 
-  if [[ -z $state ]]; then
+  if [[ -z $state && -z $INSTALL_SIGNAL ]]; then
     # script never ran the installer (no pty, bad flags), so nothing was installed and a plain run is safe.
-    if [[ -n $outer_signal ]]; then exit "$(install_signal_code "$outer_signal")"; fi
     rm -f -- "$log"
     warn "script could not start the install: running without a log"
     return 0
   fi
-  if [[ $state != reported ]]; then
-    if [[ -n $outer_signal ]]; then
-      printf '\e[31m ✗  \e[0m%s\n' "Install interrupted by SIG$outer_signal (exit $rc) before it could report. Log: $log" >&2
-    elif [[ $rc -ne 0 ]]; then
-      printf '\e[31m ✗  \e[0m%s\n' "Install ended with exit code $rc and no report (killed?). Log: $log" >&2
-    fi
+  # The inner run prints its report to a terminal that script may have stopped copying, so "reported" in the mark does
+  # not mean the log holds it. Every inner report ends in "Log: <path>", which the log shows when it was copied.
+  local message=""
+  if [[ $state == reported && $inner_rc == 0 ]]; then
+    :
+  elif [[ -n $INSTALL_SIGNAL ]]; then
+    rc=$(install_signal_code "$INSTALL_SIGNAL")
+    message="Install interrupted by SIG$INSTALL_SIGNAL (exit $rc). Log: $log"
+  else
+    # script exits 0 when it alone was signalled, so the inner exit code wins when it is known.
+    [[ $state != reported ]] || rc=$inner_rc
+    [[ $rc -ne 0 ]] || rc=1
+    message="Install ended without a report (exit $rc). Log: $log"
+  fi
+  if [[ -n $message ]] && ! grep -qF "Log: $log" "$log" 2>/dev/null; then
+    install_outer_report "$message" "$log"
   fi
   exit "$rc"
 }
 
-# Outer-run signal handler: hands the signal to the inner run once, so its own trap reports it. script would kill the
-# inner shell without a word, so it only gets the signal while the inner run is not known yet.
-install_forward_signal() {
-  local sig=$1 script_pid=$2 mark=$3 state="" inner=""
-  INSTALL_SIGNAL=$sig
-  read -r state inner <"$mark" 2>/dev/null || true
-  if [[ $state == started && -n $inner ]]; then
-    kill -s "$sig" "$inner" 2>/dev/null || true
-  else
-    kill -s "$sig" "$script_pid" 2>/dev/null || true
-  fi
+# Prints the message and appends it to the log, which script no longer writes.
+install_outer_report() {
+  install_print_error "$1"
+  printf '\n%s\n' "$1" >>"$2" 2>/dev/null || true
 }
 
 # ERR trap body: remembers the failing command. Prints nothing, because the same trap runs in subshells and command
 # substitutions whose failures their callers handle (run_optional_step warns, "x=$(cmd) || ..." goes on).
 install_record_failure() {
+  # errexit is off in a region that tolerates the failure (run_optional_step), so the parent has nothing to report.
+  [[ $- == *e* ]] || return 0
   INSTALL_FAIL_RC=$1
   INSTALL_FAIL_AT="${2:-main} (${3##*/}:$4)"
   INSTALL_FAIL_CMD=$5
@@ -149,10 +143,11 @@ install_record_failure() {
   fi
 }
 
-# INT, TERM and HUP trap body. Exiting runs install_finish, which prints the one message.
+# INT, TERM and HUP trap body. $2 is the command that was running. An optional step names itself in its local "step"
+# (dynamic scope), which says more than run_optional_step does. Exiting runs install_finish, which prints the message.
 install_on_signal() {
   INSTALL_SIGNAL=$1
-  INSTALL_SIGNAL_AT="${FUNCNAME[1]:-main}"
+  INSTALL_SIGNAL_AT="${step:-${FUNCNAME[1]:-main}}: \`$2\`"
   exit "$(install_signal_code "$1")"
 }
 
@@ -166,16 +161,16 @@ install_finish() {
   [[ -z ${INSTALL_RUN_LOG:-} ]] || log_note=" Log: $INSTALL_RUN_LOG"
   if [[ $rc -ne 0 ]]; then
     if [[ -n $INSTALL_SIGNAL ]]; then
-      printf '\n\e[31m ✗  \e[0m%s\n' "Install interrupted by SIG$INSTALL_SIGNAL (exit $rc) during ${INSTALL_SIGNAL_AT:-main}.$log_note" >&2
+      install_print_error "Install interrupted by SIG$INSTALL_SIGNAL (exit $rc) during $INSTALL_SIGNAL_AT.$log_note"
     elif [[ $INSTALL_DIE_REPORTED -eq 1 ]]; then
       [[ -z $log_note ]] || printf '%s\n' "$log_note" >&2
     elif [[ -n $INSTALL_FAIL_AT ]]; then
-      printf '\n\e[31m ✗  \e[0m%s\n' "Install stopped in $INSTALL_FAIL_AT: \`$INSTALL_FAIL_CMD\` exited $INSTALL_FAIL_RC (install exit $rc).$log_note" >&2
+      install_print_error "Install stopped in $INSTALL_FAIL_AT: \`$INSTALL_FAIL_CMD\` exited $INSTALL_FAIL_RC (install exit $rc).$log_note"
     else
-      printf '\n\e[31m ✗  \e[0m%s\n' "Install stopped with exit code $rc.$log_note" >&2
+      install_print_error "Install stopped with exit code $rc.$log_note"
     fi
   fi
-  [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'reported\n' >"$INSTALL_RUN_MARK" 2>/dev/null || true
+  [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'reported %s\n' "$rc" >"$INSTALL_RUN_MARK" 2>/dev/null || true
 }
 
 # Turns on the failure bookkeeping. set -E makes functions, command substitutions and subshells inherit the ERR trap.
@@ -183,7 +178,7 @@ install_traps() {
   set -E
   trap 'install_record_failure "$?" "${FUNCNAME[0]:-}" "${BASH_SOURCE[0]:-install.sh}" "$LINENO" "$BASH_COMMAND"' ERR
   trap install_finish EXIT
-  trap 'install_on_signal INT' INT
-  trap 'install_on_signal TERM' TERM
-  trap 'install_on_signal HUP' HUP
+  trap 'install_on_signal INT "$BASH_COMMAND"' INT
+  trap 'install_on_signal TERM "$BASH_COMMAND"' TERM
+  trap 'install_on_signal HUP "$BASH_COMMAND"' HUP
 }
