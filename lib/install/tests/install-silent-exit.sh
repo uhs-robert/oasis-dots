@@ -72,7 +72,7 @@ quiet)
   ;;
 optional_fail) install_steam() { false; echo STEP-FALSE-SUCCESS; } ;;
 hold) clone_repos() { hold; } ;;
-args_seen) clone_repos() { echo "SEEN SERVER=$OPT_SERVER AUR=$OPT_AUR"; } ;;
+args_seen) clone_repos() { echo "SEEN SERVER=$OPT_SERVER AUR=$OPT_AUR SHELL=$SHELL"; } ;;
 hold_fg) clone_repos() { hold_foreground; } ;;
 optional_hold) install_steam() { hold_foreground; } ;;
 stale)
@@ -353,9 +353,10 @@ else:
     check(rc == 1 and count(t.text(), "boom from die") == 1 and "Install stopped" not in t.text() and "without a report" not in t.text(), "die once under script: %r" % t.text()[-300:])
 
     # Arguments reach the inner run: it sees --server and --no-aur.
-    t = Tty("args", ["--server", "--no-aur"], "args_seen")
+    # The caller's SHELL reaches the steps too (set_default_shell reads it), not the bash that script runs.
+    t = Tty("args", ["--server", "--no-aur"], "args_seen", extra={"SHELL": "/usr/bin/zsh"})
     rc = t.finish()
-    check(rc == 0 and "SEEN SERVER=1 AUR=0" in t.text() and len(logs_in(t.home)) == 1,
+    check(rc == 0 and "SEEN SERVER=1 AUR=0 SHELL=/usr/bin/zsh" in t.text() and len(logs_in(t.home)) == 1,
           "flags reach the inner run: rc=%s %r" % (rc, t.text()[-300:]))
     # A checkout path with a space, quotes and a dollar sign survives the quoting.
     odd_tree = scratch + "/odd tree's \"x\" $y"

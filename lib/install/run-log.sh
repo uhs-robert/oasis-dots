@@ -79,7 +79,9 @@ install_run_log_reexec() {
   fi
 
   local command_line
-  printf -v command_line '%q ' "$BASH" "$DOTFILES_DIR/install.sh" "$@"
+  # script starts the command with SHELL set to bash (below), so the steps get the caller's SHELL back from env. Some
+  # read it, such as set_default_shell comparing it with zsh.
+  printf -v command_line '%q ' env SHELL="${SHELL:-$BASH}" "$BASH" "$DOTFILES_DIR/install.sh" "$@"
 
   # The traps only record. A foreground wait runs them after script returns, which is also when the report is due.
   local sig rc=0
