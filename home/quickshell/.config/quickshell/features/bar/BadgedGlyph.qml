@@ -17,6 +17,8 @@ Item {
     property real glyph_opacity: 1
     // A thin diagonal slash over the icon in `tint`, for an icon whose feature is switched off. Sized from the icon, so it holds in every skin and on a side bar.
     property bool slashed: false
+    // The background behind the icon: a wider line of it under the slash cuts the slash out of the icon. Transparent draws no gap.
+    property color gap_color: "transparent"
     property string icon_name: ""
     property string icon_variant: ""
     // On a side bar the glyph, not glyph plus badge, sits on the column's axis, and the badge stays inside `cross`: tucked at the top right when it fits there, else a line under the glyph.
@@ -50,6 +52,17 @@ Item {
     }
 
     Rectangle {
+        visible: root.slashed && root.gap_color.a > 0
+        width: Math.hypot(glyph_icon.width, glyph_icon.height)
+        height: slash.height + 2 * Math.max(1, Math.round(glyph_icon.height / 12))
+        x: slash.x
+        y: glyph_icon.y + (glyph_icon.height - height) / 2
+        rotation: slash.rotation
+        color: root.gap_color
+    }
+
+    Rectangle {
+        id: slash
         visible: root.slashed
         width: Math.hypot(glyph_icon.width, glyph_icon.height)
         height: Math.max(1, Math.round(glyph_icon.height / 9))
