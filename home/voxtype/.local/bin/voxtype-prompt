@@ -1,17 +1,32 @@
 #!/usr/bin/env bash
 # voxtype/.local/bin/voxtype-prompt
 # Prints the initial prompt Whisper gets: config.toml's, then voxcmd's wake word and every prompt.d/*.txt appended.
-# voxtype-daemon passes it to the daemon and `voxcmd _wake-confirm` to `voxtype transcribe`, so a confirmation hears
-# audio the way a dictation does. Both call this one script so the prompts cannot drift.
+# Usage: voxtype-prompt [--wake]. voxtype-daemon calls it bare and gets the wake word alone ("Cortana."), which keeps
+# its spelling. `voxcmd _wake-confirm` passes --wake and gets the sentence "Voice commands start with Cortana.". The
+# daemon prompt must not hold that sentence: Whisper echoed it into dictation. The confirmation keeps it because
+# base.en hears the wake word more reliably with it.
 # prompt.d holds machine-local vocabulary (client names and the like) that must stay out of the public config.
 # Whisper keeps only the last ~224 prompt tokens, so appended words survive and the base prompt is trimmed from the front.
+wake_sentence=false
+case "${1:-}" in
+"") ;;
+--wake) wake_sentence=true ;;
+*)
+  # wake_confirm reads a non-zero exit as no prompt, so a typo cannot pass for the dictation prompt.
+  echo "voxtype-prompt: unknown argument: $1 (usage: voxtype-prompt [--wake])" >&2
+  exit 2
+  ;;
+esac
 shopt -s nullglob
 prompt_files=("${XDG_CONFIG_HOME:-$HOME/.config}/voxtype/prompt.d/"*.txt)
 
 base_prompt="$(voxtype config get whisper.initial_prompt)"
 # The wake word is in the prompt so Whisper spells it one way. It is fixed ("cortana", the only word the wake model
 # knows), and voxcmd's wake_word is the same constant.
-local_vocabulary="Voice commands start with Cortana."
+local_vocabulary="Cortana."
+if $wake_sentence; then
+  local_vocabulary="Voice commands start with Cortana."
+fi
 if ((${#prompt_files[@]})); then
   # awk 1 ends every file with a newline, so a file without one cannot glue its last word to the next file's first.
   local_vocabulary+=" $(awk 1 "${prompt_files[@]}" | tr -s '[:space:]' ' ')"

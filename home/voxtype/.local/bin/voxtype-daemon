@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # voxtype/.local/bin/voxtype-daemon
-# Starts the voxtype daemon with the initial prompt voxtype-prompt builds (shared with `voxcmd _wake-confirm`).
+# Starts the voxtype daemon with the initial prompt voxtype-prompt builds without --wake (`voxcmd _wake-confirm` adds it).
 # The prompt script is found beside this one's real path, so it resolves inside the voxtype package even when this file is stowed as a symlink.
 prompt_script="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/voxtype-prompt"
 initial_prompt="$("$prompt_script")"

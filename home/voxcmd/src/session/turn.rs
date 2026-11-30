@@ -42,8 +42,8 @@ pub(super) const TRANSCRIBER_NOISE: [&str; 7] = [
     "bye",
     "you",
 ];
-/// A turn that heard only noise heard nothing. voxtype-daemon puts "Voice commands start with <wake word>." in Whisper's
-/// prompt, which Whisper can echo on silence.
+/// A turn that heard only noise heard nothing. The wake confirmation puts "Voice commands start with <wake word>." in Whisper's
+/// prompt (the daemon no longer does), which Whisper can echo on silence.
 pub(super) static NOISE: LazyLock<Regex> = LazyLock::new(|| {
     let echo = regex::escape(&normalize(&format!("Voice commands start with {WAKE_WORD}")));
     Regex::new(&format!("^(|{}|{echo})$", TRANSCRIBER_NOISE.join("|"))).expect("fixed pattern")
