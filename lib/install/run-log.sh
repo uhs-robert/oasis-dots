@@ -52,7 +52,7 @@ install_run_log_reexec() {
   if [[ -n ${INSTALL_LOGGED:-} ]]; then
     # The inner run. The variables stay shell variables here and stop reaching children.
     export -n INSTALL_LOGGED INSTALL_RUN_LOG INSTALL_RUN_MARK
-    [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'started\n' >"$INSTALL_RUN_MARK"
+    [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'started %s\n' "$$" >"$INSTALL_RUN_MARK"
     return 0
   fi
   if [[ ! -t 0 || ! -t 1 ]]; then
@@ -66,18 +66,17 @@ install_run_log_reexec() {
 
   local dir log mark
   dir=$(install_log_dir)
-  log="$dir/install-$(date +%Y%m%d-%H%M%S).log"
   mark=$(mktemp) || {
     warn "Could not create a temporary file: running without a log"
     return 0
   }
-  # Mode 600 from the start: the log can hold anything the installer printed.
-  if ! (umask 077 && mkdir -p "$dir" && : >"$log") 2>/dev/null; then
+  # mktemp creates the log exclusively and owner-only whatever the directory ACL says: it can hold anything the
+  # installer printed. The time prefix keeps the names sorted for retention.
+  if ! log=$(umask 077 && mkdir -p "$dir" && mktemp "$dir/install-$(date +%Y%m%d-%H%M%S)-XXXXXX.log") 2>/dev/null; then
     warn "Cannot write a log under $dir: running without a log"
     rm -f -- "$mark"
     return 0
   fi
-  install_prune_logs "$dir"
 
   local command_line
   printf -v command_line '%q ' "$BASH" "$DOTFILES_DIR/install.sh" "$@"
@@ -88,11 +87,14 @@ install_run_log_reexec() {
     # shellcheck disable=SC2064  # sig is meant to expand now
     trap "INSTALL_SIGNAL=$sig" "$sig"
   done
-  env INSTALL_LOGGED=1 INSTALL_RUN_LOG="$log" INSTALL_RUN_MARK="$mark" script -qefc "$command_line" "$log" || rc=$?
+  env SHELL="$BASH" INSTALL_LOGGED=1 INSTALL_RUN_LOG="$log" INSTALL_RUN_MARK="$mark" script -qefc "$command_line" "$log" || rc=$?
   trap - INT TERM HUP
 
-  local state="" inner_rc=""
-  read -r state inner_rc <"$mark" 2>/dev/null || true
+  # The last line decides: "started <inner pid>" or "reported <exit code>".
+  local state="" field="" line_state line_field
+  while read -r line_state line_field; do
+    state=$line_state field=$line_field
+  done <"$mark" 2>/dev/null || true
   rm -f -- "$mark"
 
   if [[ -z $state && -z $INSTALL_SIGNAL ]]; then
@@ -101,17 +103,23 @@ install_run_log_reexec() {
     warn "script could not start the install: running without a log"
     return 0
   fi
+  install_prune_logs "$dir"
+  # Closing the terminal can kill script before it ends the inner run, and the step goes on with no terminal. The inner
+  # run leads its own process group (script starts it with setsid), so one HUP to the group ends it and its children.
+  if [[ $state == started && $field =~ ^[0-9]+$ && $field -gt 1 ]]; then
+    kill -HUP -- "-$field" 2>/dev/null || true
+  fi
   # The inner run prints its report to a terminal that script may have stopped copying, so "reported" in the mark does
   # not mean the log holds it. Every inner report ends in "Log: <path>", which the log shows when it was copied.
   local message=""
-  if [[ $state == reported && $inner_rc == 0 ]]; then
-    :
-  elif [[ -n $INSTALL_SIGNAL ]]; then
+  if [[ -n $INSTALL_SIGNAL ]]; then
     rc=$(install_signal_code "$INSTALL_SIGNAL")
     message="Install interrupted by SIG$INSTALL_SIGNAL (exit $rc). Log: $log"
+  elif [[ $state == reported && $field == 0 ]]; then
+    :
   else
     # script exits 0 when it alone was signalled, so the inner exit code wins when it is known.
-    [[ $state != reported ]] || rc=$inner_rc
+    [[ $state != reported ]] || rc=$field
     [[ $rc -ne 0 ]] || rc=1
     message="Install ended without a report (exit $rc). Log: $log"
   fi
@@ -170,7 +178,8 @@ install_finish() {
       install_print_error "Install stopped with exit code $rc.$log_note"
     fi
   fi
-  [[ -z ${INSTALL_RUN_MARK:-} ]] || printf 'reported %s\n' "$rc" >"$INSTALL_RUN_MARK" 2>/dev/null || true
+  # Appended, so the start line survives a kill mid-write, and only while the outer run still reads the file.
+  [[ ! -e ${INSTALL_RUN_MARK:-} ]] || printf 'reported %s\n' "$rc" >>"$INSTALL_RUN_MARK" 2>/dev/null || true
 }
 
 # Turns on the failure bookkeeping. set -E makes functions, command substitutions and subshells inherit the ERR trap.
