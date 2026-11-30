@@ -42,9 +42,21 @@ Singleton {
 
     onSettledChanged: Qt.callLater(root.auto_check)
 
-    onReminders_offChanged: if (!root.reminders_off) root.refresh()
+    // Turning reminders on owes one check, even when the last one is recent. It waits out a running check or
+    // a lost connection and turning reminders off cancels it.
+    property bool check_owed: false
+
+    onReminders_offChanged: {
+        root.check_owed = !root.reminders_off;
+        root.run_owed_check();
+    }
 
     onOfflineChanged: if (!root.offline) root.auto_check()
+
+    function run_owed_check() {
+        if (!root.check_owed || root.reminders_off || root.offline || root.checking) return;
+        root.refresh();
+    }
 
     function toggle_reminders() {
         store.set_key("reminders_off", !root.reminders_off);
@@ -52,7 +64,9 @@ Singleton {
 
     // Startup, the 30 minute timer and coming online; checks the owner starts call refresh() and ignore the flag.
     function auto_check() {
-        if (root.settled && !root.reminders_off) root.refresh_if_due();
+        if (!root.settled || root.reminders_off) return;
+        if (root.check_owed) root.run_owed_check();
+        else root.refresh_if_due();
     }
 
     JsonStore {
@@ -69,7 +83,9 @@ Singleton {
         onTriggered: root.auto_check()
     }
 
+    // An automatic request never queues behind a running check; only an owner-started refresh() does.
     function refresh_if_due() {
+        if (root.checking) return;
         if (Date.now() - root.last_checked >= root.refresh_interval_ms) root.refresh();
     }
 
@@ -80,6 +96,7 @@ Singleton {
             return;
         }
         root.checking = true;
+        root.check_owed = false;
         root.official_done = false;
         root.aur_done = false;
         official_cmd.run();
@@ -114,6 +131,7 @@ Singleton {
             root.pending_refresh = false;
             root.refresh();
         }
+        root.run_owed_check();
     }
 
     PolledCommand {
