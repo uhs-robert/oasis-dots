@@ -7,8 +7,8 @@
 //! recording it was heard in, whose ending it may be (`session::dictation::wake_heard`); `pause` says auto-stop
 //! cut it at a pause rather than voxcmd-wake at a trigger. Nothing it heard is logged.
 //!
-//! Whisper gets the daemon's initial prompt (`voxtype-prompt`, in the voxtype package), so it hears the wake word the
-//! way a dictation does; without that script the audio is still transcribed, just without the prompt.
+//! Whisper gets the wake prompt (`voxtype-prompt --wake`, in the voxtype package): the daemon's prompt plus the sentence
+//! the daemon leaves out; without that script the audio is still transcribed, just without the prompt.
 use crate::debug::debug;
 use crate::exit::CliError;
 use crate::paths;
@@ -146,10 +146,10 @@ fn downloaded_model() -> Option<String> {
     }
 }
 
-/// The daemon's initial prompt, from `voxtype-prompt` on PATH.
+/// The wake prompt, from `voxtype-prompt --wake` on PATH. A non-zero exit (an unknown flag) counts as no prompt.
 fn initial_prompt() -> Option<String> {
     let prompt = on_path("voxtype-prompt")
-        .and_then(|script| process::run_with_timeout(&mut Command::new(script), PROMPT_TIMEOUT).ok())
+        .and_then(|script| process::run_with_timeout(&mut Command::new(script).arg("--wake"), PROMPT_TIMEOUT).ok())
         .filter(|outcome| outcome.code() == Some(0))
         .map(|outcome| outcome.stdout.trim_end_matches('\n').to_string())
         .filter(|prompt| !prompt.is_empty());

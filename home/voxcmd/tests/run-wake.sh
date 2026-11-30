@@ -103,8 +103,8 @@ check "voxcmd is the Rust build" "$package_release_dir/voxcmd" "$(readlink -f "$
 # It prints what the real `voxtype -q transcribe` does (captured on a recorded take): progress lines on stdout naming
 # the file, then a blank line and the transcript ($FAKE_TRANSCRIPT); FAKE_TRANSCRIBE=nospeech, fail or hang act out VAD
 # finding nothing, an error and a stuck GPU. Without -q the real one would also log INFO lines, so the stub refuses to
-# transcribe without it. `config get` answers voxtype-prompt, which builds the prompt both the daemon and the
-# confirmation pass.
+# transcribe without it. `config get` answers voxtype-prompt, which builds the prompt the daemon and the
+# confirmation pass (the confirmation with --wake).
 transcribe_dir="$SANDBOX_DIR/transcribe-bin"
 voxtype_package_bin="$tests_dir/../../voxtype/.local/bin"
 mkdir -p "$transcribe_dir"
@@ -255,7 +255,13 @@ chmod +x "$voxtype_dir/voxtype"
 daemon_args() { PATH="$voxtype_dir:$PATH" XDG_DATA_HOME="$package_dir/.local/share" XDG_CONFIG_HOME="$SANDBOX_DIR/no-config" "$tests_dir/../../voxtype/.local/bin/voxtype-daemon"; }
 
 printf 'VOXCMD_DUCK_MEDIA_VOLUME=20\n' >"$voice_env"
-check "daemon passes the same prompt the confirmation got" 1 "$(daemon_args | grep -c -e '--initial-prompt base Voice commands start with Cortana.')"
+check "daemon prompt is the bare wake word, without the sentence" 1 "$(daemon_args | grep -c -e '--initial-prompt base Cortana\.')"
+check "daemon prompt has no wake sentence" 0 "$(daemon_args | grep -c -e 'Voice commands')"
+prompt_script="$tests_dir/../../voxtype/.local/bin/voxtype-prompt"
+voxtype_prompt() { PATH="$voxtype_dir:$PATH" XDG_CONFIG_HOME="$SANDBOX_DIR/no-config" "$prompt_script" "$@"; }
+check "voxtype-prompt --wake keeps the sentence" "base Voice commands start with Cortana." "$(voxtype_prompt --wake)"
+check "an unknown voxtype-prompt argument fails" 2 "$(voxtype_prompt --wak >/dev/null 2>&1; echo $?)"
+check "and prints no prompt" "" "$(voxtype_prompt --wak 2>/dev/null)"
 check "daemon passes no ducking, voxtype-duck owns it" 0 "$(daemon_args | grep -c -e '--duck-media-volume')"
 check "daemon passes no ducking even from the environment" 0 "$(VOXCMD_DUCK_MEDIA_VOLUME=0 daemon_args | grep -c -e '--duck-media-volume')"
 rm -f "$voice_env"
