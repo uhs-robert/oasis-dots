@@ -260,7 +260,10 @@ check "daemon prompt has no wake sentence" 0 "$(daemon_args | grep -c -e 'Voice 
 prompt_script="$tests_dir/../../voxtype/.local/bin/voxtype-prompt"
 voxtype_prompt() { PATH="$voxtype_dir:$PATH" XDG_CONFIG_HOME="$SANDBOX_DIR/no-config" "$prompt_script" "$@"; }
 check "voxtype-prompt --wake keeps the sentence" "base Voice commands start with Cortana." "$(voxtype_prompt --wake)"
-check "an unknown voxtype-prompt argument fails" 2 "$(voxtype_prompt --wak >/dev/null 2>&1; echo $?)"
+check "an unknown voxtype-prompt argument fails" 2 "$(
+  voxtype_prompt --wak >/dev/null 2>&1
+  echo $?
+)"
 check "and prints no prompt" "" "$(voxtype_prompt --wak 2>/dev/null)"
 check "daemon passes no ducking, voxtype-duck owns it" 0 "$(daemon_args | grep -c -e '--duck-media-volume')"
 check "daemon passes no ducking even from the environment" 0 "$(VOXCMD_DUCK_MEDIA_VOLUME=0 daemon_args | grep -c -e '--duck-media-volume')"
