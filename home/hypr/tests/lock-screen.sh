@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Tests scripts/lock-screen.sh against a fake qs-ipc and stubs: the Quickshell lock first, hyprlock when the bar is not
+# running, does not answer or cannot lock. Clock and sleep are fake, so no case waits.
+# An unstubbed run locks the owner's screen, so PATH holds the stubs and a few named tools and nothing else, and the
+# test aborts before its first case if a dangerous command resolves anywhere else.
+set -u
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+script=$here/../.config/hypr/scripts/lock-screen.sh
+work=$(mktemp -d) || exit 1
+trap 'rm -rf "$work"' EXIT
+stubs=$work/stubs
+tools=$work/tools
+home=$work/home
+ipc=$home/.config/hypr/scripts/qs-ipc
+flag_script=$home/.config/quickshell/scripts/lock-flag
+log=$work/log
+mkdir -p "$stubs" "$tools" "${ipc%/*}" "${flag_script%/*}" "$work/runtime"
+
+for tool in bash cat env flock rm seq; do
+  ln -s "$(type -P "$tool")" "$tools/$tool" || exit 1
+done
+
+cat >"$work/logger" <<'STUB'
+#!/usr/bin/env bash
+printf -v args ' [%s]' "$@"
+echo "${0##*/}$args" >>"$LOG"
+STUB
+for name in pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl qs loginctl sleep; do
+  ln -s "$work/logger" "$stubs/$name"
+done
+ln -s "$work/logger" "$flag_script"
+
+# Each call takes the next word of $REPLIES, and the last word repeats. "-" is a bar that does not answer in time.
+cat >"$ipc" <<'STUB'
+#!/usr/bin/env bash
+[ "${TIME_LIMITED:-}" = 1 ] || echo "no time limit" >>"$LOG"
+echo "ipc $*" >>"$LOG"
+read -r call <"$WORK/ipc-calls"
+echo $((call + 1)) >"$WORK/ipc-calls"
+read -ra replies <<<"$REPLIES"
+last=$((${#replies[@]} - 1))
+reply=${replies[call < last ? call : last]}
+[ "$reply" = - ] && exit 124
+echo "$reply"
+STUB
+# The real limit of 1s would cut off the fake qs-ipc on a loaded machine.
+cat >"$stubs/timeout" <<'STUB'
+#!/usr/bin/env bash
+shift
+TIME_LIMITED=1 exec "$@"
+STUB
+cat >"$stubs/pgrep" <<'STUB'
+#!/usr/bin/env bash
+[ "$*" = "-x qs" ] || echo "unexpected: pgrep $*" >>"$LOG"
+[ "$QS" = up ]
+STUB
+# hyprlock counts as running from call number $HYPRLOCK_FROM on.
+cat >"$stubs/pidof" <<'STUB'
+#!/usr/bin/env bash
+[ "$*" = hyprlock ] || echo "unexpected: pidof $*" >>"$LOG"
+read -r call <"$WORK/pidof-calls"
+echo $((call + 1)) >"$WORK/pidof-calls"
+[ $((call + 1)) -ge "$HYPRLOCK_FROM" ]
+STUB
+cat >"$stubs/date" <<'STUB'
+#!/usr/bin/env bash
+[ "$*" = +%s%N ] || echo "unexpected: date $*" >>"$LOG"
+cat "$WORK/clock"
+STUB
+cat >"$stubs/hyprlock" <<'STUB'
+#!/usr/bin/env bash
+echo "hyprlock $*" >>"$LOG"
+read -r now <"$WORK/clock"
+echo $((now + HYPRLOCK_MS * 1000000)) >"$WORK/clock"
+exit "$HYPRLOCK_EXIT"
+STUB
+chmod +x "$work/logger" "$ipc" "$stubs"/*
+
+PATH=$stubs:$tools
+hash -r
+
+for name in pgrep pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl hyprlock qs loginctl sleep timeout pidof date; do
+  if [ "$(type -P "$name")" != "$stubs/$name" ] || [ ! -x "$stubs/$name" ]; then
+    echo "ABORT: $name does not resolve to its stub" >&2
+    exit 1
+  fi
+done
+
+checks=0
+failures=0
+
+# The settings a case can override in front of its expect call.
+qs=up
+replies=-
+hyprlock_from=99
+hyprlock_ms=500
+hyprlock_exit=0
+
+# expect <name> <expected log> [script args]: runs the script with the settings above.
+expect() {
+  local name=$1 expected=$2 out code
+  shift 2
+  : >"$log"
+  echo 0 >"$work/ipc-calls"
+  echo 0 >"$work/pidof-calls"
+  echo 1700000000000000000 >"$work/clock"
+  env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
+    QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_MS="$hyprlock_ms" HYPRLOCK_EXIT="$hyprlock_exit" \
+    bash "$script" "$@" </dev/null >/dev/null 2>&1
+  code=$?
+  out=$(cat "$log")
+  checks=$((checks + 1))
+  if [ "$out" != "$expected" ] || [ "$code" -ne 0 ]; then
+    failures=$((failures + 1))
+    printf 'FAIL %s: exit %s\n--- expected\n%s\n--- got\n%s\n' "$name" "$code" "$expected" "$out" >&2
+  fi
+}
+
+ask='ipc call lock lock'
+state='ipc call lock state'
+wait_step='sleep [0.25]'
+hyprlock='hyprlock --immediate-render --no-fade-in'
+clear_flag='lock-flag [clear]'
+lines() { printf '%s\n' "$@"; }
+
+hyprlock_from=1 expect "hyprlock already running: nothing" ""
+qs=down expect "no bar: hyprlock" "$hyprlock"
+
+for reply in locked secure; do
+  replies=$reply expect "bar replies $reply: done" "$ask"
+done
+replies=locked expect "--auto asks for an auto lock" "ipc call lock lock_auto" --auto
+replies=error expect "bar replies anything else: hyprlock" "$(lines "$ask" "$hyprlock")"
+
+# The bar accepted and the lock is on its way.
+for reply in ok pending; do
+  replies="$reply secure" expect "$reply, then secure" "$(lines "$ask" "$state")"
+done
+replies="ok pending secure" expect "waits while pending" "$(lines "$ask" "$state" "$wait_step" "$state")"
+replies="ok - secure" expect "waits through a missed answer" "$(lines "$ask" "$state" "$wait_step" "$state")"
+for reply in unlocked failed; do
+  replies="ok $reply" expect "ok, then $reply: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
+done
+replies="ok pending failed" expect "pending, then failed: hyprlock" "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
+polls=()
+for _ in {1..24}; do polls+=("$state" "$wait_step"); done
+replies="ok pending" expect "pending to the end counts as locked" "$(lines "$ask" "${polls[@]}")"
+
+# The bar did not answer in time: its state decides.
+replies="- locked" expect "no answer, then locked" "$(lines "$ask" "$state")"
+replies="- pending secure" expect "no answer, then pending and secure" "$(lines "$ask" "$state" "$state")"
+replies="- unlocked" expect "no answer, then unlocked: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
+replies="-" expect "no answer at all: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
+
+# Only one hyprlock.
+exec 8>"$work/runtime/qs-hyprlock.lock"
+flock -n 8
+qs=down expect "another fallback holds the lock file: nothing" ""
+exec 8>&-
+qs=down hyprlock_from=2 expect "hyprlock started meanwhile: nothing" ""
+
+# A hyprlock that held the lock for over 1s ended in a real unlock.
+qs=down hyprlock_ms=1500 expect "a long hyprlock clears the lock flag" "$(lines "$hyprlock" "$clear_flag")"
+qs=down hyprlock_ms=1500 hyprlock_exit=1 expect "a failed hyprlock keeps the lock flag" "$hyprlock"
+
+echo "$((checks - failures))/$checks passed"
+exit $((failures ? 1 : 0))
