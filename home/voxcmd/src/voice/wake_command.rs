@@ -21,8 +21,10 @@
 //!   there when this starts is an earlier process's and is removed, so a caller that has just spawned it sends TERM.
 //!
 //! Only an exact match runs (`route::run_exact`), or a clear reply to the open question. A verb that takes open words
-//! ("remind me ...", "solve ...") has no exact match (`Router::exact_match`). All else ends silently:
-//! words a false wake took in must leave no toast and no log line. Lines here hold lengths only, and from the
+//! ("remind me ...", "solve ...") has no exact match (`Router::exact_match`), nor has a timer with a name. A target has
+//! one when its words are whole words of one candidate (`resolve::the_one_named`), or with `target_match = "words"` when
+//! it is no weak match.
+//! All else ends silently: words a false wake took in must leave no toast and no log line. Lines here hold lengths only, and from the
 //! transcript on `debug::withhold` keeps back every other.
 use super::{time_scaled, voxtype_state, voxtype_write_mark, wake_confirm};
 use crate::ask::reply::{self, RunInReply};

@@ -81,7 +81,7 @@ pub struct RouteOption {
     pub candidates: usize,
     pub near_miss: bool,
     pub leftover: usize,
-    /// The target names the candidate whole (`names_whole`).
+    /// A run-in's target names this candidate and no other (`the_one_named`).
     pub named_whole: bool,
     /// `PendingMatch::verb`.
     pub verb: Option<usize>,
@@ -111,6 +111,10 @@ pub fn resolve(config: &Config, hooks: &dyn Hooks, pending: &PendingMatch, texts
     });
     let lookup = hook.as_ref().map_or(&Lookup::Unhooked, |run| &run.lookup);
     let target_only = || vec![Candidate::plain(&pending.target, &pending.target)];
+    // Word matching has told its whole matches apart already: they are not weak, and a weak one is for the picker.
+    let by_whole_words = texts.exact_only && settings.target_match == TargetMatch::Fuzzy && !pending.target.is_empty();
+    // With no candidates, the target is the one option.
+    let mut names_one = !by_whole_words || matches!(lookup, Lookup::Unhooked);
     let (candidate_count, entries) = match lookup {
         Lookup::Unhooked => (0, Some(target_only())),
         Lookup::Yield | Lookup::Broken => (0, Some(Vec::new())),
@@ -122,6 +126,10 @@ pub fn resolve(config: &Config, hooks: &dyn Hooks, pending: &PendingMatch, texts
             } else {
                 Some(fuzzy_match(&pending.target, list))
             };
+            if by_whole_words && let Some(one) = the_one_named(&pending.target, list) {
+                picked = Some(vec![one.clone()]);
+                names_one = true;
+            }
             // A target that names no candidate is reported by the action `no_match_actions` maps this one to; a target
             // of filler words only (`None`) names nothing to report missing.
             if !pending.target.is_empty()
@@ -141,25 +149,38 @@ pub fn resolve(config: &Config, hooks: &dyn Hooks, pending: &PendingMatch, texts
         .unwrap_or_default()
         .into_iter()
         .map(|entry| {
-            let named_whole = names_whole(&pending.target, &entry, settings.target_match);
             let option = runnable(integration, pending, &action, candidate_count, entry);
-            RouteOption { named_whole, ..option }
+            RouteOption {
+                named_whole: names_one,
+                ..option
+            }
         })
         .collect();
     Resolved { options, hook }
 }
 
-/// Whether the target is the candidate's label or match text, not a piece of it or letters scattered in it, which
-/// `fuzzy_match` takes too. Word matching has told its whole matches apart already: they are not weak.
-fn names_whole(target: &str, candidate: &Candidate, target_match: TargetMatch) -> bool {
+/// The candidate a run-in's target names: the one whose label or match text it is, else the one that has each of its
+/// words, in any order, as a whole word of its label or match text. None when several fit, as then only the user can
+/// tell them apart.
+fn the_one_named<'a>(target: &str, candidates: &'a [Candidate]) -> Option<&'a Candidate> {
     let target = normalize(target);
-    target.is_empty()
-        || (target_match == TargetMatch::Words && !candidate.weak)
-        || normalize(&candidate.label) == target
-        || candidate
-            .match_text
-            .as_deref()
-            .is_some_and(|text| normalize(text) == target)
+    let texts = |candidate: &Candidate| {
+        let match_text = candidate.match_text.as_deref().unwrap_or_default();
+        [normalize(&candidate.label), normalize(match_text)]
+    };
+    let mut named: Vec<&Candidate> = candidates.iter().filter(|one| texts(one).contains(&target)).collect();
+    if named.is_empty() {
+        let has_every_word = |candidate: &&Candidate| {
+            let texts = texts(candidate).join(" ");
+            let words: Vec<&str> = texts.split_whitespace().collect();
+            target.split_whitespace().all(|spoken| words.contains(&spoken))
+        };
+        named = candidates.iter().filter(has_every_word).collect();
+    }
+    match named[..] {
+        [one] => Some(one),
+        _ => None,
+    }
 }
 
 /// Whether the label matches a `confirm_labels` regex, in any case.
@@ -220,6 +241,8 @@ pub struct Texts<'a> {
     pub raw_transcript: &'a str,
     /// The command came by voice.
     pub spoken: bool,
+    /// A run-in (`StepContext::exact_only`).
+    pub exact_only: bool,
 }
 
 /// Resolves matches side by side, hooks being queries of live state that need not wait on each other, and returns

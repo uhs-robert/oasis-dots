@@ -53,6 +53,8 @@ pub struct Router<'c> {
     resolve_wall: Cell<Duration>,
     /// `StepContext::open_surface` of the step being routed; the correction retry reads it too.
     assumed_surface: Cell<Option<usize>>,
+    /// `StepContext::exact_only` of the step being routed.
+    exact_only: Cell<bool>,
     /// The phrase came by voice; candidate hooks read it as `VOXCMD_SPOKEN`.
     heard_by_voice: bool,
 }
@@ -89,6 +91,7 @@ impl<'c> Router<'c> {
             hooks: Memoized::new(hooks),
             resolve_wall: Cell::new(Duration::ZERO),
             assumed_surface: Cell::new(None),
+            exact_only: Cell::new(false),
             heard_by_voice: false,
         }
     }
@@ -130,6 +133,7 @@ impl<'c> Router<'c> {
             phrase: text,
             raw_transcript: text,
             spoken: self.heard_by_voice,
+            exact_only: self.exact_only.get(),
         };
         self.resolve(&pending, texts)
             .into_iter()
@@ -160,6 +164,7 @@ impl<'c> Router<'c> {
         let started = Instant::now();
         self.resolve_wall.set(Duration::ZERO);
         self.assumed_surface.set(context.open_surface);
+        self.exact_only.set(context.exact_only);
         self.hooks.forget();
         let mut text = apply_replacements(&normalize(transcript), &self.config.replacements);
         let mut step = StepTrace {
@@ -311,9 +316,10 @@ impl<'c> Router<'c> {
         (step, pass.options)
     }
 
-    /// Whether the options are the one a run-in runs: no word of it is free. Its target names the candidate whole, and
-    /// the verb takes no other open words. A target that named no candidate, so that the integration's `no_match` action
-    /// took the option, is no match here: that action reports the words, or acts on them as they were misheard.
+    /// Whether the options are the one a run-in runs: no word of it is free. Its target names that candidate alone
+    /// (`resolve::the_one_named`), and the verb takes no other open words. A target that named no candidate, so that the
+    /// integration's `no_match` action took the option, is no match here: that action reports the words, or acts on them
+    /// as they were misheard.
     pub fn exact_match(&self, options: &[RouteOption]) -> bool {
         let [option] = options else {
             return false;
@@ -435,6 +441,7 @@ impl<'c> Router<'c> {
                 phrase: text,
                 raw_transcript: raw,
                 spoken: self.heard_by_voice,
+                exact_only: self.exact_only.get(),
             },
         )) {
             self.take(pass, one.integration, resolved);
@@ -639,6 +646,7 @@ impl<'c> Router<'c> {
                 phrase: text,
                 raw_transcript: raw,
                 spoken: self.heard_by_voice,
+                exact_only: self.exact_only.get(),
             },
         );
         for resolved in resolved_all {
@@ -828,6 +836,7 @@ mod tests {
                 phrase: words,
                 raw_transcript: words,
                 spoken: true,
+                exact_only: false,
             };
             let options = router.resolve(&[pending], texts).remove(0).options;
             assert_eq!(options.len(), 1, "{phrase}");
