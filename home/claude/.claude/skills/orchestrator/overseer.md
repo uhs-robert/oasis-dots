@@ -19,7 +19,7 @@ You are an orchestrator for your own pieces. Everything in `SKILL.md` holds, wit
 ## The queue
 
 - Run `plans claim <id> --as <your session>` for each piece in your prompt, and never use `--force`. The plan docs are the queue, not the prompt.
-- After each piece, read `plans ls --owner <your session> --json`. First continue a doc of your own that is `building` or `review` with an empty `waiting_on`. Otherwise take the `approved` doc with the best rank that has an empty `waiting_on` and no unmerged `depends_on`. A `BUILD <id>` message only tells you to look.
+- After each piece, read `plans ls --owner <your session> --json`. First continue a doc of your own that is `building` or `review` with an empty `waiting_on`. Otherwise take and claim the `approved` doc with the best rank that has an empty `waiting_on` and no unmerged `depends_on`. A `BUILD <id>` message only tells you to look.
 - A `STOP <id>` message, with the stop noted in Decisions of that doc, ends the queue for now. Finish the piece in flight, claim nothing new, keep your queued docs in your name and end the turn with `Idle.`. A later `BUILD <id>` resumes.
 - Keep working while the orchestrator hands the next piece. Do not idle if a handed doc is ready.
 
