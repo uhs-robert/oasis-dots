@@ -360,7 +360,11 @@ main() {
   require_cmd sudo stow
 
   # The readers check the table too, but by then the unstow has run: a broken table must stop the run before its first change.
-  if [[ $OPT_SYSTEM_FILES -eq 1 ]]; then system_files uninstall system >/dev/null || die "lib/common/system-files.sh is not valid: nothing was removed"; fi
+  if [[ $OPT_SYSTEM_FILES -eq 1 ]]; then
+    # shellcheck disable=SC2034  # only the read matters here
+    local checked_paths word
+    for word in greeter system root; do read_uninstall_paths checked_paths "$word"; done
+  fi
 
   # Disable first: a unit is only enabled while its file still exists, and unstowing removes the file.
   disable_services

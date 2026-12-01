@@ -68,6 +68,7 @@ run_uninstall() {
     source "$uninstall_sh"
     # shellcheck disable=SC2329,SC2034  # main calls it; DISTRO is read by main
     require_arch() { DISTRO=arch; }
+    if [[ -n ${T_WITHOUT_WORD:-} ]]; then mapfile -t SYSTEM_FILES < <(printf '%s\n' "${SYSTEM_FILES[@]}" | awk -v word="$T_WITHOUT_WORD" '$5 != word'); fi
     if [[ -n ${T_EXTRA_ROW:-} ]]; then SYSTEM_FILES+=("$T_EXTRA_ROW"); fi
     main "$@"
   ) >"$scratch/out" 2>&1 </dev/null
@@ -182,6 +183,17 @@ status=$?
 [[ $status -ne 0 ]] || fail 'the run went on'
 [[ -s $T_CALLS ]] && fail "commands ran: $(head -n3 "$T_CALLS")"
 T_EXTRA_ROW='etc/../home 644 system copy system -' run_uninstall -y --no-system-files || fail '--no-system-files reads the table'
+
+for word in greeter system root; do
+  case_name="a table without uninstall=$word rows ends the run before any change"
+  # Not in `if` or `||`, for the set -e as above.
+  T_WITHOUT_WORD=$word run_uninstall -y
+  status=$?
+  [[ $status -ne 0 ]] || fail 'the run went on'
+  grep -q "has no uninstall=$word row" "$scratch/out" || fail "the missing word is not named: $(tail -n1 "$scratch/out")"
+  [[ -s $T_CALLS ]] && fail "commands ran: $(head -n1 "$T_CALLS")"
+done
+T_WITHOUT_WORD=root run_uninstall -y --no-system-files || fail '--no-system-files reads the table'
 
 case_name='every stowed unit with an [Install] section is in the disable list'
 listed=$(
