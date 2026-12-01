@@ -1,20 +1,17 @@
-//! `voxcmd wake listen --pcm` against the Python listener's scores on the owner's recorded takes
+//! `voxcmd wake listen --pcm` against openWakeWord's scores on the owner's recorded takes
 //!
-//! The takes and the goldens (written by the Python listener, since deleted) are not committed: the owner decides whether the recordings
-//! are. They live in `.logs/voxcmd/wake-recordings/` of the main checkout, or in the directory named by
-//! `VOXCMD_WAKE_PARITY_DIR` (a `recordings/` of `.s16` takes beside a `goldens/` of `.json`). With either absent the
-//! test skips with a message. It asserts every frame score within 1e-4, the exact trigger frames of the goldens with the
-//! burst rule off (a raw threshold and frames in the environment), and the exact frames of the fixture's `new` rule at
-//! each level (`tests/fixtures/wake-scores.json`, the same scores without audio).
+//! The takes and the goldens are not committed: the owner decides whether the recordings are. The goldens come from
+//! openWakeWord on onnxruntime, with the head's initial window set to `init_features.f32` as the scorer's is, so every
+//! frame is compared from the first on. Takes and goldens live in `.logs/voxcmd/wake-recordings/` of the main checkout,
+//! or in the directory named by `VOXCMD_WAKE_PARITY_DIR` (a `recordings/` of `.s16` takes beside a `goldens/` of
+//! `.json`). With either absent the test skips with a message. It asserts every frame score within 1e-4, the exact
+//! trigger frames of the goldens with the burst rule off (a raw threshold and frames in the environment), and the exact
+//! frames of the fixture's `new` rule at each level (`tests/fixtures/wake-scores.json`, the same scores without audio).
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const TOLERANCE: f64 = 1e-4;
 const LEVELS: [&str; 3] = ["strict", "balanced", "relaxed"];
-/// Scores before this frame are not compared. openWakeWord seeds the head's window with the embedding of random noise,
-/// so the Python listener's own scores differ between two runs on one file at frames 9 to 14 (by up to 0.2); the Rust
-/// scorer uses one fixed draw. From frame 15 on every real embedding has replaced the seed and the runs agree.
-const SETTLED_FRAME: usize = 16;
 
 fn parity_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("VOXCMD_WAKE_PARITY_DIR") {
@@ -95,14 +92,14 @@ fn listen(take: &Path, level: &str, raw: bool, runtime: &Path) -> Listen {
 }
 
 #[test]
-fn the_rust_listener_matches_the_python_scores_and_triggers_on_the_recorded_takes() {
+fn the_rust_listener_matches_openwakeword_scores_and_triggers_on_the_recorded_takes() {
     let Some(dir) = parity_dir() else {
         return eprintln!("skipped: no parity directory");
     };
     let (takes_dir, goldens_dir) = (dir.join("recordings"), dir.join("goldens"));
     if !takes_dir.is_dir() || !goldens_dir.is_dir() {
         return eprintln!(
-            "skipped: the recorded takes and Python goldens are not in {} (not committed; set VOXCMD_WAKE_PARITY_DIR)",
+            "skipped: the recorded takes and their goldens are not in {} (not committed; set VOXCMD_WAKE_PARITY_DIR)",
             dir.display()
         );
     }
@@ -137,7 +134,7 @@ fn the_rust_listener_matches_the_python_scores_and_triggers_on_the_recorded_take
         for level in LEVELS {
             let got = listen(take, level, false, runtime.path());
             assert_eq!(got.scores.len(), want.len(), "{name}: frame count");
-            for (frame, (have, expected)) in got.scores.iter().zip(&want).enumerate().skip(SETTLED_FRAME) {
+            for (frame, (have, expected)) in got.scores.iter().zip(&want).enumerate() {
                 let diff = (have - expected).abs();
                 worst = worst.max(diff);
                 assert!(
@@ -153,26 +150,18 @@ fn the_rust_listener_matches_the_python_scores_and_triggers_on_the_recorded_take
                     .map(|frame| frame.as_u64().unwrap() as usize)
                     .collect()
             };
-            // Frames before SETTLED_FRAME differ (the seeded window), so a trigger there only has to exist.
-            let same_triggers = |have: &[usize], want: Vec<usize>, what: &str| {
-                if want.iter().any(|frame| *frame < SETTLED_FRAME) {
-                    assert_eq!(
-                        have.len(),
-                        want.len(),
-                        "{name}: {what} count at {level}: {have:?} against {want:?}"
-                    );
-                } else {
-                    assert_eq!(have, want, "{name}: {what} at {level}");
-                }
-            };
             // The goldens hold the 3-in-a-row rule's triggers, which the raw environment gives.
             let raw = listen(take, level, true, runtime.path());
-            same_triggers(&raw.triggers, frames_of(&golden["triggers"][level]), "raw triggers");
+            assert_eq!(
+                raw.triggers,
+                frames_of(&golden["triggers"][level]),
+                "{name}: raw triggers at {level}"
+            );
             // The level runs the burst rule, whose frames the score-only fixture holds.
-            same_triggers(
-                &got.triggers,
+            assert_eq!(
+                got.triggers,
                 frames_of(&fixture["takes"][&name]["new"][level]),
-                "smoothed triggers",
+                "{name}: smoothed triggers at {level}"
             );
         }
     }

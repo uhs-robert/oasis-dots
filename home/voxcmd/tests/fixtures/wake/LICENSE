@@ -1,0 +1,7 @@
+cortana.s16 and cortana.scores: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+
+Source: synthetic speech by Piper's en_US-joe-medium voice, saying "cortana" (espeak phonemes kɔːɹtˈɑːnə).
+Voice: https://huggingface.co/rhasspy/piper-voices, en/en_US/joe/medium. Its MODEL_CARD names the dataset
+https://github.com/OHF-Voice/voice-datasets and the license CC0.
+Format: 16 kHz mono s16 little endian. 1.5 s of zeros, the word scaled to a peak of 0.3 of full scale, 1 s of zeros,
+then zeros up to a whole 80 ms frame. The clip holds nothing but that synthetic voice.

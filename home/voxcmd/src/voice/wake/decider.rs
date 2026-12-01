@@ -312,26 +312,17 @@ mod tests {
         }
     }
 
+    /// Checks the fixture, not the rules: it rejects a regenerated one in which a take is missed or triggers twice.
     #[test]
-    fn smoothing_gains_the_plain_takes_and_no_run_in_take_triggers() {
+    fn every_recorded_take_triggers_exactly_once_under_both_rules_at_every_level() {
         let fixture: serde_json::Value =
             serde_json::from_str(include_str!("../../../tests/fixtures/wake-scores.json")).unwrap();
-        let takes = fixture["takes"].as_object().unwrap();
-        let triggers = |name: &str, level: &str| takes[name]["new"][level].as_array().unwrap().len();
-        for name in ["cortana-03", "cortana-05", "cortana-12"] {
-            assert_eq!(triggers(name, "balanced"), 1, "{name}");
-        }
-        assert_eq!(
-            (triggers("cortana-03", "strict"), triggers("cortana-05", "strict")),
-            (1, 1)
-        );
-        for (name, take) in takes {
-            for level in ["strict", "balanced", "relaxed"] {
-                if name.starts_with("runin-") {
-                    assert_eq!(triggers(name, level), 0, "{name} {level}");
+        for (name, take) in fixture["takes"].as_object().unwrap() {
+            for rule in ["old", "new"] {
+                for level in ["strict", "balanced", "relaxed"] {
+                    let triggers = take[rule][level].as_array().unwrap();
+                    assert_eq!(triggers.len(), 1, "{name} {level} {rule}: {triggers:?}");
                 }
-                let old = take["old"][level].as_array().unwrap().len();
-                assert!(triggers(name, level) >= old, "{name} {level} lost a trigger");
             }
         }
     }

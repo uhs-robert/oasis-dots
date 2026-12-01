@@ -1,7 +1,7 @@
-//! the tract scorer against openWakeWord's own scores on a committed clip
+//! the tract scorer against openWakeWord's own scores on the committed clips
 //!
-//! The clip is 1.5 s of silence then 2 s of noise (peak score 0.47, so the head's sigmoid is off the floor). The scores
-//! come from openWakeWord on onnxruntime, with the head's initial window set to `init_features.f32` as the scorer's is.
+//! `cortana` is a synthetic voice saying the word (peak score 0.999, the top of the head's sigmoid), and
+//! `silence_then_noise` is 1.5 s of silence then 2 s of noise (peak 0.047, on the floor). The scores come from openWakeWord on onnxruntime, with the head's initial window set to `init_features.f32` as the scorer's is.
 //! The feature models are not tracked: without them in the cache the test says so and passes.
 #![allow(dead_code)]
 
@@ -20,10 +20,15 @@ fn feature_dir() -> PathBuf {
     data_home.join("voxcmd-wake/models")
 }
 
-fn clip() -> Vec<i16> {
-    let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wake/silence_then_noise.s16"))
-        .unwrap();
-    bytes
+fn fixture(file: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/wake")
+        .join(file)
+}
+
+fn clip(name: &str) -> Vec<i16> {
+    std::fs::read(fixture(&format!("{name}.s16")))
+        .unwrap()
         .as_chunks::<2>()
         .0
         .iter()
@@ -31,8 +36,8 @@ fn clip() -> Vec<i16> {
         .collect()
 }
 
-fn expected() -> Vec<f32> {
-    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wake/silence_then_noise.scores"))
+fn expected(name: &str) -> Vec<f32> {
+    std::fs::read_to_string(fixture(&format!("{name}.scores")))
         .unwrap()
         .lines()
         .map(|line| line.parse().unwrap())
@@ -63,29 +68,35 @@ fn scores_of(scorer: &mut TractScorer, clip: &[i16]) -> Vec<f32> {
 #[test]
 fn scores_match_openwakeword_within_1e_4() {
     let Some(mut scorer) = load() else { return };
-    let scores = scores_of(&mut scorer, &clip());
-    let expected = expected();
-    assert_eq!(scores.len(), expected.len());
-    for (frame, (got, want)) in scores.iter().zip(&expected).enumerate() {
-        assert!((got - want).abs() < TOLERANCE, "frame {frame}: {got} against {want}");
+    for name in ["cortana", "silence_then_noise"] {
+        scorer.reset();
+        let scores = scores_of(&mut scorer, &clip(name));
+        let expected = expected(name);
+        assert_eq!(scores.len(), expected.len(), "{name}");
+        for (frame, (got, want)) in scores.iter().zip(&expected).enumerate() {
+            assert!(
+                (got - want).abs() < TOLERANCE,
+                "{name} frame {frame}: {got} against {want}"
+            );
+        }
     }
     assert!(
-        scores.iter().cloned().fold(0.0, f32::max) > 0.3,
-        "the clip no longer exercises the head"
+        expected("cortana").into_iter().fold(0.0, f32::max) > 0.9,
+        "the word clip no longer reaches the top of the sigmoid"
     );
 }
 
 #[test]
 fn the_first_five_frames_score_zero() {
     let Some(mut scorer) = load() else { return };
-    let scores = scores_of(&mut scorer, &clip());
+    let scores = scores_of(&mut scorer, &clip("cortana"));
     assert!(scores[..5].iter().all(|score| *score == 0.0));
 }
 
 #[test]
 fn a_reset_starts_over() {
     let Some(mut scorer) = load() else { return };
-    let clip = clip();
+    let clip = clip("cortana");
     let first = scores_of(&mut scorer, &clip);
     scorer.reset();
     assert_eq!(scores_of(&mut scorer, &clip), first);

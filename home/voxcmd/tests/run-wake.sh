@@ -283,7 +283,7 @@ check "the unit no longer runs Python" 0 "$(grep -c -i 'python\|voxcmd-wake$' "$
 
 # ---- voxcmd wake listen: the lifecycle, against stub pw-record, pactl and playerctl ------------------------------------
 # The real listener binary runs in the background with stubs first on PATH, so the microphone is never opened: pw-record
-# is a script that prints silence (or the committed clip) and records its pid. It needs the two downloaded feature models.
+# is a script that prints silence (or the committed clip of the word) and records its pid. It needs the two downloaded feature models.
 real_home=$(getent passwd "$(id -u)" | cut -d: -f6)
 feature_models="$real_home/.local/share/voxcmd-wake/models"
 if [ ! -f "$feature_models/melspectrogram.onnx" ] || [ ! -f "$feature_models/embedding_model.onnx" ]; then
@@ -295,7 +295,7 @@ else
   cat >"$listen_bin/pw-record" <<'STUB'
 #!/bin/sh
 # Stands in for the microphone. $SANDBOX_DIR/pw/mode: silence (the default), die (exit at once) or clip (the committed
-# clip first). It writes silence in 80 ms frames after that.
+# clip of the word first). It writes silence in 80 ms frames after that.
 d="$SANDBOX_DIR/pw"
 echo "$$" >"$d/$$.pid"
 printf '%s\n' "$*" >>"$d/args"
@@ -338,7 +338,7 @@ case "$1 $2" in
 esac
 STUB
   chmod +x "$listen_bin"/*
-  cp "$tests_dir/fixtures/wake/silence_then_noise.s16" "$pw_dir/clip.s16"
+  cp "$tests_dir/fixtures/wake/cortana.s16" "$pw_dir/clip.s16"
   # The suite never reaches the microphone: refuse to go on if the stub is not what a start would run.
   [ "$(PATH="$listen_bin:$PATH" command -v pw-record)" = "$listen_bin/pw-record" ] || {
     echo 'wake lifecycle: the pw-record stub is not first on PATH, refusing to run a listener' >&2
@@ -493,13 +493,14 @@ STUB
   echo silence >"$pw_dir/mode"
   check "a pw-record that works again arms it" 1 "$(wait_for 5 armed && echo 1 || echo 0)"
 
-  # A trigger: the stub's clip has a spike, a lowered threshold fires on it, and the confirmation gets the clip as a WAV
-  # on stdin. `listen --start-only` runs only on a yes.
+  # A trigger: the stub's clip says the word, which fires at the default level, and the confirmation gets the last 2 s as
+  # a WAV on stdin. `listen --start-only` runs only on a yes.
+  unset VOXCMD_WAKE_SENSITIVITY VOXCMD_WAKE_THRESHOLD VOXCMD_WAKE_FRAMES
   for answer in 0 1; do
     reset_stubs
     echo clip >"$pw_dir/mode"
     echo "$answer" >"$pw_dir/confirm-exit"
-    start_listener VOXCMD_WAKE_THRESHOLD=0.4 VOXCMD_WAKE_FRAMES=2
+    start_listener
     wait_for 8 grep -q '^confirm' "$pw_dir/voxcmd-calls" || true
     sleep 0.5
     check "a trigger is confirmed once, on /dev/stdin, with the 2 s WAV (answer $answer)" \
