@@ -76,9 +76,6 @@ local function recorder(path)
 end
 
 _G.hl = setmetatable({
-	version = function()
-		return "0.57.0"
-	end,
 	bind = function(key, action, opts)
 		local copy = {}
 		for name, value in pairs(opts or {}) do

@@ -84,9 +84,6 @@ local function dsp_stub()
 end
 
 _G.hl = {
-	version = function()
-		return "0.57.0"
-	end,
 	bind = function(key, action, opts)
 		-- Copied like Hyprland does: the old media keymap shared one opts table and Bind.key writes `desc` into it.
 		local copy = {}

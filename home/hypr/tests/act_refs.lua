@@ -41,9 +41,6 @@ local function proxy()
 end
 
 _G.hl = setmetatable({
-	version = function()
-		return "0.57.0"
-	end,
 	bind = function()
 		return { remove = function() end }
 	end,
