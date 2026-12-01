@@ -59,6 +59,10 @@ PATH_SCOPES = [
     ("lib/check/scopes.py", "checkscope all"),
     ("lib/check/lock.sh", "checkscope all"),
     ("justfile", "all"),
+    # tests/uninstall-order.sh scans every stowed user unit, so a unit in any package reaches install. These rows come
+    # before the package folders' rows, which would otherwise claim the file first.
+    ("home/systemd/.config/systemd/user/voxtype-duck.service", VOX_DUCK + " install"),
+    ("home/*/.config/systemd/user/*", "install"),
     (".claude/check-commands", "all"),
     # The ruff config would otherwise fall to the final "all" entry.
     ("ruff.toml", "ruff"),
@@ -179,7 +183,6 @@ PATH_SCOPES = [
     # run-wake.sh puts this directory on PATH and asserts the prompt voxcmd builds through it; no other suite runs it.
     ("home/voxtype/.local/bin/voxtype-prompt", VOX_DUCK + " " + VOX_REST),
     ("home/voxtype/*", VOX_DUCK),
-    ("home/systemd/.config/systemd/user/voxtype-duck.service", VOX_DUCK),
     # install: the installer libraries, their tests, the packages they read, the host-side calendar script, the agent
     # launcher and the plans CLI (small packages whose own scope would cost more than it saves).
     ("lib/install/*", "install"),
