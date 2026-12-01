@@ -64,8 +64,12 @@ public audio no training saw, with the frames-only rule (rule A of `sweep.py`). 
 one 13 of 20 and 13.15 per hour. Near words from the evaluation set (two voices) fire on 20 to 29 percent of utterances against 2.5 to 13.5 for the old
 head, both rule A. 5 of its 10 spoken words (Fontana, Santana, Quintana, curtains, courtyard) and 1 of its 25 phoneme
 strings also appear in the training near-word texts, so the rate is probably understated for words no training text
-held (for example "bor-TAH-na", "kor-TAH-ra"). Whisper confirmation catches them
-in the live path. The model was checked in a Python port of the decider, not live.
+held (for example "bor-TAH-na", "kor-TAH-ra"). In the live path Whisper
+confirms each fire, and it accepts about half of the near-word fires. On 1600 near-word clips (synthetic voices) the
+fires it accepts, each of which starts a recording, are 12.2% of the clips at strict with the frames-only rule and 13.8%
+with the burst rule, against 3.6% and 4.6% for the old head. The rates above this come from a Python port of the decider.
+The model has also run on tract through the real Rust scorer and decider, with the same result on the takes (20 and 9).
+It was not tried with a live microphone.
 
 ## Licenses
 
