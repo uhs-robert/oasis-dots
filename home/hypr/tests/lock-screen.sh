@@ -47,6 +47,7 @@ STUB
 # The real limit of 1s would cut off the fake qs-ipc on a loaded machine.
 cat >"$stubs/timeout" <<'STUB'
 #!/usr/bin/env bash
+[ "$1" = 1 ] || echo "unexpected: timeout $1" >>"$LOG"
 shift
 TIME_LIMITED=1 exec "$@"
 STUB
