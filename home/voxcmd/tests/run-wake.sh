@@ -200,6 +200,28 @@ VOXCMD_DEBUG=1 XDG_DATA_HOME="$model_data" confirm "another secret sentence" >/d
 check "the debug log has the verdicts" 2 "$(grep -c 'wake confirm: ' "$debug_log")"
 check "but never what was heard" 0 "$(grep -c -i 'secret' "$debug_log")"
 
+# ---- voxcmd internal wake-command: a command said in one breath with the wake word -----------------------------------
+# command_exit <transcript>: the exit code of `voxcmd internal wake-command` on the WAV (src/voice/wake_command.rs has them).
+command_exit() {
+  local code=0
+  PATH="$transcribe_dir:$voxtype_package_bin:$PATH" FAKE_TRANSCRIPT="$1" voxcmd internal wake-command - <"$wav" >/dev/null 2>&1 || code=$?
+  printf '%s' "$code"
+}
+: >"$model_data/voxtype/models/ggml-large-v3-turbo.bin"
+reset_calls
+rm -f "$debug_log"
+check "a run-in command runs" 0 "$(XDG_DATA_HOME="$model_data" command_exit "Cortana, mute.")"
+check "transcribed by the voice commands' model" 1 "$(calls | grep -c '^voxtype model: large-v3-turbo$')"
+check "with the wake prompt" 1 "$(calls | grep -c '^voxtype prompt: stub base prompt. Voice commands start with Cortana.$')"
+reset_calls
+wake_prompt=$(PATH="$transcribe_dir:$voxtype_package_bin:$PATH" voxtype-prompt --wake)
+check "the whole prompt echoed is no command" 1 "$(command_exit "$wake_prompt")"
+check "nor is what follows it" 1 "$(command_exit "$wake_prompt Mute.")"
+check "words that match nothing are none" 1 "$(VOXCMD_DEBUG=1 command_exit "Cortana, my secret plans.")"
+check "nor leave a toast" 0 "$(calls | grep -c '^notify-send')"
+check "nor a word in a log" 0 "$(cat "$debug_log" "$XDG_STATE_HOME/voxcmd/no-match.log" 2>/dev/null | grep -c -i 'secret\|plans')"
+check "the wake word alone says so" 5 "$(command_exit "Cortana.")"
+
 # ---- voice.env: the saved settings voxcmd reads when the environment has none -----------------------
 package_dir="$(cd "$tests_dir/.." && pwd)"
 voice_env="$SANDBOX_DIR/voice.env"

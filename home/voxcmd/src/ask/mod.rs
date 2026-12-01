@@ -11,7 +11,7 @@ pub mod hints;
 pub mod pick;
 pub mod reply;
 
-use crate::debug::debug;
+use crate::debug::{self, debug};
 use crate::exit::CliError;
 use crate::paths;
 use crate::process;
@@ -686,6 +686,9 @@ impl AskWith {
     pub fn command(&self, kind: &str) -> Command {
         let mut command = Command::new(&self.program);
         command.args(&self.leading_args).arg(kind);
+        if debug::withheld() {
+            command.env(debug::WITHHELD_ENV, "1");
+        }
         command
     }
 

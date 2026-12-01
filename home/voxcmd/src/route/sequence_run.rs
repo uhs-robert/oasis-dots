@@ -213,9 +213,11 @@ impl Runner<'_> {
     /// when every step ran.
     pub fn run_sequence(&self, split: &Steps, pacing: &Pacing) -> Routed {
         if let Some(why) = refusal(self.router, &split.steps) {
-            self.rt
-                .notifier
-                .notify(Kind::Info, "voxcmd", &format!("Nothing ran: {why}"));
+            if !self.exact_only() {
+                self.rt
+                    .notifier
+                    .notify(Kind::Info, "voxcmd", &format!("Nothing ran: {why}"));
+            }
             return Routed {
                 exit_code: 1,
                 outcome: StepOutcome::NoMatch,
@@ -315,6 +317,7 @@ impl Runner<'_> {
         };
         let notifier = self.rt.notifier;
         match outcome {
+            StepOutcome::NoMatch if self.exact_only() => {}
             StepOutcome::NoMatch if free_text => notifier.notify(Kind::NoMatch, &summary, &format!("no match{more}")),
             StepOutcome::NoMatch => notifier.notify(Kind::NoMatch, &summary, &format!("no match for \"{step}\"{more}")),
             StepOutcome::Declined => notifier.notify(

@@ -3,7 +3,7 @@
 //!
 //! `Router` decides and never acts; this acts on its decision. A phrase of several steps is `sequence.rs`.
 use super::resolve::RouteOption;
-use super::router::{Router, StepContext, needs_pick, option_label};
+use super::router::{Router, StepContext, exact_match, needs_pick, option_label};
 use super::sequence;
 use super::sequence_run::Pacing;
 use super::trace::Builtin;
@@ -34,6 +34,9 @@ pub struct Runner<'a> {
     /// The action of the last option that ran, which a session turn reads to tell what it did (bash
     /// `last_run_action`).
     last_run_action: RefCell<String>,
+    /// Routing a run-in (`run_exact`): only an exact match runs, and only while this still allows it. Anything else
+    /// leaves no toast, picker or log line, so that words a false wake took in leave no trace.
+    may_run_exact: Option<&'a dyn Fn() -> bool>,
 }
 
 /// How a phrase routed: the exit code `run` gives, and how its last step ended.
@@ -49,7 +52,16 @@ impl<'a> Runner<'a> {
             router,
             rt,
             last_run_action: RefCell::default(),
+            may_run_exact: None,
         }
+    }
+
+    pub(super) fn exact_only(&self) -> bool {
+        self.may_run_exact.is_some()
+    }
+
+    fn may_run(&self) -> bool {
+        self.may_run_exact.is_none_or(|may_run| may_run())
     }
 
     pub fn last_run_action(&self) -> String {
@@ -105,6 +117,7 @@ impl<'a> Runner<'a> {
             StepContext {
                 in_sequence,
                 in_session_turn: self.rt.in_session_turn,
+                exact_only: self.exact_only(),
                 ..StepContext::default()
             },
         );
@@ -119,11 +132,17 @@ impl<'a> Runner<'a> {
                 return StepResult::new(StepOutcome::NoMatch).with_exit_code(0);
             }
             Some(Builtin::VoiceHelp) => {
+                if !self.may_run() {
+                    return StepResult::new(StepOutcome::Discarded);
+                }
                 return StepResult::new(StepOutcome::Cancelled).with_exit_code(crate::help::run(self));
             }
             Some(Builtin::VoiceHelpInSequence) => return StepResult::new(StepOutcome::NoMatch),
             Some(Builtin::Discard) => return StepResult::new(StepOutcome::Discarded),
             None => {}
+        }
+        if self.exact_only() && !exact_match(&options) {
+            return StepResult::new(StepOutcome::NoMatch);
         }
         let integrations = &self.rt.config.integrations;
         if options.is_empty() {
@@ -151,6 +170,10 @@ impl<'a> Runner<'a> {
         // Stop Voice may have flagged the sequence while routing ran (a slow hook, the window query); bash looked only
         // at the top of the step, so this is stricter on purpose: nothing runs after the user said stop.
         if in_sequence && super::sequence_run::sequence_stopped() {
+            return StepResult::new(StepOutcome::Discarded);
+        }
+        // After routing, whose hooks take time.
+        if !self.may_run() {
             return StepResult::new(StepOutcome::Discarded);
         }
         let mut result = if needs_pick(&options) {
@@ -237,6 +260,19 @@ pub fn run_spoken(transcript: &str, heard: &Heard) -> i32 {
     })
 }
 
+/// Routes a run-in's words, which run only as an exact match. `may_run` is asked right before each step acts; a no
+/// leaves the step, and what follows it, undone. Never asked: there was nothing to run.
+pub fn run_exact(words: &str, may_run: &dyn Fn() -> bool) -> Result<(), CliError> {
+    let heard = Heard {
+        by_voice: true,
+        private: true,
+        in_session_turn: false,
+    };
+    with_runner_for(&heard, Some(may_run), |runner| {
+        runner.route(words);
+    })
+}
+
 /// How a phrase arrived; the default is typed.
 #[derive(Debug, Default)]
 pub struct Heard {
@@ -250,6 +286,14 @@ pub struct Heard {
 
 /// Loads the configuration and hands `act` a runner over it.
 pub fn with_runner<R>(heard: &Heard, act: impl FnOnce(&Runner) -> R) -> Result<R, CliError> {
+    with_runner_for(heard, None, act)
+}
+
+fn with_runner_for<R>(
+    heard: &Heard,
+    may_run_exact: Option<&dyn Fn() -> bool>,
+    act: impl FnOnce(&Runner) -> R,
+) -> Result<R, CliError> {
     let config_dir = paths::config_dir();
     let config = Config::load(&config_dir).map_err(|message| CliError::usage("run", message))?;
     let shell = ShellHooks::for_config_dir(&config_dir);
@@ -265,5 +309,7 @@ pub fn with_runner<R>(heard: &Heard, act: impl FnOnce(&Runner) -> R) -> Result<R
         heard_private: heard.private,
         in_session_turn: heard.in_session_turn,
     };
-    Ok(act(&Runner::new(&router, &runtime)))
+    let mut runner = Runner::new(&router, &runtime);
+    runner.may_run_exact = may_run_exact;
+    Ok(act(&runner))
 }

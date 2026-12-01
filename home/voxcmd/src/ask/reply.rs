@@ -216,16 +216,57 @@ pub fn run_pinned(args: ReplyArgs, pin: Option<PickId>) -> Result<Option<String>
         ask_again(&reading, why);
         return Err(CliError::quiet("reply"));
     }
+    let handed_over = hand_over(&reading);
+    if !handed_over && reading.state.owner == Owner::Bar {
+        notify::notify(Kind::Info, "voxcmd", NO_PICKER);
+    }
+    // A confirm card gone by now took an answer by key.
+    if handed_over || reading.is_confirm() {
+        Ok(None)
+    } else {
+        Err(CliError::quiet("reply"))
+    }
+}
+
+/// How a run-in's words went as a reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunInReply {
+    Answered,
+    /// They name no single choice, and are neither a yes nor a no.
+    Unclear,
+    /// The question is gone.
+    Gone,
+}
+
+/// A run-in's reply to the pick open when it was said: matched as a voice reply is, but one that answers nothing says
+/// nothing and listens for no other. `may_answer` is asked right before the answer is handed over; a no is `Gone`.
+pub fn run_in(transcript: &str, pin: &PickId, may_answer: impl FnOnce() -> bool) -> RunInReply {
+    let Some(reading) = read(transcript, Some(pin)) else {
+        return RunInReply::Gone;
+    };
+    if matches!(reading.verdict, Verdict::Unclear(_)) {
+        return RunInReply::Unclear;
+    }
+    if may_answer() && hand_over(&reading) {
+        RunInReply::Answered
+    } else {
+        RunInReply::Gone
+    }
+}
+
+/// Hands a clear reply's answer to whoever asked; whether it was taken.
+fn hand_over(reading: &Reading) -> bool {
     let fifo = reading.state.fifo.clone().unwrap_or_default();
     if reading.is_confirm() {
         // The asker reads anything but "yes" as a no.
         let answer = if reading.verdict == Verdict::Yes { "yes" } else { "no" };
-        if write_answer(&fifo, answer) {
+        let written = write_answer(&fifo, answer);
+        if written {
             debug(&format!("confirm reply written: {answer}"));
         } else {
             debug("confirm reply not written: nobody read the FIFO");
         }
-        return Ok(None);
+        return written;
     }
     let answer = match &reading.verdict {
         Verdict::Pick(label) if reading.shown_key.is_empty() => label.clone(),
@@ -244,21 +285,16 @@ pub fn run_pinned(args: ReplyArgs, pin: Option<PickId>) -> Result<Option<String>
         (_, Owner::Bar) => Some(vec!["answer".to_string(), token.to_string(), answer.clone()]),
         (_, Owner::Ask) => None,
     };
-    let handed_over = match bar_call {
-        Some(call) => answer_through_bar(&call, reading.state.owner),
+    match bar_call {
+        Some(call) => answer_through_bar(&call),
         None => write_answer(&fifo, &answer),
-    };
-    if handed_over {
-        Ok(None)
-    } else {
-        Err(CliError::quiet("reply"))
     }
 }
 
 /// `qs-ipc call picker <call>`. The bar says `stale` when the token is no longer its open picker's (it closed or
 /// reopened since the file was read) and `locked` while the screen is locked. Either one, or a bar that is gone,
 /// means the picker the reply was meant for is not waiting.
-fn answer_through_bar(call: &[String], owner: Owner) -> bool {
+fn answer_through_bar(call: &[String]) -> bool {
     let mut args = vec![std::ffi::OsStr::new("picker")];
     args.extend(call.iter().map(std::ffi::OsStr::new));
     let said = qs_ipc_call(&args);
@@ -269,9 +305,6 @@ fn answer_through_bar(call: &[String], owner: Owner) -> bool {
         "reply: the bar answered {said:?} to picker {}",
         call.join(" ")
     ));
-    if owner == Owner::Bar {
-        notify::notify(Kind::Info, "voxcmd", NO_PICKER);
-    }
     false
 }
 

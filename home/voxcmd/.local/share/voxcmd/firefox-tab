@@ -48,7 +48,7 @@ DEBUG_LOG = os.path.join(os.environ["XDG_RUNTIME_DIR"], "voxcmd", "debug.log") i
 
 
 def debug(message):
-    if DEBUG_LOG and os.path.exists(DEBUG_LOG):
+    if DEBUG_LOG and os.path.exists(DEBUG_LOG) and not os.environ.get("VOXCMD_DEBUG_WITHHELD"):
         with open(DEBUG_LOG, "a") as log:
             log.write(f"{time.strftime('%H:%M:%S')}.{int(time.time() * 1000) % 1000:03d} firefox-tab[{os.getpid()}] {message}\n")
 

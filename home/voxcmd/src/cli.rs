@@ -303,6 +303,8 @@ pub enum InternalCommand {
     CancelOwnedRecording(InternalArgs),
     #[command(alias = "_wake-confirm")]
     WakeConfirm(InternalArgs),
+    /// A command said in one breath with the wake word, as a WAV on stdin; its exit codes are its protocol
+    WakeCommand(InternalArgs),
     #[command(alias = "_chain-stop")]
     ChainStop(InternalArgs),
     /// The speech-then-pause detector the watcher and the chain's stopper run; its exit codes are their protocol

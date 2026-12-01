@@ -16,6 +16,7 @@ use crate::process;
 use crate::session::dictation;
 use crate::text::normalize::Replacements;
 use crate::text::wake_word::WakeWords;
+use std::ffi::OsStr;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
@@ -33,7 +34,17 @@ pub fn run(args: &[String]) -> Result<Option<String>, CliError> {
     } else {
         "wake confirm"
     };
-    let transcript = if wav.is_empty() { None } else { transcribe(wav, log_as) };
+    let transcript = if wav.is_empty() {
+        None
+    } else {
+        // base.en, not the daemon's model: with the prompt the larger model heard the wake word in 20 of 300 clips that
+        // were not.
+        let model = std::env::var("VOXCMD_WAKE_CONFIRM_MODEL")
+            .ok()
+            .filter(|model| !model.is_empty())
+            .unwrap_or_else(|| "base.en".to_string());
+        transcribe(wav, &model, time_limit("VOXCMD_WAKE_CONFIRM_TIMEOUT_SECS"), log_as)
+    };
     let Some(transcript) = transcript else {
         say("failed");
         // Exit 2 is "failed" to voxcmd-wake, not a usage error; the message stays empty so nothing goes to stderr.
@@ -61,29 +72,36 @@ fn say(verdict: &str) {
     let _ = writeln!(std::io::stdout(), "{verdict}");
 }
 
-/// Runs its arguments (voxtype's) as a background job, with this shell as the leader of the process group. The shell
-/// is what `die_with_parent` TERMs when this process dies; on that TERM it TERMs the whole group, so a child voxtype
-/// started goes too (`kill -s TERM 0` because dash rejects the `kill -- -$$` form). The clip stays on stdin (`<&0`) because a background job of a non-interactive shell would
-/// otherwise get /dev/null.
+/// Runs its arguments (voxtype's, or `voxtype-prompt`'s) as a background job, with this shell as the leader of the
+/// process group. The shell is what `die_with_parent` TERMs when this process dies; on that TERM it TERMs the whole
+/// group, so a child voxtype started goes too (`kill -s TERM 0` because dash rejects the `kill -- -$$` form). The clip
+/// stays on stdin (`<&0`) because a background job of a non-interactive shell would otherwise get /dev/null.
 const VOXTYPE_AS_GROUP_LEADER: &str = r#"trap 'trap "" TERM; kill -s TERM 0' TERM; "$@" <&0 & wait $!"#;
 
-/// What voxtype heard in the clip: "" for no speech, none when it failed or ran out of time.
-fn transcribe(wav: &str, log_as: &str) -> Option<String> {
-    let prompt = initial_prompt();
+/// The program as a process group that ends with this process, however this process ends.
+fn ending_with_this_process(program: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new("sh");
-    command.args(["-c", VOXTYPE_AS_GROUP_LEADER, "voxtype", "voxtype"]);
+    command.args(["-c", VOXTYPE_AS_GROUP_LEADER, "voxtype"]).arg(program);
+    // The caller (voxcmd-wake) kills this process's group; the shell in front passes that on to the program's own
+    // children.
+    process::die_with_parent(&mut command);
+    command
+}
+
+/// What voxtype heard in the clip with the wake prompt: "" for no speech, none when it failed or ran out of time. No
+/// limit is none. `wake_command` transcribes with it too.
+pub(super) fn transcribe(wav: &str, model: &str, limit: Option<Duration>, log_as: &str) -> Option<String> {
+    let prompt = initial_prompt(log_as);
+    let mut command = ending_with_this_process("voxtype");
     // -q keeps voxtype's INFO lines (which hold the transcript) out of the output; the progress lines stay on stdout.
     command.arg("-q");
-    if let Some(model) = downloaded_model() {
-        command.args(["--model", &model]);
+    if is_downloaded(model, log_as) {
+        command.args(["--model", model]);
     }
     if let Some(prompt) = prompt {
         command.args(["--initial-prompt", &prompt]);
     }
     command.args(["transcribe", wav]);
-    // voxcmd-wake kills this process's group when it outlasts its own limit; the shell in front of voxtype passes that on to voxtype's own children.
-    process::die_with_parent(&mut command);
-    let limit = confirm_limit(std::env::var("VOXCMD_WAKE_CONFIRM_TIMEOUT_SECS").ok().as_deref());
     match process::run_with_timeout_on_stdin(&mut command, limit) {
         Ok(outcome) if outcome.code() == Some(0) => Some(after_blank_line(&outcome.stdout)),
         _ => {
@@ -91,6 +109,11 @@ fn transcribe(wav: &str, log_as: &str) -> Option<String> {
             None
         }
     }
+}
+
+/// How long voxtype may transcribe, from an environment variable; none is no limit.
+pub(super) fn time_limit(variable: &str) -> Option<Duration> {
+    confirm_limit(std::env::var(variable).ok().as_deref())
 }
 
 /// How long voxtype may transcribe, read as bash's `timeout` read the setting: a number of seconds, decimals allowed,
@@ -123,38 +146,38 @@ fn after_blank_line(output: &str) -> String {
     lines.collect::<Vec<_>>().join("\n").trim_end_matches('\n').to_string()
 }
 
-/// base.en, not the daemon's model: with the prompt the larger model heard the wake word in 20 of 300 clips that were
-/// not. Without the model file voxtype would fail, so the daemon's model answers instead (none).
-fn downloaded_model() -> Option<String> {
-    let model = std::env::var("VOXCMD_WAKE_CONFIRM_MODEL")
-        .ok()
-        .filter(|model| !model.is_empty())
-        .unwrap_or_else(|| "base.en".to_string());
+/// Whether the model's file is there. Without it voxtype would fail, so the daemon's model answers instead.
+fn is_downloaded(model: &str, log_as: &str) -> bool {
     let data_home = std::env::var_os("XDG_DATA_HOME")
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share"));
     let model_file = data_home.join(format!("voxtype/models/ggml-{model}.bin"));
-    if model_file.is_file() {
-        Some(model)
-    } else {
+    let downloaded = model_file.is_file();
+    if !downloaded {
         debug(&format!(
-            "wake confirm: {} is missing, transcribing with the daemon's model",
+            "{log_as}: {} is missing, transcribing with the daemon's model",
             model_file.display()
         ));
-        None
     }
+    downloaded
 }
 
 /// The wake prompt, from `voxtype-prompt --wake` on PATH. A non-zero exit (an unknown flag) counts as no prompt.
-fn initial_prompt() -> Option<String> {
+///
+/// The prompt makes Whisper spell words near "cortana" as the wake word. Dropping it stops them (from 13.8% to 1.1% of
+/// synthetic near-word clips accepted) but then hears the wake word of only 42% of unseen synthetic voices, against 87%
+/// with it, so it stays (measured 2026-12-01).
+fn initial_prompt(log_as: &str) -> Option<String> {
     let prompt = on_path("voxtype-prompt")
-        .and_then(|script| process::run_with_timeout(Command::new(script).arg("--wake"), PROMPT_TIMEOUT).ok())
+        .and_then(|script| {
+            process::run_with_timeout(ending_with_this_process(script).arg("--wake"), PROMPT_TIMEOUT).ok()
+        })
         .filter(|outcome| outcome.code() == Some(0))
         .map(|outcome| outcome.stdout.trim_end_matches('\n').to_string())
         .filter(|prompt| !prompt.is_empty());
     if prompt.is_none() {
-        debug("wake confirm: no initial prompt, transcribing without it");
+        debug(&format!("{log_as}: no initial prompt, transcribing without it"));
     }
     prompt
 }
