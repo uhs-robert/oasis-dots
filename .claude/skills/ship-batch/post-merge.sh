@@ -71,8 +71,55 @@ if grep -Eq "$greeter_paths" <<<"$changed"; then
     echo "post-merge: greeter files changed; run: just greeter-sync --install"
   fi
 fi
-other_greetd=$(grep -E '^system/etc/greetd/' <<<"$changed" | grep -Ev "$greeter_paths" | paste -sd' ' || true)
-[[ -z $other_greetd ]] || echo "post-merge: $other_greetd changed; deploy with: just system-apply"
+# Prints how to deploy each changed file under system/ that the greeter sync above does not cover. Nothing here deploys: a merge
+# must not change files of root. Called in a command substitution, so the table's names stay out of this script, and tested
+# for its status, which turns off set -e: every step that can fail returns on its own.
+system_deploy_hints() {
+  local all_files path file apply installer mode command files=() commands=()
+  local -A files_by_command=()
+  # -z for any file name, and no renames: the old path of a moved file is a removed one.
+  mapfile -d '' -t all_files < <(git -C "$repo" diff --no-renames --name-only -z "$before" "$after" -- system)
+  wait "$!" || return 1
+  for path in "${all_files[@]}"; do
+    [[ $path =~ $greeter_paths ]] || files+=("${path#system/}")
+  done
+  ((${#files[@]} > 0)) || return 0
+  # shellcheck source=/dev/null
+  source "$repo/lib/common/system-files.sh" || return 1
+  # Validates every row, so a field that cannot be read below means a path without a row.
+  system_files apply copy >/dev/null || return 1
+  for file in "${files[@]}"; do
+    if ! git -C "$repo" cat-file -e "$after:system/$file" 2>/dev/null; then
+      echo "post-merge: system/$file was removed from system/. The installed copy stays: /$file"
+      continue
+    fi
+    if ! { apply=$(system_file_field "$file" apply) && installer=$(system_file_field "$file" install) && mode=$(system_file_field "$file" mode); }; then
+      echo "post-merge: system/$file changed, but it has no row in lib/common/system-files.sh, so no command deploys it"
+      continue
+    fi
+    case $apply:$installer in
+    copy:* | refresh:*) command='just system-apply' ;;
+    *:greeter) command='just greeter-sync --install' ;;
+    *:ssh) command='just ssh-server' ;;
+    # No recipe deploys only these.
+    *:root) command="sudo install -Dm$mode system/$file /$file" ;;
+    *:none)
+      echo "post-merge: system/$file changed: editor file, nothing to deploy"
+      continue
+      ;;
+    *) command='./install.sh' ;;
+    esac
+    [[ -n ${files_by_command[$command]:-} ]] || commands+=("$command")
+    files_by_command[$command]+=" system/$file"
+  done
+  for command in "${commands[@]}"; do echo "post-merge:${files_by_command[$command]} changed; deploy with: $command"; done
+}
+# A hint must not fail a run whose steps work.
+if hints=$(system_deploy_hints); then
+  [[ -z $hints ]] || printf '%s\n' "$hints"
+else
+  echo "post-merge: could not tell how to deploy the changed files under system/; run just system-diff"
+fi
 
 # Before the reloads below, which may load a script or unit the merge added.
 while IFS= read -r package; do

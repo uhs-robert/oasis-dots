@@ -92,6 +92,7 @@ PATH_SCOPES = [
     ("lib/install/greeter-monitors.lua", "install hypr"),
     # quickshell: the bar, its node and runtime tests, shaders and the lock skins.
     ("lib/common/greeter-files.sh", "quickshell install skills"),
+    ("lib/common/system-files.sh", "install skills"),
     ("lib/check/steps/qml_ipc.py", "checkscope docsgen"),
     ("lib/check/qml_imports.py", "checkscope quickshell docsgen"),
     ("lib/check/steps/qml_paths.py", "checkscope quickshell docsgen"),

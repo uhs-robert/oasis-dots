@@ -257,6 +257,12 @@ echo "systemctl \$* $lock_state" >>"$e2e/log"
 [[ ! -e /proc/\$\$/fd/9 ]] || echo "systemctl fd9 leaked" >>"$e2e/log"
 [[ \$2 != try-restart || -z \${STUB_SYSTEMCTL_STATUS:-} ]] || exit "\$STUB_SYSTEMCTL_STATUS"
 STUB
+# Without it, a greeter path in a test asks the real sudo.
+cat >"$stubs/sudo" <<STUB
+#!/usr/bin/env bash
+echo "sudo \$*" >>"$e2e/log"
+exit 1
+STUB
 cat >"$stubs/notify-send" <<STUB
 #!/usr/bin/env bash
 : "\${SHIP_LOCK:=$e2e/main/.git/ship-batch.lock}"
@@ -271,7 +277,8 @@ e2e_setup() {
   git clone -q "$e2e/origin.git" "$e2e/main" 2>/dev/null
   mkdir -p "$e2e/main/lib" "$e2e/main/.claude/skills/ship-batch"
   cp "$here/../ship-batch.sh" "$here/../post-merge.sh" "$here/../base.sh" "$here/../live-hypr.sh" "$e2e/main/.claude/skills/ship-batch/"
-  mkdir -p "$e2e/main/home/hypr/.local/bin"
+  mkdir -p "$e2e/main/lib/common" "$e2e/main/home/hypr/.local/bin"
+  cp "$here/../../../../lib/common/system-files.sh" "$e2e/main/lib/common/"
   cp "$here/../../../../home/hypr/.local/bin/hypr-live" "$e2e/main/home/hypr/.local/bin/"
   # With $e2e/branch_hold present a check waits until that file is removed; STUB_BRANCH_STATUS is its exit status.
   cat >"$e2e/main/lib/check.sh" <<STUB
@@ -760,6 +767,73 @@ e2e_setup
 pm_commit home/voxcmd/tests/run.sh
 pm
 check "a change outside the crate restarts nothing" "[[ \$? == 0 ]] && ! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG'"
+
+echo "== post-merge says how to deploy a changed system/ file"
+hint() { grep -qxF -- "post-merge: $1" "$e2e/out"; }
+hint_lines() { grep -c 'system/' "$e2e/out"; }
+pm_table() { # appended to the table of the test repository
+  printf '%s\n' "$1" >>"$e2e/main/lib/common/system-files.sh"
+}
+e2e_setup
+pm_commit system/etc/keyd/default.conf system/etc/makepkg.conf.d/oasis.conf system/etc/greetd/config.toml
+pm
+check "copy and refresh rows share one system-apply line" "[[ \$? == 0 ]] && hint 'system/etc/greetd/config.toml system/etc/keyd/default.conf system/etc/makepkg.conf.d/oasis.conf changed; deploy with: just system-apply' && [[ \$(hint_lines) == 1 ]] || { cat '$e2e/out'; false; }"
+check "nothing is deployed and sudo is not used" "! grep -qs 'system-apply\|greeter-sync\|^sudo' '$SHIP_LOG' && [[ \$(pm_applied) == \$(pm_head) ]]"
+pm_commit system/etc/ssh/sshd_config.d/10-tailnet-only.conf
+pm
+check "ssh row: just ssh-server" "[[ \$? == 0 ]] && hint 'system/etc/ssh/sshd_config.d/10-tailnet-only.conf changed; deploy with: just ssh-server'"
+pm_commit system/etc/tuigreet/config.toml system/usr/lib/firefox/mozilla.cfg
+pm
+check "skipped greetd and firefox rows: ./install.sh" "[[ \$? == 0 ]] && hint 'system/etc/tuigreet/config.toml system/usr/lib/firefox/mozilla.cfg changed; deploy with: ./install.sh'"
+pm_commit system/usr/local/sbin/yazi system/usr/local/bin/yazi-root
+pm
+check "root rows: the install line of each" "[[ \$? == 0 ]] && hint 'system/usr/local/sbin/yazi changed; deploy with: sudo install -Dm755 system/usr/local/sbin/yazi /usr/local/sbin/yazi' && hint 'system/usr/local/bin/yazi-root changed; deploy with: sudo install -Dm755 system/usr/local/bin/yazi-root /usr/local/bin/yazi-root'"
+pm_commit system/etc/greetd/.luarc.json
+pm
+check "install=none row: nothing to deploy" "[[ \$? == 0 ]] && hint 'system/etc/greetd/.luarc.json changed: editor file, nothing to deploy' && [[ \$(hint_lines) == 1 ]]"
+pm_table "SYSTEM_FILES+=('etc/hint-greeter 644 greeter skip keep -' 'etc/hint-system 644 system skip keep -' 'etc/hint-pacman 644 pacman skip keep -' 'etc/hint-none 644 none copy keep -')"
+pm_commit system/etc/hint-greeter system/etc/hint-system system/etc/hint-pacman system/etc/hint-none
+pm
+check "the other word pairs have a command too" "[[ \$? == 0 ]] && hint 'system/etc/hint-greeter changed; deploy with: just greeter-sync --install' && hint 'system/etc/hint-pacman system/etc/hint-system changed; deploy with: ./install.sh' && hint 'system/etc/hint-none changed; deploy with: just system-apply'"
+
+e2e_setup
+pm_commit system/etc/greetd/quickshell/Greeter.qml system/etc/greetd/hyprland.lua system/usr/local/bin/qs-greeter
+pm
+check "greeter paths get the greeter line only" "[[ \$? == 0 ]] && grep -q 'greeter files changed; run: just greeter-sync --install' '$e2e/out' && [[ \$(hint_lines) == 0 ]]"
+pm_commit system/etc/vtrgb-oasis 'system/etc/with space' home/other/file
+pm
+check "a path without a row is named whole, spaces included" "[[ \$? == 0 ]] && hint 'system/etc/with space changed, but it has no row in lib/common/system-files.sh, so no command deploys it' && hint 'system/etc/vtrgb-oasis changed; deploy with: just system-apply' && [[ \$(hint_lines) == 2 ]]"
+g -C "$e2e/main" rm -q 'system/etc/with space' system/etc/greetd/hyprland.lua
+g -C "$e2e/main" mv system/etc/vtrgb-oasis system/etc/moved-é
+g -C "$e2e/main" commit -q -m removed
+pm
+check "a removed file and the old path of a moved one: the installed copy stays" "[[ \$? == 0 ]] && hint 'system/etc/with space was removed from system/. The installed copy stays: /etc/with space' && hint 'system/etc/vtrgb-oasis was removed from system/. The installed copy stays: /etc/vtrgb-oasis' || { cat '$e2e/out'; false; }"
+check "a removed greeter path gets no hint, a new path outside ASCII does" "! grep -q 'system/etc/greetd' '$e2e/out' && hint 'system/etc/moved-é changed, but it has no row in lib/common/system-files.sh, so no command deploys it'"
+pm_commit home/other/file
+pm
+check "no hint without a change under system/" "[[ \$? == 0 && \$(hint_lines) == 0 ]] && ! grep -q 'system-diff' '$e2e/out'"
+
+for broken in "SYSTEM_FILES=(" "SYSTEM_FILES+=('etc/../x 644 system copy keep -')" "SYSTEM_FILES=()" "exit 3" "echo \"\$no_such_variable\"" "return 1" missing; do
+  e2e_setup
+  if [[ $broken == missing ]]; then rm "$e2e/main/lib/common/system-files.sh"; else pm_table "$broken"; fi
+  pm_commit home/other/file system/etc/greetd/hyprland.lua
+  pm
+  check "a broken table is not read for a merge without hints ($broken)" "[[ \$? == 0 ]] && ! grep -q 'system-diff' '$e2e/out' && [[ \$(pm_applied) == \$(pm_head) ]]"
+  pm_commit system/etc/keyd/default.conf home/hypr/cfg
+  pm
+  check "a broken table prints system-diff, and the run goes on ($broken)" "[[ \$? == 0 ]] && hint 'could not tell how to deploy the changed files under system/; run just system-diff' && logged 'hyprctl live reload' && [[ \$(pm_applied) == \$(pm_head) ]] || { cat '$e2e/out'; false; }"
+done
+
+e2e_setup
+table_paths=$(awk -v q="'" '$0 ~ "^  " q { gsub(q, "", $1); print "system/" $1 }' "$e2e/main/lib/common/system-files.sh")
+mapfile -t table_files <<<"$table_paths"
+pm_commit "${table_files[@]}"
+rm -f "$(applied_file "$e2e/main")"
+pm
+check "first run: it succeeds" "[[ \$? == 0 ]]"
+grep -oE '(^| )system/[^ ]+' <(sed 's/; deploy with: .*//; s/^post-merge://' "$e2e/out") | tr -d ' ' | sort >"$e2e/hinted"
+grep -vE '^system/(etc/greetd/(quickshell/|hyprland\.lua$)|usr/local/bin/qs-greeter$)' <<<"$table_paths" | sort >"$e2e/expected"
+check "first run: every row outside the greeter sync is listed once" "[[ -s '$e2e/expected' ]] && diff '$e2e/expected' '$e2e/hinted'"
 
 echo "$pass passed, $fail failed"
 ((fail == 0))
