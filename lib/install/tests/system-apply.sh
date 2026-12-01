@@ -38,6 +38,7 @@ sudo() {
   local _stdin destination=${*: -1}
   mapfile -t _stdin
   printf '%s\n' "$*" >>"$log"
+  [[ $'\n'$reloads_that_fail$'\n' != *$'\n'"$*"$'\n'* ]] || return 3
   [[ $1 == install ]] || return 0
   [[ $destination != "$sudo_fails_on" ]] || return 1
   if [[ $destination != "$tree"/* ]]; then
@@ -71,7 +72,7 @@ finished() { grep -qx finished "$scratch/out" || fail "the run did not end: $(ta
 stopped() { if grep -qx finished "$scratch/out"; then fail 'the run went on'; fi; }
 reset_case() {
   case_name=$1
-  sudo_fails_on='none' installed_owner='0:0'
+  sudo_fails_on='none' reloads_that_fail='' installed_owner='0:0'
   [[ ! -d $tree ]] || chmod -R u+rwX "${tree:?}"
   rm -rf "${scratch:?}/tree"
   mkdir -p "$tree"
@@ -85,7 +86,8 @@ copied() { grep -F 'install -Dm' "$log" | sed "s#.* $tree/##"; }
 expect_same() { # what expected actual
   [[ $2 == "$3" ]] || fail "$1 (< expected, > got): $(diff <(printf '%s\n' "$2") <(printf '%s\n' "$3"))"
 }
-expect_reloads() { expect_same 'reloads' $'udevadm control --reload\nudevadm trigger --name-match=uinput\nsystemctl daemon-reload\nstub systemctl is-active --quiet keyd\nkeyd check\nkeyd reload' "$(grep -v 'install -Dm' "$log")"; }
+all_reloads=$'udevadm control --reload\nudevadm trigger --name-match=uinput\nsystemctl daemon-reload\nstub systemctl is-active --quiet keyd\nkeyd check\nkeyd reload'
+expect_reloads() { expect_same 'reloads' "$all_reloads" "$(grep -v 'install -Dm' "$log")"; }
 
 copy_rows='etc/vtrgb-oasis
 etc/keyd/default.conf
@@ -176,6 +178,24 @@ ln -s "$scratch/gone" "$tree/etc/greetd/kitty.conf"
 run apply_system_files
 [[ -f $tree/etc/greetd/kitty.conf && ! -L $tree/etc/greetd/kitty.conf && ! -e $scratch/gone ]] || fail 'a dangling link was followed or kept'
 
+reset_case 'a symlink to a directory at a destination is replaced and the directory stays empty'
+mkdir -p "$tree/etc" "$scratch/link_target"
+ln -s "$scratch/link_target" "$tree/etc/vtrgb-oasis"
+run apply_system_files
+finished
+[[ -f $tree/etc/vtrgb-oasis && ! -L $tree/etc/vtrgb-oasis ]] || fail 'it is still a link'
+[[ -z $(ls -A "$scratch/link_target") ]] || fail 'a file was written into the directory'
+
+reset_case 'a directory at a destination fails and is not entered'
+mkdir -p "$tree/etc/vtrgb-oasis"
+run apply_system_files
+status=$?
+[[ $status -ne 0 ]] || fail 'it exits 0'
+stopped
+[[ -z $(ls -A "$tree/etc/vtrgb-oasis") ]] || fail 'a file was written into the directory'
+grep -q 'vtrgb-oasis was not copied' "$scratch/out" || fail 'the file is not named'
+expect_same 'copies' etc/vtrgb-oasis "$(copied)"
+
 reset_case 'the modes of existing directories do not change'
 for path in $refresh_rows $copy_rows; do put "$path"; done
 (cd "$tree" && find . -type d -exec chmod 711 {} +)
@@ -198,12 +218,32 @@ expect_same 'copies' "$(head -n3 <<<"$copy_rows")" "$(copied)"
 expect_same 'calls' 3 "$(wc -l <"$log")"
 grep -q '70-dotfiles-uinput.rules was not copied' "$scratch/out" || fail 'the failed file is not named'
 
+# failed calls, the words the warnings name, the calls that do not run as a result
+expect_failed_reload() {
+  reset_case "a failed reload does not stop the others: $2"
+  reloads_that_fail=$1
+  run apply_system_files
+  status=$?
+  [[ $status -eq 1 ]] || fail "it exits $status, not 1"
+  stopped
+  expect_same 'installed files' "$(sorted "$copy_rows")" "$(installed)"
+  expect_same 'reloads' "$(grep -vxF -- "${3:-none}" <<<"$all_reloads")" "$(grep -v 'install -Dm' "$log")"
+  for word in $2; do grep -q "The $word reload failed" "$scratch/out" || fail "no warning for $word"; done
+  grep -q '^Skipped, installed by:' "$scratch/out" || fail 'no skip list'
+}
+expect_failed_reload 'udevadm control --reload' udev 'udevadm trigger --name-match=uinput'
+expect_failed_reload 'udevadm trigger --name-match=uinput' udev
+expect_failed_reload 'systemctl daemon-reload' systemd
+expect_failed_reload $'udevadm trigger --name-match=uinput\nsystemctl daemon-reload' 'udev systemd'
+
 saved_rows=("${SYSTEM_FILES[@]}")
 for table in bad 'without refresh rows'; do
   for step in apply_system_files diff_system_files; do
     reset_case "$step: a table that is $table copies and reloads nothing"
     if [[ $table == bad ]]; then SYSTEM_FILES+=('etc/../x 644 system copy system -'); else mapfile -t SYSTEM_FILES < <(printf '%s\n' "${saved_rows[@]}" | awk '$4 != "refresh"'); fi
     run "$step"
+    status=$?
+    [[ $status -ne 0 ]] || fail 'it exits 0'
     stopped
     expect_same 'calls' '' "$(cat "$log")"
     SYSTEM_FILES=("${saved_rows[@]}")

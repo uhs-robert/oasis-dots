@@ -128,6 +128,12 @@ run install_system_files
 stopped
 expect_log <<<"$copies"
 
+reset_case 'a failed udev reload stops the install'
+sudo_fails_on='udevadm control --reload'
+run install_system_files
+stopped
+expect_log <<<"$copies"$'\nudevadm control --reload'
+
 for table in bad empty; do
   reset_case "a table that is $table copies nothing"
   saved_rows=("${SYSTEM_FILES[@]}")
