@@ -1,6 +1,7 @@
 """Synthetic speech pools with the word's start and end marked.
 
-    python gen_tts.py <engine> <pool>     engine: libritts | kokoro | piper:<voice>    pool: train | dev
+    python gen_tts.py <engine> <pool> <n>     engine: libritts | kokoro | piper:<voice>    pool: train | dev
+                                              n: items to synthesize (one that fails a check is left out)
 
 A pool is gen/<engine>_<pool>.npz: `pcm` int16 16 kHz joined, `off` offsets [N+1], `ws`/`we` the wake word's start and
 end sample in the clip (-1 for negatives), `kind` (0 plain, 1 run-in one pass, 2 near word, 3 near word + command,
