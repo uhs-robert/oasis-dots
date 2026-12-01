@@ -100,7 +100,7 @@ CASES = [
     ("home/voxtype/tests/run-duck.sh", " voxduck"),
     ("home/voxtype/.local/bin/voxtype-daemon", " voxphrases voxclick voxrest"),
     ("home/voxtype/.local/bin/voxtype-prompt", " voxduck voxrest"),
-    ("home/systemd/.config/systemd/user/voxtype-duck.service", " voxduck"),
+    ("home/systemd/.config/systemd/user/voxtype-duck.service", " voxduck install"),
     # install: the libraries, their tests, the common ones they load, and the host-side calendar.
     ("lib/install/voice.sh", " install"),
     ("lib/install/fonts.sh", " install"),
