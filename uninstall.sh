@@ -4,8 +4,6 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$DOTFILES_DIR/lib/install/load.sh"
-# shellcheck source=lib/common/system-files.sh
-source "$DOTFILES_DIR/lib/common/system-files.sh"
 
 OPT_SYSTEM_FILES=1
 OPT_SERVICES=1
@@ -145,11 +143,10 @@ remove_system_files() {
   fi
   # The removed uinput rule stays loaded in udev, and its ACL stays on /dev/uinput, until udev reloads and replays the
   # node's add event (the mirror of install_system_files).
-  sudo udevadm control --reload
-  sudo udevadm trigger --name-match=uinput
+  run_system_reload udev
   # The removed drop-in keeps its weight on the user manager until systemd reloads (the mirror of install_system_files).
   sudo rmdir /etc/systemd/system/user@.service.d 2>/dev/null || true
-  sudo systemctl daemon-reload
+  run_system_reload systemd
   # One rmdir: the Firefox extension file the voxcmd install put there is not ours to delete, so a used folder stays.
   sudo rmdir /usr/share/oasis-dots 2>/dev/null || true
   if [[ ${GREETD_ENABLED:-0} -eq 0 && -f /etc/greetd/hyprland.lua.bak ]]; then

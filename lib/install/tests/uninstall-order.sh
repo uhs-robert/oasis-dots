@@ -175,6 +175,8 @@ run_uninstall -y --no-services || fail 'main exited non-zero'
 grep -q 'greetd is still enabled' "$scratch/out" && fail 'a warning about greetd although it is off'
 grep -q '/etc/greetd/config.toml' "$scratch/out" || fail 'config.toml is not handled once greetd is off'
 
+called 'sudo rm -f /etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules' || grep -q '/etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules not found' "$scratch/out" || fail 'the JMTek rule is not on the removal list'
+
 case_name='a bad system-files row ends the run before any change'
 printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
 # Not run inside `if` or `||`: that would switch off the set -e the subshell is meant to test.

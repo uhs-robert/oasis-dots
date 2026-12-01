@@ -28,12 +28,12 @@ git_mode_differs=$'\netc/keyd/default.conf\nusr/local/bin/yazi-root\nusr/local/s
 code_of() { grep -hv '^[[:space:]]*#' "$@"; }
 all_code=$(code_of lib/install/*.sh) || exit 1
 
-# The installer text that a row's install word promises, one line per text.
+# The installer text that a row's install word promises, one line per text. install=system rows have none: install_system_files loops over them.
 expected_texts() {
   local path=$1 mode=$2
   # shellcheck disable=SC2016  # the installers hold these variables unexpanded
   case $3 in
-  system | firefox) echo "system.sh sudo install -Dm$mode system/$path /$path" ;;
+  firefox) echo "system.sh sudo install -Dm$mode system/$path /$path" ;;
   greetd)
     if [[ $path == etc/tuigreet/config.toml ]]; then
       echo "greeter.sh system/$path >\"\$tmp\""

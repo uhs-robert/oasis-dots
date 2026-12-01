@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One row per tracked file under system/, and what each part of the repo does with it: the one table to edit when such a file is added or moved.
 # The destination is always / + path, so a row cannot send a file anywhere else. The system-files check step requires the rows to match `git ls-files system`.
-# Read by uninstall.sh and lib/check/steps/system-files.sh.
+# Read by lib/install/system.sh, uninstall.sh and lib/check/steps/system-files.sh.
 #
 #   path       relative to system/
 #   mode       of the installed copy
@@ -10,7 +10,7 @@
 #   apply      copy = `just system-apply` copies it, skip = another command owns it
 #   uninstall  system; greeter (kept while greetd is enabled); root (remove_root_symlinks); tree (its directory is a literal in uninstall.sh
 #              and goes whole); keep = not removed
-#   reload     what the install reloads after the copy, - for nothing
+#   reload     the run_system_reload word for the program that reads the file, - for none
 #
 # Row order is the removal order: a pacman hook comes before the script it Execs, and autoconfig.js before the mozilla.cfg it names.
 SYSTEM_FILES=(
@@ -32,9 +32,11 @@ SYSTEM_FILES=(
   'usr/local/bin/tuigreet-oasis                           755 greetd  copy greeter -'
   # Goes with the greeter, not with system: tuigreet-oasis runs setvtrgb on it.
   'etc/vtrgb-oasis                                        644 system  copy greeter -'
-  'etc/keyd/default.conf                                  644 system  copy system  -'
+  'etc/keyd/default.conf                                  644 system  copy system  keyd'
+  # ydotool (Cursor submap drag and drop) writes /dev/uinput; the rule gives the seat user that device only, not the input group.
   'etc/udev/rules.d/70-dotfiles-uinput.rules              644 system  copy system  udev'
-  'etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules  644 none    copy keep    -'
+  'etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules  644 system  copy system  udev'
+  # A lower CPUWeight on the user manager lets the login session (Hyprland, Firefox) win contended CPU.
   'etc/systemd/system/user@.service.d/50-cpuweight.conf   644 system  copy system  systemd'
   'etc/pacman.d/hooks/voxtype-gpu-setup.hook              644 system  copy system  -'
   'usr/local/bin/voxtype-gpu-setup                        755 system  copy system  -'
@@ -53,7 +55,7 @@ _system_files_word() {
   install:system | install:greetd | install:greeter | install:ssh | install:pacman | install:firefox | install:root | install:none) ;;
   apply:copy | apply:skip) ;;
   uninstall:system | uninstall:greeter | uninstall:root | uninstall:tree | uninstall:keep) ;;
-  reload:udev | reload:systemd | reload:-) ;;
+  reload:udev | reload:systemd | reload:keyd | reload:-) ;;
   *) return 1 ;;
   esac
 }

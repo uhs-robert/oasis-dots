@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# System-level setup: files rsynced into /, the default shell, keyd, power-profiles-daemon and root's symlinks.
+# System-level setup: files copied into /, the default shell, keyd, power-profiles-daemon and root's symlinks.
+
+# shellcheck source=lib/common/system-files.sh
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../common/system-files.sh"
 
 # Prints the first profile copy of bigicons.uc.js (under either root) and returns 0, or returns 1 when no profile has one.
 # -e follows symlinks, so a chrome folder linked into a private repo counts. The profile copy is only the source the owner edits:
@@ -16,22 +19,54 @@ firefox_bigicons_source() {
   return 1
 }
 
+# Whether the installed copy of system/$1 is missing or has other content. Run in $DOTFILES_DIR.
+system_file_differs() { ! cmp -s "system/$1" "/$1"; }
+
+# Makes a running keyd read its changed config. Never fails, so a keyd problem does not stop the install, and never starts a stopped keyd.
+reload_keyd() {
+  if ! command -v keyd >/dev/null || ! systemctl is-active --quiet keyd; then return 0; fi
+  # With no file argument, keyd checks all of /etc/keyd, the same set that a reload reads. A config with errors can leave the keyboard unusable.
+  if ! sudo keyd check; then
+    warn "keyd config has errors, not reloaded (fix /etc/keyd, then run: sudo keyd reload)"
+    return 0
+  fi
+  sudo keyd reload || warn "keyd reload failed, run: sudo keyd reload"
+}
+
+# Runs the reload that a word in the SYSTEM_FILES reload column stands for.
+run_system_reload() {
+  case $1 in
+  udev)
+    # A changed rule reaches the existing /dev/uinput node only once udev reloads its rules and replays the node's add event. No trigger
+    # on input devices: it can disturb the live keyboard.
+    sudo udevadm control --reload
+    sudo udevadm trigger --name-match=uinput
+    ;;
+  # A running user@.service takes a changed CPUWeight on daemon-reload.
+  systemd) sudo systemctl daemon-reload ;;
+  keyd) reload_keyd ;;
+  *) return 1 ;;
+  esac
+}
+
 install_system_files() {
   info "Installing system config files..."
   cd "$DOTFILES_DIR" || return 1
-  sudo install -Dm644 system/etc/vtrgb-oasis /etc/vtrgb-oasis
-  sudo install -Dm644 system/etc/keyd/default.conf /etc/keyd/default.conf
-  # ydotool (Cursor submap drag and drop) writes /dev/uinput; the rule gives the seat user that device only, not the input group.
-  sudo install -Dm644 system/etc/udev/rules.d/70-dotfiles-uinput.rules /etc/udev/rules.d/70-dotfiles-uinput.rules
-  # A copied rule reaches the existing /dev/uinput node only once udev reloads its rules and replays the node's add event.
-  sudo udevadm control --reload
-  sudo udevadm trigger --name-match=uinput
-  # A lower CPUWeight on the user manager lets the login session (Hyprland, Firefox) win contended CPU; a running
-  # user@.service takes the new weight on daemon-reload.
-  sudo install -Dm644 system/etc/systemd/system/user@.service.d/50-cpuweight.conf /etc/systemd/system/user@.service.d/50-cpuweight.conf
-  sudo systemctl daemon-reload
-  sudo install -Dm644 system/etc/pacman.d/hooks/voxtype-gpu-setup.hook /etc/pacman.d/hooks/voxtype-gpu-setup.hook
-  sudo install -Dm755 system/usr/local/bin/voxtype-gpu-setup /usr/local/bin/voxtype-gpu-setup
+  local rows paths path mode reload keyd_changed=0
+  # A table without these rows is as wrong as one that fails its check.
+  if ! rows=$(system_files install system) || [[ -z $rows ]]; then die "lib/common/system-files.sh is not valid"; fi
+  mapfile -t paths <<<"$rows"
+  for path in "${paths[@]}"; do
+    mode=$(system_file_field "$path" mode) || return 1
+    reload=$(system_file_field "$path" reload) || return 1
+    # Compared before the copy makes the two equal.
+    if [[ $reload == keyd ]] && system_file_differs "$path"; then keyd_changed=1; fi
+    sudo install -Dm"$mode" "system/$path" "/$path"
+  done
+  run_system_reload udev
+  info "The JMTek USB audio rule applies after you replug the adapter or log in again"
+  run_system_reload systemd
+  if [[ $keyd_changed -eq 1 ]]; then run_system_reload keyd; fi
   # Firefox autoconfig: the package owns neither path (pacman -Qo), so upgrades leave them alone and no pacman hook is needed.
   # It is a root-level chrome-code hook, so it goes in only for a user who has the script it loads, and the script is a root-owned
   # copy in chrome.d beside mozilla.cfg: the profile is user-writable, so loading from it would turn any user file write into chrome code.
