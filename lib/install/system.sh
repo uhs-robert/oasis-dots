@@ -39,7 +39,8 @@ run_system_reload() {
   udev)
     # A changed rule reaches the existing /dev/uinput node only once udev reloads its rules and replays the node's add event. No trigger
     # on input devices: it can disturb the live keyboard.
-    sudo udevadm control --reload
+    # A caller that tests the status turns off set -e in here, so a failure must leave on its own.
+    sudo udevadm control --reload || return
     sudo udevadm trigger --name-match=uinput
     ;;
   # A running user@.service takes a changed CPUWeight on daemon-reload.
@@ -165,22 +166,28 @@ diff_system_files() {
   print_skipped_system_files
 }
 
-# Copies the files that differ, then runs every reload, so a rerun repairs one that an earlier run did not reach.
+# Copies the files that differ, then runs every reload, so a rerun repairs one that an earlier run did not reach. A failed reload does
+# not stop the others, but fails the run at the end.
 apply_system_files() {
   cd "$DOTFILES_DIR" || return 1
-  local pending paths=() path mode destination
+  local pending paths=() path mode destination word failed_reload=0
   pending=$(pending_system_files) || die "lib/common/system-files.sh is not valid"
   if [[ -n $pending ]]; then mapfile -t paths <<<"$pending"; fi
   for path in "${paths[@]}"; do
     mode=$(system_file_field "$path" mode) || return 1
     destination=$(system_file_destination "$path")
-    sudo install -Dm"$mode" "system/$path" "$destination" || die "$destination was not copied, so no reload ran"
+    # Without -T, install enters a destination that is a directory or a link to one.
+    sudo install -Dm"$mode" -T "system/$path" "$destination" || die "$destination was not copied, so no reload ran"
     success "Copied $destination"
   done
-  run_system_reload udev
-  run_system_reload systemd
-  run_system_reload keyd
-  print_skipped_system_files
+  for word in udev systemd keyd; do
+    run_system_reload "$word" || {
+      warn "The $word reload failed, rerun just system-apply"
+      failed_reload=1
+    }
+  done
+  print_skipped_system_files || return 1
+  return "$failed_reload"
 }
 
 set_default_shell() {
