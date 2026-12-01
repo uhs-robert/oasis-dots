@@ -311,6 +311,38 @@ impl<'c> Router<'c> {
         (step, pass.options)
     }
 
+    /// Whether the options are the one a run-in runs: no word of it is free. Its target names the candidate whole, and
+    /// the verb takes no other open words. A target that named no candidate, so that the integration's `no_match` action
+    /// took the option, is no match here: that action reports the words, or acts on them as they were misheard.
+    pub fn exact_match(&self, options: &[RouteOption]) -> bool {
+        let [option] = options else {
+            return false;
+        };
+        !option.weak && option.named_whole && option.action == option.verb_action && !self.took_open_words(option)
+    }
+
+    /// Whether some of the phrase is words that nothing checks: a text placeholder not matched against candidates, or
+    /// what the verb's regex takes of any words outside its placeholders. A typed placeholder (a number, a day) is
+    /// parsed, and one in an optional group that took no part took no words.
+    fn took_open_words(&self, option: &RouteOption) -> bool {
+        let pattern = option
+            .verb
+            .and_then(|verb| self.matcher.pattern(option.integration, verb).ok());
+        let Some(pattern) = pattern else {
+            return true;
+        };
+        let has_candidates = self.config.integrations[option.integration]
+            .candidates_for(&option.verb_action)
+            .is_some();
+        let checked = has_candidates.then(|| resolve::target_arg(&option.args)).flatten();
+        let open_placeholder = option.args.iter().any(|arg| {
+            arg.kind == PlaceholderType::Text
+                && arg.words.is_some()
+                && checked.is_none_or(|checked| checked.name != arg.name)
+        });
+        open_placeholder || pattern.takes_any_words()
+    }
+
     fn option_trace(&self, option: &RouteOption) -> OptionTrace {
         let mut env = resolve::arg_env(&option.args);
         env.insert("VOXCMD_ID".to_string(), option.id.clone());
@@ -392,7 +424,9 @@ impl<'c> Router<'c> {
             let (trace, matched) = self.trace_match(index, tier, found);
             pass.traces[index] = Some(trace);
             if let Some(matched) = matched {
-                pending.push(PendingMatch::from_args(index, &matched.action, matched.args));
+                let verb = Some(matched.verb);
+                let one = PendingMatch::from_args(index, &matched.action, matched.args);
+                pending.push(PendingMatch { verb, ..one });
             }
         }
         for (one, resolved) in pending.iter().zip(self.resolve(
@@ -706,13 +740,6 @@ pub fn needs_pick(options: &[RouteOption]) -> bool {
     needs_pick_among(options.len(), options.iter().any(|option| option.weak))
 }
 
-/// The one option a run-in runs: its target names the candidate whole. A target that named no candidate, so that the
-/// integration's `no_match` action took the option, is no match here: that action reports the words, or acts on them
-/// as they were misheard.
-pub fn exact_match(options: &[RouteOption]) -> bool {
-    matches!(options, [option] if !option.weak && option.named_whole && option.action == option.verb_action)
-}
-
 /// `needs_pick` for options not built yet: `explain --window` asks it of the candidates a click would offer.
 pub fn needs_pick_among(count: usize, any_weak: bool) -> bool {
     count > 1 || any_weak
@@ -769,6 +796,74 @@ mod tests {
     use super::*;
 
     #[test]
+    fn shipped_verbs_are_open_by_what_they_declare() {
+        let config = Config::load(std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/.config/voxcmd"
+        )))
+        .unwrap();
+        struct NoHooks;
+        impl Hooks for NoHooks {
+            fn candidates(&self, integration: &Integration, query: &crate::hooks::HookQuery) -> HookRun {
+                let mut run = HookRun::unhooked(integration, query.action, "");
+                // The candidate the target names, as the real hook would list it.
+                let named = crate::hooks::Candidate::plain(query.target, query.target);
+                run.lookup = Lookup::Candidates(vec![named]);
+                run
+            }
+            fn surface_open(&self, _: &Integration) -> bool {
+                false
+            }
+        }
+        let router = Router::new(&config, &NoHooks);
+        let open = |phrase: &str| {
+            let (stem, words) = phrase.split_once(": ").unwrap();
+            let index = config.integrations.iter().position(|one| one.stem == stem).unwrap();
+            let Outcome::Matched(matched) = router.matcher.first_match(index, words).outcome else {
+                panic!("{phrase} matches no verb");
+            };
+            let mut pending = PendingMatch::from_args(index, &matched.action, matched.args);
+            pending.verb = Some(matched.verb);
+            let texts = Texts {
+                phrase: words,
+                raw_transcript: words,
+                spoken: true,
+            };
+            let options = router.resolve(&[pending], texts).remove(0).options;
+            assert_eq!(options.len(), 1, "{phrase}");
+            router.took_open_words(&options[0])
+        };
+        for phrase in [
+            "timers: remind me that secret thing",
+            "answers: solve that secret",
+            "answers: what does 5 plus 3",
+            "answers: how many miles are in a secret",
+            "answers: what time is it in paris",
+            "calendar: new meeting with bob",
+            "tmux: new tmux session called work",
+            "keys: press down three times",
+        ] {
+            assert!(open(phrase), "{phrase}");
+        }
+        for phrase in [
+            "timers: set a timer for 5 minutes",
+            "timers: cancel the tea timer",
+            "answers: what time is it",
+            "answers: will it rain today",
+            "media: set the volume to 30 percent",
+            "media: pause",
+            "keys: press down",
+            "keybinds: focus workspace 3",
+            "apps: move firefox to workspace 3",
+            "apps: open firefox",
+            "monitors: focus the laptop monitor",
+            "calendar: show me my calendar for friday",
+        ] {
+            assert!(!open(phrase), "{phrase}");
+        }
+    }
+
+    #[test]
     fn near_misses_rank_by_leftover_then_by_key() {
         let option = |file: &str, action: &str, id: &str, leftover: usize| RouteOption {
             integration: 0,
@@ -789,6 +884,7 @@ mod tests {
             near_miss: true,
             leftover,
             named_whole: false,
+            verb: None,
         };
         let ranked = rank_near_misses(vec![
             option("b.sh", "x", "1", 2),

@@ -3,7 +3,7 @@
 //!
 //! `Router` decides and never acts; this acts on its decision. A phrase of several steps is `sequence.rs`.
 use super::resolve::RouteOption;
-use super::router::{Router, StepContext, exact_match, needs_pick, option_label};
+use super::router::{Router, StepContext, needs_pick, option_label};
 use super::sequence;
 use super::sequence_run::Pacing;
 use super::trace::Builtin;
@@ -141,7 +141,7 @@ impl<'a> Runner<'a> {
             Some(Builtin::Discard) => return StepResult::new(StepOutcome::Discarded),
             None => {}
         }
-        if self.exact_only() && !exact_match(&options) {
+        if self.exact_only() && !self.router.exact_match(&options) {
             return StepResult::new(StepOutcome::NoMatch);
         }
         let integrations = &self.rt.config.integrations;

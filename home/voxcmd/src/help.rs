@@ -117,6 +117,7 @@ fn groups(runner: &Runner) -> Vec<Group> {
                 .map(|(action, candidate)| {
                     let pending = PendingMatch {
                         integration: index,
+                        verb: None,
                         verb_action: action.clone(),
                         // What saying the entry would have captured, for actions that read it.
                         target: candidate.label.clone(),

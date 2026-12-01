@@ -20,7 +20,8 @@
 //! - Stop Voice's `discard.<pid>` file stops it before the byte (`NotFree`), as it stops a sequence later. One already
 //!   there when this starts is an earlier process's and is removed, so a caller that has just spawned it sends TERM.
 //!
-//! Only an exact match runs (`route::run_exact`), or a clear reply to the open question. All else ends silently:
+//! Only an exact match runs (`route::run_exact`), or a clear reply to the open question. A verb that takes open words
+//! ("remind me ...", "solve ...") has no exact match (`Router::exact_match`). All else ends silently:
 //! words a false wake took in must leave no toast and no log line. Lines here hold lengths only, and from the
 //! transcript on `debug::withhold` keeps back every other.
 use super::{time_scaled, voxtype_state, voxtype_write_mark, wake_confirm};
@@ -51,7 +52,7 @@ const LOCK_WAIT_SECS: f64 = 2.0;
 enum Ended {
     /// A command began or a question was answered. A failed or declined command is this too: it reports itself.
     Ran = 0,
-    /// No wake word, or no exact match after it. Also "never mind".
+    /// No wake word, or no exact match after it, which a verb with open words never is. Also "never mind".
     NothingToRun = 1,
     /// The transcription failed or timed out, or the configuration cannot be read.
     Failed = 2,

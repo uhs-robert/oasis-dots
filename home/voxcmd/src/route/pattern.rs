@@ -8,6 +8,7 @@
 //! survive), and the ASCII engine builds faster.
 use crate::config::intents::Intents;
 use crate::config::schema::{Integration, Verb};
+use regex_syntax::hir::{Class, Hir, HirKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaceholderType {
@@ -74,6 +75,46 @@ pub struct CompiledPattern {
 }
 
 const FLAGS: &str = "(?s-u)";
+
+impl CompiledPattern {
+    /// Whether the regex takes words of any kind outside its placeholders: ".+", or "[a-z]+" and its like.
+    pub fn takes_any_words(&self) -> bool {
+        // As the matcher compiles it: the ASCII engine may match bytes that are no UTF-8.
+        let parsed = regex_syntax::ParserBuilder::new()
+            .utf8(false)
+            .build()
+            .parse(&self.regex);
+        // One that cannot be read never matches.
+        parsed.is_ok_and(|hir| holds_any_words(&hir, false))
+    }
+}
+
+/// Whether a repetition in the tree repeats a class that holds every letter. Named groups are left out: they are the
+/// placeholders, whose words the matcher hands over.
+fn holds_any_words(hir: &Hir, repeated: bool) -> bool {
+    match hir.kind() {
+        HirKind::Class(class) => repeated && holds_every_letter(class),
+        HirKind::Repetition(repetition) => holds_any_words(&repetition.sub, repeated || repetition.max != Some(1)),
+        HirKind::Capture(capture) => capture.name.is_none() && holds_any_words(&capture.sub, repeated),
+        HirKind::Concat(parts) | HirKind::Alternation(parts) => {
+            parts.iter().any(|part| holds_any_words(part, repeated))
+        }
+        HirKind::Empty | HirKind::Literal(_) | HirKind::Look(_) => false,
+    }
+}
+
+fn holds_every_letter(class: &Class) -> bool {
+    match class {
+        Class::Unicode(class) => class
+            .ranges()
+            .iter()
+            .any(|range| range.start() <= 'a' && range.end() >= 'z'),
+        Class::Bytes(class) => class
+            .ranges()
+            .iter()
+            .any(|range| range.start() <= b'a' && range.end() >= b'z'),
+    }
+}
 
 /// A pattern's expanded body as the anchored regex source the matcher compiles.
 fn anchored(body: &str) -> String {
