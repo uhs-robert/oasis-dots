@@ -17,6 +17,7 @@ use mode::ModeSettings;
 use serde_json::{Map, Value, json};
 use std::fs::File;
 use std::os::fd::AsRawFd;
+use std::time::{Duration, Instant};
 
 /// The session lock, held until dropped. Every read that may clear the file and every change to it holds it. Opened
 /// close-on-exec, so nothing voxcmd starts while holding it keeps it.
@@ -25,14 +26,34 @@ pub struct SessionLock {
 }
 
 impl SessionLock {
-    pub fn take() -> Self {
+    /// `take` for a caller that gives up after `limit` rather than wait for a stuck holder.
+    pub fn take_within(limit: Duration) -> Option<Self> {
+        let deadline = Instant::now() + limit;
+        let Some(file) = Self::open() else {
+            return Some(Self { _file: None });
+        };
+        // SAFETY: flock on a descriptor this lock owns; it is released when the file closes.
+        while unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            if Instant::now() >= deadline {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        Some(Self { _file: Some(file) })
+    }
+
+    fn open() -> Option<File> {
         let _ = std::fs::create_dir_all(paths::runtime_dir());
-        let file = std::fs::OpenOptions::new()
+        std::fs::OpenOptions::new()
             .create(true)
             .append(true)
-            .open(paths::session_lock());
+            .open(paths::session_lock())
+            .ok()
+    }
+
+    pub fn take() -> Self {
         // A runtime dir that cannot hold the lock cannot hold a session either: reads then find none.
-        let Ok(file) = file else {
+        let Some(file) = Self::open() else {
             return Self { _file: None };
         };
         // SAFETY: flock on a descriptor this lock owns; it is released when the file closes.

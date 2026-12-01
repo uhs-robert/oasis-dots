@@ -37,7 +37,8 @@ pub struct StepContext {
     pub in_sequence: bool,
     /// Routing a voice session's turn (2.4): no near miss.
     pub in_session_turn: bool,
-    /// Routing a run-in, which runs an exact match or nothing: no near miss, whose hooks would run for nothing.
+    /// Routing a run-in, which runs an exact match or nothing: no near miss, whose hooks would run for nothing, and no
+    /// correction retry, which would drop the words before "no" or "wait", the commonest of ordinary talk.
     pub exact_only: bool,
     /// Routes as if this integration's bar surface were open, without asking its state file (`examples --route`).
     pub open_surface: Option<usize>,
@@ -248,7 +249,8 @@ impl<'c> Router<'c> {
 
         let mut pass = self.route_options(&text, transcript);
         let mut all_hooks = std::mem::take(&mut pass.hooks);
-        if pass.options.iter().all(|option| option.weak)
+        if !context.exact_only
+            && pass.options.iter().all(|option| option.weak)
             && let Some((retry_text, retry_raw, mut retry)) =
                 self.retry_after_correction(&text, transcript, &mut all_hooks)
         {
@@ -704,10 +706,11 @@ pub fn needs_pick(options: &[RouteOption]) -> bool {
     needs_pick_among(options.len(), options.iter().any(|option| option.weak))
 }
 
-/// The one option a run-in runs. A target that named no candidate, so that the integration's `no_match` action took
-/// the option, is no match here: that action reports the words, or acts on them as they were misheard.
+/// The one option a run-in runs: its target names the candidate whole. A target that named no candidate, so that the
+/// integration's `no_match` action took the option, is no match here: that action reports the words, or acts on them
+/// as they were misheard.
 pub fn exact_match(options: &[RouteOption]) -> bool {
-    matches!(options, [option] if !option.weak && option.action == option.verb_action)
+    matches!(options, [option] if !option.weak && option.named_whole && option.action == option.verb_action)
 }
 
 /// `needs_pick` for options not built yet: `explain --window` asks it of the candidates a click would offer.
@@ -785,6 +788,7 @@ mod tests {
             candidates: 0,
             near_miss: true,
             leftover,
+            named_whole: false,
         };
         let ranked = rank_near_misses(vec![
             option("b.sh", "x", "1", 2),

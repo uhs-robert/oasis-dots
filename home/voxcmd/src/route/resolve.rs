@@ -10,6 +10,7 @@ use crate::config::Config;
 use crate::config::schema::{Candidates, Integration, Provider, TargetMatch};
 use crate::exit::CliError;
 use crate::hooks::{Candidate, HookQuery, HookRun, Hooks, Lookup};
+use crate::text::normalize::normalize;
 use regex::RegexBuilder;
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -73,6 +74,8 @@ pub struct RouteOption {
     pub candidates: usize,
     pub near_miss: bool,
     pub leftover: usize,
+    /// The target names the candidate whole (`names_whole`).
+    pub named_whole: bool,
 }
 
 /// What resolving one match found.
@@ -128,9 +131,26 @@ pub fn resolve(config: &Config, hooks: &dyn Hooks, pending: &PendingMatch, texts
     let options = entries
         .unwrap_or_default()
         .into_iter()
-        .map(|entry| runnable(integration, pending, &action, candidate_count, entry))
+        .map(|entry| {
+            let named_whole = names_whole(&pending.target, &entry, settings.target_match);
+            let option = runnable(integration, pending, &action, candidate_count, entry);
+            RouteOption { named_whole, ..option }
+        })
         .collect();
     Resolved { options, hook }
+}
+
+/// Whether the target is the candidate's label or match text, not a piece of it or letters scattered in it, which
+/// `fuzzy_match` takes too. Word matching has told its whole matches apart already: they are not weak.
+fn names_whole(target: &str, candidate: &Candidate, target_match: TargetMatch) -> bool {
+    let target = normalize(target);
+    target.is_empty()
+        || (target_match == TargetMatch::Words && !candidate.weak)
+        || normalize(&candidate.label) == target
+        || candidate
+            .match_text
+            .as_deref()
+            .is_some_and(|text| normalize(text) == target)
 }
 
 /// Whether the label matches a `confirm_labels` regex, in any case.
@@ -177,6 +197,7 @@ pub(crate) fn runnable(
         candidates: candidate_count,
         near_miss: pending.near_miss.is_some(),
         leftover: pending.near_miss.unwrap_or(0),
+        named_whole: false,
     }
 }
 

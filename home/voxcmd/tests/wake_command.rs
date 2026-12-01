@@ -36,7 +36,7 @@ verbs = [
 ]
 
 [actions]
-ok = { run = 'echo "ok spoken=$VOXCMD_SPOKEN withheld=$VOXCMD_DEBUG_WITHHELD" >> "$WORK/ran"', silent = true }
+ok = { run = 'echo "ok spoken=$VOXCMD_SPOKEN withheld=${VOXCMD_DEBUG_WITHHELD-}" >> "$WORK/ran"', silent = true }
 toast = 'echo toast >> "$WORK/ran"'
 fail = 'echo "secret output"; echo "secret stderr" >&2; "$VOXCMD_SELF" reply "secret reply"; exit 1'
 slow = { run = 'echo $$ > "$WORK/action-pid"; sleep 30', silent = true }
@@ -69,6 +69,17 @@ enter_mode = true
 label = "Secret mode"
 "#;
 
+/// Fuzzy target matching, the default, which also takes a piece of a label or letters scattered in it.
+const PLAYER: &str = r#"
+name = "Player"
+verbs = [{ action = "play", match = 'play {target}' }]
+
+[actions.play]
+run = 'echo "play $VOXCMD_ID" >> "$WORK/ran"'
+silent = true
+candidates = 'echo "${VOXCMD_DEBUG_WITHHELD-}" > "$WORK/hook-withheld"; printf "1\tSpotify music-player\n2\tFirefox\n3\tTimer 3\tgreen tea\n"'
+"#;
+
 struct Setup {
     root: tempfile::TempDir,
 }
@@ -84,12 +95,14 @@ impl Setup {
             "bin",
             "stand-in",
             "work",
+            "tmp",
             "data/voxtype/models",
         ] {
             std::fs::create_dir_all(root.path().join(dir)).unwrap();
         }
         let setup = Self { root };
         std::fs::write(setup.path().join("config/integrations/tools.toml"), TOOLS).unwrap();
+        std::fs::write(setup.path().join("config/integrations/player.toml"), PLAYER).unwrap();
         std::fs::write(setup.path().join("data/voxtype/models/ggml-large-v3-turbo.bin"), "").unwrap();
         let calls = setup.path().join("calls").display().to_string();
         // `transcribe` acts out TRANSCRIBE=fail|hang|wait (wait: until $WORK/release), else prints $TRANSCRIBE_TEXT as
@@ -111,7 +124,10 @@ printf 'Loading audio file: "%s"\n' "$clip"
             ),
         );
         setup.script("bin/voxtype-prompt", "echo \"stub prompt $1.\"");
-        setup.script("bin/setsid", &format!("echo \"setsid $*\" >> '{calls}'"));
+        setup.script(
+            "bin/setsid",
+            &format!("echo \"setsid withheld=${{VOXCMD_DEBUG_WITHHELD-}} $*\" >> '{calls}'"),
+        );
         setup.script("bin/notify-send", &format!("echo \"notify-send $*\" >> '{calls}'"));
         // Answers no.
         setup.script(
@@ -161,6 +177,7 @@ printf 'Loading audio file: "%s"\n' "$clip"
             .env("XDG_STATE_HOME", self.path().join("state"))
             .env("XDG_DATA_HOME", self.path().join("data"))
             .env("XDG_CONFIG_HOME", self.path().join("xdg"))
+            .env("TMPDIR", self.path().join("tmp"))
             .env("VOXCMD_DEBUG", "1")
             .env("VOXCMD_TIME_SCALE", "0.1")
             .stdin(std::fs::File::open(&wav).unwrap())
@@ -169,12 +186,14 @@ printf 'Loading audio file: "%s"\n' "$clip"
         command
     }
 
-    /// The exit code; nothing may be printed.
+    /// The exit code; only the byte that says it began may be printed.
     fn hear_with(&self, heard: &str, args: &[&str]) -> i32 {
         let output = self.command(heard, args).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&output.stdout), "", "{heard:?}");
+        let ended = output.status.code().expect("it exits");
+        let began = if ended == RAN { "b" } else { "" };
+        assert_eq!(String::from_utf8_lossy(&output.stdout), began, "{heard:?}");
         assert_eq!(String::from_utf8_lossy(&output.stderr), "", "{heard:?}");
-        output.status.code().expect("it exits")
+        ended
     }
 
     fn hear(&self, heard: &str) -> i32 {
@@ -246,14 +265,21 @@ printf 'Loading audio file: "%s"\n' "$clip"
         ran
     }
 
-    /// Nothing that was said is kept anywhere: not a word in the debug log, no no-match log, nothing in its state.
+    /// Nothing that was said is kept anywhere: in no file of the runtime dir (the debug log) or TMPDIR, and there is no
+    /// state (the no-match log). The fixture's own question is left out.
     fn assert_no_words_kept(&self, words: &[&str]) {
-        let log = self.debug_log().to_lowercase();
-        for word in words {
-            assert!(!log.contains(word), "{word:?} is in the debug log:\n{log}");
+        for file in files_under(&self.path().join("runtime"))
+            .into_iter()
+            .chain(files_under(&self.path().join("tmp")))
+            .filter(|file| !file.ends_with("pending-pick.json"))
+        {
+            let text = String::from_utf8_lossy(&std::fs::read(&file).unwrap()).to_lowercase();
+            let name = file.display().to_string();
+            for word in words {
+                assert!(!text.contains(word), "{word:?} is in {name}:\n{text}");
+            }
         }
-        let state: Vec<_> = std::fs::read_dir(self.path().join("state")).unwrap().collect();
-        assert!(state.is_empty(), "{state:?}");
+        assert_eq!(files_under(&self.path().join("state")), Vec::<PathBuf>::new());
     }
 
     fn pid_in(&self, name: &str) -> i32 {
@@ -284,6 +310,19 @@ impl Drop for OpenAsk {
     fn drop(&mut self) {
         end(&mut self.asker);
     }
+}
+
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap().flatten() {
+        let kind = entry.file_type().unwrap();
+        if kind.is_dir() {
+            files.extend(files_under(&entry.path()));
+        } else if kind.is_file() {
+            files.push(entry.path());
+        }
+    }
+    files
 }
 
 fn end(child: &mut Child) {
@@ -320,7 +359,7 @@ fn an_exact_command_runs_as_a_spoken_one() {
     let setup = Setup::new();
     assert_eq!(setup.hear("Cortana, do okay."), NOTHING_TO_RUN);
     assert_eq!(setup.hear("Cortana, do OK."), RAN);
-    assert_eq!(setup.ran(), "ok spoken=1 withheld=1\n");
+    assert_eq!(setup.ran(), "ok spoken=1 withheld=\n");
     let calls = setup.calls();
     assert!(
         calls.contains(
@@ -342,18 +381,18 @@ fn an_exact_command_runs_as_a_spoken_one() {
 fn the_wake_word_decides_what_is_the_command() {
     let setup = Setup::new();
     for (heard, ended, ran) in [
-        ("I told him so. Hey Cortana, do OK.", RAN, "ok spoken=1 withheld=1\n"),
-        ("Cortana. Cortana, do OK.", RAN, "ok spoken=1 withheld=1\n"),
+        ("I told him so. Hey Cortana, do OK.", RAN, "ok spoken=1 withheld=\n"),
+        ("Cortana. Cortana, do OK.", RAN, "ok spoken=1 withheld=\n"),
         (
             "Cortana, find green table. Cortana, do OK.",
             RAN,
-            "ok spoken=1 withheld=1\n",
+            "ok spoken=1 withheld=\n",
         ),
-        ("Kortana do OK", RAN, "ok spoken=1 withheld=1\n"),
+        ("Kortana do OK", RAN, "ok spoken=1 withheld=\n"),
         (
             "Voice commands start with Cortana. Cortana, do OK.",
             RAN,
-            "ok spoken=1 withheld=1\n",
+            "ok spoken=1 withheld=\n",
         ),
         ("Cortana", WAKE_WORD_ALONE, ""),
         ("Hey Cortana.", WAKE_WORD_ALONE, ""),
@@ -387,6 +426,11 @@ fn words_that_are_no_exact_match_leave_no_trace() {
         "Cortana, find the secret diary.",
         // A hook that fails and quotes the target.
         "Cortana, secretly break the secret diary.",
+        // The end of ordinary talk, which a correction retry would run.
+        "Cortana, the secret meeting is on Friday no wait do OK.",
+        "Cortana, she said actually do OK.",
+        "Cortana, um do OK.",
+        "Cortana, the secret meeting no wait do OK and then do OK.",
         // Sequences: no first step, and one that is refused (over five steps).
         "Cortana, the secret meeting and then do OK.",
         "Cortana, do OK and then do OK and then do OK and then do OK and then do OK and then do OK.",
@@ -399,22 +443,93 @@ fn words_that_are_no_exact_match_leave_no_trace() {
         assert!(!calls.contains(trace), "{calls}");
     }
     setup.assert_no_words_kept(&[
-        "secret", "meeting", "friday", "green", "blue", "lamp", "diary", "tools", "find", "break",
+        "secret", "meeting", "friday", "green", "blue", "lamp", "diary", "tools", "find", "break", "actually",
     ]);
     // It logs that it ran, with lengths, so that the silence above is not a log that is off.
     let log = setup.debug_log();
     assert!(log.contains("wake command: 32 characters after the wake word"), "{log}");
-    assert_eq!(log.matches("wake command: NothingToRun").count(), 8, "{log}");
+    assert_eq!(log.matches("wake command: NothingToRun").count(), 12, "{log}");
     assert!(!setup.path().join("state/voxcmd").exists());
+}
+
+#[test]
+fn a_target_must_name_its_candidate_whole() {
+    let setup = Setup::new();
+    for (heard, ran) in [
+        // A label, in any case and punctuation, and a match text.
+        ("Cortana, play Firefox.", "play 2\n"),
+        ("Cortana, play Spotify, music player!", "play 1\n"),
+        ("Cortana, play green tea.", "play 3\n"),
+        // Scattered letters, the start of a word, a whole word of several, more than the label.
+        ("Cortana, play sly.", ""),
+        ("Cortana, play tic.", ""),
+        ("Cortana, play Fire.", ""),
+        ("Cortana, play Spotify.", ""),
+        ("Cortana, play music player.", ""),
+        ("Cortana, play Firefox now.", ""),
+        // A piece of a match text.
+        ("Cortana, play tea.", ""),
+    ] {
+        let ended = if ran.is_empty() { NOTHING_TO_RUN } else { RAN };
+        assert_eq!((setup.hear(heard), setup.ran().as_str()), (ended, ran), "{heard:?}");
+    }
+    assert!(!setup.calls().contains("notify-send"), "{}", setup.calls());
+    setup.assert_no_words_kept(&["sly", "spotify", "firefox", "tea", "play"]);
+}
+
+#[test]
+fn only_candidate_hooks_and_asks_withhold_their_debug_lines() {
+    let setup = Setup::new();
+    assert_eq!(setup.hear("Cortana, play Firefox."), RAN);
+    assert_eq!(std::fs::read_to_string(setup.work("hook-withheld")).unwrap(), "1\n");
+    // An app the action starts would carry the variable for good.
+    assert_eq!(setup.hear("Cortana, do OK."), RAN);
+    assert!(setup.ran().contains("withheld=\n"));
+    let mut inherited = setup.command("Cortana, do OK.", &[]);
+    inherited.env("VOXCMD_DEBUG_WITHHELD", "1").status().unwrap();
+    assert_eq!(setup.ran(), "ok spoken=1 withheld=\n");
+    assert_eq!(setup.hear("Cortana, drop secret."), RAN);
+    assert!(setup.calls().contains("ask withheld=1 "), "{}", setup.calls());
+}
+
+#[test]
+fn it_says_it_began_before_it_acts_and_lives_on_without_its_caller() {
+    use std::io::Read;
+    let setup = Setup::new();
+    let mut child = setup.command("Cortana, slow work.", &[]).spawn().unwrap();
+    let mut stdout = child.stdout.take().unwrap();
+    let mut byte = [0];
+    stdout.read_exact(&mut byte).unwrap();
+    assert_eq!(&byte, b"b");
+    // The action runs for long, and the caller has stopped listening.
+    drop(stdout);
+    let action = setup.pid_in("action-pid");
+    assert!(!gone_within(action, Duration::from_millis(100)));
+    assert!(child.try_wait().unwrap().is_none());
+    // SAFETY: signals the process this test spawned.
+    unsafe { libc::kill(i32::try_from(child.id()).unwrap(), libc::SIGTERM) };
+    child.wait().unwrap();
+
+    // A caller that has gone before the byte does not stop it.
+    let setup = Setup::new();
+    let mut command = setup.command("Cortana, do OK.", &[]);
+    let mut child = command.env("TRANSCRIBE", "wait").spawn().unwrap();
+    assert!(wait_for(|| setup.work("entered").exists()));
+    drop(child.stdout.take());
+    std::fs::write(setup.work("release"), "").unwrap();
+    assert_eq!(
+        (child.wait().unwrap().code(), setup.ran().is_empty()),
+        (Some(RAN), false)
+    );
 }
 
 #[test]
 fn a_sequence_stops_silently_at_the_first_step_that_is_no_exact_match() {
     let setup = Setup::new();
     assert_eq!(setup.hear("Cortana, do OK and then find green table."), RAN);
-    assert_eq!(setup.ran(), "ok spoken=1 withheld=1\nfind 3\n");
+    assert_eq!(setup.ran(), "ok spoken=1 withheld=\nfind 3\n");
     assert_eq!(setup.hear("Cortana, do OK and then the secret meeting."), RAN);
-    assert_eq!(setup.ran(), "ok spoken=1 withheld=1\n");
+    assert_eq!(setup.ran(), "ok spoken=1 withheld=\n");
     assert!(!setup.calls().contains("notify-send"), "{}", setup.calls());
     setup.assert_no_words_kept(&["secret", "green"]);
 }
@@ -439,9 +554,19 @@ fn what_asks_first_still_asks_and_what_fails_still_says_so() {
 fn a_mode_opens_and_its_listener_logs_as_ever() {
     let setup = Setup::new();
     assert_eq!(setup.hear("Cortana, secret mode."), RAN);
-    let calls = setup.calls();
-    assert!(calls.contains("voxtype record start --file="), "{calls}");
-    assert!(calls.contains("internal watch session_turn 1:tools:"), "{calls}");
+    assert!(
+        setup.calls().contains("voxtype record start --file="),
+        "{}",
+        setup.calls()
+    );
+    // Detached, so it may come after the exit.
+    let listens = || {
+        setup
+            .calls()
+            .lines()
+            .any(|call| call.starts_with("setsid withheld= ") && call.contains("internal watch session_turn 1:tools:"))
+    };
+    assert!(wait_for(listens), "{}", setup.calls());
 }
 
 // ---- replies --------------------------------------------------------------------------------------------------------
@@ -698,6 +823,65 @@ fn a_stop_ends_the_action_it_runs() {
     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
         killed_leaves_nothing("Cortana, slow work.", ("UNUSED", ""), signal, &["action-pid"]);
     }
+}
+
+#[test]
+fn stop_voice_s_flag_stops_it_before_it_begins() {
+    for (heard, transcribing) in [("Cortana, do OK.", true), ("Cortana, late thing.", false)] {
+        let setup = Setup::new();
+        let mut command = setup.command(heard, &[]);
+        if transcribing {
+            command.env("TRANSCRIBE", "wait");
+        }
+        let child = command.spawn().unwrap();
+        assert!(wait_for(|| setup.work("entered").exists()));
+        std::fs::write(setup.runtime().join(format!("discard.{}", child.id())), "").unwrap();
+        std::fs::write(setup.work("release"), "").unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(
+            (output.status.code(), setup.ran().as_str()),
+            (Some(NOT_FREE), ""),
+            "{heard}"
+        );
+        assert!(output.stdout.is_empty(), "{heard}");
+    }
+}
+
+#[test]
+fn a_session_lock_that_is_never_let_go_is_not_waited_out() {
+    let setup = Setup::new();
+    let lock_file = || {
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(setup.runtime().join("session.lock"))
+            .unwrap();
+        // SAFETY: flock on a descriptor this test owns.
+        assert_eq!(
+            unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(&file), libc::LOCK_EX) },
+            0
+        );
+        file
+    };
+    let ended_in_time = |mut child: Child| {
+        let in_time = wait_for(|| gone_within(i32::try_from(child.id()).unwrap(), Duration::ZERO));
+        if !in_time {
+            end(&mut child);
+            panic!("it waits for the lock");
+        }
+        assert_eq!(child.wait().unwrap().code(), Some(NOT_FREE));
+        assert_eq!(setup.ran(), "");
+    };
+    let held = lock_file();
+    ended_in_time(setup.command("Cortana, do OK.", &[]).spawn().unwrap());
+    assert!(!setup.calls().contains("transcribe"));
+    drop(held);
+    let mut command = setup.command("Cortana, do OK.", &[]);
+    let child = command.env("TRANSCRIBE", "wait").spawn().unwrap();
+    assert!(wait_for(|| setup.work("entered").exists()));
+    let _held = lock_file();
+    std::fs::write(setup.work("release"), "").unwrap();
+    ended_in_time(child);
 }
 
 #[test]
