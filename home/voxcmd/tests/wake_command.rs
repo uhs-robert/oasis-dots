@@ -80,6 +80,32 @@ silent = true
 candidates = 'echo "${VOXCMD_DEBUG_WITHHELD-}" > "$WORK/hook-withheld"; printf "1\tSpotify music-player\n2\tFirefox\n3\tTimer 3\tgreen tea\n"'
 "#;
 
+/// Open words, which nothing checks, and slots with a grammar of their own.
+const OPEN: &str = r#"
+name = "Open"
+verbs = [
+  { action = "note", match = 'note {target}' },
+  { action = "note", match = 'reckon .+' },
+  { action = "note", match = 'ponder [a-z]{1,9} things' },
+  { action = "near", match = 'go {place:text} near {target}' },
+  { action = "press", match = 'press it( {target})?' },
+  { action = "level", match = 'level {number}( percent)?' },
+  { action = "wait", match = 'wait {length:duration}' },
+  { action = "near", match = 'visit {target}' },
+]
+
+[actions]
+note = 'echo "secret note"; echo note >> "$WORK/ran"; exit 1'
+press = { run = 'echo press >> "$WORK/ran"', silent = true }
+level = { run = 'echo "level $VOXCMD_ARG_NUMBER" >> "$WORK/ran"', silent = true }
+wait = { run = 'echo "wait $VOXCMD_ARG_LENGTH" >> "$WORK/ran"', silent = true }
+
+[actions.near]
+run = 'echo near >> "$WORK/ran"'
+silent = true
+candidates = 'echo home'
+"#;
+
 struct Setup {
     root: tempfile::TempDir,
 }
@@ -103,6 +129,7 @@ impl Setup {
         let setup = Self { root };
         std::fs::write(setup.path().join("config/integrations/tools.toml"), TOOLS).unwrap();
         std::fs::write(setup.path().join("config/integrations/player.toml"), PLAYER).unwrap();
+        std::fs::write(setup.path().join("config/integrations/zopen.toml"), OPEN).unwrap();
         std::fs::write(setup.path().join("data/voxtype/models/ggml-large-v3-turbo.bin"), "").unwrap();
         let calls = setup.path().join("calls").display().to_string();
         // `transcribe` acts out TRANSCRIBE=fail|hang|wait (wait: until $WORK/release), else prints $TRANSCRIBE_TEXT as
@@ -475,6 +502,29 @@ fn a_target_must_name_its_candidate_whole() {
     }
     assert!(!setup.calls().contains("notify-send"), "{}", setup.calls());
     setup.assert_no_words_kept(&["sly", "spotify", "firefox", "tea", "play"]);
+}
+
+#[test]
+fn a_verb_that_takes_open_words_is_no_exact_match() {
+    let setup = Setup::new();
+    for (heard, ran) in [
+        ("Cortana, note the secret thing.", ""),
+        ("Cortana, reckon that secret.", ""),
+        ("Cortana, ponder secret things.", ""),
+        // Candidates check one of its two slots.
+        ("Cortana, go secretly near home.", ""),
+        ("Cortana, press it three secret times.", ""),
+        // A slot that took no part, one with a grammar, one that candidates check.
+        ("Cortana, press it.", "press\n"),
+        ("Cortana, level 30 percent.", "level 30\n"),
+        ("Cortana, wait five minutes.", "wait 300\n"),
+        ("Cortana, visit home.", "near\n"),
+    ] {
+        let ended = if ran.is_empty() { NOTHING_TO_RUN } else { RAN };
+        assert_eq!((setup.hear(heard), setup.ran().as_str()), (ended, ran), "{heard:?}");
+    }
+    assert!(!setup.calls().contains("notify-send"), "{}", setup.calls());
+    setup.assert_no_words_kept(&["secret", "reckon", "ponder"]);
 }
 
 #[test]

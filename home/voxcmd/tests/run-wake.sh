@@ -220,6 +220,18 @@ check "nor is what follows it" 1 "$(command_exit "$wake_prompt Mute.")"
 check "words that match nothing are none" 1 "$(VOXCMD_DEBUG=1 command_exit "Cortana, my secret plans.")"
 check "nor leave a toast" 0 "$(calls | grep -c '^notify-send')"
 check "nor a word in a log" 0 "$(cat "$debug_log" "$XDG_STATE_HOME/voxcmd/no-match.log" 2>/dev/null | grep -c -i 'secret\|plans')"
+# Verbs with open text: what they would say or log holds the words of a false wake.
+reset_calls
+rm -f "$debug_log"
+for said in "remind me that secret thing" "solve that secret" "what does 5 secret mean"; do
+  check "open text is no exact match: $said" 1 "$(VOXCMD_DEBUG=1 command_exit "Cortana, $said.")"
+done
+check "and leaves no toast, so nothing in the notification history" 0 "$(calls | grep -c '^notify-send')"
+check "nor a word in a call, a log or a file" "" "$(find "$SANDBOX_DIR/calls.log" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME" -type f -exec grep -il 'secret' {} + 2>/dev/null)"
+check "though it was heard" 3 "$(grep -c 'wake command: NothingToRun' "$debug_log")"
+check "a numeric workspace still runs" 0 "$(SANDBOX_BINDS_JSON=$(cat "$tests_dir/fixtures/binds.json") command_exit "Cortana, focus workspace 2.")"
+check "and a target from candidates" 0 "$(command_exit "Cortana, focus the laptop monitor.")"
+check "and a timer's length, which its candidates check" 0 "$(command_exit "Cortana, set a timer for 5 minutes.")"
 check "the wake word alone says so" 5 "$(command_exit "Cortana.")"
 
 # ---- voice.env: the saved settings voxcmd reads when the environment has none -----------------------

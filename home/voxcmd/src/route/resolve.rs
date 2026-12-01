@@ -21,6 +21,8 @@ use std::process::{Command, Stdio};
 #[derive(Debug, Clone)]
 pub struct PendingMatch {
     pub integration: usize,
+    /// The verb that matched the whole phrase; none for a near miss or an option chosen outside routing.
+    pub verb: Option<usize>,
     /// The action the verb names; `no_match_actions` may change the option's own.
     pub verb_action: String,
     /// The text the candidates are matched against, empty when the verb has none.
@@ -31,17 +33,22 @@ pub struct PendingMatch {
     pub near_miss: Option<usize>,
 }
 
+/// A verb's target is its `target` argument, else its first free-text one.
+pub fn target_arg(args: &[Arg]) -> Option<&Arg> {
+    args.iter().find(|arg| arg.name == "target").or_else(|| {
+        args.iter()
+            .find(|arg| arg.kind == super::pattern::PlaceholderType::Text)
+    })
+}
+
 impl PendingMatch {
-    /// A verb's target is its `target` argument, else its first free-text one.
     pub fn from_args(integration: usize, verb_action: &str, args: Vec<Arg>) -> Self {
-        let target_arg = args.iter().find(|arg| arg.name == "target").or_else(|| {
-            args.iter()
-                .find(|arg| arg.kind == super::pattern::PlaceholderType::Text)
-        });
+        let target_arg = target_arg(&args);
         let target = target_arg.and_then(|arg| arg.value.clone()).unwrap_or_default();
         let has_target = target_arg.is_some();
         Self {
             integration,
+            verb: None,
             verb_action: verb_action.to_string(),
             target,
             has_target,
@@ -76,6 +83,8 @@ pub struct RouteOption {
     pub leftover: usize,
     /// The target names the candidate whole (`names_whole`).
     pub named_whole: bool,
+    /// `PendingMatch::verb`.
+    pub verb: Option<usize>,
 }
 
 /// What resolving one match found.
@@ -198,6 +207,7 @@ pub(crate) fn runnable(
         near_miss: pending.near_miss.is_some(),
         leftover: pending.near_miss.unwrap_or(0),
         named_whole: false,
+        verb: pending.verb,
     }
 }
 
