@@ -77,8 +77,25 @@ verbs = [{ action = "play", match = 'play {target}' }]
 [actions.play]
 run = 'echo "play $VOXCMD_ID" >> "$WORK/ran"'
 silent = true
-candidates = 'echo "${VOXCMD_DEBUG_WITHHELD-}" > "$WORK/hook-withheld"; printf "1\tSpotify music-player\n2\tFirefox\n3\tTimer 3\tgreen tea\n"'
+candidates = 'echo "${VOXCMD_DEBUG_WITHHELD-}" > "$WORK/hook-withheld"; cat "$WORK/players"'
 "#;
+
+const PLAYERS: &str = "\
+1\tSpotify music-player
+2\tFirefox
+3\tTimer 3\tgreen tea
+4\tRob's WH-1000XM4 (Headphones)
+5\tCode
+6\tVisual Studio Code
+7\tTwo lamps
+8\tDesk lamp
+9\tRadeon Stereo (Speakers)
+10\tRadio\tradio one
+11\tRadio Garden
+12\tStudio Display (Speakers)
+13\tTwin
+14\ttwin
+";
 
 /// Open words, which nothing checks, and slots with a grammar of their own.
 const OPEN: &str = r#"
@@ -129,6 +146,7 @@ impl Setup {
         let setup = Self { root };
         std::fs::write(setup.path().join("config/integrations/tools.toml"), TOOLS).unwrap();
         std::fs::write(setup.path().join("config/integrations/player.toml"), PLAYER).unwrap();
+        std::fs::write(setup.work("players"), PLAYERS).unwrap();
         std::fs::write(setup.path().join("config/integrations/zopen.toml"), OPEN).unwrap();
         std::fs::write(setup.path().join("data/voxtype/models/ggml-large-v3-turbo.bin"), "").unwrap();
         let calls = setup.path().join("calls").display().to_string();
@@ -480,28 +498,41 @@ fn words_that_are_no_exact_match_leave_no_trace() {
 }
 
 #[test]
-fn a_target_must_name_its_candidate_whole() {
+fn a_target_names_the_one_candidate_that_has_all_its_words() {
     let setup = Setup::new();
     for (heard, ran) in [
         // A label, in any case and punctuation, and a match text.
         ("Cortana, play Firefox.", "play 2\n"),
         ("Cortana, play Spotify, music player!", "play 1\n"),
         ("Cortana, play green tea.", "play 3\n"),
-        // Scattered letters, the start of a word, a whole word of several, more than the label.
+        // Whole words of one, in any order, of its label and its match text.
+        ("Cortana, play Spotify.", "play 1\n"),
+        ("Cortana, play player music.", "play 1\n"),
+        ("Cortana, play tea.", "play 3\n"),
+        ("Cortana, play tea timer.", "play 3\n"),
+        ("Cortana, play WH-1000XM4.", "play 4\n"),
+        ("Cortana, play Rob's headphones.", "play 4\n"),
+        // "lamps" has the letters of "lamp", but not the word.
+        ("Cortana, play lamp.", "play 8\n"),
+        // A name that is also a word of another's, as a label and beside a longer match text.
+        ("Cortana, play code.", "play 5\n"),
+        ("Cortana, play radio.", "play 10\n"),
+        // Scattered letters, the start of a word, a word that is not there.
         ("Cortana, play sly.", ""),
         ("Cortana, play tic.", ""),
         ("Cortana, play Fire.", ""),
-        ("Cortana, play Spotify.", ""),
-        ("Cortana, play music player.", ""),
         ("Cortana, play Firefox now.", ""),
-        // A piece of a match text.
-        ("Cortana, play tea.", ""),
+        // A word of two, and a name of two.
+        ("Cortana, play speakers.", ""),
+        ("Cortana, play twin.", ""),
     ] {
         let ended = if ran.is_empty() { NOTHING_TO_RUN } else { RAN };
         assert_eq!((setup.hear(heard), setup.ran().as_str()), (ended, ran), "{heard:?}");
     }
     assert!(!setup.calls().contains("notify-send"), "{}", setup.calls());
-    setup.assert_no_words_kept(&["sly", "spotify", "firefox", "tea", "play"]);
+    setup.assert_no_words_kept(&[
+        "sly", "spotify", "firefox", "tea", "play", "speakers", "twin", "1000xm4",
+    ]);
 }
 
 #[test]
