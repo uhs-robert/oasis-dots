@@ -434,7 +434,7 @@ focused_move_candidates() {
 move_bind_candidate() {
   local number="$1" target="$2"
   timeout 2 hyprctl binds -j 2>/dev/null | jq -ce --arg description "Move to Workspace $number" --arg match_text "$target" '
-    [.[] | select(.has_description and .dispatcher == "__lua" and (.mouse | not)
+    [.[] | select(.has_description and (.mouse | not)
         and (.description | ascii_downcase) == ($description | ascii_downcase))]
     | sort_by(.submap != "") | first | select(. != null)
     | [{id: "bind:\(.arg)", label: .description, match_text: $match_text}]'
