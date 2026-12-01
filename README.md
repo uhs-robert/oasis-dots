@@ -274,7 +274,7 @@ It uses `sudo` for these; the flags in brackets skip them.
 
 If stow reports a conflict with an existing file, the installer shows stow's error and carries on; move the conflicting files aside and run `just stow <package>`. Never use `stow --adopt`, which moves your files into the repo.
 
-Flags: `--no-aur`, `--no-cargo`, `--no-system-files`, `--no-services`, `--dev`, `--server`, `--agent-host`, `-m` (minimal) and `-y` (no prompts: yes/no questions get yes, optional choices and the SSH server, Syncthing and git identity steps are skipped).
+Flags: `--no-aur`, `--no-cargo`, `--no-system-files`, `--no-services`, `--dev`, `--server`, `--agent-host`, `-m` (minimal) and `-y` (no prompts: most yes/no questions get yes, menus take a default or select nothing, and interactive setup steps are skipped).
 
 `--server` is for headless machines: it installs the `[CORE] [SYSTEM] [CLI] [DEV]` sections of `packages/arch.ini` plus `[SHELL] [CLI]` from `packages/arch-aur.ini`, stows the `[SERVER]` list from `packages/stow.ini`, and skips fonts, Rust, greetd, and the desktop services.
 
