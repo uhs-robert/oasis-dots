@@ -6,6 +6,8 @@ use std::cell::OnceCell;
 use std::sync::LazyLock;
 
 pub const WAKE_WORD: &str = "cortana";
+/// The sentence the wake prompt ends with (`voxtype-prompt --wake`), up to the wake word. Whisper echoes it on silence.
+pub const WAKE_PROMPT_LEAD: &str = "Voice commands start with";
 const DEFAULT_ALIASES: &str = "kortana|cortona";
 
 /// Words that open a retry when a phrase matched nothing: a speaker who corrects themselves faster than the pause
@@ -24,6 +26,7 @@ pub struct WakeWords {
     raw_leading: OnceCell<Regex>,
     raw_last: OnceCell<Regex>,
     heard: OnceCell<Regex>,
+    prompt_sentence: OnceCell<Regex>,
 }
 
 fn compiled(cell: &OnceCell<Regex>, pattern: impl FnOnce() -> String) -> &Regex {
@@ -56,6 +59,7 @@ impl WakeWords {
             raw_leading: OnceCell::new(),
             raw_last: OnceCell::new(),
             heard: OnceCell::new(),
+            prompt_sentence: OnceCell::new(),
         }
     }
 
@@ -86,6 +90,16 @@ impl WakeWords {
             format!(r"(?is)^(?:.*[^\p{{L}}\p{{N}}])?(?:{any})[^\p{{L}}\p{{N}}]+(.*)$")
         });
         Some(last.captures(transcript)?[1].to_string())
+    }
+
+    /// The raw transcript with every echo of the wake prompt's sentence cut, its wake word included: that one was
+    /// not said.
+    pub fn without_prompt_echo(&self, transcript: &str) -> String {
+        let echo = compiled(&self.prompt_sentence, || {
+            let lead = WAKE_PROMPT_LEAD.split(' ').collect::<Vec<_>>().join(r"\W+");
+            format!(r"(?i)\b{lead}\W+(?:{})\b", self.any)
+        });
+        echo.replace_all(transcript, " ").into_owned()
     }
 
     /// For a raw transcript holding the wake word after something else: what came before the last wake word as

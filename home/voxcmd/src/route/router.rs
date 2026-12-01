@@ -37,6 +37,8 @@ pub struct StepContext {
     pub in_sequence: bool,
     /// Routing a voice session's turn (2.4): no near miss.
     pub in_session_turn: bool,
+    /// Routing a run-in, which runs an exact match or nothing: no near miss, whose hooks would run for nothing.
+    pub exact_only: bool,
     /// Routes as if this integration's bar surface were open, without asking its state file (`examples --route`).
     pub open_surface: Option<usize>,
 }
@@ -259,7 +261,12 @@ impl<'c> Router<'c> {
         }
         let forced_file = pass.forced.is_some();
         let mut near_misses = false;
-        if pass.options.is_empty() && !forced_file && !context.in_sequence && !context.in_session_turn {
+        if pass.options.is_empty()
+            && !forced_file
+            && !context.in_sequence
+            && !context.in_session_turn
+            && !context.exact_only
+        {
             near_misses = true;
             let (options, mut hooks) = self.near_miss_options(&text, transcript, &mut pass);
             all_hooks.append(&mut hooks);
@@ -695,6 +702,12 @@ fn finish_builtin(
 /// A single option runs unless it is a weak match, which the user picks like any ambiguity.
 pub fn needs_pick(options: &[RouteOption]) -> bool {
     needs_pick_among(options.len(), options.iter().any(|option| option.weak))
+}
+
+/// The one option a run-in runs. A target that named no candidate, so that the integration's `no_match` action took
+/// the option, is no match here: that action reports the words, or acts on them as they were misheard.
+pub fn exact_match(options: &[RouteOption]) -> bool {
+    matches!(options, [option] if !option.weak && option.action == option.verb_action)
 }
 
 /// `needs_pick` for options not built yet: `explain --window` asks it of the candidates a click would offer.

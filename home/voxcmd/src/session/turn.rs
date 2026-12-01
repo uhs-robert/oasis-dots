@@ -16,7 +16,7 @@ use crate::route::router::StepContext;
 use crate::route::runner::Runner;
 use crate::route::sequence;
 use crate::text::normalize::{Replacements, apply_replacements, normalize};
-use crate::text::wake_word::{WAKE_WORD, WakeWords, correction_tails};
+use crate::text::wake_word::{WAKE_PROMPT_LEAD, WAKE_WORD, WakeWords, correction_tails};
 use crate::voice::{listen, secs_setting, settle};
 use regex::Regex;
 use serde_json::json;
@@ -45,7 +45,7 @@ pub(super) const TRANSCRIBER_NOISE: [&str; 7] = [
 /// A turn that heard only noise heard nothing. Older daemons put "Voice commands start with <wake word>." in Whisper's
 /// prompt and Whisper could echo it on silence. The current daemon does not, so the echo match is for those daemons.
 pub(super) static NOISE: LazyLock<Regex> = LazyLock::new(|| {
-    let echo = regex::escape(&normalize(&format!("Voice commands start with {WAKE_WORD}")));
+    let echo = regex::escape(&normalize(&format!("{WAKE_PROMPT_LEAD} {WAKE_WORD}")));
     Regex::new(&format!("^(|{}|{echo})$", TRANSCRIBER_NOISE.join("|"))).expect("fixed pattern")
 });
 /// Unusable turns in a row that end the session.

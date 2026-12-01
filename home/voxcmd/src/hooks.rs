@@ -406,6 +406,9 @@ impl ShellHooks {
         if self.dry_run {
             set("VOXCMD_DRY_RUN", "1".to_string());
         }
+        if crate::debug::withheld() {
+            set(crate::debug::WITHHELD_ENV, "1".to_string());
+        }
         for (name, value) in [
             ("VOXCMD_ID", env.id),
             ("VOXCMD_LABEL", env.label),
