@@ -97,6 +97,54 @@ pid, fd = spawn_window(client_with_child)
 time.sleep(0.5)
 check("tmux: client is not named as an app", run_script(pid, "t"), os.path.realpath(cwd))
 
+# Yazi publishes its folder as <start ticks>\n<path> in $XDG_RUNTIME_DIR/yazi-cwd-<pid>; the file counts only for the
+# process whose start time it holds. The "yazi" comm is set with prctl, and the cwd stays elsewhere so a fallback shows.
+def start_ticks_of(pid):
+    with open("/proc/%d/stat" % pid) as f:
+        stat = f.read()
+    return stat[stat.rindex(") ") + 2:].split()[19]
+
+yazi_cwd = os.path.join(work, "yazi_real_cwd")
+os.mkdir(yazi_cwd)
+# The window's only child is the "shell" and also the foreground process group of the window's tty, so describe()
+# names it. Returns (window pid, that child's pid).
+def yazi_window(comm=b"yazi"):
+    def body():
+        child = os.fork()
+        if child == 0:
+            os.setpgid(0, 0)
+            signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+            os.tcsetpgrp(0, os.getpid())
+            ctypes.CDLL(None).prctl(15, comm)
+            os.chdir(yazi_cwd)
+            print(os.getpid(), flush=True)
+            time.sleep(60)
+            os._exit(0)
+        time.sleep(60)
+    window, fd = spawn_window(body)
+    return window, int(read_line(fd))
+def publish(pid, text):
+    with open(os.path.join(work, "yazi-cwd-%d" % pid), "w") as f:
+        f.write(text)
+def yazi_answer(window, pid, text):
+    publish(pid, text)
+    return run_script(window, "t")
+
+win, ypid = yazi_window()
+ticks = start_ticks_of(ypid)
+check("yazi: matching start shows the published folder", yazi_answer(win, ypid, ticks + "\n/tmp/pub"), "app:yazi\n/tmp/pub")
+check("yazi: a path with spaces", yazi_answer(win, ypid, ticks + "\n/tmp/a b  c"), "app:yazi\n/tmp/a b  c")
+check("yazi: a path with a newline is kept whole", yazi_answer(win, ypid, ticks + "\n/tmp/a\nb"), "app:yazi\n/tmp/a\nb")
+check("yazi: a mismatched start (reused pid) falls back to the cwd", yazi_answer(win, ypid, "1\n/tmp/pub"), "app:yazi\n" + yazi_cwd)
+os.remove(os.path.join(work, "yazi-cwd-%d" % ypid))
+check("yazi: no file falls back to the cwd", run_script(win, "t"), "app:yazi\n" + yazi_cwd)
+check("yazi: the old path-only format falls back to the cwd", yazi_answer(win, ypid, "/tmp/old"), "app:yazi\n" + yazi_cwd)
+check("yazi: a start line with no path falls back to the cwd", yazi_answer(win, ypid, ticks + "\n"), "app:yazi\n" + yazi_cwd)
+check("yazi: an empty file falls back to the cwd", yazi_answer(win, ypid, ""), "app:yazi\n" + yazi_cwd)
+# A comm with spaces and ')' must not shift the stat fields, in the reader's start time or its foreground lookup.
+swin, spid = yazi_window(b"a) b (c 1 2")
+check("a comm with spaces and ')' is still read from the right fields", run_script(swin, "t"), "app:a) b (c 1 2\n" + yazi_cwd)
+
 for w in windows:
     try:
         os.killpg(w, signal.SIGKILL)

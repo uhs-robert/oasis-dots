@@ -83,6 +83,33 @@ shells=" bash zsh fish sh dash ksh nu xonsh elvish tmux tmux: client screen zell
 # Full-screen programs another program can open (Neovim from Yazi); the deepest of these is named over its opener.
 openers=" nvim vim hx yazi lazygit ranger lf "
 
+# Start time of process $1 (field 22 of /proc/<pid>/stat, in clock ticks since boot). The comm in field 2 can hold
+# spaces and ')', so the fields are counted after the last ') ': field 22 is the 20th word after it.
+start_ticks() {
+  local stat rest
+  stat=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+  rest=${stat##*) }
+  [ "$rest" != "$stat" ] || return 1
+  # shellcheck disable=SC2086
+  set -- $rest
+  [ -n "${20:-}" ] || return 1
+  printf '%s\n' "${20}"
+}
+
+# Prints the folder Yazi $1 published, and fails when there is none for this very process. The file is the start ticks,
+# a newline, then the path to the end (a path can hold newlines). A file whose ticks differ is a dead Yazi's, left under
+# a pid the kernel has reused since.
+yazi_cwd() {
+  local body ticks
+  IFS= read -r -d '' body <"$run_dir/yazi-cwd-$1" 2>/dev/null
+  [[ $body == *$'\n'* ]] || return 1
+  ticks=$(start_ticks "$1") || return 1
+  [ "${body%%$'\n'*}" = "$ticks" ] || return 1
+  body=${body#*$'\n'}
+  [ -n "$body" ] || return 1
+  printf '%s\n' "$body"
+}
+
 # Describes the program in the foreground of the terminal $1 (a shell, or a program a tmux pane runs directly) is
 # attached to, with $2 the directory to show at a shell prompt. The foreground process group, not the newest child,
 # so a background job (`sleep 60 &`) is never taken for it. Below that program a deeper opener wins, as Neovim
@@ -108,7 +135,7 @@ describe() {
   case $comm in
     nvim) nvim_file "$prog" && return ;;
     # Yazi never changes its own cwd; init.lua's cd hook writes the folder it shows.
-    yazi) [ -s "$run_dir/yazi-cwd-$prog" ] && { cat "$run_dir/yazi-cwd-$prog"; echo; return; } ;;
+    yazi) yazi_cwd "$prog" && return ;;
   esac
   readlink "/proc/$prog/cwd" 2>/dev/null
 }
