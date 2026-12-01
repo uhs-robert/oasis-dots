@@ -118,8 +118,16 @@ rm -rf "$XDG_CONFIG_HOME/systemd"
 case_name='a "no" to every prompt still reaches the unstow'
 printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
 mkdir -p "$XDG_CACHE_HOME/calendar"
-# The older `confirm || return` steps still end the run on a no, so the exit status is not checked here.
-run_uninstall
+# A real zsh makes revert_shell prompt too.
+zsh_path=$(command -v zsh || true)
+# Not run inside `||`: that would switch off the set -e the subshell is meant to test.
+SHELL=${zsh_path:-/bin/sh} run_uninstall
+status=$?
+[[ $status -eq 0 ]] || fail "a no ended the run: exit $status, $(tail -n3 "$scratch/out")"
+for prompt in 'Remove repo links' 'Remove installed system files' 'Remove root symlinks' 'Done!'; do
+  grep -qF "$prompt" "$scratch/out" || fail "a step after a no did not run: $prompt"
+done
+if [[ -n $zsh_path ]]; then grep -qF 'Revert default shell' "$scratch/out" || fail 'revert_shell did not run after a no'; fi
 called 'stow -D' || fail 'the unstow did not run after a no'
 [[ -d $XDG_CACHE_HOME/calendar ]] || fail 'the calendar cache was removed on a no'
 called 'disable --now' && fail 'a unit was disabled on a no'
