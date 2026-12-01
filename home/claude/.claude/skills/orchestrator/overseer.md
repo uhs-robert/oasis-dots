@@ -20,7 +20,7 @@ You are an orchestrator for your own pieces. Everything in `SKILL.md` holds, wit
 
 - Run `plans claim <id> --as <your session>` for each piece in your prompt, and never use `--force`. The plan docs are the queue, not the prompt.
 - After each piece, read `plans ls --owner <your session> --json`. First continue a doc of your own that is `building` or `review` with an empty `waiting_on`. Otherwise take and claim the `approved` doc with the best rank that has an empty `waiting_on` and no unmerged `depends_on`. A `BUILD <id>` message only tells you to look.
-- A `STOP <id>` message, with the stop noted in Decisions of that doc, ends the queue for now. Finish the piece in flight, claim nothing new, keep your queued docs in your name and end the turn with `Idle.`. A later `BUILD <id>` resumes. Before you look for a piece, run `plans note <id> --section Decisions "Resumed"` on the doc that holds the stop note, so a `/clear` cannot lose the resume.
+- A `STOP <id>` message, with the stop noted in Decisions of that doc, ends the queue for now. Finish the piece in flight, claim nothing new, keep your queued docs in your name and end the turn with `Idle.`. A later `BUILD <id>` resumes. When a `BUILD` arrives and any of your docs has a stop note with no later resume note, run `plans note <id> --section Decisions "Resumed"` on each such doc before you look for a piece, so a `/clear` cannot lose the resume.
 - Keep working while the orchestrator hands the next piece. Do not idle if a handed doc is ready.
 
 ## What you write
@@ -58,4 +58,4 @@ The context-budget hook sends a note near the budget. It lists the commands, so 
 
 - After `/clear`, read `~/.claude/skills/orchestrator/SKILL.md` and this file with Read, then your launch prompt at `<main checkout>/.logs/<project>/overseer-<area>-prompt.txt`, then the area log, then `plans ls --owner <your session>`. The hook looks for the skill path in the transcript, so the read also brings back the budget notes. `CLAUDE_ORCH_ROLE` survives `/clear`, but your context does not.
 - A window resumed with `claude --resume` has lost its environment. Start it with `CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=<budget>` before the command and `--permission-mode auto` after it, and give it the prompt that names the role. Without them the hook sends no replacement note.
-- Before you take any piece after either, read Decisions of your docs. Where the last stop has no later resume note, claim nothing, stay stopped and end the turn with `Idle.` until a `BUILD` comes.
+- Before you take any piece after either, read Decisions of your docs. You are stopped while any one doc has a last stop note with no later resume note in that same doc. Then continue a doc of your own that is `building` or `review` with an empty `waiting_on` to its boundary, claim nothing new, and end the turn with `Idle.` until a `BUILD` comes.
