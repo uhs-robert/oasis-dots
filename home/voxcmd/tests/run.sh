@@ -1665,6 +1665,9 @@ out=$(apps_explain "move firefox to workspace 3")
 check "move offers the window and the workspace as one id" "grep -q \"action=move .* id='0x1001 3'\" <<<\"\$out\""
 out=$(apps_explain "switch firefox to workspace 4")
 check "move_with_window offers the same pair, under its own action" "grep -q \"action=move_with_window .* id='0x1001 4'\" <<<\"\$out\""
+# Without the bind, the move falls back to the absolute workspace id and still routes to Apps/move.
+out=$(apps_explain "move to workspace 2")
+check "moving the focused window offers the Move to Workspace bind" "grep -q \"action=move .* id='bind:106'\" <<<\"\$out\""
 out=$(apps_explain "open terminal")
 check "a phrase that names a keybind is left to the keybinds: Apps offers nothing" "grep -q 'result: *no match' <<<\"\$out\" && grep -q 'hook Apps open: 0 line' <<<\"\$out\""
 
