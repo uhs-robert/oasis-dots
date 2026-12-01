@@ -272,7 +272,7 @@ disable_services() {
   # The cache holds event titles and attendees, so offer to delete it with the timer.
   local calendar_cache="${XDG_CACHE_HOME:-$HOME/.cache}/calendar"
   if [[ -d "$calendar_cache" ]]; then
-    confirm "Remove the calendar cache ($calendar_cache)?" && rm -rf "$calendar_cache" && success "calendar cache removed"
+    if confirm "Remove the calendar cache ($calendar_cache)?"; then rm -rf "$calendar_cache" && success "calendar cache removed"; fi
   fi
 }
 
