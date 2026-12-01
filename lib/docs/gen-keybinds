@@ -26,7 +26,7 @@ def parse_dump(text):
         if len(columns) != 6:
             raise GenError(f"dump line {number}: expected 6 tab-separated columns, got {len(columns)}")
         submap, key, action, label, event, transparent = columns
-        # The transparent no-ops (SLASH, Shift_L, Shift_R) only keep the which-key chord's key-ups from ending the submap; listed bare they would read as keys bound to nothing.
+        # The transparent no-ops (Shift_L, Shift_R and the other lone modifiers) only keep a held modifier from ending a one-shot submap; listed bare they would read as keys bound to nothing.
         if transparent == "transparent":
             continue
         rows.append((submap, key, "" if action == "-" else action, label, event))

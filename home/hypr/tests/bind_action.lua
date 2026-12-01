@@ -9,9 +9,6 @@ package.loaded["config"] = { leader = "SUPER" }
 
 local binds, removed, timers, executed = {}, {}, {}, {}
 _G.hl = {
-	version = function()
-		return "0.57.0"
-	end,
 	bind = function(key, action, opts)
 		local entry = { key = key, action = action, opts = opts }
 		function entry:remove()

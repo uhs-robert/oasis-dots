@@ -10,9 +10,6 @@ package.loaded["config"] = { leader = "SUPER" }
 local binds, timers, notices, executed = {}, {}, {}, {}
 local bind_error = nil
 _G.hl = {
-	version = function()
-		return "0.57.0"
-	end,
 	bind = function(key, action, opts)
 		if bind_error then
 			error(bind_error)
