@@ -9,7 +9,7 @@
 
 configuration {
 	/*---------- General setting ----------*/
-  modi: "drun,hyprwindow:rofi-hyprwindow.sh,run,ssh";
+  modi: "drun,run,ssh";
 	case-sensitive: false;
 	cycle: true;
 	filter: "";
@@ -79,7 +79,6 @@ configuration {
   display-filebrowser:        " Files";
   display-window:             " Windows";
   display-windowcd:           " CD Window";
-  display-hyprwindow:         " Windows";
   display-ssh:                " SSH";
 	display-combi:              "Combi";
 	display-keys:               "Keys";
