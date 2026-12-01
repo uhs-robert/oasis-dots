@@ -99,15 +99,13 @@ system_deploy_hints() {
     fi
     case $apply:$installer in
     copy:* | refresh:*) command='just system-apply' ;;
-    *:greeter) command='just greeter-sync --install' ;;
-    *:ssh) command='just ssh-server' ;;
     # No recipe deploys only these.
     *:root) command="sudo install -Dm$mode system/$file /$file" ;;
     *:none)
       echo "post-merge: system/$file changed: editor file, nothing to deploy"
       continue
       ;;
-    *) command='./install.sh' ;;
+    *) command=$(system_installer_command "$installer") || return 1 ;;
     esac
     [[ -n ${files_by_command[$command]:-} ]] || commands+=("$command")
     files_by_command[$command]+=" system/$file"

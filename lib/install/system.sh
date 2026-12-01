@@ -140,12 +140,11 @@ print_skipped_system_files() {
   mapfile -t paths <<<"$rows"
   for path in "${paths[@]}"; do
     installer=$(system_file_field "$path" install) || return 1
-    case $installer in
-    greeter) installer_command='just greeter-sync --install' ;;
-    ssh) installer_command='just ssh-server' ;;
-    none) installer_command='nothing (an editor file)' ;;
-    *) installer_command='./install.sh' ;;
-    esac
+    if [[ $installer == none ]]; then
+      installer_command='nothing (an editor file)'
+    else
+      installer_command=$(system_installer_command "$installer") || return 1
+    fi
     skipped[$installer_command]+=" /$path"
   done
   echo 'Skipped, installed by:'
