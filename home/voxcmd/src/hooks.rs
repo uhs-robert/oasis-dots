@@ -296,6 +296,7 @@ impl ShellHooks {
             "VOXCMD_ACTIVE_BEFORE",
             "VOXCMD_CONFIRMED",
             "VOXCMD_DRY_RUN",
+            crate::debug::WITHHELD_ENV,
             "BASH_ENV",
         ]
         .map(str::to_string);
@@ -406,9 +407,6 @@ impl ShellHooks {
         if self.dry_run {
             set("VOXCMD_DRY_RUN", "1".to_string());
         }
-        if crate::debug::withheld() {
-            set(crate::debug::WITHHELD_ENV, "1".to_string());
-        }
         for (name, value) in [
             ("VOXCMD_ID", env.id),
             ("VOXCMD_LABEL", env.label),
@@ -448,7 +446,11 @@ impl Hooks for ShellHooks {
             near_miss: query.near_miss,
         };
         let started = Instant::now();
-        let outcome = process::run_with_timeout(&mut self.command(shell, &env, false), timeout);
+        let mut command = self.command(shell, &env, false);
+        if crate::debug::withheld() {
+            command.env(crate::debug::WITHHELD_ENV, "1");
+        }
+        let outcome = process::run_with_timeout(&mut command, timeout);
         run.millis = started.elapsed().as_secs_f64() * 1000.0;
         run.lookup = match outcome {
             Err(error) => {

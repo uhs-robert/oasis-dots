@@ -406,6 +406,7 @@ mod tests {
             candidates: 0,
             near_miss: false,
             leftover: 0,
+            named_whole: true,
         };
         let said = Spoken {
             phrase: "go",
