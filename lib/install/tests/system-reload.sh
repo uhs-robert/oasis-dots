@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests the copy loop and the reloads of install_system_files, and that uninstall.sh reloads udev and systemd but never keyd.
-# Nothing here reaches the real keyd, udev, systemd or /etc: PATH holds stubs only, sudo is a logging function, and
+# Nothing here reaches the running keyd, udev, systemd or /etc: PATH holds stubs only while the code runs, sudo is a logging function, and
 # system_file_differs, which compares with the live /etc, is replaced.
 # shellcheck disable=SC2016  # the stubs and the install.sh line hold their variables unexpanded
 set -u
@@ -85,7 +85,7 @@ reset_case 'a changed keyd config is checked and reloaded after every copy'
 run install_system_files
 finished
 expect_log <<<"$copies_and_reloads"$'\n'"$is_active"$'\nkeyd check\nkeyd reload'
-grep -q 'JMTek.*replug.*log in' "$scratch/out" || fail 'the JMTek note is not printed'
+grep -q 'JMTek.*replug.*reboot' "$scratch/out" || fail 'the JMTek note is not printed'
 first_firefox=$(grep -n '/usr/lib/firefox' "$log" | head -n1 | cut -d: -f1)
 reload=$(grep -nx 'keyd reload' "$log" | cut -d: -f1)
 if [[ -n $first_firefox && -n $reload ]] && ! ((reload < first_firefox)); then fail 'keyd reloads after the Firefox block'; fi
@@ -174,6 +174,12 @@ reset_case 'system_file_differs compares the tracked file with the installed one
 ) >"$scratch/out"
 [[ -s $scratch/out ]] && fail "$(cat "$scratch/out")"
 expect_log <<<$'cmp -s system/etc/x /etc/x\ncmp -s system/etc/x /etc/x'
+
+case_name='the tracked keyd config passes keyd check'
+# With a file argument, keyd check reads that file only: no daemon, no /etc/keyd.
+if command -v keyd >/dev/null; then
+  keyd check "$repo_dir/system/etc/keyd/default.conf" >"$scratch/out" 2>&1 || fail "$(cat "$scratch/out")"
+fi
 
 reset_case 'uninstall reloads udev and systemd, never keyd'
 # Sourcing uninstall.sh would turn on its set -e and load every install library, so only these two functions are loaded.
