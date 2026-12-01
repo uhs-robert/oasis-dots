@@ -96,6 +96,33 @@ called 'loginctl disable-linger tester' || fail 'linger was not offered with the
 called 'sudo rm -f /etc/makepkg.conf.d/oasis.conf' || grep -q '/etc/makepkg.conf.d/oasis.conf not found' "$scratch/out" || fail 'the makepkg drop-in is not on the removal list'
 called 'sudo rmdir /usr/share/oasis-dots' || fail '/usr/share/oasis-dots gets no rmdir'
 grep -q 'sudo systemctl disable --now tailscaled' "$scratch/out" || fail 'the manual steps do not list tailscaled'
+# shellcheck disable=SC2016  # the steps print a literal "$USER"
+grep -qF 'sudo gpasswd -d "$USER" input' "$scratch/out" || fail 'the manual steps do not list the input group'
+grep -qF '/etc/pacman.conf' "$scratch/out" || fail 'the manual steps do not list pacman.conf'
+grep -qF '/etc/pam.d/greetd' "$scratch/out" || fail 'the manual steps do not list the PAM lines'
+
+case_name='the voxtype GPU files are removed, a dotfiles symlink is left to the unstow'
+gpu_dir="$XDG_CONFIG_HOME/systemd/user/voxtype.service.d"
+mkdir -p "$gpu_dir" "$XDG_STATE_HOME/voxtype"
+: >"$gpu_dir/gpu.conf"
+: >"$XDG_STATE_HOME/voxtype/gpu.env"
+run_uninstall -y || fail 'main exited non-zero'
+[[ -e $gpu_dir/gpu.conf ]] && fail 'gpu.conf is left behind'
+[[ -e $XDG_STATE_HOME/voxtype/gpu.env ]] && fail 'gpu.env is left behind'
+: >"$scratch/target"
+ln -s "$scratch/target" "$gpu_dir/gpu.conf"
+run_uninstall -y || fail 'main exited non-zero'
+[[ -L $gpu_dir/gpu.conf ]] || fail 'a gpu.conf symlink was removed'
+rm -rf "$XDG_CONFIG_HOME/systemd"
+
+case_name='a "no" to every prompt still reaches the unstow'
+printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
+mkdir -p "$XDG_CACHE_HOME/calendar"
+# The older `confirm || return` steps still end the run on a no, so the exit status is not checked here.
+run_uninstall
+called 'stow -D' || fail 'the unstow did not run after a no'
+[[ -d $XDG_CACHE_HOME/calendar ]] || fail 'the calendar cache was removed on a no'
+called 'disable --now' && fail 'a unit was disabled on a no'
 
 case_name='no linger offer without the agent-host drop-in'
 rm -rf "$XDG_CONFIG_HOME/systemd"
