@@ -391,8 +391,7 @@ local function binds_use_key(rows, key)
 end
 
 --- Bind the which-key toggle in the submap being registered.
---- @param catchall "stay"|"reset"|false|fun(ctx: SubmapContext)
-local function bind_whichkey_toggle(catchall)
+local function bind_whichkey_toggle()
   -- No description, so which-key does not list the toggle as a row in every submap.
   Bind.key(whichkey_toggle_key, Submap.toggle_whichkey)
 end
@@ -435,7 +434,7 @@ function Submap.define(spec)
         Bind.key("BackSpace", M.back, "Back")
       end
 
-      if not binds_use_key(raw_binds, whichkey_toggle_key) then bind_whichkey_toggle(catchall) end
+      if not binds_use_key(raw_binds, whichkey_toggle_key) then bind_whichkey_toggle() end
 
       -- A submap's own row on the key wins; it then lists no toggle in its footer.
       if spec.hint and not binds_use_key(raw_binds, hints_toggle_key) then

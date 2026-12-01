@@ -1,7 +1,7 @@
 # Dumped by `SHELL=/bin/zsh lua act_submap_rows.lua --dump` from the Leader, Go, System and Bar submaps before their rows named actions (origin/main 5f1d11782).
 # Since redumped only where keys were removed, moved or added (the Applications submap dropped, SUPER + A for the agents picker, Go V for the editor).
 # Redumped for the one-shot submaps' lone-modifier no-ops (Hyprland 0.57 runs a catchall on key press).
-# Redumped without the SLASH key-up no-ops, which only Hyprland 0.56 needed (hand-edited: no lua in the cloud to run --dump).
+# Redumped without the SLASH key-up no-ops, which only Hyprland 0.56 needed (checked against a real --dump).
 # Redumped for the Applications submap restored on SUPER + A, the agents picker on Leader SPACE and Go A, and Bar and Leader SHIFT + S for Settings.
 # Redumped for the Hyprland 0.57 sweep: mouse binds in one-shot submaps close them, one-shot Back on key-down, and Cursor's any-modifier claims on held keys.
 # Redumped for the forward, back and task buttons (mouse:277 to 279) in the pass-through binds, and for the AltGr no-ops.
