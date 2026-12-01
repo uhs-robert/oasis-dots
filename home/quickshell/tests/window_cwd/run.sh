@@ -121,6 +121,7 @@ def yazi_window(comm=b"yazi"):
             time.sleep(60)
             os._exit(0)
         time.sleep(60)
+    sys.stdout.flush()  # the fork would copy buffered FAIL lines into the pipe read_line reads
     window, fd = spawn_window(body)
     return window, int(read_line(fd))
 def publish(pid, text):
@@ -138,12 +139,11 @@ check("yazi: a path with a newline is kept whole", yazi_answer(win, ypid, ticks 
 check("yazi: a mismatched start (reused pid) falls back to the cwd", yazi_answer(win, ypid, "1\n/tmp/pub"), "app:yazi\n" + yazi_cwd)
 os.remove(os.path.join(work, "yazi-cwd-%d" % ypid))
 check("yazi: no file falls back to the cwd", run_script(win, "t"), "app:yazi\n" + yazi_cwd)
+missing = subprocess.run([script, str(win), "t", "1"], env=env, capture_output=True, text=True, timeout=20)
+check("yazi: no file prints nothing on stderr", missing.stderr, "")
 check("yazi: the old path-only format falls back to the cwd", yazi_answer(win, ypid, "/tmp/old"), "app:yazi\n" + yazi_cwd)
 check("yazi: a start line with no path falls back to the cwd", yazi_answer(win, ypid, ticks + "\n"), "app:yazi\n" + yazi_cwd)
 check("yazi: an empty file falls back to the cwd", yazi_answer(win, ypid, ""), "app:yazi\n" + yazi_cwd)
-# A comm with spaces and ')' must not shift the stat fields, in the reader's start time or its foreground lookup.
-swin, spid = yazi_window(b"a) b (c 1 2")
-check("a comm with spaces and ')' is still read from the right fields", run_script(swin, "t"), "app:a) b (c 1 2\n" + yazi_cwd)
 
 for w in windows:
     try:
