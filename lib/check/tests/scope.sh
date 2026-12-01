@@ -333,6 +333,14 @@ case_check_scope_for_own_test() {
   expect_skipped voxcmd-click qmllint
 }
 
+case_systemd_unit_reaches_install() {
+  start_case 'a stowed user unit reaches the install steps'
+  echo '# x' >>home/systemd/.config/systemd/user/voxcmd-wake.service
+  plan
+  expect_ran install-uninstall-order
+  expect_skipped qmllint voxcmd-click
+}
+
 case_firefox_policy() {
   start_case 'Firefox policy installer'
   echo '# x' >>lib/install/voice.sh
@@ -421,7 +429,7 @@ case_only() {
 }
 
 for case_fn in case_hook_edit case_readme case_markdown_in_a_scope case_markdown_a_test_reads case_home_qml case_layer_allowlist case_singleton_name_allowlist case_shader_source case_outside_quickshell_consumer case_greeter_lua case_action_definition case_voxcmd_runner case_voxcmd_rust_source case_voxcmd_rust_snapshot case_voxcmd_package_file case_voxcmd_shared_fixture case_voxcmd_small_suite case_deleted_sourced_helper \
-  case_unmapped_path case_check_sh case_check_py case_full_override case_check_scope_for_check_script case_check_scope_for_own_test case_firefox_policy case_greeter_keyring case_install_loader case_install_loader_reached_through_earlier_arms \
+  case_unmapped_path case_check_sh case_check_py case_full_override case_check_scope_for_check_script case_check_scope_for_own_test case_systemd_unit_reaches_install case_firefox_policy case_greeter_keyring case_install_loader case_install_loader_reached_through_earlier_arms \
   case_paths_list case_paths_list_unclaimed_skip_voxcmd case_paths_list_deleted_script case_skip_steps_with_changed case_only; do
   report "$case_fn"
 done
