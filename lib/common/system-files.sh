@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One row per tracked file under system/, and what each part of the repo does with it: the one table to edit when such a file is added or moved.
 # The destination is always / + path, so a row cannot send a file anywhere else. The system-files check step requires the rows to match `git ls-files system`.
-# Read by lib/install/system.sh, uninstall.sh and lib/check/steps/system-files.sh.
+# Read by lib/install/system.sh, uninstall.sh, .claude/skills/ship-batch/post-merge.sh and lib/check/steps/system-files.sh.
 #
 #   path       relative to system/
 #   mode       of the installed copy
