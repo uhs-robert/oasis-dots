@@ -94,7 +94,7 @@ fn binds_json(binds: &[(&str, &str)]) -> String {
         .iter()
         .map(|(description, arg)| {
             format!(
-                r#"{{"has_description":true,"description":"{description}","dispatcher":"__lua","arg":"{arg}","mouse":false,"key":"a","submap":""}}"#
+                r#"{{"has_description":true,"description":"{description}","dispatcher":"function: 0x55000000{arg}0","arg":"{arg}","mouse":false,"key":"a","submap":""}}"#
             )
         })
         .collect();

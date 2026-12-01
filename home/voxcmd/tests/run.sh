@@ -74,8 +74,8 @@ default_window='{"address": "0x2001", "at": [100, 50], "size": [160, 96], "monit
 export SANDBOX_ACTIVEWINDOW_JSON="$default_window"
 export SANDBOX_GRIM_SCALE=1.6
 export SANDBOX_BINDS_JSON='[
-  {"description": "Right Click", "submap": "Cursor", "dispatcher": "__lua", "has_description": true, "mouse": false, "key": "X", "arg": 556},
-  {"description": "Left Click", "submap": "Cursor", "dispatcher": "__lua", "has_description": true, "mouse": false, "key": "Y", "arg": 555}]'
+  {"description": "Right Click", "submap": "Cursor", "dispatcher": "function: 0x550000001000", "has_description": true, "mouse": false, "key": "X", "arg": "556"},
+  {"description": "Left Click", "submap": "Cursor", "dispatcher": "function: 0x550000001010", "has_description": true, "mouse": false, "key": "Y", "arg": "555"}]'
 export SANDBOX_CLIENTS_JSON='[]'
 export SANDBOX_MONITORS_JSON='[{"id": 0, "name": "DP-1", "width": 1920, "height": 1080, "scale": 1, "transform": 0, "x": 0, "y": 0, "reserved": [0, 0, 0, 0]}]'
 SANDBOX_TESSERACT_TSV=$({
@@ -1761,10 +1761,13 @@ keybinds_help_config=$root/config-help-keybinds
 mkdir -p "$keybinds_help_config/replacements.d"
 copy_shipped_integrations "$keybinds_help_config" keybinds
 keybinds_help_binds='[
-  {"description": "Delete Line", "submap": "", "dispatcher": "__lua", "has_description": true, "mouse": false, "key": "D", "arg": "601"},
-  {"description": "Show Password", "submap": "", "dispatcher": "__lua", "has_description": true, "mouse": false, "key": "P", "arg": "602"},
-  {"description": "Open Notes", "submap": "", "dispatcher": "__lua", "has_description": true, "mouse": false, "key": "N", "arg": "603"},
-  {"description": "Wipe", "submap": "Delete", "dispatcher": "__lua", "has_description": true, "mouse": false, "key": "W", "arg": "604"}]'
+  {"description": "Delete Line", "submap": "", "dispatcher": "function: 0x550000001010", "has_description": true, "mouse": false, "key": "D", "arg": "601"},
+  {"description": "Show Password", "submap": "", "dispatcher": "function: 0x550000001020", "has_description": true, "mouse": false, "key": "P", "arg": "602"},
+  {"description": "Open Notes", "submap": "", "dispatcher": "HL.Dispatcher(exec_cmd)", "has_description": true, "mouse": false, "key": "N", "arg": "603"},
+  {"description": "Wipe", "submap": "Delete", "dispatcher": "function: 0x550000001040", "has_description": true, "mouse": false, "key": "W", "arg": "604"},
+  {"description": "Drag Window", "submap": "", "dispatcher": "HL.Dispatcher(drag)", "has_description": true, "mouse": true, "key": "mouse:272", "arg": "605"},
+  {"description": "Lid Closed", "submap": "", "dispatcher": "HL.Dispatcher(exec_cmd)", "has_description": true, "mouse": false, "key": "switch:on:Lid Switch", "arg": "606"},
+  {"description": "", "submap": "Delete", "dispatcher": "HL.Dispatcher(no_op)", "has_description": false, "mouse": false, "key": "A", "arg": "607"}]'
 rm -f "$help_answer"
 : >"$log"
 SANDBOX_BINDS_JSON=$keybinds_help_binds VOXCMD_CONFIG_DIR=$keybinds_help_config "$help_voxcmd" help >/dev/null 2>&1

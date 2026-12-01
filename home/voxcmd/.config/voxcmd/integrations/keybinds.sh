@@ -49,7 +49,7 @@ bind_lists() {
     | ($submap_names | map(ascii_downcase)) as $lowered_submap_names
     | (to_entries
       | map(.value + {order: .key})
-      | map(select(.has_description and .dispatcher == "__lua" and (.mouse | not) and (.key | startswith("switch:") | not)))
+      | map(select(.has_description and (.mouse | not) and (.key | startswith("switch:") | not)))
       | map(select(.description as $description | ($description | ascii_downcase) as $lowered
           | ($description | length) > 1
           and ($description | startswith("+") | not)
