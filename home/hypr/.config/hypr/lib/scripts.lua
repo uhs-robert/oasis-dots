@@ -4,12 +4,6 @@ local BIN = "~/.local/bin/"
 --- @class Scripts
 local Scripts = {
   -- stylua: ignore start
-  screenshot            = HYPR    .. "screenshot.sh",
-  voxtype               = HYPR    .. "voxtype-with-media-pause.sh",
-  voxcmd_listen         = BIN     .. "voxcmd listen",
-  voxcmd_stop           = BIN     .. "voxcmd stop",
-  voxcmd_rapid          = BIN     .. "voxcmd session rapid",
-  voxcmd_wake           = BIN     .. "voxcmd wake toggle",
   voxcmd_help           = BIN     .. "voxcmd help",
   focus_toast_popup_or_float = HYPR    .. "focus-toast-popup-or-float.sh",
   focus_topgrade        = HYPR    .. "focus-topgrade.sh",
