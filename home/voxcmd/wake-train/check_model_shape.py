@@ -25,7 +25,7 @@ def describe(path: str) -> dict:
         "input": dims(model.graph.input[0]),
         "output": dims(model.graph.output[0]),
         "ops": Counter(node.op_type for node in model.graph.node),
-        "weights": {i.name: list(i.dims) for i in model.graph.initializer},
+        "weights": sorted(list(i.dims) for i in model.graph.initializer),
     }
 
 
