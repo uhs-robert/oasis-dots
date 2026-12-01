@@ -106,10 +106,18 @@ CASES = [
     ("lib/install/fonts.sh", " install"),
     ("lib/install/tests/greeter-keyring.sh", " install"),
     ("lib/common/output.sh", " install"),
+    ("lib/common/system-files.sh", " install"),
     ("lib/common/greeter-files.sh", " quickshell install skills"),
     ("packages/snapper.ini", " install"),
     # The uinput rule test reads the rule and install.sh.
     ("system/etc/udev/rules.d/70-dotfiles-uinput.rules", " install"),
+    ("system/etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules", " install"),
+    ("system/etc/keyd/default.conf", " install"),
+    ("system/etc/pacman.d/hooks/voxtype-gpu-setup.hook", " install"),
+    ("system/usr/local/bin/qs-greeter", " install"),
+    ("system/usr/local/sbin/yazi", " install"),
+    # The autoconfig and chrome.d loader tests read both Firefox files.
+    ("system/usr/lib/firefox/mozilla.cfg", " install"),
     # The user@ CPUWeight drop-in test reads the drop-in and uninstall.sh.
     ("system/etc/systemd/system/user@.service.d/50-cpuweight.conf", " install"),
     ("install.sh", " install"),

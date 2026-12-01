@@ -190,9 +190,12 @@ PATH_SCOPES = [
     ("packages/snapper.ini", "install"),
     ("packages/devtools.ini", "install"),
     ("system/etc/makepkg.conf.d/*", "install"),
-    ("system/etc/udev/rules.d/70-dotfiles-uinput.rules", "install"),
+    ("system/etc/udev/rules.d/*", "install"),
+    ("system/etc/keyd/*", "install"),
+    ("system/etc/pacman.d/hooks/*", "install"),
     ("system/etc/systemd/system/user@.service.d/*", "install"),
-    ("system/usr/local/bin/qs-greeter", "install"),
+    ("system/usr/local/*", "install"),
+    ("system/usr/lib/firefox/*", "install"),
     ("home/calendar/*", "install"),
     ("home/agents/*", "install"),
     ("home/plans/*", "install"),
@@ -337,6 +340,7 @@ STEPS = [
     Step("whitespace", "tree", "sh ./lib/check/steps/whitespace.sh"),
     Step("conflicts", "tree", "sh ./lib/check/steps/conflicts.sh"),
     Step("ignored-integrations", "tree", "sh ./lib/check/steps/ignored-integrations.sh"),
+    Step("system-files", "tree", "bash ./lib/check/steps/system-files.sh"),
 ]
 # Found by naming convention: a new test in one of these places is a step without an entry above.
 STEPS += discovered("home/hypr/tests/*.sh", "hypr", "bash %s", maybe_needs=("lua", "jq"), extra_needs={"shadow-action": ("lua", "jq"), "shadow-player": ("python3",), "shadow-audio": ("python3", "jq"), "cursor-drag": ("lua", "python3", "jq")})

@@ -41,8 +41,9 @@ grep -qxF '  if [[ $OPT_SYSTEM_FILES -eq 1 ]]; then install_system_files; fi' "$
 if grep -q 'udevadm' "$repo_dir/install.sh"; then fail 'install.sh runs udevadm outside install_system_files'; fi
 if grep -q 'usermod' "$scratch/sudo.log"; then fail 'install_system_files touches groups'; fi
 
-# uninstall.sh runs main when sourced, so only its remove_system_files is loaded.
-eval "$(awk '/^remove_system_files\(\) \{/,/^}/' "$repo_dir/uninstall.sh")"
+# Sourcing uninstall.sh would turn on its set -e and load every install library, so only these two functions and the table are loaded.
+source "$repo_dir/lib/common/system-files.sh"
+eval "$(awk '/^(read_uninstall_paths|remove_system_files)\(\) \{/,/^}/' "$repo_dir/uninstall.sh")"
 # shellcheck disable=SC2329
 confirm() { return 0; }
 : >"$scratch/sudo.log"

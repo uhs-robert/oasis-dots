@@ -68,6 +68,7 @@ run_uninstall() {
     source "$uninstall_sh"
     # shellcheck disable=SC2329,SC2034  # main calls it; DISTRO is read by main
     require_arch() { DISTRO=arch; }
+    if [[ -n ${T_EXTRA_ROW:-} ]]; then SYSTEM_FILES+=("$T_EXTRA_ROW"); fi
     main "$@"
   ) >"$scratch/out" 2>&1 </dev/null
 }
@@ -172,6 +173,15 @@ case_name='greetd files go once greetd is off'
 run_uninstall -y --no-services || fail 'main exited non-zero'
 grep -q 'greetd is still enabled' "$scratch/out" && fail 'a warning about greetd although it is off'
 grep -q '/etc/greetd/config.toml' "$scratch/out" || fail 'config.toml is not handled once greetd is off'
+
+case_name='a bad system-files row ends the run before any change'
+printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
+# Not run inside `if` or `||`: that would switch off the set -e the subshell is meant to test.
+T_EXTRA_ROW='etc/../home 644 system copy system -' run_uninstall -y
+status=$?
+[[ $status -ne 0 ]] || fail 'the run went on'
+[[ -s $T_CALLS ]] && fail "commands ran: $(head -n3 "$T_CALLS")"
+T_EXTRA_ROW='etc/../home 644 system copy system -' run_uninstall -y --no-system-files || fail '--no-system-files reads the table'
 
 case_name='every stowed unit with an [Install] section is in the disable list'
 listed=$(
