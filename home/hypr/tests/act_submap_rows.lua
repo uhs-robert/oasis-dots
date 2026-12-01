@@ -263,11 +263,7 @@ for _, key in ipairs({ "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", 
 		modifier and pressed("Once", key) == "no_op" and modifier.opts.ignore_mods and modifier.opts.transparent
 	)
 end
-local slash = probe_bind("Once", "SLASH")
-check(
-	"one-shot: SLASH key-up no-op (Hyprland 0.56 release catchall)",
-	slash and pressed("Once", "SLASH") == "no_op" and slash.opts.ignore_mods and slash.opts.transparent
-)
+check("one-shot: no SLASH key-up no-op", probe_bind("Once", "SLASH") == nil)
 
 -- SHIFT + SLASH toggles which-key, unlabelled; a submap's own row on that key wins
 probes({

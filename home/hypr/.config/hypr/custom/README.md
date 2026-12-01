@@ -148,12 +148,9 @@ Bind.submap("Windows", function() Bind.key("H", hl.dsp.focus({ direction = "left
 
 ### Why not `hl.unbind`
 
-Hyprland has no way to unbind a key in just one submap. `hl.unbind(key)` removes that key from the global map and from every submap at once, and through Hyprland 0.56 the handle `hl.bind` returns does the same when you call `:remove()` on it. That makes it impossible to change one submap's `H` without losing `H` everywhere else. The request for a scoped unbind is still open upstream: [hyprwm/Hyprland#15040](https://github.com/hyprwm/Hyprland/discussions/15040).
+Hyprland has no way to unbind a key in just one submap by name. `hl.unbind(key)` removes that key from the global map and from every submap at once. That makes it impossible to change one submap's `H` without losing `H` everywhere else. The request for a scoped unbind is still open upstream: [hyprwm/Hyprland#15040](https://github.com/hyprwm/Hyprland/discussions/15040).
 
-`Bind` works around it. Every bind made through it keeps its handle, filed under the submap it was made in, and `Bind.unbind` acts on those handles only:
-
-- **Hyprland 0.57 and newer** remove the bind outright; the keybind rewrite after 0.56 made `:remove()` drop just that one bind.
-- **Hyprland 0.56 and older**, and `-git` builds that still report 0.56, disable the bind instead. It no longer fires, but `hyprctl binds` still lists it, so it still shows up in the `SUPER + /` picker and the which-key HUD, and choosing it from the picker still runs it.
+`Bind` works around it. Every bind made through it keeps its handle, filed under the submap it was made in, and `Bind.unbind` calls `:remove()` on those handles only, which drops just that one bind.
 
 Only binds made through `Bind` are tracked. HyprVim's own binds, and anything made with a raw `hl.bind`, can only be dropped with `hl.unbind`, which removes the key from every submap.
 

@@ -139,7 +139,7 @@ To drop a bind without replacing it, unbind it and stop there:
 Bind.leader_unbind("CTRL + RETURN")   -- no more SSH picker on SUPER + CTRL + RETURN
 ```
 
-`Bind.leader_unbind(key)` is `Bind.unbind("SUPER + " .. key)` with your leader in place of `SUPER`. Keys match the way they were bound, ignoring case and spaces. Both return how many binds they removed, so a `0` means the key was written differently or is not one of this config's binds. On Hyprland 0.56 and older an unbound key is disabled rather than removed, so it stops firing but still appears in `SUPER + /`; `custom/README.md` explains why.
+`Bind.leader_unbind(key)` is `Bind.unbind("SUPER + " .. key)` with your leader in place of `SUPER`. Keys match the way they were bound, ignoring case and spaces. Both return how many binds they removed, so a `0` means the key was written differently or is not one of this config's binds.
 
 ## Changing a key inside a submap
 
