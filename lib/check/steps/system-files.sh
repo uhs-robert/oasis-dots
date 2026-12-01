@@ -21,9 +21,6 @@ done
 # Quoted paths (core.quotePath) never match a row, so a name with odd characters is reported.
 tracked=$(git ls-files -s system) || exit 1
 
-# Installed with the row's mode, but tracked with the other one. A line whose modes agree fails below, so this list only shrinks.
-git_mode_differs=$'\netc/keyd/default.conf\nusr/local/bin/yazi-root\nusr/local/sbin/yazi\n'
-
 # The code of an installer without its comment lines, which can name a path the code no longer installs.
 code_of() { grep -hv '^[[:space:]]*#' "$@"; }
 all_code=$(code_of lib/install/*.sh) || exit 1
@@ -66,11 +63,7 @@ while IFS= read -r path; do
     continue
   fi
   git_mode=${entry%% *}
-  if [[ $git_mode_differs == *$'\n'"$path"$'\n'* ]]; then
-    [[ $git_mode != "100$mode" ]] || problem "system/$path now has its row's mode: remove it from git_mode_differs in lib/check/steps/system-files.sh"
-  elif [[ $git_mode != "100$mode" ]]; then
-    problem "system/$path is $git_mode in git, its row says $mode"
-  fi
+  [[ $git_mode == "100$mode" ]] || problem "system/$path is $git_mode in git, its row says $mode"
 
   if [[ $installer == none ]]; then
     [[ $all_code != *"system/$path"* ]] || problem "system/$path has install=none, but lib/install names it"

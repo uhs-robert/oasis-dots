@@ -7,45 +7,46 @@
 #   mode       of the installed copy
 #   install    who installs it: system (install_system_files), firefox (its Firefox block), or the step that keeps its own code
 #              (greetd, greeter, ssh, pacman, root). none = nothing installs it
-#   apply      copy = `just system-apply` copies it, skip = another command owns it
+#   apply      copy = `just system-apply` copies it; refresh = it does so only where the file is installed already, because the install
+#              asks first; skip = another command owns it
 #   uninstall  system; greeter (kept while greetd is enabled); root (remove_root_symlinks); tree (its directory is a literal in uninstall.sh
 #              and goes whole); keep = not removed
 #   reload     the run_system_reload word for the program that reads the file, - for none
 #
 # Row order is the removal order: a pacman hook comes before the script it Execs, and autoconfig.js before the mozilla.cfg it names.
 SYSTEM_FILES=(
-  # path                                                  mode install apply uninstall reload
-  'etc/greetd/config.toml                                 644 greetd  copy greeter -'
-  'etc/greetd/kitty.conf                                  644 greetd  copy greeter -'
-  'etc/greetd/hyprland.lua                                644 greeter skip greeter -'
-  'etc/greetd/.luarc.json                                 644 none    copy keep    -'
-  'etc/greetd/quickshell/Fonts.qml                        644 greeter skip tree    -'
-  'etc/greetd/quickshell/Greeter.qml                      644 greeter skip tree    -'
-  'etc/greetd/quickshell/GreeterAudio.qml                 644 greeter skip tree    -'
-  'etc/greetd/quickshell/GreeterCtx.qml                   644 greeter skip tree    -'
-  'etc/greetd/quickshell/GreeterSimple.qml                644 greeter skip tree    -'
-  'etc/greetd/quickshell/GreeterSurface.qml               644 greeter skip tree    -'
-  'etc/greetd/quickshell/safe-hyprland.lua                644 greeter skip tree    -'
-  'etc/greetd/quickshell/shell.qml                        644 greeter skip tree    -'
-  'usr/local/bin/qs-greeter                               755 greeter skip greeter -'
-  'etc/tuigreet/config.toml                               644 greetd  skip greeter -'
-  'usr/local/bin/tuigreet-oasis                           755 greetd  copy greeter -'
+  # path                                                  mode install apply   uninstall reload
+  'etc/greetd/config.toml                                 644 greetd  refresh greeter -'
+  'etc/greetd/kitty.conf                                  644 greetd  refresh greeter -'
+  'etc/greetd/hyprland.lua                                644 greeter skip    greeter -'
+  'etc/greetd/.luarc.json                                 644 none    skip    greeter -'
+  'etc/greetd/quickshell/Fonts.qml                        644 greeter skip    tree    -'
+  'etc/greetd/quickshell/Greeter.qml                      644 greeter skip    tree    -'
+  'etc/greetd/quickshell/GreeterAudio.qml                 644 greeter skip    tree    -'
+  'etc/greetd/quickshell/GreeterCtx.qml                   644 greeter skip    tree    -'
+  'etc/greetd/quickshell/GreeterSimple.qml                644 greeter skip    tree    -'
+  'etc/greetd/quickshell/GreeterSurface.qml               644 greeter skip    tree    -'
+  'etc/greetd/quickshell/safe-hyprland.lua                644 greeter skip    tree    -'
+  'etc/greetd/quickshell/shell.qml                        644 greeter skip    tree    -'
+  'usr/local/bin/qs-greeter                               755 greeter skip    greeter -'
+  'etc/tuigreet/config.toml                               644 greetd  skip    greeter -'
+  'usr/local/bin/tuigreet-oasis                           755 greetd  refresh greeter -'
   # Goes with the greeter, not with system: tuigreet-oasis runs setvtrgb on it.
-  'etc/vtrgb-oasis                                        644 system  copy greeter -'
-  'etc/keyd/default.conf                                  644 system  copy system  keyd'
+  'etc/vtrgb-oasis                                        644 system  copy    greeter -'
+  'etc/keyd/default.conf                                  644 system  copy    system  keyd'
   # ydotool (Cursor submap drag and drop) writes /dev/uinput; the rule gives the seat user that device only, not the input group.
-  'etc/udev/rules.d/70-dotfiles-uinput.rules              644 system  copy system  udev'
-  'etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules  644 system  copy system  udev'
+  'etc/udev/rules.d/70-dotfiles-uinput.rules              644 system  copy    system  udev'
+  'etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules  644 system  copy    system  udev'
   # A lower CPUWeight on the user manager lets the login session (Hyprland, Firefox) win contended CPU.
-  'etc/systemd/system/user@.service.d/50-cpuweight.conf   644 system  copy system  systemd'
-  'etc/pacman.d/hooks/voxtype-gpu-setup.hook              644 system  copy system  -'
-  'usr/local/bin/voxtype-gpu-setup                        755 system  copy system  -'
-  'usr/lib/firefox/defaults/pref/autoconfig.js            644 firefox skip system  -'
-  'usr/lib/firefox/mozilla.cfg                            644 firefox skip system  -'
-  'etc/ssh/sshd_config.d/10-tailnet-only.conf             644 ssh     skip system  -'
-  'etc/makepkg.conf.d/oasis.conf                          644 pacman  copy system  -'
-  'usr/local/bin/yazi-root                                755 root    copy root    -'
-  'usr/local/sbin/yazi                                    755 root    copy root    -'
+  'etc/systemd/system/user@.service.d/50-cpuweight.conf   644 system  copy    system  systemd'
+  'etc/pacman.d/hooks/voxtype-gpu-setup.hook              644 system  copy    system  -'
+  'usr/local/bin/voxtype-gpu-setup                        755 system  copy    system  -'
+  'usr/lib/firefox/defaults/pref/autoconfig.js            644 firefox skip    system  -'
+  'usr/lib/firefox/mozilla.cfg                            644 firefox skip    system  -'
+  'etc/ssh/sshd_config.d/10-tailnet-only.conf             644 ssh     skip    system  -'
+  'etc/makepkg.conf.d/oasis.conf                          644 pacman  refresh system  -'
+  'usr/local/bin/yazi-root                                755 root    skip    root    -'
+  'usr/local/sbin/yazi                                    755 root    skip    root    -'
 )
 
 # Whether $2 is a word that column $1 knows.
@@ -53,7 +54,7 @@ _system_files_word() {
   case $1:$2 in
   mode:644 | mode:755) ;;
   install:system | install:greetd | install:greeter | install:ssh | install:pacman | install:firefox | install:root | install:none) ;;
-  apply:copy | apply:skip) ;;
+  apply:copy | apply:refresh | apply:skip) ;;
   uninstall:system | uninstall:greeter | uninstall:root | uninstall:tree | uninstall:keep) ;;
   reload:udev | reload:systemd | reload:keyd | reload:-) ;;
   *) return 1 ;;

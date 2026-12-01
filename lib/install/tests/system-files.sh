@@ -70,10 +70,6 @@ ROWS
 expect_rows install none <<<'etc/greetd/.luarc.json'
 
 expect_rows apply copy <<'ROWS'
-etc/greetd/config.toml
-etc/greetd/kitty.conf
-etc/greetd/.luarc.json
-usr/local/bin/tuigreet-oasis
 etc/vtrgb-oasis
 etc/keyd/default.conf
 etc/udev/rules.d/70-dotfiles-uinput.rules
@@ -81,7 +77,22 @@ etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules
 etc/systemd/system/user@.service.d/50-cpuweight.conf
 etc/pacman.d/hooks/voxtype-gpu-setup.hook
 usr/local/bin/voxtype-gpu-setup
+ROWS
+expect_rows apply refresh <<'ROWS'
+etc/greetd/config.toml
+etc/greetd/kitty.conf
+usr/local/bin/tuigreet-oasis
 etc/makepkg.conf.d/oasis.conf
+ROWS
+expect_rows apply skip <<ROWS
+etc/greetd/hyprland.lua
+etc/greetd/.luarc.json
+$greeter_quickshell
+usr/local/bin/qs-greeter
+etc/tuigreet/config.toml
+usr/lib/firefox/defaults/pref/autoconfig.js
+usr/lib/firefox/mozilla.cfg
+etc/ssh/sshd_config.d/10-tailnet-only.conf
 usr/local/bin/yazi-root
 usr/local/sbin/yazi
 ROWS
@@ -90,6 +101,7 @@ expect_rows uninstall greeter <<'ROWS'
 etc/greetd/config.toml
 etc/greetd/kitty.conf
 etc/greetd/hyprland.lua
+etc/greetd/.luarc.json
 usr/local/bin/qs-greeter
 etc/tuigreet/config.toml
 usr/local/bin/tuigreet-oasis
@@ -112,7 +124,7 @@ usr/local/bin/yazi-root
 usr/local/sbin/yazi
 ROWS
 expect_rows uninstall tree <<<"$greeter_quickshell"
-expect_rows uninstall keep <<<'etc/greetd/.luarc.json'
+expect_rows uninstall keep <<<''
 expect_rows reload keyd <<<'etc/keyd/default.conf'
 expect_rows reload udev <<'ROWS'
 etc/udev/rules.d/70-dotfiles-uinput.rules
@@ -168,7 +180,8 @@ system_paths='/etc/keyd/default.conf
 /usr/lib/firefox/defaults/pref/autoconfig.js
 /usr/lib/firefox/mozilla.cfg
 /usr/local/bin/voxtype-gpu-setup'
-greeter_paths='/etc/greetd/admin_user
+greeter_paths='/etc/greetd/.luarc.json
+/etc/greetd/admin_user
 /etc/greetd/config.toml
 /etc/greetd/hyprland.lua
 /etc/greetd/kitty.conf

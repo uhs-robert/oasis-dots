@@ -3,18 +3,21 @@
 default:
     @just --list
 
-system_excludes := "--exclude=/etc/tuigreet/config.toml --exclude=/etc/greetd/quickshell/ --exclude=/etc/greetd/hyprland.lua --exclude=/usr/local/bin/qs-greeter --exclude=/usr/lib/firefox/ --exclude=/etc/ssh/"
-
-# Show pending changes between system/ and / (dry run, no sudo)
+# Show the files that system-apply would copy from system/ into / (no sudo)
 system-diff:
-    rsync -rlptv --omit-dir-times --chown=root:root --dry-run {{system_excludes}} system/ /
-    @echo "Skipped installer-managed files: greeter via just greeter-sync --install; SSH server via just ssh-server; tuigreet config and the Firefox autoconfig via install.sh"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export DOTFILES_DIR="$PWD"
+    source lib/install/load.sh
+    diff_system_files
 
-# Copy system/ into / for real, e.g. /etc, /usr/local/bin (needs sudo)
+# Copy the changed files of system/ into /, e.g. /etc, /usr/local/bin, then reload udev, systemd and keyd (needs sudo)
 system-apply:
-    sudo rsync -rlptv --omit-dir-times --chown=root:root {{system_excludes}} system/ /
-    sudo systemctl daemon-reload
-    @echo "Skipped installer-managed files: greeter via just greeter-sync --install; SSH server via just ssh-server; tuigreet config and the Firefox autoconfig via install.sh"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export DOTFILES_DIR="$PWD"
+    source lib/install/load.sh
+    apply_system_files
 
 # Symlink one package from home/ into ~
 stow name:

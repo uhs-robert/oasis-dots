@@ -53,7 +53,10 @@ if [[ -z $guard || -z $script_line ]] || ! ((guard < script_line)); then fail 'f
 if [[ -z $cfg_line ]] || ! ((script_line < cfg_line)); then fail 'mozilla.cfg is installed before the script it loads'; fi
 # autoconfig.js names mozilla.cfg, and Firefox will not start when it points at a missing file.
 if [[ -z $pref_line ]] || ! ((cfg_line < pref_line)); then fail 'autoconfig.js is installed before mozilla.cfg'; fi
-grep -qF -- '--exclude=/usr/lib/firefox/' "$repo_dir/justfile" || fail 'system-apply does not exclude /usr/lib/firefox/'
+source "$repo_dir/lib/common/system-files.sh"
+for f in usr/lib/firefox/defaults/pref/autoconfig.js usr/lib/firefox/mozilla.cfg; do
+  [[ $(system_file_field "$f" apply) == skip ]] || fail "system-apply does not skip /$f"
+done
 
 # The profile check follows symlinks, ignores a profile without the script and names the file to copy.
 eval "$(awk '/^firefox_bigicons_source\(\) \{/,/^}/' "$repo_dir/lib/install/system.sh")"
@@ -73,7 +76,6 @@ mkdir -p "$home_dir/.config/mozilla/firefox/b.default/chrome"
 firefox_bigicons_source >/dev/null || fail 'script under ~/.config/mozilla/firefox is not found'
 
 # uninstall.sh removes the uninstall=system rows, plus the pre-chrome.d script, which no file under system/ stands for.
-source "$repo_dir/lib/common/system-files.sh"
 for f in usr/lib/firefox/defaults/pref/autoconfig.js usr/lib/firefox/mozilla.cfg; do
   [[ $(system_file_field "$f" uninstall) == system ]] || fail "uninstall.sh does not remove /$f"
 done

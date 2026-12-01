@@ -7,7 +7,7 @@ Guidance for coding agents working in this repository. `CLAUDE.md` is a pointer 
 Personal Arch Linux dotfiles deployed with GNU Stow. Two deployment targets, each independent, plus extras that are never deployed:
 
 - `home/<package>/` — Stow packages symlinked into `~`. Directory layout under a package mirrors `$HOME` exactly (`home/kitty/.config/kitty/` becomes `~/.config/kitty/`).
-- `system/` — files rsynced into `/` (`/etc`, `/opt`, `/usr/local/bin`). Not stowed; copied.
+- `system/` — files copied into `/` (`/etc`, `/usr`). Not stowed. Every file needs a row in `lib/common/system-files.sh`, which says who installs, copies and removes it.
 - `extras/` — configs imported by hand into other apps (browser extensions). Never stowed or copied; keep anything Stow-shaped in `home/`.
 
 Use `just stow`/`restow`, not a bare `stow`, for `systemd` and `calendar` ([why](lib/install/README.md#stowing)). Tracked files reach external repos only through `repos/` (or `~/.local/share/dotfiles/repos` at runtime); never hardcode `~/Development` ([how](lib/install/README.md#external-repos)).
@@ -43,8 +43,8 @@ just restow <pkg>     # fix stale/broken links
 just unstow <pkg>
 just stow-core        # packages under [CORE] in packages/stow.ini
 just stow-optional    # packages under [OPTIONAL]
-just system-diff      # dry-run rsync of system/ into / (no sudo); skips installer-managed files
-just system-apply     # apply system/ into / (sudo); skips installer-managed files (greeter via `just greeter-sync --install`, SSH server via `just ssh-server`, tuigreet config via `install.sh`)
+just system-diff      # list the files system-apply would copy (no sudo)
+just system-apply     # copy the files of system/ that differ into / (sudo) and reload udev, systemd and keyd; the `apply` column of lib/common/system-files.sh says which, and it prints what it skips and the command that installs it
 just sync-root-yazi   # regenerate root's Yazi keymap
 just repos [--dev]    # set up repos/ without a full install
 just update-repos     # pull non-linked clones in repos/
