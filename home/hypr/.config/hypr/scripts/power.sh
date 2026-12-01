@@ -8,6 +8,7 @@ state="$state_dir/power.json"
 tracked_idle="$HOME/.config/hypr/hypridle.conf"
 generated_idle="$state_dir/hypridle.conf"
 runtime="${XDG_RUNTIME_DIR:-/tmp}"
+power_supply_dir="${POWER_SUPPLY_DIR:-/sys/class/power_supply}"
 inhibit_tag="hypr-power-inhibit"
 
 cfg() {
@@ -18,7 +19,7 @@ cfg() {
 
 on_ac() {
   local dir type has_battery=0
-  for dir in /sys/class/power_supply/*; do
+  for dir in "$power_supply_dir"/*; do
     [ "$(cat "$dir/scope" 2>/dev/null)" = Device ] && continue
     type=$(cat "$dir/type" 2>/dev/null)
     if [ "$type" = Battery ]; then
