@@ -64,7 +64,7 @@ install_system_files() {
     sudo install -Dm"$mode" "system/$path" "/$path"
   done
   run_system_reload udev
-  info "The JMTek USB audio rule applies after you replug the adapter or log in again"
+  info "The JMTek USB audio rule applies after you replug the adapter or reboot"
   run_system_reload systemd
   if [[ $keyd_changed -eq 1 ]]; then run_system_reload keyd; fi
   # Firefox autoconfig: the package owns neither path (pacman -Qo), so upgrades leave them alone and no pacman hook is needed.
