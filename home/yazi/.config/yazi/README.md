@@ -15,7 +15,7 @@ After changing Yazi packages, commit the resulting `home/yazi/.config/yazi/packa
 
 ## Bar directory
 
-`init.lua` writes the folder Yazi shows to `$XDG_RUNTIME_DIR/yazi-cwd-<pid>` on every change of folder or tab, so the Quickshell bar's Directory module can follow it.
+`init.lua` writes the folder Yazi shows to `$XDG_RUNTIME_DIR/yazi-cwd-<pid>` on every change of folder or tab, so the Quickshell bar's Directory module can follow it. The file holds the process start time, a newline and the path. The bar uses it only when the start time matches the process, so a reused pid never shows an old folder. Each Yazi deletes the files of dead Yazis when it starts. A Yazi started before this format shows its launch folder until it restarts.
 
 ## Root Yazi
 

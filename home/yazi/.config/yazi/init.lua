@@ -123,20 +123,95 @@ end, 500, Header.LEFT)
 -- end
 
 -- Tell the Quickshell bar's Directory module which folder this Yazi shows: Yazi never changes its own cwd, so the bar
--- reads $XDG_RUNTIME_DIR/yazi-cwd-<pid> instead.
-local function publish_cwd()
-	local runtime = os.getenv("XDG_RUNTIME_DIR")
-	local stat = runtime and io.open("/proc/self/stat")
-	if not stat then
-		return
+-- reads $XDG_RUNTIME_DIR/yazi-cwd-<pid> instead. The file is the process start time (field 22 of /proc/<pid>/stat),
+-- a newline, then the path to the end of the file. The start time lets the bar and the sweep below tell a live Yazi's
+-- file from a dead one's under a reused pid.
+
+-- Start time of process `pid`, or nil when it is gone. The comm in field 2 can hold spaces and ')', so the fields
+-- count from the last ") ": field 22 is the 20th word after it. One read, so a pid that dies mid-call is just nil.
+local function start_ticks(pid)
+	local stat = io.open("/proc/" .. pid .. "/stat")
+	local text = stat and stat:read("a")
+	if stat then
+		stat:close()
 	end
-	local pid = stat:read("n")
-	stat:close()
-	local out = io.open(runtime .. "/yazi-cwd-" .. pid, "w")
-	if out then
-		out:write(tostring(cx.active.current.cwd))
-		out:close()
+	local rest = text and text:match("^.*%) ([^\n]*)")
+	if not rest then
+		return nil
+	end
+	local n = 0
+	for word in rest:gmatch("%S+") do
+		n = n + 1
+		if n == 20 then
+			return word
+		end
+	end
+	return nil
+end
+
+local function runtime_dir()
+	local dir = os.getenv("XDG_RUNTIME_DIR")
+	if dir and dir ~= "" then
+		return dir
 	end
 end
+
+-- Removes the files of Yazis that are gone: no such pid, or a pid now held by another process (a different start
+-- time). A live Yazi's file, this one included, always matches and stays. ls instead of fs.read_dir: read_dir hangs
+-- Yazi at 5000 entries. A failed remove is ignored: another Yazi sweeping at once may have won it.
+local function sweep_stale_cwd_files()
+	local dir = runtime_dir()
+	local ls = dir and io.popen('ls -1 -- "$XDG_RUNTIME_DIR" 2>/dev/null')
+	if not ls then
+		return
+	end
+	for name in ls:lines() do
+		local pid, tmp = name:match("^yazi%-cwd%-(%d+)$"), false
+		if not pid then
+			pid, tmp = name:match("^yazi%-cwd%-(%d+)%.tmp$"), true
+		end
+		if pid then
+			local path = dir .. "/" .. name
+			local live = start_ticks(pid)
+			local stale = live == nil
+			if not stale and not tmp then
+				local file = io.open(path)
+				local recorded = file and file:read("l")
+				if file then
+					file:close()
+				end
+				-- A file that vanished since ls is someone else's removal: nothing left to do.
+				stale = file ~= nil and recorded ~= live
+			end
+			if stale then
+				os.remove(path)
+			end
+		end
+	end
+	ls:close()
+end
+
+-- The file is written whole under a .tmp name and renamed over, so the bar never reads half a path.
+local function publish_cwd()
+	local dir = runtime_dir()
+	local stat = io.open("/proc/self/stat")
+	local pid = stat and stat:read("n")
+	if stat then
+		stat:close()
+	end
+	local ticks = pid and start_ticks(pid)
+	if not dir or not ticks then
+		return
+	end
+	local path = dir .. "/yazi-cwd-" .. pid
+	local out = io.open(path .. ".tmp", "w")
+	if out then
+		out:write(ticks, "\n", tostring(cx.active.current.cwd))
+		out:close()
+		os.rename(path .. ".tmp", path)
+	end
+end
+
+sweep_stale_cwd_files()
 ps.sub("cd", publish_cwd)
 ps.sub("tab", publish_cwd)
