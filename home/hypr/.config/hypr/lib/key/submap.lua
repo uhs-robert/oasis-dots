@@ -395,12 +395,6 @@ end
 local function bind_whichkey_toggle(catchall)
   -- No description, so which-key does not list the toggle as a row in every submap.
   Bind.key(whichkey_toggle_key, Submap.toggle_whichkey)
-
-  -- For Hyprland 0.56, whose catchall runs on key release: claims the `/` key-up when it outlasts Shift (ignore_mods
-  -- matches the bare `/`). bind_catchall's modifier no-ops claim the Shift key-up.
-  if catchall == "reset" or type(catchall) == "function" then
-    Bind.key("SLASH", hl.dsp.no_op(), { ignore_mods = true, transparent = true })
-  end
 end
 
 --- Declare a submap and return a handle with enter/exit/setup methods.
@@ -437,10 +431,8 @@ function Submap.define(spec)
 
       if normalize_escape(spec) ~= false then
         Bind.key("ESCAPE", M.exit, (spec.escape_label or "Exit") .. " " .. spec.name)
-        -- Before 0.57 a one-shot Back runs on key-up: on key-down, the key-up would reach the catchall of the submap
-        -- it went back to. 0.57 matches the key-up in the submap the key went down in, so key-down is safe there.
-        local back_opts = catchall == "reset" and not Bind.keybinds_v2 and { release = true } or nil
-        Bind.key("BackSpace", M.back, "Back", back_opts)
+        -- Runs on key-down even in a one-shot submap: the key-up matches in the submap the key went down in.
+        Bind.key("BackSpace", M.back, "Back")
       end
 
       if not binds_use_key(raw_binds, whichkey_toggle_key) then bind_whichkey_toggle(catchall) end
