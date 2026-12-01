@@ -206,9 +206,14 @@ local function publish_cwd()
 	local path = dir .. "/yazi-cwd-" .. pid
 	local out = io.open(path .. ".tmp", "w")
 	if out then
-		out:write(ticks, "\n", tostring(cx.active.current.cwd))
-		out:close()
-		os.rename(path .. ".tmp", path)
+		local written = out:write(ticks, "\n", tostring(cx.active.current.cwd))
+		local closed = out:close()
+		-- A failed write (full tmpfs) must not replace the last good file with a short one.
+		if written and closed then
+			os.rename(path .. ".tmp", path)
+		else
+			os.remove(path .. ".tmp")
+		end
 	end
 end
 

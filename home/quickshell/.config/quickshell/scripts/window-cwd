@@ -101,7 +101,8 @@ start_ticks() {
 # a pid the kernel has reused since.
 yazi_cwd() {
   local body ticks
-  IFS= read -r -d '' body <"$run_dir/yazi-cwd-$1" 2>/dev/null
+  # The braces carry the redirect: bash prints a missing file's error before a trailing 2>/dev/null applies.
+  { IFS= read -r -d '' body <"$run_dir/yazi-cwd-$1"; } 2>/dev/null
   [[ $body == *$'\n'* ]] || return 1
   ticks=$(start_ticks "$1") || return 1
   [ "${body%%$'\n'*}" = "$ticks" ] || return 1
