@@ -73,10 +73,11 @@ fn say(verdict: &str) {
 }
 
 /// Runs its arguments (voxtype's, or `voxtype-prompt`'s) as a background job, with this shell as the leader of the
-/// process group. The shell is what `die_with_parent` TERMs when this process dies; on that TERM it TERMs the whole
-/// group, so a child voxtype started goes too (`kill -s TERM 0` because dash rejects the `kill -- -$$` form). The clip
+/// process group. The shell is what `die_with_parent` TERMs when this process dies; on that TERM it KILLs the whole
+/// group, itself included, so a child voxtype started goes too (`kill -s KILL 0` because dash rejects the
+/// `kill -- -$$` form). Not TERM: bash, which `voxtype-prompt` is, loses one that arrives while it forks. The clip
 /// stays on stdin (`<&0`) because a background job of a non-interactive shell would otherwise get /dev/null.
-const VOXTYPE_AS_GROUP_LEADER: &str = r#"trap 'trap "" TERM; kill -s TERM 0' TERM; "$@" <&0 & wait $!"#;
+const VOXTYPE_AS_GROUP_LEADER: &str = r#"trap 'kill -s KILL 0' TERM; "$@" <&0 & wait $!"#;
 
 /// The program as a process group that ends with this process, however this process ends.
 fn ending_with_this_process(program: impl AsRef<OsStr>) -> Command {
