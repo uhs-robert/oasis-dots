@@ -1,15 +1,14 @@
-//! `voxcmd wake listen --pcm` on the committed clip and on audio built from it, and exit 78 without a model
+//! `voxcmd wake listen --pcm` on the committed clips and on audio built from them, and exit 78 without a model
 //!
-//! No microphone and no `wake.json`: `--pcm` reads a file. There is no recorded "cortana" in the repo, so the triggers
-//! come from the clip's one spike (frames 40 and 41 score 0.42 and 0.47 as the noise ends) with the threshold lowered
-//! to 0.4 over 2 frames, which makes it a stand-in take. The cooldown cases join two of them.
+//! No microphone and no `wake.json`: `--pcm` reads a file. `cortana` is a synthetic voice saying the word, which triggers
+//! at the default level with no setting. `silence_then_noise` scores at most 0.047 and triggers nothing.
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const CLIP_FRAMES: usize = 43;
 const FRAME_SAMPLES: usize = 1280;
-/// A take's spike triggers on frame 41 of the clip (0-based) at these settings.
-const TRIGGER_FRAME: usize = 41;
+/// The word triggers on frame 25 of its clip (0-based), through the burst rule: it is the second frame over 0.8.
+const TRIGGER_FRAME: usize = 25;
+const LEADING_SILENCE_SAMPLES: usize = 24000;
 
 fn manifest(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
@@ -69,8 +68,12 @@ fn wake_listen(args: &[&str], env: &[(&str, &str)], model_dir: Option<&Path>) ->
     }
 }
 
-fn clip_samples() -> Vec<i16> {
-    std::fs::read(manifest("tests/fixtures/wake/silence_then_noise.s16"))
+fn fixture(file: &str) -> PathBuf {
+    manifest("tests/fixtures/wake").join(file)
+}
+
+fn word_samples() -> Vec<i16> {
+    std::fs::read(fixture("cortana.s16"))
         .unwrap()
         .as_chunks::<2>()
         .0
@@ -92,28 +95,23 @@ fn write_pcm(dir: &Path, name: &str, samples: &[i16]) -> PathBuf {
     path
 }
 
-/// The clip through its trigger, `gap_secs` of silence, then the clip again: two takes whose triggers are
-/// `42 frames + gap` apart (3.36 s with a gap of 1.5 s, the least that gives the second spike a clean window).
-fn two_takes(dir: &Path, gap_secs: f64) -> PathBuf {
-    let clip = clip_samples();
-    let mut samples = clip[..(TRIGGER_FRAME + 1) * FRAME_SAMPLES].to_vec();
-    samples.extend(std::iter::repeat_n(0i16, (gap_secs * 16000.0) as usize));
-    samples.extend_from_slice(&clip[24000..]);
+/// The word clip through its trigger, silence, then the word again, with the two triggers `spacing` frames apart.
+fn two_takes(dir: &Path, spacing: usize) -> PathBuf {
+    let clip = word_samples();
+    let first_take_end = (TRIGGER_FRAME + 1) * FRAME_SAMPLES;
+    let second_word_start = spacing * FRAME_SAMPLES + LEADING_SILENCE_SAMPLES;
+    let mut samples = clip[..first_take_end].to_vec();
+    samples.resize(second_word_start, 0);
+    samples.extend_from_slice(&clip[LEADING_SILENCE_SAMPLES..]);
     write_pcm(dir, "two_takes.s16", &samples)
 }
 
-#[test]
-fn the_clip_prints_one_score_line_per_frame_and_exits_0_without_a_wake_json() {
-    let Some(models) = feature_dir() else {
-        return eprintln!("skipped: the feature models are not downloaded");
-    };
+/// Runs the clip at the default level and checks its exit, its score lines and that no `wake.json` appears.
+fn listen_to_clip(name: &str, models: &Path) -> Run {
     let run = wake_listen(
-        &[
-            "--pcm",
-            manifest("tests/fixtures/wake/silence_then_noise.s16").to_str().unwrap(),
-        ],
+        &["--pcm", fixture(&format!("{name}.s16")).to_str().unwrap()],
         &[],
-        Some(&models),
+        Some(models),
     );
     assert_eq!(
         run.output.status.code(),
@@ -122,13 +120,14 @@ fn the_clip_prints_one_score_line_per_frame_and_exits_0_without_a_wake_json() {
         String::from_utf8_lossy(&run.output.stderr)
     );
     let lines = run.lines();
-    assert_eq!(lines.len(), CLIP_FRAMES, "{lines:?}");
-    let expected: Vec<f32> = std::fs::read_to_string(manifest("tests/fixtures/wake/silence_then_noise.scores"))
+    let score_lines: Vec<&String> = lines.iter().filter(|line| !line.starts_with("trigger ")).collect();
+    let expected: Vec<f32> = std::fs::read_to_string(fixture(&format!("{name}.scores")))
         .unwrap()
         .lines()
         .map(|line| line.parse().unwrap())
         .collect();
-    for (index, (line, want)) in lines.iter().zip(&expected).enumerate() {
+    assert_eq!(score_lines.len(), expected.len(), "{lines:?}");
+    for (index, (line, want)) in score_lines.iter().zip(&expected).enumerate() {
         let (frame, score) = line.split_once(' ').unwrap();
         assert_eq!(frame.parse::<usize>().unwrap(), index);
         // The line has 6 decimals.
@@ -137,24 +136,31 @@ fn the_clip_prints_one_score_line_per_frame_and_exits_0_without_a_wake_json() {
             "{line} against {want}"
         );
     }
-    assert!(run.triggers().is_empty(), "the default level fired on noise");
     assert!(!run.runtime.path().join("voxcmd/wake.json").exists());
+    run
 }
 
 #[test]
-fn a_lowered_threshold_fires_on_the_spike_once() {
+fn the_word_prints_one_score_line_per_frame_and_fires_once_at_the_default_level() {
     let Some(models) = feature_dir() else {
         return eprintln!("skipped: the feature models are not downloaded");
     };
-    let clip = manifest("tests/fixtures/wake/silence_then_noise.s16");
-    let env = [("VOXCMD_WAKE_THRESHOLD", "0.4"), ("VOXCMD_WAKE_FRAMES", "2")];
-    let run = wake_listen(&["--pcm", clip.to_str().unwrap()], &env, Some(&models));
+    let run = listen_to_clip("cortana", &models);
     assert_eq!(run.triggers(), [TRIGGER_FRAME]);
     assert!(
-        run.lines().iter().any(|line| line.starts_with("trigger 41 0.4677")),
+        run.lines().iter().any(|line| line.starts_with("trigger 25 0.988")),
         "{:?}",
         run.lines()
     );
+}
+
+#[test]
+fn the_noise_prints_one_score_line_per_frame_and_does_not_fire() {
+    let Some(models) = feature_dir() else {
+        return eprintln!("skipped: the feature models are not downloaded");
+    };
+    let run = listen_to_clip("silence_then_noise", &models);
+    assert!(run.triggers().is_empty(), "the default level fired on noise");
 }
 
 #[test]
@@ -163,22 +169,25 @@ fn the_cooldown_swallows_a_second_take_inside_it_and_not_one_after_it() {
         return eprintln!("skipped: the feature models are not downloaded");
     };
     let dir = tempfile::tempdir().unwrap();
-    let file = two_takes(dir.path(), 1.5);
-    let level = [("VOXCMD_WAKE_THRESHOLD", "0.4"), ("VOXCMD_WAKE_FRAMES", "2")];
+    // 45 frames are 3.6 s, between the two cooldowns.
+    let spacing = 45;
+    let file = two_takes(dir.path(), spacing);
     let triggers_with = |cooldown: &str| {
-        let mut env = level.to_vec();
-        env.push(("VOXCMD_WAKE_COOLDOWN_SECS", cooldown));
-        wake_listen(&["--pcm", file.to_str().unwrap()], &env, Some(&models)).triggers()
+        wake_listen(
+            &["--pcm", file.to_str().unwrap()],
+            &[("VOXCMD_WAKE_COOLDOWN_SECS", cooldown)],
+            Some(&models),
+        )
+        .triggers()
     };
-    // The takes' triggers are 42 frames, 3.36 s, apart.
     assert_eq!(
         triggers_with("5"),
         [TRIGGER_FRAME],
-        "a second take 3.4 s later, inside a 5 s cooldown"
+        "a second take 3.6 s later, inside a 5 s cooldown"
     );
     assert_eq!(
         triggers_with("3"),
-        [TRIGGER_FRAME, TRIGGER_FRAME + 42],
+        [TRIGGER_FRAME, TRIGGER_FRAME + spacing],
         "after the default 3 s cooldown"
     );
 }
