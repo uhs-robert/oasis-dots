@@ -116,3 +116,13 @@ system_file_field() {
   done
   return 1
 }
+
+# Prints the command that runs the installer of install word $1. A word with no recipe of its own (system, firefox, greetd, pacman, and
+# root or none for a caller that does not special-case them) is installed by ./install.sh. Does not validate: the table check owns that.
+system_installer_command() {
+  case $1 in
+  greeter) echo 'just greeter-sync --install' ;;
+  ssh) echo 'just ssh-server' ;;
+  *) echo './install.sh' ;;
+  esac
+}
