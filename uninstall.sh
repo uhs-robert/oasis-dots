@@ -73,7 +73,7 @@ unstow_packages() {
 
 # Prompts to remove the links made by clone_repos and install_nvim_config; the clones in repos/ stay.
 remove_repo_links() {
-  confirm "Remove repo links (~/.local/share/dotfiles/repos, ~/.config/nvim, keeptabs in ~/.local)?" || return
+  confirm "Remove repo links (~/.local/share/dotfiles/repos, ~/.config/nvim, keeptabs in ~/.local)?" || return 0
 
   if [[ -f "$REPOS_DIR/keeptabs/Makefile" ]] && make -s -C "$REPOS_DIR/keeptabs" uninstall; then
     success "Removed keeptabs from ~/.local"
@@ -98,7 +98,7 @@ remove_repo_links() {
 # a pacman hook pointing at a removed script.
 remove_system_files() {
   [[ $OPT_SYSTEM_FILES -eq 0 ]] && return
-  confirm "Remove installed system files (/etc/greetd, /var/lib/qs-greeter, /etc/tuigreet, /etc/vtrgb-oasis, /etc/keyd, pacman hooks, the Tailscale-only sshd config, etc.)?" || return
+  confirm "Remove installed system files (/etc/greetd, /var/lib/qs-greeter, /etc/tuigreet, /etc/vtrgb-oasis, /etc/keyd, pacman hooks, the Tailscale-only sshd config, etc.)?" || return 0
 
   local greeter_files=(
     /etc/greetd/config.toml
@@ -178,7 +178,7 @@ remove_system_files() {
 # /root is mode 700, so runs under sudo rather than as the invoking user.
 remove_root_symlinks() {
   [[ $OPT_SYSTEM_FILES -eq 0 ]] && return
-  confirm "Remove root symlinks and yazi-root files (/root/.zshrc, /root/.zsh_plugins.txt, /root/.config/nvim, /root/.config/yazi, /usr/local/bin/yazi-root, /usr/local/sbin/yazi)?" || return
+  confirm "Remove root symlinks and yazi-root files (/root/.zshrc, /root/.zsh_plugins.txt, /root/.config/nvim, /root/.config/yazi, /usr/local/bin/yazi-root, /usr/local/sbin/yazi)?" || return 0
 
   local links=(
     /root/.zshrc
@@ -211,7 +211,7 @@ remove_root_symlinks() {
   done
 
   if sudo test -d /root/.config/yazi && [[ -z "$(sudo find /root/.config/yazi -mindepth 1 -print -quit 2>/dev/null)" ]]; then
-    sudo rmdir /root/.config/yazi && success "Removed empty /root/.config/yazi"
+    if sudo rmdir /root/.config/yazi; then success "Removed empty /root/.config/yazi"; fi
   fi
 }
 
@@ -293,7 +293,7 @@ revert_shell() {
   bash_path="$(which bash)"
 
   if [[ -n "$zsh_path" && "$SHELL" == "$zsh_path" ]]; then
-    confirm "Revert default shell from zsh to bash?" || return
+    confirm "Revert default shell from zsh to bash?" || return 0
     sudo usermod -s "$bash_path" "$USER"
     success "Default shell reverted to bash (takes effect on next login)"
   fi
