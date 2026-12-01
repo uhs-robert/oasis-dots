@@ -4,7 +4,7 @@
 # Redumped for pointer moves: wlrctl steps with no repeating flag and no diagonal chords (cursor.move repeats on Lua timers until the release rows), so a held key keeps moving on Hyprland 0.57.
 # Redumped for the mouse pass-through binds in every "stay" submap (Hyprland 0.57 runs a catchall on mouse events).
 # Redumped for the Hyprland 0.57 sweep: mouse binds in one-shot submaps close them, one-shot Back on key-down, and Cursor's any-modifier claims on held keys.
-# Same SLASH no-op rows removed (hand-edited).
+# Same SLASH no-op rows removed (checked against a real --dump).
 # Redumped for the forward, back and task buttons (mouse:277 to 279) in the pass-through binds, and for the AltGr no-ops.
 # Columns: config, submap, key, which-key label, flags, what the key does.
 # Redumped for drag and drop: V, SHIFT/CTRL/ALT + V in Cursor, all but V in Quick Click, the Drag hint groups (SPACE drops in Cursor), the Quick Click hint and the "Cancel/Exit" Esc label.
