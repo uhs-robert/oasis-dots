@@ -9,6 +9,8 @@ trap 'rm -rf "$scratch"' EXIT
 source "$repo_dir/lib/common/output.sh"
 source "$repo_dir/lib/install/system.sh"
 export DOTFILES_DIR="$repo_dir"
+# keyd's config is never compared with the live /etc and never reloaded here (system-reload.sh covers it).
+system_file_differs() { return 1; }
 sudo() { printf '%s\n' "$*" >>"$scratch/sudo.log"; }
 
 failures=0
@@ -32,8 +34,7 @@ reloaded=$(line_of 'systemctl daemon-reload')
 if [[ -z $reloaded ]]; then fail 'systemd is not reloaded, so the running user manager keeps its weight'; fi
 if [[ -n $installed && -n $reloaded ]] && ! ((installed < reloaded)); then fail 'systemd reloads before the drop-in is in place'; fi
 
-# Sourcing uninstall.sh would turn on its set -e and load every install library, so only these two functions and the table are loaded.
-source "$repo_dir/lib/common/system-files.sh"
+# Sourcing uninstall.sh would turn on its set -e and load every install library, so only these two functions are loaded.
 eval "$(awk '/^(read_uninstall_paths|remove_system_files)\(\) \{/,/^}/' "$repo_dir/uninstall.sh")"
 # shellcheck disable=SC2329
 confirm() { return 0; }

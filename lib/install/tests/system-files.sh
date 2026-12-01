@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the SYSTEM_FILES table: golden lists for each install, apply and uninstall word, so a changed column value also changes this
+# Tests the SYSTEM_FILES table: golden lists for each install, apply, uninstall and reload word, so a changed column value also changes this
 # file, the paths uninstall.sh handles with sudo stubbed, and bad tables, which must print no path and remove nothing.
 # UNINSTALL_SH points the removal cases at another copy of the script (used to compare the old and new path sets).
 # shellcheck disable=SC2030,SC2031  # run_removal sets SYSTEM_FILES in its subshell on purpose
@@ -41,6 +41,7 @@ expect_rows install system <<'ROWS'
 etc/vtrgb-oasis
 etc/keyd/default.conf
 etc/udev/rules.d/70-dotfiles-uinput.rules
+etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules
 etc/systemd/system/user@.service.d/50-cpuweight.conf
 etc/pacman.d/hooks/voxtype-gpu-setup.hook
 usr/local/bin/voxtype-gpu-setup
@@ -66,10 +67,7 @@ expect_rows install root <<'ROWS'
 usr/local/bin/yazi-root
 usr/local/sbin/yazi
 ROWS
-expect_rows install none <<'ROWS'
-etc/greetd/.luarc.json
-etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules
-ROWS
+expect_rows install none <<<'etc/greetd/.luarc.json'
 
 expect_rows apply copy <<'ROWS'
 etc/greetd/config.toml
@@ -100,6 +98,7 @@ ROWS
 expect_rows uninstall system <<'ROWS'
 etc/keyd/default.conf
 etc/udev/rules.d/70-dotfiles-uinput.rules
+etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules
 etc/systemd/system/user@.service.d/50-cpuweight.conf
 etc/pacman.d/hooks/voxtype-gpu-setup.hook
 usr/local/bin/voxtype-gpu-setup
@@ -113,10 +112,13 @@ usr/local/bin/yazi-root
 usr/local/sbin/yazi
 ROWS
 expect_rows uninstall tree <<<"$greeter_quickshell"
-expect_rows uninstall keep <<'ROWS'
-etc/greetd/.luarc.json
+expect_rows uninstall keep <<<'etc/greetd/.luarc.json'
+expect_rows reload keyd <<<'etc/keyd/default.conf'
+expect_rows reload udev <<'ROWS'
+etc/udev/rules.d/70-dotfiles-uinput.rules
 etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules
 ROWS
+expect_rows reload systemd <<<'etc/systemd/system/user@.service.d/50-cpuweight.conf'
 expect_rows mode 755 <<'ROWS'
 usr/local/bin/qs-greeter
 usr/local/bin/tuigreet-oasis
@@ -160,6 +162,7 @@ system_paths='/etc/keyd/default.conf
 /etc/ssh/sshd_config.d/10-tailnet-only.conf
 /etc/systemd/system/user@.service.d/50-cpuweight.conf
 /etc/udev/rules.d/70-dotfiles-uinput.rules
+/etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules
 /usr/lib/firefox/bigicons.uc.js
 /usr/lib/firefox/chrome.d
 /usr/lib/firefox/defaults/pref/autoconfig.js
