@@ -7,11 +7,7 @@ install_devtool_nodejs() {
     return
   fi
   info "Installing fnm (node version manager)..."
-  if command -v cargo &>/dev/null; then
-    cargo install fnm
-  else
-    curl -fsSL https://fnm.vercel.app/install | bash --no-use
-  fi
+  sudo pacman -S --needed --noconfirm fnm
   success "fnm installed, run: fnm install --lts"
 }
 
