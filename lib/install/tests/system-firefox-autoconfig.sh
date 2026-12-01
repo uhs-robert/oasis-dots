@@ -72,11 +72,13 @@ mkdir -p "$home_dir/.config/mozilla/firefox/b.default/chrome"
 : >"$home_dir/.config/mozilla/firefox/b.default/chrome/bigicons.uc.js"
 firefox_bigicons_source >/dev/null || fail 'script under ~/.config/mozilla/firefox is not found'
 
-# uninstall.sh runs main when sourced and removes only paths it lists, so the list is what is checked.
-grep -q 'firefox' "$repo_dir/uninstall.sh" || fail 'uninstall.sh does not list the firefox files'
-for f in /usr/lib/firefox/defaults/pref/autoconfig.js /usr/lib/firefox/mozilla.cfg /usr/lib/firefox/bigicons.uc.js; do # the last is the pre-chrome.d path
-  grep -qxF "    $f" "$repo_dir/uninstall.sh" || fail "uninstall.sh does not remove $f"
+# uninstall.sh removes the uninstall=system rows, plus the pre-chrome.d script, which no file under system/ stands for.
+source "$repo_dir/lib/common/system-files.sh"
+for f in usr/lib/firefox/defaults/pref/autoconfig.js usr/lib/firefox/mozilla.cfg; do
+  [[ $(system_file_field "$f" uninstall) == system ]] || fail "uninstall.sh does not remove /$f"
 done
+# shellcheck disable=SC2016 # the line is matched as written, not expanded
+grep -qF 'files+=("${system_files_to_remove[@]}" /usr/lib/firefox/bigicons.uc.js)' "$repo_dir/uninstall.sh" || fail 'uninstall.sh does not remove /usr/lib/firefox/bigicons.uc.js'
 
 # Removing mozilla.cfg while autoconfig.js stays leaves Firefox unable to start.
 grep -qF 'kept: autoconfig.js is still installed' "$repo_dir/uninstall.sh" || fail 'uninstall.sh removes mozilla.cfg while autoconfig.js stays'

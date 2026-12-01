@@ -32,16 +32,17 @@ reloaded=$(line_of 'systemctl daemon-reload')
 if [[ -z $reloaded ]]; then fail 'systemd is not reloaded, so the running user manager keeps its weight'; fi
 if [[ -n $installed && -n $reloaded ]] && ! ((installed < reloaded)); then fail 'systemd reloads before the drop-in is in place'; fi
 
-# uninstall.sh runs main when sourced, so only its remove_system_files is loaded.
-eval "$(awk '/^remove_system_files\(\) \{/,/^}/' "$repo_dir/uninstall.sh")"
+# Sourcing uninstall.sh would turn on its set -e and load every install library, so only these two functions and the table are loaded.
+source "$repo_dir/lib/common/system-files.sh"
+eval "$(awk '/^(read_uninstall_paths|remove_system_files)\(\) \{/,/^}/' "$repo_dir/uninstall.sh")"
 # shellcheck disable=SC2329
 confirm() { return 0; }
 : >"$scratch/sudo.log"
 OPT_SYSTEM_FILES=0 remove_system_files >/dev/null 2>&1
 if [[ -s $scratch/sudo.log ]]; then fail 'uninstall --no-system-files runs sudo'; fi
 OPT_SYSTEM_FILES=1 remove_system_files >/dev/null 2>&1
-# The removal loop skips files this machine does not have, so check the list rather than the sudo log.
-grep -qxF "    $dest" "$repo_dir/uninstall.sh" || fail 'uninstall does not list the drop-in for removal'
+# The removal loop skips files this machine does not have, so check the table rather than the sudo log.
+[[ $(system_file_field "${dest#/}" uninstall) == system ]] || fail 'uninstall does not list the drop-in for removal'
 reloaded=$(line_of 'systemctl daemon-reload')
 if [[ -z $reloaded ]]; then fail 'uninstall does not reload systemd'; fi
 grep -qxF 'rmdir /etc/systemd/system/user@.service.d' "$scratch/sudo.log" || fail 'uninstall leaves the empty drop-in directory'

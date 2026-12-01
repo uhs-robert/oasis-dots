@@ -125,7 +125,7 @@ case_readme() {
   start_case 'README-only change'
   echo >>README.md
   plan
-  expect_ran_exactly qml-ipc readme-links registry packages symlinks git-diff-check whitespace conflicts ignored-integrations
+  expect_ran_exactly qml-ipc readme-links registry packages symlinks git-diff-check whitespace conflicts ignored-integrations system-files
 }
 
 case_markdown_in_a_scope() {
@@ -134,7 +134,7 @@ case_markdown_in_a_scope() {
   echo >>lib/check/README.md
   echo >>home/voxcmd/.config/voxcmd/README.md
   plan
-  expect_ran_exactly qml-ipc readme-links registry packages symlinks git-diff-check whitespace conflicts ignored-integrations
+  expect_ran_exactly qml-ipc readme-links registry packages symlinks git-diff-check whitespace conflicts ignored-integrations system-files
 }
 
 case_markdown_a_test_reads() {
@@ -376,7 +376,7 @@ case_install_loader_reached_through_earlier_arms() {
 case_paths_list() {
   start_case 'path list from stdin'
   plan_paths 'README.md'
-  expect_ran_exactly qml-ipc readme-links registry packages symlinks git-diff-check whitespace conflicts ignored-integrations
+  expect_ran_exactly qml-ipc readme-links registry packages symlinks git-diff-check whitespace conflicts ignored-integrations system-files
   [ "$plan_line" = "${plan_line/listed files/}" ] && fail 'the label to say listed files'
   local qml
   qml=$(first_tracked 'home/quickshell/*.qml') || return 0

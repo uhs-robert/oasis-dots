@@ -4,6 +4,8 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$DOTFILES_DIR/lib/install/load.sh"
+# shellcheck source=lib/common/system-files.sh
+source "$DOTFILES_DIR/lib/common/system-files.sh"
 
 OPT_SYSTEM_FILES=1
 OPT_SERVICES=1
@@ -93,25 +95,27 @@ remove_repo_links() {
   fi
 }
 
-# Prompts to remove system files installed by install_system_files/install_greetd.
-# Hooks are listed before the scripts they Exec=, so a partial run never leaves
-# a pacman hook pointing at a removed script.
+# Fills the array named $1 with the installed paths of the SYSTEM_FILES rows whose uninstall word is $2, and dies when the table
+# cannot be read. An empty list is also an error: every word this script asks for has rows.
+read_uninstall_paths() {
+  local -n _installed_paths=$1
+  local rows
+  rows=$(system_files uninstall "$2") || die "lib/common/system-files.sh is not valid"
+  [[ -n $rows ]] || die "lib/common/system-files.sh has no uninstall=$2 row"
+  mapfile -t _installed_paths <<<"$rows"
+  _installed_paths=("${_installed_paths[@]/#//}")
+}
+
+# Prompts to remove system files installed by install_system_files/install_greetd, in the order of the SYSTEM_FILES rows.
+# The literal paths here are the ones that have no tracked file under system/.
 remove_system_files() {
   [[ $OPT_SYSTEM_FILES -eq 0 ]] && return
+  local greeter_files system_files_to_remove
+  read_uninstall_paths greeter_files greeter
+  read_uninstall_paths system_files_to_remove system
   confirm "Remove installed system files (/etc/greetd, /var/lib/qs-greeter, /etc/tuigreet, /etc/vtrgb-oasis, /etc/keyd, pacman hooks, the Tailscale-only sshd config, etc.)?" || return 0
 
-  local greeter_files=(
-    /etc/greetd/config.toml
-    /etc/greetd/kitty.conf
-    /etc/greetd/hyprland.lua
-    /etc/greetd/monitors.lua
-    /etc/greetd/admin_user
-    /usr/local/bin/qs-greeter
-    /var/log/qs-greeter.log
-    /etc/tuigreet/config.toml
-    /usr/local/bin/tuigreet-oasis
-    /etc/vtrgb-oasis
-  )
+  greeter_files+=(/etc/greetd/monitors.lua /etc/greetd/admin_user /var/log/qs-greeter.log)
   local greeter_dirs=(/etc/greetd/quickshell /var/lib/qs-greeter)
   local files=()
   # Removing config.toml under a greetd that stays enabled leaves a login screen that cannot start.
@@ -120,18 +124,7 @@ remove_system_files() {
   else
     files+=("${greeter_files[@]}")
   fi
-  files+=(
-    /etc/keyd/default.conf
-    /etc/udev/rules.d/70-dotfiles-uinput.rules
-    /etc/systemd/system/user@.service.d/50-cpuweight.conf
-    /etc/pacman.d/hooks/voxtype-gpu-setup.hook
-    /usr/local/bin/voxtype-gpu-setup
-    /usr/lib/firefox/defaults/pref/autoconfig.js
-    /usr/lib/firefox/mozilla.cfg
-    /usr/lib/firefox/bigicons.uc.js
-    /etc/ssh/sshd_config.d/10-tailnet-only.conf
-    /etc/makepkg.conf.d/oasis.conf
-  )
+  files+=("${system_files_to_remove[@]}" /usr/lib/firefox/bigicons.uc.js)
   for f in "${files[@]}"; do
     # autoconfig.js names mozilla.cfg, and Firefox refuses to start when that file is missing, so keep the cfg while the pref stays.
     if [[ $f == /usr/lib/firefox/mozilla.cfg && -f /usr/lib/firefox/defaults/pref/autoconfig.js ]]; then
@@ -178,6 +171,8 @@ remove_system_files() {
 # /root is mode 700, so runs under sudo rather than as the invoking user.
 remove_root_symlinks() {
   [[ $OPT_SYSTEM_FILES -eq 0 ]] && return
+  local installed_root_files
+  read_uninstall_paths installed_root_files root
   confirm "Remove root symlinks and yazi-root files (/root/.zshrc, /root/.zsh_plugins.txt, /root/.config/nvim, /root/.config/yazi, /usr/local/bin/yazi-root, /usr/local/sbin/yazi)?" || return 0
 
   local links=(
@@ -199,8 +194,7 @@ remove_root_symlinks() {
   local root_files=(
     /root/.config/yazi/theme.toml
     /root/.config/yazi/keymap.toml
-    /usr/local/bin/yazi-root
-    /usr/local/sbin/yazi
+    "${installed_root_files[@]}"
   )
   for f in "${root_files[@]}"; do
     if sudo test -f "$f"; then
@@ -364,6 +358,9 @@ main() {
   echo ""
 
   require_cmd sudo stow
+
+  # The readers check the table too, but by then the unstow has run: a broken table must stop the run before its first change.
+  if [[ $OPT_SYSTEM_FILES -eq 1 ]]; then system_files uninstall system >/dev/null || die "lib/common/system-files.sh is not valid: nothing was removed"; fi
 
   # Disable first: a unit is only enabled while its file still exists, and unstowing removes the file.
   disable_services
