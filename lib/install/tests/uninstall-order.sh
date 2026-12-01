@@ -165,7 +165,7 @@ case_name='greetd files stay while greetd is enabled'
 printf 'sys:greetd\n' >"$T_ENABLED"
 run_uninstall -y --no-services || fail 'main exited non-zero'
 grep -q 'greetd is still enabled' "$scratch/out" || fail 'no warning that greetd is still enabled'
-grep -qE '/etc/greetd/config.toml|Removed /var/lib/qs-greeter|/var/lib/qs-greeter not found|/etc/vtrgb-oasis (not found|kept)|Removed /etc/vtrgb' "$scratch/out" && fail 'a greeter file was handled while greetd is enabled'
+grep -qE '/etc/greetd/config.toml|/etc/greetd/.luarc.json|Removed /var/lib/qs-greeter|/var/lib/qs-greeter not found|/etc/vtrgb-oasis (not found|kept)|Removed /etc/vtrgb' "$scratch/out" && fail 'a greeter file was handled while greetd is enabled'
 called 'sudo rm -f /etc/greetd' && fail 'a greetd file was removed'
 called 'sudo mv /etc/greetd' && fail 'greetd hyprland.lua was swapped'
 
@@ -173,6 +173,7 @@ case_name='greetd files go once greetd is off'
 : >"$T_ENABLED"
 run_uninstall -y --no-services || fail 'main exited non-zero'
 grep -q 'greetd is still enabled' "$scratch/out" && fail 'a warning about greetd although it is off'
+grep -q '/etc/greetd/.luarc.json' "$scratch/out" || fail '.luarc.json is not handled once greetd is off'
 grep -q '/etc/greetd/config.toml' "$scratch/out" || fail 'config.toml is not handled once greetd is off'
 
 called 'sudo rm -f /etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules' || grep -q '/etc/udev/rules.d/99-ignore-usb-audio-media-keys.rules not found' "$scratch/out" || fail 'the JMTek rule is not on the removal list'

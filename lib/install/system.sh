@@ -99,6 +99,90 @@ install_system_files() {
   success "System config files installed"
 }
 
+# Where system/$1 is installed. The tests redefine it to point at a scratch tree.
+system_file_destination() { printf '/%s\n' "$1"; }
+
+# Whether the installed copy of system/$1 is a regular file with the same content, mode $2 and owner root:root. Run in $DOTFILES_DIR.
+installed_copy_matches() {
+  local destination
+  destination=$(system_file_destination "$1")
+  [[ -f $destination && ! -L $destination ]] && cmp -s "system/$1" "$destination" && [[ $(stat -c '%a %u:%g' "$destination" 2>/dev/null) == "$2 0:0" ]]
+}
+
+# Prints the paths whose installed copy differs from system/, and on stderr the refresh rows that are not installed. Run in $DOTFILES_DIR.
+pending_system_files() {
+  local word rows paths path mode destination
+  for word in copy refresh; do
+    rows=$(system_files apply "$word") || return 1
+    if [[ -z $rows ]]; then
+      echo "system-files: no row with apply=$word" >&2
+      return 1
+    fi
+    mapfile -t paths <<<"$rows"
+    for path in "${paths[@]}"; do
+      mode=$(system_file_field "$path" mode) || return 1
+      destination=$(system_file_destination "$path")
+      if [[ $word == refresh && ! -e $destination && ! -L $destination ]]; then
+        warn "$destination is not installed here, skipping" >&2
+      elif ! installed_copy_matches "$path" "$mode"; then
+        printf '%s\n' "$path"
+      fi
+    done
+  done
+}
+
+# Prints the rows that system-apply never copies, by the command that installs them.
+print_skipped_system_files() {
+  local rows paths path installer installer_command
+  local -A skipped=()
+  rows=$(system_files apply skip) || return 1
+  mapfile -t paths <<<"$rows"
+  for path in "${paths[@]}"; do
+    installer=$(system_file_field "$path" install) || return 1
+    case $installer in
+    greeter) installer_command='just greeter-sync --install' ;;
+    ssh) installer_command='just ssh-server' ;;
+    none) installer_command='nothing (an editor file)' ;;
+    *) installer_command='./install.sh' ;;
+    esac
+    skipped[$installer_command]+=" /$path"
+  done
+  echo 'Skipped, installed by:'
+  for installer_command in "${!skipped[@]}"; do printf '  %s:%s\n' "$installer_command" "${skipped[$installer_command]}"; done | LC_ALL=C sort
+}
+
+# Prints what apply_system_files would copy, without sudo.
+diff_system_files() {
+  cd "$DOTFILES_DIR" || return 1
+  local pending paths path
+  pending=$(pending_system_files) || die "lib/common/system-files.sh is not valid"
+  if [[ -n $pending ]]; then
+    mapfile -t paths <<<"$pending"
+    for path in "${paths[@]}"; do echo "differs: $(system_file_destination "$path")"; done
+  else
+    success "Nothing to copy"
+  fi
+  print_skipped_system_files
+}
+
+# Copies the files that differ, then runs every reload, so a rerun repairs one that an earlier run did not reach.
+apply_system_files() {
+  cd "$DOTFILES_DIR" || return 1
+  local pending paths=() path mode destination
+  pending=$(pending_system_files) || die "lib/common/system-files.sh is not valid"
+  if [[ -n $pending ]]; then mapfile -t paths <<<"$pending"; fi
+  for path in "${paths[@]}"; do
+    mode=$(system_file_field "$path" mode) || return 1
+    destination=$(system_file_destination "$path")
+    sudo install -Dm"$mode" "system/$path" "$destination" || die "$destination was not copied, so no reload ran"
+    success "Copied $destination"
+  done
+  run_system_reload udev
+  run_system_reload systemd
+  run_system_reload keyd
+  print_skipped_system_files
+}
+
 set_default_shell() {
   local zsh_path
   zsh_path="$(which zsh)"
