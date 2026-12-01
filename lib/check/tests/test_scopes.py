@@ -106,7 +106,7 @@ CASES = [
     ("lib/install/fonts.sh", " install"),
     ("lib/install/tests/greeter-keyring.sh", " install"),
     ("lib/common/output.sh", " install"),
-    ("lib/common/system-files.sh", " install"),
+    ("lib/common/system-files.sh", " install skills"),
     ("lib/common/greeter-files.sh", " quickshell install skills"),
     ("packages/snapper.ini", " install"),
     # The uinput rule test reads the rule and install.sh.
