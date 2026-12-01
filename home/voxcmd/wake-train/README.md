@@ -69,7 +69,7 @@ confirms each fire, and it accepts about half of the near-word fires. On 1600 ne
 fires it accepts, each of which starts a recording, are 12.2% of the clips at strict with the frames-only rule and 13.8%
 with the burst rule, against 3.6% and 4.6% for the old head. The rates above this come from a Python port of the decider.
 The model has also run on tract through the real Rust scorer and decider, with the same result on the takes (20 and 9).
-It was not tried with a live microphone.
+In one live trial by one speaker it was better than the old head by feel, and "cortado" and "katana" woke it every time.
 
 ## Licenses
 
