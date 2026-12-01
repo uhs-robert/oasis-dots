@@ -7,8 +7,8 @@ use crate::paths;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Set for the candidate hooks and asks of a run-in: a voxcmd or `firefox-tab` they run withholds its lines too. Not for
-/// its actions: one may start an app, where every later voxcmd would be silent.
+/// Set for the candidate hooks and asks of a run-in: a voxcmd or `firefox-tab` they run withholds its lines too, and
+/// timers.sh offers no open words. Not for its actions: one may start an app, where every later voxcmd would be silent.
 pub const WITHHELD_ENV: &str = "VOXCMD_DEBUG_WITHHELD";
 
 static WITHHELD: AtomicBool = AtomicBool::new(false);

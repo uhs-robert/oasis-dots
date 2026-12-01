@@ -232,6 +232,28 @@ check "though it was heard" 3 "$(grep -c 'wake command: NothingToRun' "$debug_lo
 check "a numeric workspace still runs" 0 "$(SANDBOX_BINDS_JSON=$(cat "$tests_dir/fixtures/binds.json") command_exit "Cortana, focus workspace 2.")"
 check "and a target from candidates" 0 "$(command_exit "Cortana, focus the laptop monitor.")"
 check "and a timer's length, which its candidates check" 0 "$(command_exit "Cortana, set a timer for 5 minutes.")"
+# One whole word of a long name, of one device.
+pw_dump=$(cat "$tests_dir/fixtures/pw-dump.json")
+check "and a word of one device's name" 0 "$(SANDBOX_PW_DUMP_JSON=$pw_dump command_exit "Cortana, switch output to speakers.")"
+check "and of a paired device's" 0 "$(SANDBOX_BT_DEVICES="Device AA:BB:CC:DD:EE:FF Ann's WH-1000XM4" command_exit "Cortana, connect to WH-1000XM4.")"
+check "but not of two" 1 "$(SANDBOX_BT_DEVICES=$'Device AA:BB:CC:DD:EE:FF Ann\'s WH-1000XM4\nDevice AA:BB:CC:DD:EE:00 Bob\'s WH-1000XM4' command_exit "Cortana, connect to WH-1000XM4.")"
+# With no timer, which the stub systemctl above does not say.
+no_timers_exit() { PATH=${PATH//"$systemctl_dir:"/} SANDBOX_TIMERS_JSON='[]' VOXCMD_DEBUG=1 command_exit "Cortana, $1."; }
+reset_calls
+rm -f "$debug_log"
+for said in "cancel the secret surprise reminder" "cancel the reminder about the secret" "set a timer for 5 minutes called secret" \
+  "set a timer for 5 minutes for the secret" "set a timer for 3 pm called secret" "set a timer for in 5 minutes secret"; do
+  check "a timer's name is open text: $said" 1 "$(no_timers_exit "$said")"
+done
+check "and leaves no toast and no timer" 0 "$(calls | grep -c '^notify-send\|^systemd-run')"
+check "nor a word in a call, a log or a file" "" "$(find "$SANDBOX_DIR/calls.log" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME" -type f -exec grep -il 'secret\|surprise' {} + 2>/dev/null)"
+check "though it was heard" 6 "$(grep -c 'wake command: NothingToRun' "$debug_log")"
+for said in "set a timer for 5 minutes" "set a 10 minute timer" "set a timer for in 5 minutes" "set a timer for 3 pm"; do
+  check "a timer without a name runs: $said" 0 "$(no_timers_exit "$said")"
+done
+check "and is set" 4 "$(calls | grep -c '^systemd-run')"
+check "a bare cancel with no timer runs" 0 "$(no_timers_exit "cancel the reminder")"
+check "and says so" 1 "$(calls | grep -c 'Timers: cancel reminder: No timers or reminders are running')"
 check "the wake word alone says so" 5 "$(command_exit "Cortana.")"
 
 # ---- voice.env: the saved settings voxcmd reads when the environment has none -----------------------
