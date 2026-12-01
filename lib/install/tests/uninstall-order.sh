@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Tests uninstall.sh main against stub systemctl, stow, sudo, loginctl, make and udevadm in a scratch HOME: units are disabled
+# before the unstow, greetd files stay while greetd is enabled, and every stowed unit with an [Install] section is in the
+# disable list. Nothing here runs the real uninstall or touches the real systemd, stow, sudo or /etc.
+# UNINSTALL_SH points the test at another copy of the script (used to show it failing on the old one).
+set -u
+repo_dir=$(CDPATH='' cd -- "$(dirname -- "$0")/../../.." && pwd)
+uninstall_sh=${UNINSTALL_SH:-$repo_dir/uninstall.sh}
+scratch=$(mktemp -d) || exit 1
+trap 'rm -rf "$scratch"' EXIT
+
+export DOTFILES_DIR="$repo_dir"
+export HOME="$scratch/home" USER=tester SHELL=/bin/sh
+export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
+mkdir -p "$HOME"
+
+stubs="$scratch/bin"
+mkdir -p "$stubs"
+export T_CALLS="$scratch/calls" T_ENABLED="$scratch/enabled" T_UNLINKED="$scratch/unlinked" T_FAIL_DISABLE="$scratch/fail_disable"
+
+# Every stub logs its call. systemctl answers is-enabled from $T_ENABLED ("user:<unit>" or "sys:<unit>"); a user unit stops
+# being enabled once stow ran, the way its link leaves with the unstow.
+cat >"$stubs/systemctl" <<'EOF'
+#!/usr/bin/env bash
+scope=sys
+if [[ ${1:-} == --user ]]; then scope=user; shift; fi
+echo "systemctl $scope $*" >>"$T_CALLS"
+case ${1:-} in
+is-enabled)
+  unit=${2%.service}
+  grep -qxF "$scope:$unit" "$T_ENABLED" || exit 1
+  if [[ $scope == user && -e $T_UNLINKED ]]; then exit 1; fi
+  ;;
+disable) [[ -e $T_FAIL_DISABLE ]] && exit 1 ;;
+esac
+exit 0
+EOF
+cat >"$stubs/stow" <<'EOF'
+#!/usr/bin/env bash
+echo "stow $*" >>"$T_CALLS"
+touch "$T_UNLINKED"
+# The agents package would run agent-shims from the checkout; failing it keeps that script out of the test.
+[[ ${2:-} == agents ]] && exit 1
+exit 0
+EOF
+for name in sudo loginctl make udevadm; do
+  # shellcheck disable=SC2016  # the stub expands $* and $T_CALLS when it runs
+  printf '#!/usr/bin/env bash\necho "%s $*" >>"$T_CALLS"\n' "$name" >"$stubs/$name"
+done
+chmod +x "$stubs"/*
+export PATH="$stubs:$PATH"
+
+failures=0
+case_name=''
+fail() {
+  printf 'FAIL %s: %s\n' "$case_name" "$*" >&2
+  failures=$((failures + 1))
+}
+called() { grep -qF -- "$1" "$T_CALLS"; }
+line_of() { grep -nF -- "$1" "$T_CALLS" | head -n1 | cut -d: -f1; }
+
+# Runs main with the given flags in a subshell. require_arch is faked so the test also runs off Arch.
+run_uninstall() {
+  : >"$T_CALLS"
+  rm -f "$T_UNLINKED"
+  (
+    # shellcheck disable=SC1090
+    source "$uninstall_sh"
+    # shellcheck disable=SC2329,SC2034  # main calls it; DISTRO is read by main
+    require_arch() { DISTRO=arch; }
+    main "$@"
+  ) >"$scratch/out" 2>&1 </dev/null
+}
+
+all_enabled=(user:voxtype user:voxtype-duck user:voxcmd-wake user:plans-serve user:calendar-sync.timer user:plans-backup.timer
+  user:syncthing sys:paccache.timer)
+units=(voxtype voxtype-duck voxcmd-wake plans-serve calendar-sync.timer plans-backup.timer)
+
+case_name='units are disabled before the unstow and the user manager reloads after it'
+printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
+mkdir -p "$XDG_CONFIG_HOME/systemd/user/plans-serve.service.d"
+: >"$XDG_CONFIG_HOME/systemd/user/plans-serve.service.d/agent-host.conf"
+run_uninstall -y || fail "main exited non-zero: $(tail -n3 "$scratch/out")"
+first_stow=$(line_of 'stow -D')
+last_stow=$(grep -nF 'stow -D' "$T_CALLS" | tail -n1 | cut -d: -f1)
+[[ -n $first_stow ]] || fail 'stow -D was never called'
+for unit in "${units[@]}"; do
+  n=$(line_of "systemctl user disable --now $unit")
+  if [[ -z $n ]]; then fail "$unit was not disabled"; elif [[ -n $first_stow ]] && ! ((n < first_stow)); then fail "$unit is disabled after the first stow -D"; fi
+done
+reload=$(grep -nF 'systemctl user daemon-reload' "$T_CALLS" | tail -n1 | cut -d: -f1)
+if [[ -z $reload ]]; then fail 'the user manager is not reloaded'; elif [[ -n $last_stow ]] && ! ((reload > last_stow)); then fail 'the user manager reloads before the unstow ends'; fi
+called 'sudo systemctl disable --now paccache.timer' || fail 'paccache.timer was not offered'
+called 'systemctl user disable --now syncthing.service' || fail 'Syncthing was not offered'
+called 'loginctl disable-linger tester' || fail 'linger was not offered with the agent-host drop-in'
+called 'sudo rm -f /etc/makepkg.conf.d/oasis.conf' || grep -q '/etc/makepkg.conf.d/oasis.conf not found' "$scratch/out" || fail 'the makepkg drop-in is not on the removal list'
+called 'sudo rmdir /usr/share/oasis-dots' || fail '/usr/share/oasis-dots gets no rmdir'
+grep -q 'sudo systemctl disable --now tailscaled' "$scratch/out" || fail 'the manual steps do not list tailscaled'
+
+case_name='no linger offer without the agent-host drop-in'
+rm -rf "$XDG_CONFIG_HOME/systemd"
+run_uninstall -y || fail 'main exited non-zero'
+called 'loginctl' && fail 'linger was touched on a machine that is no agent host'
+
+case_name='units that are not installed do not abort the run'
+printf 'user:voxtype\n' >"$T_ENABLED"
+run_uninstall -y || fail "main exited non-zero: $(tail -n3 "$scratch/out")"
+called 'systemctl user disable --now voxtype' || fail 'the one enabled unit was not disabled'
+called 'disable --now voxcmd-wake' && fail 'a unit that is not enabled was disabled'
+grep -q 'Done!' "$scratch/out" || fail 'the run did not finish'
+
+case_name='a failed disable warns and the run goes on'
+printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
+touch "$T_FAIL_DISABLE"
+run_uninstall -y || fail 'main exited non-zero'
+rm -f "$T_FAIL_DISABLE"
+grep -q 'Done!' "$scratch/out" || fail 'the run did not finish'
+grep -q 'Could not disable voxtype' "$scratch/out" || fail 'a failed disable is not reported'
+
+case_name='--no-services disables nothing'
+printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
+run_uninstall -y --no-services || fail 'main exited non-zero'
+called 'disable' && fail 'a disable ran under --no-services'
+called 'stow -D' || fail 'the unstow did not run under --no-services'
+
+# The greeter files are matched by the output, since the script tests the real /etc and a missing file prints "not found".
+case_name='greetd files stay while greetd is enabled'
+printf 'sys:greetd\n' >"$T_ENABLED"
+run_uninstall -y --no-services || fail 'main exited non-zero'
+grep -q 'greetd is still enabled' "$scratch/out" || fail 'no warning that greetd is still enabled'
+grep -qE '/etc/greetd/config.toml|Removed /var/lib/qs-greeter|/var/lib/qs-greeter not found|/etc/vtrgb-oasis (not found|kept)|Removed /etc/vtrgb' "$scratch/out" && fail 'a greeter file was handled while greetd is enabled'
+called 'sudo rm -f /etc/greetd' && fail 'a greetd file was removed'
+called 'sudo mv /etc/greetd' && fail 'greetd hyprland.lua was swapped'
+
+case_name='greetd files go once greetd is off'
+: >"$T_ENABLED"
+run_uninstall -y --no-services || fail 'main exited non-zero'
+grep -q 'greetd is still enabled' "$scratch/out" && fail 'a warning about greetd although it is off'
+grep -q '/etc/greetd/config.toml' "$scratch/out" || fail 'config.toml is not handled once greetd is off'
+
+case_name='every stowed unit with an [Install] section is in the disable list'
+listed=$(
+  # shellcheck disable=SC1090
+  source "$uninstall_sh" 2>/dev/null
+  printf '%s\n' "${USER_UNITS_TO_DISABLE[@]}"
+)
+[[ -n $listed ]] || fail 'uninstall.sh has no USER_UNITS_TO_DISABLE list'
+scanned=0
+for f in "$repo_dir"/home/*/.config/systemd/user/*.service "$repo_dir"/home/*/.config/systemd/user/*.timer; do
+  [[ -f $f ]] || continue
+  grep -qE '^(WantedBy|RequiredBy)=' "$f" || continue
+  scanned=$((scanned + 1))
+  unit=$(basename "$f")
+  unit=${unit%.service}
+  grep -qxF -- "$unit" <<<"$listed" || fail "${f#"$repo_dir"/} is enabled by its [Install] section but uninstall.sh never disables it"
+done
+[[ $scanned -gt 0 ]] || fail 'the scan found no stowed unit with an [Install] section'
+
+exit $((failures > 0))

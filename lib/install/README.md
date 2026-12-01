@@ -1,6 +1,6 @@
 # Installer
 
-`install.sh` sets up a machine from this repo: packages, stowed dotfiles, system files, services and external repos. `./install.sh -m` is a minimal install (no AUR, Rust, system files or services) and `./install.sh --server` a headless one. `uninstall.sh` reverses it. The `just` recipes run single steps (`just` lists them).
+`install.sh` sets up a machine from this repo: packages, stowed dotfiles, system files, services and external repos. `./install.sh -m` is a minimal install (no AUR, Rust, system files or services) and `./install.sh --server` a headless one. `uninstall.sh` reverses it: it disables the user units first (the list is `USER_UNITS_TO_DISABLE`), then unstows, and it keeps the greetd files while greetd is enabled. What it does not undo (tailscaled, the input group, the pacman.conf tuning, the PAM lines) it prints at the end. The `just` recipes run single steps (`just` lists them).
 
 ## Run log and failure report
 

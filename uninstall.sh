@@ -4,11 +4,17 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$DOTFILES_DIR/lib/install/load.sh"
-require_arch
 
 OPT_SYSTEM_FILES=1
 OPT_SERVICES=1
 OPT_YES=0
+
+# User units the installer or the owner enables. disable_services runs before the unstow so each unit is still found
+# and its wants link is removed. tests/uninstall-order.sh checks this list against every stowed unit with an [Install] section.
+USER_UNITS_TO_DISABLE=(voxtype voxtype-duck voxcmd-wake plans-serve calendar-sync.timer plans-backup.timer)
+
+# Set by main after disable_services: remove_system_files keeps the greeter files while greetd is still enabled.
+GREETD_ENABLED=0
 
 usage() {
   cat <<EOF
@@ -21,7 +27,7 @@ as those should be removed manually.
 
 Options:
   --no-system-files    Skip removal of system files (/etc/greetd, etc.)
-  --no-services        Skip disabling services (greetd, keyd, sshd, voxtype, calendar timer)
+  --no-services        Skip disabling services (greetd, keyd, sshd, voxtype, calendar timer, ...)
   -y, --yes            Auto-confirm all prompts
   -h, --help           Show this help message
 EOF
@@ -94,7 +100,7 @@ remove_system_files() {
   [[ $OPT_SYSTEM_FILES -eq 0 ]] && return
   confirm "Remove installed system files (/etc/greetd, /var/lib/qs-greeter, /etc/tuigreet, /etc/vtrgb-oasis, /etc/keyd, pacman hooks, the Tailscale-only sshd config, etc.)?" || return
 
-  local files=(
+  local greeter_files=(
     /etc/greetd/config.toml
     /etc/greetd/kitty.conf
     /etc/greetd/hyprland.lua
@@ -105,6 +111,16 @@ remove_system_files() {
     /etc/tuigreet/config.toml
     /usr/local/bin/tuigreet-oasis
     /etc/vtrgb-oasis
+  )
+  local greeter_dirs=(/etc/greetd/quickshell /var/lib/qs-greeter)
+  local files=()
+  # Removing config.toml under a greetd that stays enabled leaves a login screen that cannot start.
+  if [[ ${GREETD_ENABLED:-0} -eq 1 ]]; then
+    warn "greetd is still enabled: keeping its config and the greeter files (disable greetd, then rerun to remove them)"
+  else
+    files+=("${greeter_files[@]}")
+  fi
+  files+=(
     /etc/keyd/default.conf
     /etc/udev/rules.d/70-dotfiles-uinput.rules
     /etc/systemd/system/user@.service.d/50-cpuweight.conf
@@ -114,6 +130,7 @@ remove_system_files() {
     /usr/lib/firefox/mozilla.cfg
     /usr/lib/firefox/bigicons.uc.js
     /etc/ssh/sshd_config.d/10-tailnet-only.conf
+    /etc/makepkg.conf.d/oasis.conf
   )
   for f in "${files[@]}"; do
     # autoconfig.js names mozilla.cfg, and Firefox refuses to start when that file is missing, so keep the cfg while the pref stays.
@@ -140,11 +157,14 @@ remove_system_files() {
   # The removed drop-in keeps its weight on the user manager until systemd reloads (the mirror of install_system_files).
   sudo rmdir /etc/systemd/system/user@.service.d 2>/dev/null || true
   sudo systemctl daemon-reload
-  if [[ -f /etc/greetd/hyprland.lua.bak ]]; then
+  # One rmdir: the Firefox extension file the voxcmd install put there is not ours to delete, so a used folder stays.
+  sudo rmdir /usr/share/oasis-dots 2>/dev/null || true
+  if [[ ${GREETD_ENABLED:-0} -eq 0 && -f /etc/greetd/hyprland.lua.bak ]]; then
     sudo mv /etc/greetd/hyprland.lua.bak /etc/greetd/hyprland.lua && success "Restored /etc/greetd/hyprland.lua from its pre-install backup"
   fi
 
-  local dirs=(/etc/greetd/quickshell /var/lib/qs-greeter)
+  local dirs=()
+  if [[ ${GREETD_ENABLED:-0} -eq 0 ]]; then dirs+=("${greeter_dirs[@]}"); fi
   for d in "${dirs[@]}"; do
     if [[ -d "$d" ]]; then
       sudo rm -rf "$d" && success "Removed $d"
@@ -195,7 +215,8 @@ remove_root_symlinks() {
   fi
 }
 
-# Prompts to disable greetd, keyd, sshd, the snapper timers, voxtype and the calendar timer, and to remove the calendar cache, if they are currently enabled.
+# Prompts to disable greetd, keyd, sshd, the snapper and paccache timers, Syncthing, the user units in USER_UNITS_TO_DISABLE and
+# linger, and to remove the calendar cache, for each one that is currently enabled.
 disable_services() {
   [[ $OPT_SERVICES -eq 0 ]] && return
 
@@ -217,12 +238,35 @@ disable_services() {
     confirm "Disable the snapper timers (snapshots and the config are kept)?" && sudo systemctl disable --now snapper-timeline.timer snapper-cleanup.timer && success "snapper timers disabled"
   fi
 
-  if systemctl --user is-enabled voxtype &>/dev/null 2>&1; then
-    confirm "Disable voxtype?" && systemctl --user disable --now voxtype && success "voxtype disabled"
+  # A unit that is not installed is not enabled, so it is skipped; a failed disable warns and the run goes on.
+  local unit
+  for unit in "${USER_UNITS_TO_DISABLE[@]}"; do
+    if systemctl --user is-enabled "$unit" &>/dev/null; then
+      if confirm "Disable $unit?"; then
+        if systemctl --user disable --now "$unit"; then success "$unit disabled"; else warn "Could not disable $unit"; fi
+      fi
+    fi
+  done
+
+  # Only the timer and the unit: the pacman cache and the Syncthing data are kept.
+  if systemctl is-enabled paccache.timer &>/dev/null; then
+    if confirm "Disable the paccache timer?"; then
+      if sudo systemctl disable --now paccache.timer; then success "paccache timer disabled"; else warn "Could not disable paccache.timer"; fi
+    fi
   fi
 
-  if systemctl --user is-enabled calendar-sync.timer &>/dev/null 2>&1; then
-    confirm "Disable the calendar sync timer?" && systemctl --user disable --now calendar-sync.timer && success "calendar sync timer disabled"
+  if systemctl --user is-enabled syncthing.service &>/dev/null; then
+    if confirm "Disable Syncthing (its data stays)?"; then
+      if systemctl --user disable --now syncthing.service; then success "Syncthing disabled"; else warn "Could not disable syncthing.service"; fi
+      info "Syncthing data stays in $(syncthing_home)"
+    fi
+  fi
+
+  # Linger is on only for an agent host, which the plans-serve drop-in marks.
+  if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/plans-serve.service.d/agent-host.conf" ]]; then
+    if confirm "Turn off linger for $USER (set by --agent-host)?"; then
+      if loginctl disable-linger "$USER"; then success "linger disabled"; else warn "Could not disable linger"; fi
+    fi
   fi
 
   # The cache holds event titles and attendees, so offer to delete it with the timer.
@@ -230,6 +274,16 @@ disable_services() {
   if [[ -d "$calendar_cache" ]]; then
     confirm "Remove the calendar cache ($calendar_cache)?" && rm -rf "$calendar_cache" && success "calendar cache removed"
   fi
+}
+
+# Removes the voxtype GPU files that setup_voxtype writes. A gpu.conf that is a dotfiles symlink is the unstow's to remove.
+remove_voxtype_gpu_files() {
+  local gpu_conf="$HOME/.config/systemd/user/voxtype.service.d/gpu.conf"
+  local gpu_env="$HOME/.local/state/voxtype/gpu.env"
+  [[ -f $gpu_conf && ! -L $gpu_conf ]] || [[ -f $gpu_env ]] || return 0
+  confirm "Remove the voxtype GPU files ($gpu_conf, $gpu_env)?" || return 0
+  if [[ -f $gpu_conf && ! -L $gpu_conf ]]; then rm -f "$gpu_conf" && success "Removed $gpu_conf"; fi
+  if [[ -f $gpu_env ]]; then rm -f "$gpu_env" && success "Removed $gpu_env"; fi
 }
 
 # Reverts the default shell to bash if it was changed to zsh by the installer.
@@ -270,6 +324,20 @@ print_manual_steps() {
     tmuxifier
       rm -rf ~/.tmuxifier
 
+    Tailscale (enabled by just ssh-server)
+      sudo systemctl disable --now tailscaled
+
+    input group (added for voxtype)
+      sudo gpasswd -d "$USER" input
+
+    pacman.conf tuning
+      sudo "${EDITOR:-nano}" /etc/pacman.conf
+      Remove Color, ILoveCandy, VerbosePkgLists and ParallelDownloads from [options] if you did not have them before.
+
+    greetd keyring unlock (PAM)
+      sudo "${EDITOR:-nano}" /etc/pam.d/greetd
+      Remove the two pam_gnome_keyring.so lines (auth and session).
+
 EOF
   # Only the checkouts repos/ links to, never all of $GITHUB_DIR, which holds unrelated work.
   local repo_paths=("$REPOS_DIR") link
@@ -289,6 +357,7 @@ EOF
 
 main() {
   parse_args "$@"
+  require_arch
 
   echo ""
   info "Oasis dotfiles uninstall: $DISTRO"
@@ -296,9 +365,15 @@ main() {
 
   require_cmd sudo stow
 
-  unstow_packages
-  remove_repo_links
+  # Disable first: a unit is only enabled while its file still exists, and unstowing removes the file.
   disable_services
+  unstow_packages
+  # The removed unit links leave the manager with stale units until it reloads.
+  if [[ $OPT_SERVICES -eq 1 ]]; then systemctl --user daemon-reload || warn "User systemd did not reload"; fi
+  remove_repo_links
+  remove_voxtype_gpu_files
+  # Checked even under --no-services: greetd stays enabled there, so its files must stay too.
+  if systemctl is-enabled greetd &>/dev/null; then GREETD_ENABLED=1; fi
   remove_system_files
   remove_root_symlinks
   revert_shell
@@ -307,4 +382,5 @@ main() {
   success "Done!"
 }
 
-main "$@"
+# Sourcing the file (tests/uninstall-order.sh) loads the functions without running the uninstall.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
