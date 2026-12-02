@@ -335,7 +335,12 @@ fn action_command(
         spoken: rt.came_by_voice,
         near_miss: false,
     };
-    rt.shell.command(&option.command, &env, true)
+    let command = rt.shell.command(&option.command, &env, true);
+    if crate::scope::wraps_actions() {
+        crate::scope::wrapped(&command, &format!("voxcmd: {} {}", integration.name, option.action))
+    } else {
+        command
+    }
 }
 
 #[cfg(test)]

@@ -75,6 +75,8 @@
 #                                     $SANDBOX_DIR/bin's. voxcmd-pick logs and "picks" the first choice's id. voxcmd-autostop gives no verdict (exit 1) unless a voxtype turn is
 #                                     being recorded (see below); --check passes unless SANDBOX_AUTOSTOP_OFF holds the
 #                                     reason it is off
+#   systemd-run                       logged; with --scope (an action voxcmd wraps, see VOXCMD_SCOPE_ACTIONS below) it
+#                                     then runs what follows "--", as the real one execs it in place
 #   setsid                            logs "setsid owner=$VOXCMD_RECORDING_OWNER_FILE <args>" and starts nothing
 #                                     but writes its PID to that owner file, as a watcher would, unless
 #                                     SANDBOX_SETSID_RUN=1, which runs the command instead (a voice session's watcher)
@@ -123,6 +125,8 @@
 #   SANDBOX_STUB_DELAY=<secs>  every stub call first sleeps that long: a slow machine, the same on every run, for
 #                              checking that a suite waits on events rather than on time. Keep it under 2: voxcmd
 #                              reads the bar's state through `timeout 2`, and a slower bar reads as none
+#   VOXCMD_SCOPE_ACTIONS=1     wrap each action in systemd-run --scope, as voxcmd does in the voxcmd-wake unit. 0 (the
+#                              default here) never wraps, wherever the suite runs
 #   SANDBOX_DIR                set for the command: the sandbox root, with the call log at $SANDBOX_DIR/calls.log
 #
 # HOME, XDG_STATE_HOME and XDG_CACHE_HOME are empty dirs in the sandbox and TMUXIFIER_LAYOUT_PATH is unset, so the caller's tmuxifier layouts, timers
@@ -513,6 +517,16 @@ voxcmd-autostop)
   esac
   exec "${SANDBOX_AUTOSTOP_SLEEP:-sleep}" 30
   ;;
+systemd-run)
+  log "$@"
+  case " $* " in
+  *" --scope "*)
+    while [ "$1" != -- ]; do shift; done
+    shift
+    exec "$@"
+    ;;
+  esac
+  ;;
 setsid)
   log "owner=${VOXCMD_RECORDING_OWNER_FILE-} $*"
   [ -z "${SANDBOX_SETSID_RUN-}" ] || exec "$@"
@@ -642,6 +656,7 @@ export VOXCMD_CONFIG_DIR="$config_home/voxcmd"
 # A picker or confirm card has no bar to answer it here, so it gives up quickly.
 export VOXCMD_PICK_TIMEOUT="${VOXCMD_PICK_TIMEOUT:-2}"
 export VOXCMD_CONFIRM_TIMEOUT="${VOXCMD_CONFIRM_TIMEOUT:-2}"
+export VOXCMD_SCOPE_ACTIONS="${VOXCMD_SCOPE_ACTIONS:-0}"
 unset TMUXIFIER_LAYOUT_PATH
 
 status=0

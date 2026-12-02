@@ -16,6 +16,7 @@ mod paths;
 mod process;
 mod provider;
 mod route;
+mod scope;
 mod session;
 mod text;
 mod timer;
