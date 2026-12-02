@@ -91,7 +91,9 @@ impl Setup {
             .env("XDG_CONFIG_HOME", self.path().join("xdg"))
             .env("VOXCMD_STEP_TIMEOUT_SECS", "1")
             .env("VOXCMD_APP_SETTLE_SECS", "0")
-            .env("VOXCMD_TIME_SCALE", "0.1");
+            .env("VOXCMD_TIME_SCALE", "0.1")
+            // Never wrapped in a scope unless a test asks, whatever cgroup cargo runs in.
+            .env("VOXCMD_SCOPE_ACTIONS", "0");
         for (name, value) in envs {
             command.env(name, value);
         }
@@ -602,9 +604,17 @@ fn a_built_in_wait_probe_is_cut_off_at_the_step_deadline() {
 
 /// Starts `voxcmd run <phrase>`, waits until its `hold` action has started its child, and sends voxcmd the signal.
 /// Returns how voxcmd ended and the child's pid.
-fn signal_while_holding(setup: &Setup, phrase: &str, signal: &str, before: impl FnOnce(u32)) -> (Output, i32) {
+fn signal_while_holding(
+    setup: &Setup,
+    phrase: &str,
+    signal: &str,
+    envs: &[(&str, String)],
+    before: impl FnOnce(u32),
+) -> (Output, i32) {
+    let mut envs = envs.to_vec();
+    envs.push(("VOXCMD_STEP_TIMEOUT_SECS", "20".to_string()));
     let voxcmd = setup
-        .command(&["run", phrase], &[("VOXCMD_STEP_TIMEOUT_SECS", "20".to_string())])
+        .command(&["run", phrase], &envs)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
@@ -634,7 +644,7 @@ fn signal_while_holding(setup: &Setup, phrase: &str, signal: &str, before: impl 
 fn a_stop_signal_ends_the_running_action_with_its_children() {
     use std::os::unix::process::ExitStatusExt;
     let setup = Setup::new(INTEGRATION);
-    let (output, child) = signal_while_holding(&setup, "do hold", "INT", |_| {});
+    let (output, child) = signal_while_holding(&setup, "do hold", "INT", &[], |_| {});
     assert_eq!(output.status.signal(), Some(libc_signal("INT")));
     assert!(
         gone_within(child, std::time::Duration::from_secs(2)),
@@ -647,7 +657,7 @@ fn a_stop_signal_mid_sequence_removes_its_record_and_discard_flag() {
     use std::os::unix::process::ExitStatusExt;
     let setup = Setup::new(INTEGRATION);
     let runtime = setup.path().join("runtime/voxcmd");
-    let (output, child) = signal_while_holding(&setup, "do hold and then do after", "TERM", |pid| {
+    let (output, child) = signal_while_holding(&setup, "do hold and then do after", "TERM", &[], |pid| {
         assert!(runtime.join(format!("sequences/{pid}.json")).exists());
         // Stop Voice flags the sequence first.
         std::fs::write(runtime.join(format!("discard.{pid}")), "").unwrap();
@@ -776,6 +786,85 @@ fn a_stop_signal_lets_the_open_ask_clean_up() {
             setup.path().display()
         )
     );
+}
+
+// ---- an action in a systemd scope of its own (voxcmd-wake's) ----
+
+/// A setup whose systemd-run logs its arguments (to the script's first line) and execs what follows "--", as the real one does for a scope, and the
+/// environment that has voxcmd wrap every action in it.
+fn scoped_setup() -> (Setup, Vec<(&'static str, String)>) {
+    let setup = Setup::new(INTEGRATION);
+    setup.script(
+        "systemd-run",
+        "options=\nwhile [ \"$1\" != -- ]; do options=\"$options $1\"; shift; done\nshift\n\
+         printf '%s -- %s\\n' \"${options# }\" \"$*\" | head -n 1 >> \"$WORK/scoped\"\nexec \"$@\"",
+    );
+    (setup, vec![("VOXCMD_SCOPE_ACTIONS", "1".to_string())])
+}
+
+fn scoped_calls(setup: &Setup) -> Vec<String> {
+    std::fs::read_to_string(setup.path().join("work/scoped"))
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn a_scoped_action_toasts_its_output_and_its_failure_as_before() {
+    let (setup, envs) = scoped_setup();
+    assert_eq!(code(&setup.run_with("do ok", &envs)), Some(0));
+    assert_eq!(code(&setup.run_with("do fail", &envs)), Some(1));
+    assert_eq!(
+        setup.texts(),
+        [
+            pair("voxcmd", "Tools: ok: line two"),
+            pair("voxcmd failed", "Tools: fail: first\nboom")
+        ]
+    );
+    let calls = scoped_calls(&setup);
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(
+        calls[0].starts_with(
+            "--user --scope --quiet --collect --expand-environment=no -p OOMPolicy=continue --description=voxcmd: Tools ok -- bash --noprofile --norc -c "
+        ),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn only_the_action_is_scoped_not_its_candidates_hook_or_the_ask() {
+    let (setup, mut envs) = scoped_setup();
+    envs.push(setup.ask_stub("echo 1"));
+    assert_eq!(code(&setup.run_with("do pick", &envs)), Some(0));
+    assert_eq!(setup.texts(), [pair("voxcmd", "Tools: pick Beta: picked b")]);
+    let calls = scoped_calls(&setup);
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].contains("--description=voxcmd: Tools pick -- bash"),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn an_action_runs_unscoped_when_not_asked() {
+    let (setup, _) = scoped_setup();
+    assert_eq!(code(&setup.run("do ok")), Some(0));
+    assert_eq!(setup.texts(), [pair("voxcmd", "Tools: ok: line two")]);
+    assert!(scoped_calls(&setup).is_empty());
+}
+
+#[test]
+fn a_stop_signal_ends_a_scoped_action_with_its_children() {
+    use std::os::unix::process::ExitStatusExt;
+    let (setup, envs) = scoped_setup();
+    let (output, child) = signal_while_holding(&setup, "do hold", "TERM", &envs, |_| {});
+    assert_eq!(output.status.signal(), Some(libc_signal("TERM")));
+    assert!(
+        gone_within(child, std::time::Duration::from_secs(2)),
+        "child {child} outlived voxcmd"
+    );
+    assert_eq!(scoped_calls(&setup).len(), 1);
 }
 
 fn libc_signal(name: &str) -> i32 {

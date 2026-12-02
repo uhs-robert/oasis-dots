@@ -2,7 +2,9 @@
 //!
 //! One at a time, on a worker thread that alone waits for it and ends it. It may be ended until its byte that says the
 //! command begins; after that the listener is free and the child lives as long as its command does. It is detached (its
-//! own session), so nothing that ends the listener's group ends a command.
+//! own session), so a signal to the listener's group misses it, but it stays in the unit's cgroup: stopping the unit
+//! ends it, with any picker or session it holds open. The action it runs starts in a scope of its own (`crate::scope`)
+//! and outlives the unit.
 use super::listen::{voxcmd_command, wait_within};
 use crate::ask;
 use crate::debug::debug;
