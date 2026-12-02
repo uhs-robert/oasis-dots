@@ -350,17 +350,19 @@ else
   mkdir -p "$listen_bin" "$pw_dir"
   cat >"$listen_bin/pw-record" <<'STUB'
 #!/bin/sh
-# Stands in for the microphone. $SANDBOX_DIR/pw/mode: silence (the default), die (exit at once) or clip (the committed
-# clip of the word first). It writes silence in 80 ms frames after that.
+# Stands in for the microphone. $SANDBOX_DIR/pw/mode: silence (the default), die (exit at once), clip (the committed
+# clip of the word first) or run-in (the word and speech right after it). It writes silence in 80 ms frames after that,
+# or, with $SANDBOX_DIR/pw/talking there, the same speech on and on.
 d="$SANDBOX_DIR/pw"
 echo "$$" >"$d/$$.pid"
 printf '%s\n' "$*" >>"$d/args"
 case "$(cat "$d/mode" 2>/dev/null)" in
 die) exit 1 ;;
 clip) cat "$d/clip.s16" ;;
+run-in) cat "$d/word.s16" "$d/speech.s16" ;;
 esac
 while :; do
-  head -c 2560 /dev/zero
+  if [ -e "$d/talking" ]; then head -c 2560 "$d/speech.s16"; else head -c 2560 /dev/zero; fi
   sleep 0.08
 done
 STUB
@@ -384,17 +386,39 @@ STUB
   cat >"$listen_bin/voxcmd-stub" <<'STUB'
 #!/bin/sh
 # The voxcmd the listener runs for the confirmation and the recording: logs each call, and answers the confirmation
-# from $SANDBOX_DIR/pw/confirm-exit (0 wake word, 1 not, default 0). The clip arrives as stdin.
+# from $SANDBOX_DIR/pw/confirm-exit (0 wake word, 1 not, default 0). The clip arrives as stdin. A run-in's command is
+# what $SANDBOX_DIR/pw/command says: began (and goes on for a while), alone, hang, or real (this checkout's wake-command
+# with the fake voxtype above).
 case "$1 $2" in
 "internal wake-confirm")
   printf 'confirm %s stdin_bytes=%s stdin_head=%s\n' "$*" "$(wc -c </dev/stdin)" "$(head -c 4 /dev/stdin)" >>"$SANDBOX_DIR/pw/voxcmd-calls"
+  # As long as a real one takes.
+  sleep 0.4
   exit "$(cat "$SANDBOX_DIR/pw/confirm-exit" 2>/dev/null || echo 0)"
+  ;;
+"internal wake-command")
+  echo "$$" >"$SANDBOX_DIR/pw/command.pid"
+  what=$(cat "$SANDBOX_DIR/pw/command" 2>/dev/null)
+  [ "$what" = real ] || cat >"$SANDBOX_DIR/pw/run-in.wav"
+  printf 'command pick=%s\n' "$3" >>"$SANDBOX_DIR/pw/voxcmd-calls"
+  case "$what" in
+  began) printf b; exec sleep 3 ;;
+  alone) exit 5 ;;
+  hang) exec sleep 30 ;;
+  real) PATH="$REAL_COMMAND_PATH" exec voxcmd "$@" ;;
+  esac
+  exit 1
   ;;
 *) printf 'run %s\n' "$*" >>"$SANDBOX_DIR/pw/voxcmd-calls" ;;
 esac
 STUB
   chmod +x "$listen_bin"/*
   cp "$tests_dir/fixtures/wake/cortana.s16" "$pw_dir/clip.s16"
+  # The word up to its trigger (frame 25), and 1.5 s of a tone paced as syllables, -15 dBFS.
+  head -c $((26 * 2560)) "$pw_dir/clip.s16" >"$pw_dir/word.s16"
+  python3 -I -c 'import array, math, sys
+wave = [int(8000 * abs(math.sin(math.pi * 4 * i / 16000)) * math.sin(2 * math.pi * 180 * i / 16000)) for i in range(24000)]
+array.array("h", wave).tofile(open(sys.argv[1], "wb"))' "$pw_dir/speech.s16"
   # The suite never reaches the microphone: refuse to go on if the stub is not what a start would run.
   [ "$(PATH="$listen_bin:$PATH" command -v pw-record)" = "$listen_bin/pw-record" ] || {
     echo 'wake lifecycle: the pw-record stub is not first on PATH, refusing to run a listener' >&2
@@ -448,7 +472,8 @@ STUB
   reset_stubs() {
     stop_listener
     rm -f "${pw_dir:?}"/*.pid "${pw_dir:?}/args" "${pw_dir:?}/mode" "${pw_dir:?}/mic-busy" "${pw_dir:?}/playing" \
-      "${pw_dir:?}/voxcmd-calls" "${pw_dir:?}/confirm-exit" "${voxtype_state:?}" "${session_json:?}"
+      "${pw_dir:?}/voxcmd-calls" "${pw_dir:?}/confirm-exit" "${pw_dir:?}/talking" "${pw_dir:?}/command" \
+      "${pw_dir:?}/command.pid" "${pw_dir:?}/run-in.wav" "${voxtype_state:?}" "${session_json:?}"
   }
   cleanup_listener() {
     stop_listener
@@ -558,11 +583,112 @@ STUB
     echo "$answer" >"$pw_dir/confirm-exit"
     start_listener
     wait_for 8 grep -q '^confirm' "$pw_dir/voxcmd-calls" || true
-    sleep 0.5
+    sleep 0.9
     check "a trigger is confirmed once, on /dev/stdin, with the 2 s WAV (answer $answer)" \
       "confirm internal wake-confirm /dev/stdin stdin_bytes=64044 stdin_head=RIFF" "$(grep '^confirm' "$pw_dir/voxcmd-calls" | head -n 1)"
     check "listen --start-only runs only on a yes (answer $answer)" "$((1 - answer))" "$(grep -c '^run listen --start-only$' "$pw_dir/voxcmd-calls")"
   done
+  reset_stubs
+
+  # A run-in: speech right after the word. The listener records on to the pause and hands it to wake-command.
+  ready() { [ "$(wake_field state)" = ready ]; }
+  not_ready() { ! ready; }
+  command_calls() { grep -c '^command ' "$pw_dir/voxcmd-calls" 2>/dev/null || true; }
+  listen_calls() { grep -c '^run listen --start-only$' "$pw_dir/voxcmd-calls" 2>/dev/null || true; }
+  asked_for_command() { [ "$(command_calls)" -ge 1 ]; }
+  asked_for_listen() { [ "$(listen_calls)" -ge 1 ]; }
+  alive() { [ "$(awk '{ sub(/^.*\) /, ""); print substr($0, 1, 1) }' "/proc/$1/stat" 2>/dev/null || echo Z)" != Z ]; }
+  dead() { ! alive "$1"; }
+  discard_flags() { find "$XDG_RUNTIME_DIR/voxcmd" -name 'discard.*' | wc -l; }
+  no_flags() { [ "$(discard_flags)" = 0 ]; }
+  # run_in <what the command does> [VAR=value...]: a listener that hears one.
+  run_in() {
+    reset_stubs
+    echo run-in >"$pw_dir/mode"
+    echo "$1" >"$pw_dir/command"
+    shift
+    start_listener "$@"
+  }
+
+  run_in began
+  check "ready shows during the capture" 1 "$(wait_for 8 ready && echo 1 || echo 0)"
+  check "until the pause, when the command is asked for" 1 "$(wait_for 5 asked_for_command && echo 1 || echo 0)"
+  check "with no open pick, and once" "1 command pick=-" "$(command_calls) $(grep '^command ' "$pw_dir/voxcmd-calls")"
+  check "armed again" 1 "$(wait_for 1 armed && echo 1 || echo 0)"
+  sleep 0.3
+  check "voxtype records nothing" 0 "$(listen_calls)"
+  # 2 s of ring (25 frames), 1.5 s of speech and a second of pause, to a frame or two.
+  check "the WAV holds the ring, the speech and the pause" "RIFF 1" \
+    "$(head -c 4 "$pw_dir/run-in.wav") $(awk -v bytes="$(wc -c <"$pw_dir/run-in.wav")" 'BEGIN { secs = (bytes - 44) / 32000; print (secs > 4.3 && secs < 4.9) }')"
+  check "the ring and what followed are whole and in order" 1 "$(python3 -I -c 'import sys
+wav, word, speech = (open(name, "rb").read() for name in sys.argv[1:])
+print(int(wav[44:].startswith(word[-25 * 2560:] + speech)))' "$pw_dir/run-in.wav" "$pw_dir/word.s16" "$pw_dir/speech.s16")"
+  command_pid=$(cat "$pw_dir/command.pid")
+  stop_listener
+  check "a stop leaves a command that began running" 1 "$(alive "$command_pid" && echo 1 || echo 0)"
+  kill "$command_pid" 2>/dev/null || true
+
+  run_in alone
+  check "the wake word alone falls back to the recording" 1 "$(wait_for 12 asked_for_listen && echo 1 || echo 0)"
+  sleep 0.5
+  check "once" 1 "$(listen_calls)"
+
+  run_in hang
+  wait_for 12 asked_for_command || true
+  command_pid=$(cat "$pw_dir/command.pid")
+  kill -TERM "$listener"
+  status=0
+  wait "$listener" || status=$?
+  listener=""
+  check "a stop exits 0 with the child under way" 0 "$status"
+  check "and ends it before it begins" 1 "$(dead "$command_pid" && echo 1 || echo 0)"
+
+  run_in hang
+  wait_for 12 asked_for_command || true
+  command_pid=$(cat "$pw_dir/command.pid")
+  voxcmd stop
+  check "Stop Voice ends the child" 1 "$(wait_for 2 dead "$command_pid" && echo 1 || echo 0)"
+  check "and leaves the listener armed" "1 armed" "$(alive "$listener" && echo 1 || echo 0) $(wake_field state)"
+  check "with no flag left" 0 "$(wait_for 2 no_flags && discard_flags)"
+  sleep 0.5
+  check "and nothing recorded" 0 "$(listen_calls)"
+
+  run_in began
+  touch "$pw_dir/talking"
+  check "a capture is under way" 1 "$(wait_for 8 ready && echo 1 || echo 0)"
+  voxcmd stop
+  check "Stop Voice drops a capture" 1 "$(wait_for 2 armed && echo 1 || echo 0)"
+  rm -f "${pw_dir:?}/talking"
+  sleep 1.5
+  check "for good" "0 0" "$(command_calls) $(listen_calls)"
+
+  run_in began
+  touch "$pw_dir/talking"
+  check "a capture is under way" 1 "$(wait_for 8 ready && echo 1 || echo 0)"
+  stub=$(last_stub)
+  printf 'recording\n' >"$voxtype_state"
+  check "the voice key drops a capture" 1 "$(wait_for 2 paused_for voxtype_recording && echo 1 || echo 0)"
+  check "and has the microphone" 1 "$(wait_for 2 stub_gone "$stub" && echo 1 || echo 0)"
+  rm -f "${pw_dir:?}/talking" "${pw_dir:?}/mode"
+  printf 'idle\n' >"$voxtype_state"
+  wait_for 3 armed || true
+  sleep 1.5
+  check "for good" "0 0" "$(command_calls) $(listen_calls)"
+
+  # All of it: the real wake-command with the fake voxtype, the debug log on.
+  rm -f "$debug_log"
+  reset_calls
+  run_in real VOXCMD_DEBUG=1 "REAL_COMMAND_PATH=$transcribe_dir:$voxtype_package_bin:$PATH" "FAKE_TRANSCRIPT=Cortana, mute."
+  check "a run-in runs its command" 1 "$(wait_for 15 grep -q 'wake command: Ran' "$debug_log" && echo 1 || echo 0)"
+  check "from the recording on stdin" 1 "$(calls | grep -c '^voxtype transcribe /dev/stdin riff=RIFF$')"
+  rm -f "$debug_log"
+  reset_calls
+  run_in real VOXCMD_DEBUG=1 "REAL_COMMAND_PATH=$transcribe_dir:$voxtype_package_bin:$PATH" "FAKE_TRANSCRIPT=Cortana, my secret plans."
+  wait_for 15 grep -q 'wake: run-in exit Some(1)' "$debug_log" || true
+  check "words that match nothing start no recording" 0 "$(listen_calls)"
+  check "leave no toast" 0 "$(calls | grep -c '^notify-send')"
+  check "and are in no file" "" "$(find "$SANDBOX_DIR/calls.log" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME" "$pw_dir" -type f -exec grep -il 'secret' {} + 2>/dev/null)"
+  check "though they were heard" 1 "$(grep -c 'wake command: NothingToRun' "$debug_log")"
   reset_stubs
 
   # Missing setup: exit 78 at once, and a failed download is an error, not a hang.

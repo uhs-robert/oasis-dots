@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     readonly property bool armed: state === "armed"
-    // The listener's trigger started a recording: speak now.
+    // The listener's trigger started a capture: speak now. voxtype records it, or stays idle during a run-in capture the listener records itself.
     readonly property bool ready: state === "ready"
     readonly property bool paused: state === "paused"
     readonly property string state: wake.values.state
