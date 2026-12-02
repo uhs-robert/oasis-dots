@@ -91,6 +91,11 @@ impl Settings {
             .map_err(|_| format!("could not convert string to float: '{text}'"))
     }
 
+    pub fn with(mut self, name: &str, value: String) -> Self {
+        self.0.insert(name.to_string(), value);
+        self
+    }
+
     pub fn is_enabled(&self) -> bool {
         !["0", "false", "no", "off"].contains(&self.text("enabled").to_lowercase().as_str())
     }

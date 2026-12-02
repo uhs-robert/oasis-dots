@@ -162,7 +162,8 @@ impl SpeechThenSilence {
         sorted[(self.room_levels.len() as f64 * ROOM_PERCENTILE) as usize]
     }
 
-    fn threshold_db(&self) -> f64 {
+    /// The level that counts as speech against the room as it is known now.
+    pub fn threshold_db(&self) -> f64 {
         if let Some(fixed) = self.fixed_threshold_db {
             return fixed;
         }

@@ -775,7 +775,7 @@ pub fn exec(mut command: Command) -> CliError {
 // The integration tests' stub writer, shared by path since src/ cannot see tests/ as a module.
 #[cfg(test)]
 #[path = "../../tests/executable/mod.rs"]
-mod executable;
+pub(crate) mod executable;
 
 #[cfg(test)]
 pub(crate) mod tests {

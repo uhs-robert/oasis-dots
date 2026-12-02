@@ -5,7 +5,8 @@
 //! whatever voxtype still records or transcribes is cancelled. A one-recording mode's recording (type mode's
 //! dictation) is the exception: it is stopped and typed, and its watcher ends the session
 //! (`session::dictation::stop_recording_locked`). A picker the bar published is cancelled only while a reply recording
-//! is attached to it: one opened by key is the user's, not voice activity.
+//! is attached to it: one opened by key is the user's, not voice activity. The wake listener is flagged too: it drops a
+//! run-in it is capturing and ends the child that has not begun its command.
 use super::{voxtype_record, voxtype_state};
 use crate::ask;
 use crate::debug::debug;
@@ -19,13 +20,14 @@ pub fn run() -> Result<(), CliError> {
     if dictation::stop_recording_locked(&SessionLock::take()) {
         return Ok(());
     }
+    // First: a run-in's command may be about to begin.
+    if let Some(listener) = wake_listener_pid() {
+        flag(listener);
+    }
     session::end_all("stopped", std::process::id());
     // Before the ask is cancelled, so the sequence it was asking for reads that answer as Stop Voice's.
     for pid in running_sequence_pids() {
-        let _ = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(paths::discard_flag(pid));
+        flag(pid);
     }
     if let Some(pending) = ask::read_pending() {
         match (pending.owner, &pending.fifo) {
@@ -49,6 +51,29 @@ pub fn run() -> Result<(), CliError> {
         voxtype_record("cancel", &[]);
     }
     Ok(())
+}
+
+fn flag(pid: u32) {
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(paths::discard_flag(pid));
+}
+
+/// The wake listener that wrote `wake.json`, when it still runs.
+fn wake_listener_pid() -> Option<u32> {
+    let state: serde_json::Value = serde_json::from_slice(&std::fs::read(paths::wake_state()).ok()?).ok()?;
+    let pid = state["pid"].as_u64()?.try_into().ok()?;
+    let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+    is_wake_listener(&cmdline).then_some(pid)
+}
+
+/// `<voxcmd> wake listen`, as the unit runs it.
+fn is_wake_listener(cmdline: &[u8]) -> bool {
+    let mut args = cmdline.split(|&byte| byte == 0);
+    let program = args.next().unwrap_or_default();
+    let name = program.rsplit(|&byte| byte == b'/').next().unwrap_or_default();
+    name.starts_with(b"voxcmd") && args.take(2).eq([&b"wake"[..], b"listen"])
 }
 
 /// A listen's watcher that will hand its transcript to `reply` is running for this user's voxcmd and answers `pending`:
@@ -123,4 +148,23 @@ fn running_sequence_pids() -> Vec<u32> {
         }
     }
     running
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_listener_s_own_command_line_is_flagged() {
+        for (cmdline, is) in [
+            (&b"/home/x/.local/bin/voxcmd\0wake\0listen\0"[..], true),
+            (b"voxcmd\0wake\0listen\0", true),
+            (b"voxcmd\0wake\0status\0", false),
+            (b"voxcmd\0stop\0", false),
+            (b"grep\0wake\0listen\0", false),
+            (b"", false),
+        ] {
+            assert_eq!(is_wake_listener(cmdline), is, "{:?}", String::from_utf8_lossy(cmdline));
+        }
+    }
 }

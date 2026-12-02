@@ -14,7 +14,7 @@ BarModule {
     readonly property bool wake_listening: VoxWakeState.armed && VoxtypeState.state === "idle"
     // A paused listener keeps a dimmed dot, so it does not read as the setting being off.
     readonly property bool wake_paused: VoxWakeState.paused && VoxtypeState.state === "idle"
-    readonly property bool wake_ready: VoxWakeState.ready && VoxtypeState.recording
+    readonly property bool wake_ready: VoxWakeState.ready && (VoxtypeState.recording || VoxtypeState.state === "idle")
     tooltip_text: VoxSessionState.active && VoxSessionState.exit_hint !== "" ? VoxSessionState.exit_hint : root.wake_listening ? "Listening for \"Cortana\"" : root.wake_paused ? VoxWakeState.paused_text : VoxtypeState.tooltip
 
     readonly property var glyphs: ({ idle: "", stopped: "" })
@@ -57,7 +57,7 @@ BarModule {
         opacity: root.wake_paused ? 0.5 : 0.85
 
         SequentialAnimation {
-            running: root.wake_ready
+            running: root.wake_ready && PowerSource.on_ac
             loops: 3
             onRunningChanged: if (!running) wake_dot.opacity = Qt.binding(() => root.wake_paused ? 0.5 : 0.85)
             NumberAnimation { target: wake_dot; property: "opacity"; from: 1; to: 0.15; duration: 180 }
