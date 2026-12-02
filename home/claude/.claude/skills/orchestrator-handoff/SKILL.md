@@ -93,7 +93,7 @@ Agent reports and notices for pieces already handed over arrive here, because th
 
 ### 5. Close the transition
 
-When you hold no piece and nothing you started is running, send `TRANSITION COMPLETE: <your session name> holds nothing in <repo>.`, run `~/.claude/skills/orchestrator-handoff/rename-window.sh done <your session name>`, and tell the owner in one line. From then on act on nothing; answer the successor's questions from what you know, reading files if needed. The owner may close this session whenever they like.
+If your fleet watchdog loop runs, stop it with `TaskStop`, because the successor starts its own as the fleet skill says. When you hold no piece and nothing you started is running, send `TRANSITION COMPLETE: <your session name> holds nothing in <repo>.`, run `~/.claude/skills/orchestrator-handoff/rename-window.sh done <your session name>`, and tell the owner in one line. From then on act on nothing; answer the successor's questions from what you know, reading files if needed. The owner may close this session whenever they like.
 
 ## Automatic handoff (the context-budget hook starts it)
 
