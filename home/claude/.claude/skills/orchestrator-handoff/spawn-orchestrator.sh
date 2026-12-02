@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts one new orchestrator session: a new window in the caller's own tmux session (or the one --into names), in the
 # main checkout of the current repo, running `claude -n <name>` with the prompt read from a file. Any agent may run it.
-# Usage: spawn-orchestrator.sh <name> <prompt-file> [--model M] [--budget N] [--permission-mode auto] [--into S] [--role overseer]
+# Usage: spawn-orchestrator.sh <name> <prompt-file> [--model M] [--budget N] [--permission-mode auto] [--into S]
 #   <name>         the window name and the `claude -n` name; a `plans` session name such as df-help
 #   <prompt-file>  absolute path to the first prompt; it must have text
 #   --model M      passed to claude's --model. Pass the model the owner asked for. Without it claude picks its default.
@@ -10,9 +10,6 @@
 #                  passed to claude. Without it the new session asks as any session does.
 #   --into S       opens the window in tmux session S, which is made on the first call. The owner's client stays where
 #                  it is, and the script prints the command that switches it.
-#   --role overseer
-#                  exported as CLAUDE_ORCH_ROLE, which /clear keeps. The name must start with `ov-`, because `plans
-#                  handoff` knows an overseer by that prefix. The budget defaults to 500000.
 # For two or more full-auto sessions in one new tmux session use ../fleet/launch.sh instead.
 # Exit 0 on success, 2 on a bad argument or a name clash (nothing was created), 3 outside tmux, 4 when tmux failed.
 #
@@ -25,7 +22,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/window-names.sh"
 
 usage() {
-  echo "usage: spawn-orchestrator.sh <name> <prompt-file> [--model M] [--budget N] [--permission-mode auto] [--into S] [--role overseer]" >&2
+  echo "usage: spawn-orchestrator.sh <name> <prompt-file> [--model M] [--budget N] [--permission-mode auto] [--into S]" >&2
   echo "  Pass --model with the model the owner asked for; without it claude uses its default." >&2
   exit 2
 }
@@ -37,7 +34,7 @@ refuse() {
 [[ $# -ge 2 ]] || usage
 name=$1 file=$2
 shift 2
-model="" budget="" permission_mode="" into="" role=""
+model="" budget="" permission_mode="" into=""
 while (($#)); do
   case $1 in
   --model)
@@ -63,12 +60,6 @@ while (($#)); do
     into=$2
     shift 2
     ;;
-  --role)
-    [[ $# -ge 2 ]] || usage
-    [[ $2 == overseer ]] || refuse "the only role is overseer: $2"
-    role=$2
-    shift 2
-    ;;
   *) usage ;;
   esac
 done
@@ -77,10 +68,6 @@ done
 valid_session_name "$name" && [[ $name != *[.:]* ]] || refuse "bad window name: $name"
 # The name must also pass the grammar of `plans` session names (validate.py SESSION), so the session can claim.
 [[ $name =~ ^[a-z0-9][a-z0-9.]*(-[a-z0-9.]+)*-[a-z0-9]+$ ]] || refuse "not a plans session name (like df-help): $name"
-if [[ $role == overseer ]]; then
-  [[ $name == ov-* ]] || refuse "an overseer's name starts with ov-: $name"
-  budget=${budget:-500000}
-fi
 # A bare -t target could then mean the session or the window.
 [[ $name != "$into" ]] || refuse "window name equals the tmux session name: $name"
 [[ -z $model ]] || [[ $model =~ ^[A-Za-z0-9][]A-Za-z0-9._:/[-]*$ ]] || refuse "bad model: $model"
@@ -111,7 +98,6 @@ command="claude -n $name"
 [[ -z $model ]] || command="$command --model '$model'"
 command="$command \"\$(cat '$quoted')\"; exec \${SHELL:-bash}"
 [[ -z $budget ]] || command="CLAUDE_CONTEXT_BUDGET=$budget $command"
-[[ -z $role ]] || command="CLAUDE_ORCH_ROLE=$role $command"
 
 window_args=(-n "$name" -c "$main_checkout" "$command")
 open_window() { # <tmux target session>

@@ -24,9 +24,7 @@
 # beside it: a line per session per check, and each problem.
 # Settings (environment): FLEET_STUCK_SECONDS (1800), FLEET_HUNG_SECONDS (7200), FLEET_NUDGE_TEXT, FLEET_ALL_PROJECTS (set to 1 to find a
 # session's docs in every plan project, for a fleet whose pieces span projects; <project> still names the log),
-# FLEET_STANDING (set to 1 for a session of standing overseers, where an empty queue is normal: `ok` replaces `all
-# finished`, so the loop does not end on it. Nothing then ends the loop while the tmux session stays, so stop it by
-# hand when no overseer remains), FLEET_PROC_DIR (/proc; where a process's cwd link is read, so a test can fake it).
+# FLEET_PROC_DIR (/proc; where a process's cwd link is read, so a test can fake it).
 #
 # Stuck means: the pane shows an empty prompt box, nothing moved in the pane, no commit on the session's branches and
 # no change to its plan docs, .logs folders or branch worktree for the stuck time, and the session owns an unfinished
@@ -521,7 +519,7 @@ if ((${#problems[@]})); then
   printf '%s\n' "${problems[@]}"
 elif ((all_finished)); then
   log "all fleet sessions finished"
-  if [[ ${FLEET_STANDING:-} == 1 ]]; then echo ok; else echo "all finished"; fi
+  echo "all finished"
 else
   echo ok
 fi

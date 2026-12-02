@@ -3,7 +3,7 @@
 # other sessions, agents and a sidechain's usage are ignored.
 set -u
 # The checks assume the default budget, so overrides from the caller's shell must not reach the hook.
-unset CLAUDE_CONTEXT_BUDGET CLAUDE_CONTEXT_WIND_DOWN CLAUDE_CONTEXT_HANDOFF CLAUDE_ORCH_ROLE
+unset CLAUDE_CONTEXT_BUDGET CLAUDE_CONTEXT_WIND_DOWN CLAUDE_CONTEXT_HANDOFF
 hook="$(dirname "$0")/../context-budget.sh"
 failures=0
 tmp=$(mktemp -d)
@@ -109,82 +109,5 @@ echo junk >"$tmp/state/s10.budget"
 check "a malformed budget file falls back to the env var" grep -q 'of 200k' <<<"$(CLAUDE_CONTEXT_BUDGET=200000 run_hook "$b" s10)"
 echo 080000 >"$tmp/state/s11.budget"
 check "a budget file with a leading zero is read as decimal" grep -q 'of 80k' <<<"$(run_hook "$f" s11)"
-
-plans=$(dirname "$(realpath "$0")")/../../../../plans/.local/bin/plans
-# An overseer finishes its piece and replaces itself at the boundary. An orchestrator's notes hold none of that.
-# shellcheck disable=SC2016 # the note's reader expands it
-spawn_step='spawn-orchestrator.sh ov-<area>-<n+1> <prompt-file> --into "$(tmux display-message -p -t "$TMUX_PANE" '"'#S'"')" --permission-mode auto --role overseer --budget'
-handoff_step='plans handoff --as <your session name> --to ov-<area>-<n+1> <id>...'
-without() { ! grep -qF -- "$2" <<<"$1"; }
-v="$tmp/overseer.jsonl"
-{
-  skill_line
-  usage_line 440000
-} >"$v"
-run_overseer() { CLAUDE_ORCH_ROLE=overseer CLAUDE_CONTEXT_BUDGET=${2:-500000} run_hook "$v" "$1" | jq -r .hookSpecificOutput.additionalContext; }
-out=$(run_overseer v1)
-check "an overseer's wind-down note says to finish the piece" grep -q 'Finish the piece in flight and take no new piece' <<<"$out"
-check "it carries the replacement, because a boundary can come before the second note" grep -qF -- "$spawn_step 500000" <<<"$out"
-check "it does not offer small pieces" without "$out" 'Start only pieces'
-check "it does not ask the owner" without "$out" AskUserQuestion
-check "the overseer's wind-down note comes once" test -z "$(run_overseer v1)"
-usage_line 480000 >>"$v"
-wind_down_out=$out
-out=$(run_overseer v1)
-check "an overseer past the handoff point still finishes the piece" grep -q 'past the handoff point. Finish the piece' <<<"$out"
-check "its handoff note carries the replacement" grep -qF -- "$spawn_step 500000" <<<"$out"
-check "its handoff note hands the docs over" grep -qF -- "$handoff_step" <<<"$out"
-check "its handoff note has no baton step" without "$out" spawn-successor.sh
-check "the overseer's handoff note comes once" test -z "$(run_overseer v1)"
-echo 450000 >"$tmp/state/v2.budget"
-check "the replacement gets the budget the owner set" grep -qF -- "$spawn_step 450000" <<<"$(run_overseer v2)"
-
-for note in "$wind_down_out" "$out"; do
-  label=${note#*\. }
-  label=${label%% *}
-  check "note '$label': a piece held for a hand check counts as a boundary" grep -qF "or held for the owner's hand check" <<<"$note"
-  check "note '$label': the docs are handed over before the replacement starts" grep -q 'plans handoff .*spawn-orchestrator\.sh' <<<"$note"
-  # The note's handoff command as written, against the real plans: the queued and the held doc reach the replacement,
-  # which claims them at once from another process, and the held doc keeps its wait.
-  command=$(grep -o 'plans handoff .*<id>\.\.\.' <<<"$note")
-  command=${command/<your session name>/ov-bar-1}
-  command=${command/'ov-<area>-<n+1>'/ov-bar-2}
-  command=${command/'<id>...'/piece-next piece-held}
-  command=${command/#plans /}
-  repo=$(mktemp -d -p "$tmp")
-  git -C "$repo" init -q
-  plans_here() { (cd "$repo" && env -u PLANS_SESSION -u CLAUDE_PID -u CLAUDE_CODE_SESSION_ID HOME="$tmp" "$plans" "$@"); }
-  field() { sed -n "s/^$2: //p" "$repo/.plans/proj/$1.md"; }
-  for id in piece-next piece-held; do
-    plans_here new proj "$id" >/dev/null
-    plans_here handoff --as df-orch --to ov-bar-1 "$id"
-    plans_here claim "$id" --as ov-bar-1
-  done
-  plans_here set piece-held status=review waiting_on="owner: hand check the bar" >/dev/null
-  read -ra handoff_args <<<"$command"
-  plans_here "${handoff_args[@]}"
-  check "note '$label': the handoff runs as written" test $? -eq 0
-  for id in piece-next piece-held; do
-    check "note '$label': $id goes to the replacement" test "$(field "$id" owner_session)" = ov-bar-2
-    check "note '$label': $id stays with its orchestrator" test "$(field "$id" handed_by)" = df-orch
-    check "note '$label': the replacement claims $id at once" plans_here claim "$id" --as ov-bar-2
-  done
-  check "note '$label': the held piece keeps its wait" grep -q 'hand check the bar' <<<"$(field piece-held waiting_on)"
-done
-
-for role in '' planner; do
-  {
-    skill_line
-    usage_line 240000
-  } >"$tmp/plain.jsonl"
-  out=$(CLAUDE_ORCH_ROLE=$role run_hook "$tmp/plain.jsonl" "p1$role")
-  check "role '$role': the wind-down note is the orchestrator's" grep -q 'Start only pieces' <<<"$out"
-  check "role '$role': it names no replacement" without "$out" '--role overseer'
-  usage_line 280000 >>"$tmp/plain.jsonl"
-  out=$(CLAUDE_ORCH_ROLE=$role run_hook "$tmp/plain.jsonl" "p1$role")
-  check "role '$role': the handoff note is the orchestrator's" grep -q 'spawn-successor.sh' <<<"$out"
-  check "role '$role': it names no replacement either" without "$out" '--role overseer'
-done
-check "the overseer prompt loads the skill that the hook looks for" grep -q '^/orchestrator overseer\b' "$(dirname "$0")/../../skills/fleet/overseer-prompt.txt"
 
 ((failures == 0)) && echo "all passed" || exit 1

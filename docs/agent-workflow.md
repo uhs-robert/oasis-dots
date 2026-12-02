@@ -8,7 +8,6 @@ The agent workflow is how Claude sessions plan, build, review and merge work in 
 - The `plans` command reads and edits plan docs. Every write goes through one safe write path (below).
 - The board is `plans serve`, a web page over the plan docs of every repo on the machine. It runs as the user service `plans-serve`.
 - The orchestrator is a session that delegates all hands-on work to agents. It plans, briefs, reads reports and talks to the owner.
-- An overseer is a standing session for one area. It builds the pieces the orchestrator hands it, one after another, in auto permission mode.
 - The interview skill turns a loose request into a plan that the owner approves.
 - The orchestrator-handoff skill moves the orchestrator role to a fresh session.
 - The ship-batch skill is the only way to merge a PR.
@@ -57,16 +56,6 @@ The role moves piece by piece, with four messages:
 
 A piece moves only when the receiver acknowledges it, so a lost message leaves the piece with its sender. The sender sends `TRANSITION COMPLETE` when it holds nothing. The steps are in the orchestrator-handoff skill.
 
-## Overseers
-
-By default the orchestrator plans a piece with the owner and an overseer builds it. The orchestrator runs `plans handoff --to ov-<area>-<n> <id>`, which also records the orchestrator in the doc's `handed_by`, and sends `BUILD <id>`. The overseer claims the doc, builds the piece, merges it through the repo's merge step and closes the doc. The builder rule is in the orchestrator skill.
-
-The plan doc is the only channel up. An overseer sends no message to the orchestrator. For a question it adds the text to Open questions and sets `waiting_on="owner: ..."`. For a piece that needs the owner's hand test it sets the same. Each step goes to `.logs/<project>/<id>/progress.md` with its reason, so a status needs no message to the overseer.
-
-The orchestrator runs `plans watch` in the background. It watches the docs whose `handed_by` names the orchestrator and wakes it when a piece needs it: a question, a hold, a block, a merge or a dead overseer. The orchestrator asks the owner, writes the answer into Decisions, clears `waiting_on` and sends `ANSWER <id>`. The line list is in the Watch section of the `plans` README.
-
-The overseers run in the tmux session `overseers-<repo>`, which the fleet watchdog also checks with `FLEET_STANDING=1`. Near its context budget an overseer finishes its piece, writes an area log, hands its docs to `ov-<area>-<n+1>` and starts it, with no baton and no message. A held piece counts as such a boundary. Its replacement merges it after the owner's test. The rules are in `home/claude/.claude/skills/orchestrator/overseer.md`.
-
 ## The board
 
 Start it with `systemctl --user enable --now plans-serve` and open http://127.0.0.1:8765. It shows a column per status and a lane per repo. The cards come from the plan docs, so the board and the CLI never disagree. The board edits only status, owner and rank, through the same write path as `plans set`. Keys and limits are in the `plans` README.
@@ -93,7 +82,6 @@ These choices from the design stay in force:
 | `plans` tests | `home/plans/tests/` | the same README; [`lib/check/README.md`](../lib/check/README.md) |
 | Stow package `plans` (in CORE) | `packages/stow.ini`, `lib/install/stow.sh` | [`lib/install/README.md`](../lib/install/README.md) |
 | Orchestrator skill, reviewers | `home/claude/.claude/skills/orchestrator/` | its `SKILL.md` and `reviewers.md` |
-| Overseer rules | `home/claude/.claude/skills/orchestrator/overseer.md`, prompt `home/claude/.claude/skills/fleet/overseer-prompt.txt` | the same file |
 | Handoff skill and its scripts | `home/claude/.claude/skills/orchestrator-handoff/` | its `SKILL.md` |
 | Status report skill | `home/claude/.claude/skills/orchestrator-status/` | its `SKILL.md` |
 | Fleet skill and its scripts | `home/claude/.claude/skills/fleet/`, tests `hooks/tests/fleet-launch.sh` and `fleet-watch.sh` | its `SKILL.md` |
