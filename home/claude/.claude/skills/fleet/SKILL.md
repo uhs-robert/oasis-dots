@@ -133,7 +133,7 @@ A window named `<name>-done` is a replaced session. It raises nothing while it o
 
 ## Placeholders
 
-Fill these in `launch-prompt.txt` and and `roster.md`:
+Fill these in `launch-prompt.txt` and `roster.md`:
 
 | Placeholder | Meaning |
 |---|---|
@@ -146,7 +146,7 @@ Fill these in `launch-prompt.txt` and and `roster.md`:
 | `<main_checkout>` | the absolute path of the repo's main checkout |
 | `<merge_step>` | the repo's merge command or skill, used inside `<merge_rule>`. Read it from the repo's `AGENTS.md` or `CLAUDE.md`. If neither names one, ask the owner |
 | `<merge_rule>` | the owner's answer on finished work, in one or two sentences. To merge: "Merge only through the repo's merge step, `<merge_step>`, and through no other merge command. Run it once its check passes and the reviewer agent approves with no revisions." To stop at review-ready PRs: "Do not merge. Stop when each PR is review-ready." |
-| `<hand_check_rule>` | the owner's hand-check choice, in one sentence. |
+| `<hand_check_rule>` | the owner's hand-check choice, stated in one sentence. |
 | `<date>`, `<coordinator_line>` | the roster's date, and one sentence on whether a coordinator runs |
 | `<release_rule>`, `<excluded_pieces_rule>` | the owner's release and exclusion rules, one sentence each |
 | `<waiting_session>`, `<other_session>`, `<piece>`, `<file>`, `<outside_session>` | the roster's rows for order, shared files and outside sessions |
