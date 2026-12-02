@@ -1696,6 +1696,16 @@ check "close asks first, then dispatches the window's close" "grep -q '^ask conf
 # Slack leaves the fixture's clients once closed, which is what close's window_gone wait polls for before the next step.
 apps_run "close slack and then focus firefox"
 check "a step after a close runs once the window is gone" "[[ \$(apps_dispatches | wc -l) == 2 && \$(apps_dispatches | tail -n1) == \"hl.dsp.focus({ window = 'address:0x1001' })\" ]]"
+# Calendar is installed in the fixtures but not running, so "open calendar" starts it.
+apps_launch_stub=$root/apps-launch-stub
+mkdir -p "$apps_launch_stub"
+ln -sf "$SANDBOX_DIR/bin/.stub" "$apps_launch_stub/gnome-calendar"
+: >"$log"
+PATH="$apps_launch_stub:$PATH" env "${apps_env[@]}" VOXCMD_SCOPE_ACTIONS=1 "$voxcmd" run "open calendar" >/dev/null 2>&1
+check "as in the voxcmd-wake unit, only the action runs in a systemd scope, and starts the app from there" "[[ \$(grep -c '^systemd-run ' '$log') == 1 ]] && grep -q '^systemd-run --user --scope --quiet --collect --expand-environment=no -p OOMPolicy=continue --description=voxcmd: Apps open -- bash ' '$log' && grep -q '^setsid owner= -f gnome-calendar' '$log'"
+: >"$log"
+PATH="$apps_launch_stub:$PATH" env "${apps_env[@]}" "$voxcmd" run "open calendar" >/dev/null 2>&1
+check "outside the unit it starts unscoped, as before" "! grep -q '^systemd-run ' '$log' && grep -q '^setsid owner= -f gnome-calendar' '$log'"
 check "Tab in Voice Help lists every installed app once, by name" "[[ \$(apps_help | cut -f2 | paste -sd,) == 'Calendar,Firefox,kitty,Slack' ]]"
 
 section "voice help"
