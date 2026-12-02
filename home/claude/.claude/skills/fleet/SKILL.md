@@ -129,7 +129,7 @@ One stall wakes the planner once. The check keeps the stall in its state file, s
 
 A session in another permission mode than the fleet sessions (`auto`) can have its `SendMessage` held for approval or lost. A test from an `auto` session reached an `auto` fleet session, but it could not cover a default-mode sender. So after a nudge, check the pane after a few minutes. If a `[Cross-session delivery notice]` says the message is held, or the session did not react, run `~/.claude/skills/fleet/watch.sh --nudge <fleet-session> <project> <name>`. It types the nudge text into that window only when the pane is idle with an empty prompt box and a claude process below it, and it logs the nudge.
 
-A window named `<name>-done` is a replaced session. It raises nothing while it owns no docs. A doc left under that old name still raises `LOST` or `GONE`. Handle each line as in the list above. Questions and merges do not come through this check: `plans watch` carries them.
+A window named `<name>-done` is a replaced session. It raises nothing while it owns no docs. A doc left under that old name still raises `LOST` or `GONE`. Handle each line as in the list above.
 
 ## Placeholders
 
