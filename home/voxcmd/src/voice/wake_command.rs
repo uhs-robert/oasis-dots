@@ -1,8 +1,9 @@
 //! `voxcmd internal wake-command [pick] < <wav>`: runs a run-in, a command said in one breath with the wake word
 //! ("Cortana open firefox"), from its recording
 //!
-//! The contract, which the wake listener is to call it by:
-//! - stdin is the recording as a 16 kHz mono WAV file (a memfd: voxtype opens it again as `/dev/stdin`).
+//! The contract, which the wake listener calls it by:
+//! - stdin is the recording as a 16 kHz mono WAV file (a memfd: voxtype opens it again as `/dev/stdin`). It is released
+//!   once transcribed, so a long command does not hold the audio.
 //! - `pick` names the picker or card that was open when the recording began: `PickId::encode`'s text, or `-` for none.
 //!   Without it, the one open when this starts counts.
 //! - stdout gets one byte (`BEGAN`) right before the command begins or the question is answered, and nothing else. Give
@@ -24,8 +25,8 @@
 //! ("remind me ...", "solve ...") has no exact match (`Router::exact_match`), nor has a timer with a name. A target has
 //! one when its words are whole words of one candidate (`resolve::the_one_named`), or with `target_match = "words"` when
 //! it is no weak match.
-//! All else ends silently: words a false wake took in must leave no toast and no log line. Lines here hold lengths only, and from the
-//! transcript on `debug::withhold` keeps back every other.
+//! All else ends silently: words a false wake took in must leave no toast and no log line. Lines here hold lengths
+//! only, and from the transcript on `debug::withhold` keeps back every other.
 use super::{time_scaled, voxtype_state, voxtype_write_mark, wake_confirm};
 use crate::ask::reply::{self, RunInReply};
 use crate::ask::{self, PickId};
@@ -84,6 +85,7 @@ fn hear(pick: Option<&str>) -> Ended {
     let Some(transcript) = wake_confirm::transcribe("/dev/stdin", MODEL, limit, LOG_AS) else {
         return Ended::Failed;
     };
+    release_audio();
     debug::withhold();
     let Some(words) = command_words(&transcript, &WakeWords::from_env()) else {
         return Ended::NothingToRun;
@@ -93,6 +95,10 @@ fn hear(pick: Option<&str>) -> Ended {
         words.chars().count()
     ));
     if normalize(&words).is_empty() {
+        // The transcription took seconds: a picker opened meanwhile is not the one the recording would answer.
+        if ask::read_pending().as_ref().map(PickId::of) != start.pick {
+            return Ended::NotFree;
+        }
         return Ended::WakeWordAlone;
     }
     // Asked once: a command that began may itself open a session or a picker before its next step.
@@ -120,6 +126,15 @@ fn hear(pick: Option<&str>) -> Ended {
         Some(true) => Ended::Ran,
         Some(false) => Ended::NotFree,
         None => Ended::NothingToRun,
+    }
+}
+
+/// Points stdin at /dev/null. Only the transcription reads the recording, and a command may run for long.
+fn release_audio() {
+    use std::os::fd::AsRawFd;
+    if let Ok(null) = std::fs::File::open("/dev/null") {
+        // SAFETY: both descriptors are open, and dup2 replaces fd 0 in place.
+        unsafe { libc::dup2(null.as_raw_fd(), 0) };
     }
 }
 
