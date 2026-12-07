@@ -159,11 +159,15 @@ impl Voice {
     }
 
     fn leftovers(&self, pid: u32) -> Vec<PathBuf> {
-        [format!("discard.{pid}"), format!("threshold.{pid}")]
-            .iter()
-            .map(|name| self.runtime().join(name))
-            .filter(|path| path.exists())
-            .collect()
+        [
+            format!("discard.{pid}"),
+            format!("threshold.{pid}"),
+            format!("watching.{pid}"),
+        ]
+        .iter()
+        .map(|name| self.runtime().join(name))
+        .filter(|path| path.exists())
+        .collect()
     }
 }
 
@@ -797,6 +801,35 @@ fn listen_while_a_watcher_routes_drops_the_steps_it_has_not_begun() {
     watcher.wait().unwrap();
     assert_eq!(starts(&voice), 0);
     assert!(!voice.work("ran").exists(), "the second step ran after the cancel");
+}
+
+#[test]
+fn listen_with_an_ask_waiting_records_its_reply_even_while_a_watcher_routes() {
+    let voice = Voice::new();
+    let mut watcher = routing_watcher(&voice, "do slow");
+    assert!(wait_for(|| voice.debug_log().contains("watch: transcript")));
+    let mut asking = asker(&voice);
+    pending_pick(&voice, &asking);
+    assert!(voice.output(&["listen"]).status.success());
+    end(&mut asking);
+    assert_eq!(starts(&voice), 1, "{}", voice.calls());
+    assert!(!voice.runtime().join(format!("discard.{}", watcher.id())).exists());
+    assert!(watcher.wait().unwrap().success());
+    assert_eq!(std::fs::read_to_string(voice.work("done")).unwrap(), "done\n");
+}
+
+#[test]
+fn a_second_press_before_the_watcher_has_its_transcript_cancels_and_starts_nothing() {
+    let voice = Voice::new();
+    // The watcher saw the recording and voxtype is idle again, but no transcript is there yet.
+    let mut watcher = voice.watcher(&["route", "-", "0", ""], &[], false);
+    voice.set_state("idle");
+    assert!(voice.output(&["listen"]).status.success());
+    assert!(watcher.wait().unwrap().success());
+    assert_eq!(voice.calls(), "", "no cancel and no second recording");
+    assert!(voice.debug_log().contains("still starting or waiting"));
+    assert!(!voice.debug_log().contains("watch: recording discarded"));
+    assert_eq!(voice.leftovers(watcher.id()), Vec::<PathBuf>::new());
 }
 
 #[test]

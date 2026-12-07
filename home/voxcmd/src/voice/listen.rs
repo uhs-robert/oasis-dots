@@ -101,7 +101,7 @@ fn listen_locked_for(
     match state.as_str() {
         "recording" => return voxtype_record("stop", &[]),
         "transcribing" => return cancel_transcription(start_only),
-        "idle" if !start_only && discard_routing_watchers() => return true,
+        "idle" if !start_only && press_on_a_watcher(lock) => return true,
         "idle" => {}
         _ => {
             notify::notify(Kind::Error, "voxcmd", &format!("voxtype is not ready ({state})"));
@@ -163,14 +163,6 @@ fn listen_locked_for(
     true
 }
 
-/// The watchers a press may drop: those routing a spoken command, which no session or ask is waiting on.
-fn routing_watchers() -> Vec<stop::LiveWatcher> {
-    stop::live_watchers()
-        .into_iter()
-        .filter(|watcher| watcher.handler == Handler::Route.name())
-        .collect()
-}
-
 /// A press while voxtype transcribes drops the transcript: voxtype is cancelled and the routing watcher is flagged, so
 /// whatever it read is not run (a cancel that lands after voxtype has begun typing cannot recall the text). Left
 /// alone when a reply or a session turn is the one waiting for the transcript: those own their own cancel
@@ -192,18 +184,27 @@ fn cancel_transcription(start_only: bool) -> bool {
     voxtype_record("cancel", &[])
 }
 
-/// A press while voxtype is idle but a watcher still routes (or acts on) what was said: the watcher is flagged to
-/// drop the steps it has not begun, and no new recording starts. An action already running finishes. True when there
-/// was such a watcher.
-fn discard_routing_watchers() -> bool {
-    let watchers = routing_watchers();
-    for watcher in &watchers {
+/// A press while voxtype is idle but a route watcher still runs, with no ask, picker or session wanting the press for
+/// a reply or a turn. A watcher that has read its transcript is flagged to drop the steps it has not begun (an action
+/// already running finishes). One that has not is still waiting for its recording to show or its transcript: the press
+/// is swallowed, since a flag would cancel that recording and a second recording would be orphaned. True when the
+/// press was taken.
+fn press_on_a_watcher(lock: &SessionLock) -> bool {
+    let watchers: Vec<_> = stop::live_watchers()
+        .into_iter()
+        .filter(|watcher| watcher.handler == Handler::Route.name())
+        .collect();
+    if watchers.is_empty() || ask::read_pending().is_some() || session::state(lock).is_some() {
+        return false;
+    }
+    for watcher in watchers.iter().filter(|watcher| watcher.is_routing()) {
+        debug("listen: a watcher is still routing, discarding what it heard");
         stop::flag_watcher(watcher);
     }
-    if !watchers.is_empty() {
-        debug("listen: a watcher is still routing, discarding what it heard");
+    if watchers.iter().any(|watcher| !watcher.is_routing()) {
+        debug("listen: a watcher is still starting or waiting for its transcript, leaving it");
     }
-    !watchers.is_empty()
+    true
 }
 
 /// A one-recording mode's recording is over (voxtype is idle when this is asked) and its watcher, some process other

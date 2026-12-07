@@ -84,6 +84,7 @@ pub fn run(args: &[String]) -> Result<(), CliError> {
         }
         Heard::Discarded | Heard::Nothing => return Ok(()),
     };
+    cleanup.mark_routing();
     if heard_private {
         debug(&format!(
             "watch: a transcript of {} characters goes to {}",
@@ -219,6 +220,7 @@ fn ended_unseen(last_state: &str, last_mark: Option<(i64, i64)>, state: &str, ma
 /// What a watcher leaves behind it to undo, however it ends.
 struct Cleanup {
     discard_flag: PathBuf,
+    marker: PathBuf,
     threshold_file: PathBuf,
     /// An ask's recording owner file, which holds this watcher's pid while the recording is its.
     owner_file: Option<PathBuf>,
@@ -239,24 +241,33 @@ impl Cleanup {
         }
         let discard_flag = paths::discard_flag(pid);
         let threshold_file = paths::threshold_file(pid);
+        let marker = paths::watcher_marker(pid);
         let _ = std::fs::remove_file(&discard_flag);
         let _ = std::fs::remove_file(&threshold_file);
         let owner_file = inherited_owner_file();
         let mut on_signal = vec![
+            RemovedOnSignal::new(&marker),
             RemovedOnSignal::new(&discard_flag),
             RemovedOnSignal::new(&threshold_file),
         ];
         if let Some(owner_file) = &owner_file {
             on_signal.push(RemovedOnSignal::if_holding(owner_file, &format!("{pid}\n")));
         }
+        let _ = std::fs::write(&marker, "");
         Self {
             discard_flag,
+            marker,
             threshold_file,
             owner_file,
             detector: None,
             ends_session,
             _on_signal: on_signal,
         }
+    }
+
+    /// The transcript is read: from here the watcher runs what was said, which a voice key may drop.
+    fn mark_routing(&self) {
+        let _ = std::fs::write(&self.marker, paths::WATCHER_ROUTING);
     }
 
     fn stop_detector(&mut self) {
@@ -281,6 +292,8 @@ impl Cleanup {
 impl Drop for Cleanup {
     fn drop(&mut self) {
         self.stop_detector();
+        // First: a flag written after the marker is gone is for a watcher that is ending (`stop::flag_watcher`).
+        let _ = std::fs::remove_file(&self.marker);
         let _ = std::fs::remove_file(&self.discard_flag);
         let _ = std::fs::remove_file(&self.threshold_file);
         self.release_recording_ownership();

@@ -76,33 +76,22 @@ fn is_wake_listener(cmdline: &[u8]) -> bool {
     name.starts_with(b"voxcmd") && args.take(2).eq([&b"wake"[..], b"listen"])
 }
 
-/// A listen's watcher that will hand its transcript to `reply` is running for this user's voxcmd and answers `pending`:
-/// the pending pick has a reply recording attached. A watcher pinned to an earlier pick (the bar reopened its picker)
-/// is not attached to this one, since its reply is refused. The watcher outlives the recording while it hands the
-/// answer over, which also counts.
-/// Matched by `XDG_RUNTIME_DIR` too, so a sandbox or a parallel suite's watcher is not taken for this one's.
-fn reply_watcher_running_for(pending: &ask::PendingPick) -> bool {
-    let Ok(entries) = std::fs::read_dir("/proc") else {
-        return false;
-    };
-    let runtime_dir = paths::user_runtime_dir();
-    entries.flatten().any(|entry| {
-        let proc_dir = entry.path();
-        std::fs::read(proc_dir.join("cmdline")).is_ok_and(|cmdline| is_reply_watcher_for(&cmdline, pending))
-            && std::fs::read(proc_dir.join("environ")).is_ok_and(|environ| runtime_dir_of(&environ) == runtime_dir)
-    })
-}
-
-/// A running listen watcher of this runtime dir: its pid, and the handler it was started for.
+/// A running listen watcher of this runtime dir: its pid, the handler it was started for and its command line.
 pub(super) struct LiveWatcher {
     pub pid: u32,
     pub handler: String,
-    /// Its start time, which tells it from a process that reuses the pid.
-    start: String,
+    cmdline: Vec<u8>,
 }
 
-/// Every watcher of this user's voxcmd that runs now, matched by `XDG_RUNTIME_DIR` as `reply_watcher_running_for` is.
-/// A pid file would go stale when a watcher is killed; /proc cannot.
+impl LiveWatcher {
+    /// It has read its transcript and runs what was said (`paths::watcher_marker`).
+    pub fn is_routing(&self) -> bool {
+        std::fs::read_to_string(paths::watcher_marker(self.pid)).is_ok_and(|held| held == paths::WATCHER_ROUTING)
+    }
+}
+
+/// Every watcher of this user's voxcmd that runs now, matched by `XDG_RUNTIME_DIR` too, so a sandbox or a parallel
+/// suite's watcher is not taken for this one's. Found in /proc, which a killed watcher cannot leave stale.
 pub(super) fn live_watchers() -> Vec<LiveWatcher> {
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return Vec::new();
@@ -113,10 +102,10 @@ pub(super) fn live_watchers() -> Vec<LiveWatcher> {
         .filter_map(|entry| {
             let pid = entry.file_name().to_str()?.parse().ok()?;
             let proc_dir = entry.path();
-            let handler = watcher_handler(&std::fs::read(proc_dir.join("cmdline")).ok()?)?;
+            let cmdline = std::fs::read(proc_dir.join("cmdline")).ok()?;
+            let handler = watcher_handler(&cmdline)?;
             let environ = std::fs::read(proc_dir.join("environ")).ok()?;
-            let start = process_start_time(pid)?;
-            (runtime_dir_of(&environ) == runtime_dir).then_some(LiveWatcher { pid, handler, start })
+            (runtime_dir_of(&environ) == runtime_dir).then_some(LiveWatcher { pid, handler, cmdline })
         })
         .collect()
 }
@@ -132,14 +121,25 @@ fn watcher_handler(cmdline: &[u8]) -> Option<String> {
     String::from_utf8(args.next()?.to_vec()).ok()
 }
 
-/// Flags `watcher`'s recording as discarded. A watcher that ends between the scan and the flag has already removed its
-/// flags, so one written now would sit there until a process with the same pid starts: it is taken back when the
-/// watcher is gone or its pid is another process's.
+/// Flags `watcher`'s recording as discarded. A watcher removes its marker before its flag when it ends, so a flag
+/// written while the marker is gone is for a watcher that is ending, and is taken back. Written first and checked
+/// after: a watcher that ends in between removes the flag itself. Only a watcher SIGKILLed in the same instant leaves
+/// one, and the next watcher with that pid clears it as it starts.
 pub(super) fn flag_watcher(watcher: &LiveWatcher) {
     flag(watcher.pid);
-    if process_start_time(watcher.pid).is_none_or(|now| now != watcher.start) {
+    if !paths::watcher_marker(watcher.pid).exists() {
         let _ = std::fs::remove_file(paths::discard_flag(watcher.pid));
     }
+}
+
+/// A listen's watcher that will hand its transcript to `reply` is running for this user's voxcmd and answers `pending`:
+/// the pending pick has a reply recording attached. A watcher pinned to an earlier pick (the bar reopened its picker)
+/// is not attached to this one, since its reply is refused. The watcher outlives the recording while it hands the
+/// answer over, which also counts.
+fn reply_watcher_running_for(pending: &ask::PendingPick) -> bool {
+    live_watchers()
+        .iter()
+        .any(|watcher| is_reply_watcher_for(&watcher.cmdline, pending))
 }
 
 /// `<voxcmd> internal watch reply <token> <private> <settings> [pin]`, as `listen` starts it, unpinned or pinned to

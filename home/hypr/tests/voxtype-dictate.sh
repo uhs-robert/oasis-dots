@@ -29,7 +29,11 @@ cat >"$stubs/setsid" <<'STUB'
 #!/usr/bin/env bash
 echo "setsid" >>"$LOG"
 STUB
-chmod +x "$stubs"/*
+cat >"$work/voxcmd" <<'STUB'
+#!/usr/bin/env bash
+echo "voxcmd $*" >>"$LOG"
+STUB
+chmod +x "$stubs"/* "$work/voxcmd"
 
 fail=0
 # press <state> <expected log>: runs the script with voxtype in <state>.
@@ -37,7 +41,7 @@ press() {
   local state=$1 want=$2 got
   echo "$state" >"$work/runtime/voxtype/state"
   : >"$log"
-  LOG=$log XDG_RUNTIME_DIR=$work/runtime PATH=$stubs:$tools "$script" >/dev/null 2>&1
+  LOG=$log VOXCMD=${VOXCMD_STUB:-$work/voxcmd} XDG_RUNTIME_DIR=$work/runtime PATH=$stubs:$tools "$script" >/dev/null 2>&1
   sleep 0.3 # the detached media poller logs after the script exits
   got=$(cat "$log")
   if [ "$got" != "$want" ]; then
@@ -47,7 +51,8 @@ press() {
 }
 
 press recording 'voxtype record stop'
-press transcribing 'voxtype record cancel'
+press transcribing 'voxcmd listen'
+VOXCMD_STUB=$work/absent press transcribing 'voxtype record cancel'
 press idle $'playerctl status\nplayerctl pause\nvoxtype record start\nsetsid'
 press booting ''
 
