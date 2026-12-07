@@ -17,7 +17,7 @@ verbs = [{ action = "ok", match = 'do ok' }, { action = "slow", match = 'do slow
 [actions]
 ok = { run = "echo ran >> $WORK/ran", silent = true }
 hooked = { run = "echo hooked >> $WORK/hooked", silent = true, candidates = "echo go >> $WORK/hook-started; sleep 1; echo now" }
-slow = { run = "sleep 2; echo done >> $WORK/done", silent = true }
+slow = { run = "echo started >> $WORK/started; sleep 2; echo done >> $WORK/done", silent = true }
 "#;
 
 struct Voice {
@@ -777,7 +777,7 @@ fn starts(voice: &Voice) -> usize {
 fn listen_while_a_watcher_routes_flags_it_and_starts_no_recording() {
     let voice = Voice::new();
     let mut watcher = routing_watcher(&voice, "do slow");
-    assert!(wait_for(|| voice.debug_log().contains("watch: transcript")));
+    assert!(wait_for(|| voice.work("started").exists()));
     assert!(voice.output(&["listen"]).status.success());
     assert_eq!(starts(&voice), 0, "{}", voice.calls());
     assert!(!voice.calls().contains("setsid"));
@@ -808,7 +808,7 @@ fn listen_while_a_watcher_routes_drops_the_steps_it_has_not_begun() {
 fn listen_with_an_ask_waiting_records_its_reply_even_while_a_watcher_routes() {
     let voice = Voice::new();
     let mut watcher = routing_watcher(&voice, "do slow");
-    assert!(wait_for(|| voice.debug_log().contains("watch: transcript")));
+    assert!(wait_for(|| voice.work("started").exists()));
     let mut asking = asker(&voice);
     pending_pick(&voice, &asking);
     assert!(voice.output(&["listen"]).status.success());
@@ -881,6 +881,20 @@ fn listen_while_a_dictation_transcribes_cancels_it() {
     voice.set_state("transcribing");
     assert!(voice.output(&["listen"]).status.success());
     assert_eq!(voice.calls(), "voxtype record cancel\n");
+}
+
+#[test]
+fn listen_cancels_a_new_transcription_without_flagging_a_reply_that_has_its_transcript() {
+    let voice = Voice::new();
+    let mut watcher = voice.watcher(&["reply", "-", "0", ""], &[], false);
+    voice.set_state("transcribing");
+    assert!(wait_for(|| voice.debug_log().contains("watch: voxtype transcribing")));
+    // The reply has what it waited for: it holds the marker a watcher writes once it routes.
+    std::fs::write(voice.runtime().join(format!("watching.{}", watcher.id())), "routing").unwrap();
+    assert!(voice.output(&["listen"]).status.success());
+    assert_eq!(voice.calls(), "voxtype record cancel\n");
+    assert!(!voice.runtime().join(format!("discard.{}", watcher.id())).exists());
+    end(&mut watcher);
 }
 
 #[test]

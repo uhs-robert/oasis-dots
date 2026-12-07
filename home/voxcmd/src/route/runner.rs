@@ -60,6 +60,11 @@ impl<'a> Runner<'a> {
         self.may_run_exact.is_some()
     }
 
+    /// A spoken step is its watcher's whole run, so the watcher's discard flag stops it as it stops a sequence's step.
+    fn stopped_by_voice(&self) -> bool {
+        self.rt.came_by_voice && super::sequence_run::sequence_stopped()
+    }
+
     fn may_run(&self) -> bool {
         self.may_run_exact.is_none_or(|may_run| may_run())
     }
@@ -132,7 +137,7 @@ impl<'a> Runner<'a> {
                 return StepResult::new(StepOutcome::NoMatch).with_exit_code(0);
             }
             Some(Builtin::VoiceHelp) => {
-                if !self.may_run() {
+                if !self.may_run() || self.stopped_by_voice() {
                     return StepResult::new(StepOutcome::Discarded);
                 }
                 return StepResult::new(StepOutcome::Cancelled).with_exit_code(crate::help::run(self));
@@ -170,7 +175,7 @@ impl<'a> Runner<'a> {
         // Stop Voice or a voice key may have flagged the watcher while routing ran (a slow hook, the window query); bash
         // looked only at the top of the step, so this is stricter on purpose: nothing runs after the user said stop. A
         // spoken single step is the watcher's whole run, so it counts as much as a sequence's step.
-        if (in_sequence || self.rt.came_by_voice) && super::sequence_run::sequence_stopped() {
+        if in_sequence && super::sequence_run::sequence_stopped() || self.stopped_by_voice() {
             return StepResult::new(StepOutcome::Discarded);
         }
         // After routing, whose hooks take time.
