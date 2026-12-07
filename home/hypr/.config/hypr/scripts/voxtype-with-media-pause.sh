@@ -4,6 +4,7 @@
 # transcript to voxcmd. While it transcribes, a press cancels. Media resumes when the recording this script started
 # ends, whichever key (or voxtype's max duration) ends it.
 
+VOXCMD="${VOXCMD:-$HOME/.local/bin/voxcmd}"
 STATE_FILE="${XDG_RUNTIME_DIR:-/tmp}/voxtype/state"
 
 voxtype_state() { cat "$STATE_FILE" 2>/dev/null || echo idle; }
@@ -30,9 +31,15 @@ fi
 case "$(voxtype_state)" in
 recording) exec voxtype record stop ;;
 idle) ;;
-# Transcribing: a press drops the text. Media already resumed when the recording ended, and a cancel that lands as
+# Transcribing: a press drops the text. voxcmd cancels it when the words are a voice command, so its watcher does not
+# route them, and cancels voxtype either way. Media already resumed when the recording ended, and a cancel that lands as
 # voxtype starts typing cannot recall what is typed.
-transcribing) exec voxtype record cancel ;;
+transcribing)
+  if [ -x "$VOXCMD" ]; then
+    exec "$VOXCMD" listen
+  fi
+  exec voxtype record cancel
+  ;;
 *) exit 0 ;;
 esac
 

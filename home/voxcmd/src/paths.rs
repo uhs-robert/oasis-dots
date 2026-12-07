@@ -90,6 +90,15 @@ pub fn discard_flag(pid: u32) -> PathBuf {
     runtime_dir().join(format!("discard.{pid}"))
 }
 
+/// Present while the listen watcher with this pid runs: empty until it has read its transcript, `routing` after. The
+/// watcher removes it first when it ends, so a flag written for it after that is known to be stale.
+pub fn watcher_marker(pid: u32) -> PathBuf {
+    runtime_dir().join(format!("watching.{pid}"))
+}
+
+/// What `watcher_marker` holds once the watcher has its transcript and runs what was said.
+pub const WATCHER_ROUTING: &str = "routing";
+
 /// The trace of listening, routing and replies that the suites read; written while the file exists or `VOXCMD_DEBUG`
 /// is set.
 pub fn debug_log() -> PathBuf {
