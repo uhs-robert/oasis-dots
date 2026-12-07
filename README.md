@@ -338,7 +338,7 @@ Plugin management with `ya pkg` and a root Yazi that stays in sync with your key
 
 ## 🎙️ Voice Commands
 
-`voxcmd` turns a voxtype recording into a command: `SUPER + COMMA` starts listening and runs what you said, like "next track" or "volume to 40", once you pause. `SUPER + PERIOD` is plain Speech to Text, and either key stops whichever recording is running; `SUPER + SHIFT + COMMA` cancels all voice activity. Commands come from drop-in TOML integrations, with media and volume shipped as the example. See [home/voxcmd/.config/voxcmd/README.md](home/voxcmd/.config/voxcmd/README.md). Live Firefox tabs need DesertFox with its bridge and `bridge_share_tabs` on.
+`voxcmd` turns a voxtype recording into a command: `SUPER + COMMA` starts listening and runs what you said, like "next track" or "volume to 40", once you pause. `SUPER + PERIOD` is plain Speech to Text, and either key stops whichever recording is running and cancels one that is being transcribed; `SUPER + SHIFT + COMMA` cancels all voice activity. Commands come from drop-in TOML integrations, with media and volume shipped as the example. See [home/voxcmd/.config/voxcmd/README.md](home/voxcmd/.config/voxcmd/README.md). Live Firefox tabs need DesertFox with its bridge and `bridge_share_tabs` on.
 
 ## 📅 Calendar
 

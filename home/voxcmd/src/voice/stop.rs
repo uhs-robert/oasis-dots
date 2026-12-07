@@ -53,7 +53,7 @@ pub fn run() -> Result<(), CliError> {
     Ok(())
 }
 
-fn flag(pid: u32) {
+pub(super) fn flag(pid: u32) {
     let _ = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -91,6 +91,55 @@ fn reply_watcher_running_for(pending: &ask::PendingPick) -> bool {
         std::fs::read(proc_dir.join("cmdline")).is_ok_and(|cmdline| is_reply_watcher_for(&cmdline, pending))
             && std::fs::read(proc_dir.join("environ")).is_ok_and(|environ| runtime_dir_of(&environ) == runtime_dir)
     })
+}
+
+/// A running listen watcher of this runtime dir: its pid, and the handler it was started for.
+pub(super) struct LiveWatcher {
+    pub pid: u32,
+    pub handler: String,
+    /// Its start time, which tells it from a process that reuses the pid.
+    start: String,
+}
+
+/// Every watcher of this user's voxcmd that runs now, matched by `XDG_RUNTIME_DIR` as `reply_watcher_running_for` is.
+/// A pid file would go stale when a watcher is killed; /proc cannot.
+pub(super) fn live_watchers() -> Vec<LiveWatcher> {
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    let runtime_dir = paths::user_runtime_dir();
+    entries
+        .flatten()
+        .filter_map(|entry| {
+            let pid = entry.file_name().to_str()?.parse().ok()?;
+            let proc_dir = entry.path();
+            let handler = watcher_handler(&std::fs::read(proc_dir.join("cmdline")).ok()?)?;
+            let environ = std::fs::read(proc_dir.join("environ")).ok()?;
+            let start = process_start_time(pid)?;
+            (runtime_dir_of(&environ) == runtime_dir).then_some(LiveWatcher { pid, handler, start })
+        })
+        .collect()
+}
+
+/// The handler of `<voxcmd> internal watch <handler> ...`, as `listen` starts it.
+fn watcher_handler(cmdline: &[u8]) -> Option<String> {
+    let mut args = cmdline.split(|&byte| byte == 0);
+    let program = args.next().unwrap_or_default();
+    let name = program.rsplit(|&byte| byte == b'/').next().unwrap_or_default();
+    if !name.starts_with(b"voxcmd") || !args.by_ref().take(2).eq([&b"internal"[..], b"watch"]) {
+        return None;
+    }
+    String::from_utf8(args.next()?.to_vec()).ok()
+}
+
+/// Flags `watcher`'s recording as discarded. A watcher that ends between the scan and the flag has already removed its
+/// flags, so one written now would sit there until a process with the same pid starts: it is taken back when the
+/// watcher is gone or its pid is another process's.
+pub(super) fn flag_watcher(watcher: &LiveWatcher) {
+    flag(watcher.pid);
+    if process_start_time(watcher.pid).is_none_or(|now| now != watcher.start) {
+        let _ = std::fs::remove_file(paths::discard_flag(watcher.pid));
+    }
 }
 
 /// `<voxcmd> internal watch reply <token> <private> <settings> [pin]`, as `listen` starts it, unpinned or pinned to

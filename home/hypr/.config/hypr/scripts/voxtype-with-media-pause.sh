@@ -1,8 +1,8 @@
 #!/bin/bash
 # Speech to Text: dictate with voxtype, pausing media while it records.
 # While voxtype records, every voice key only stops it, so this also ends a voxcmd recording and leaves its
-# transcript to voxcmd. Media resumes when the recording this script started ends, whichever key (or voxtype's
-# max duration) ends it.
+# transcript to voxcmd. While it transcribes, a press cancels. Media resumes when the recording this script started
+# ends, whichever key (or voxtype's max duration) ends it.
 
 STATE_FILE="${XDG_RUNTIME_DIR:-/tmp}/voxtype/state"
 
@@ -30,7 +30,9 @@ fi
 case "$(voxtype_state)" in
 recording) exec voxtype record stop ;;
 idle) ;;
-# Transcribing: the text is already on its way.
+# Transcribing: a press drops the text. Media already resumed when the recording ended, and a cancel that lands as
+# voxtype starts typing cannot recall what is typed.
+transcribing) exec voxtype record cancel ;;
 *) exit 0 ;;
 esac
 

@@ -13,7 +13,7 @@ Voice commands on top of [voxtype](https://github.com/peteonrails/voxtype). Spea
 
 `SUPER` is `Config.leader`, and Leader is the leader menu (`SUPER + SPACE`).
 
-While voxtype records, any voice key only stops it, and the recording's own mode handles what was said: a voice command still runs, dictation is still typed. So `SUPER + COMMA` then `SUPER + PERIOD` runs a command, and `SUPER + PERIOD` then `SUPER + COMMA` types. A key pressed while voxtype transcribes does nothing. Speech to Text pauses playing media and resumes it when its recording ends, whichever key or timeout ends it.
+While voxtype records, any voice key only stops it, and the recording's own mode handles what was said: a voice command still runs, dictation is still typed. So `SUPER + COMMA` then `SUPER + PERIOD` runs a command, and `SUPER + PERIOD` then `SUPER + COMMA` types. A key pressed while voxtype transcribes cancels it: nothing is typed or run. `SUPER + COMMA` pressed while a spoken command is still being run drops the steps not yet begun and starts no new recording; a step already running finishes. A cancel that arrives as voxtype is already typing cannot take the text back, and voxtype still keeps an empty cancelled row in its history. Speech to Text pauses playing media and resumes it when its recording ends, whichever key or timeout ends it.
 
 While a voxcmd picker or confirm card is open, Voice Command records a reply to it instead of a new command (see [Picker](#picker) and [Confirm](#confirm)).
 
