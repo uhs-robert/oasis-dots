@@ -12,10 +12,11 @@ use common::gone_within;
 
 const INTEGRATION: &str = r#"
 name = "Tools"
-verbs = [{ action = "ok", match = 'do ok' }]
+verbs = [{ action = "ok", match = 'do ok' }, { action = "slow", match = 'do slow' }]
 
 [actions]
 ok = { run = "echo ran >> $WORK/ran", silent = true }
+slow = { run = "sleep 2; echo done >> $WORK/done", silent = true }
 "#;
 
 struct Voice {
@@ -733,10 +734,10 @@ fn listen_with_an_ask_waiting_replies_with_a_shorter_speech_minimum() {
 }
 
 #[test]
-fn listen_stops_a_recording_and_leaves_a_transcription_alone() {
+fn listen_stops_a_recording_and_cancels_a_transcription() {
     let cases: [(&str, &[&str], bool, &str); 5] = [
         ("recording", &["listen"], true, "voxtype record stop\n"),
-        ("transcribing", &["listen"], true, ""),
+        ("transcribing", &["listen"], true, "voxtype record cancel\n"),
         // A reply's recording never ends one the user is making.
         ("recording", &["listen", "--start-only"], false, ""),
         ("transcribing", &["listen", "--start-only"], false, ""),
@@ -753,6 +754,111 @@ fn listen_stops_a_recording_and_leaves_a_transcription_alone() {
         assert_eq!(voice.output(args).status.success(), succeeds, "{state} {args:?}");
         assert_eq!(voice.calls(), calls, "{state} {args:?}");
     }
+}
+
+/// A watcher that heard `said` and routes it now: voxtype is idle again and the transcript is read.
+fn routing_watcher(voice: &Voice, said: &str) -> Child {
+    std::fs::write(voice.runtime().join("transcript.txt"), format!("{said}\n")).unwrap();
+    let watcher = voice.watcher(&["route", "-", "0", ""], &[], false);
+    voice.set_state("idle");
+    watcher
+}
+
+fn starts(voice: &Voice) -> usize {
+    voice.calls().matches("voxtype record start").count()
+}
+
+#[test]
+fn listen_while_a_watcher_routes_flags_it_and_starts_no_recording() {
+    let voice = Voice::new();
+    let mut watcher = routing_watcher(&voice, "do slow");
+    assert!(wait_for(|| voice.debug_log().contains("watch: transcript")));
+    assert!(voice.output(&["listen"]).status.success());
+    assert_eq!(starts(&voice), 0, "{}", voice.calls());
+    assert!(!voice.calls().contains("setsid"));
+    assert!(voice.debug_log().contains("listen: a watcher is still routing"));
+    // The running action finishes; the flag is the watcher's own to remove.
+    assert!(watcher.wait().unwrap().success());
+    assert_eq!(std::fs::read_to_string(voice.work("done")).unwrap(), "done\n");
+    assert_eq!(voice.leftovers(watcher.id()), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn listen_while_a_watcher_routes_drops_the_steps_it_has_not_begun() {
+    let voice = Voice::new();
+    let mut watcher = routing_watcher(&voice, "do slow and then do ok");
+    assert!(wait_for(|| voice.debug_log().contains("watch: transcript")));
+    assert!(wait_for(|| voice
+        .runtime()
+        .join("sequences")
+        .read_dir()
+        .is_ok_and(|mut dir| dir.next().is_some())));
+    assert!(voice.output(&["listen"]).status.success());
+    watcher.wait().unwrap();
+    assert_eq!(starts(&voice), 0);
+    assert!(!voice.work("ran").exists(), "the second step ran after the cancel");
+}
+
+#[test]
+fn listen_while_voxtype_transcribes_cancels_it_and_the_routing_watcher_hears_nothing() {
+    let voice = Voice::new();
+    std::fs::write(voice.runtime().join("transcript.txt"), "do ok\n").unwrap();
+    let mut watcher = voice.watcher(&["route", "-", "0", ""], &[], false);
+    voice.set_state("transcribing");
+    assert!(wait_for(|| voice.debug_log().contains("watch: voxtype transcribing")));
+    assert!(voice.output(&["listen"]).status.success());
+    assert!(watcher.wait().unwrap().success());
+    assert!(voice.calls().contains("voxtype record cancel\n"), "{}", voice.calls());
+    assert_eq!(starts(&voice), 0);
+    assert!(!voice.work("ran").exists(), "the cancelled transcript was run");
+    assert!(voice.debug_log().contains("watch: recording discarded"));
+    assert_eq!(voice.leftovers(watcher.id()), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn listen_while_a_dictation_transcribes_cancels_it() {
+    let voice = Voice::new();
+    voice.set_state("transcribing");
+    assert!(voice.output(&["listen"]).status.success());
+    assert_eq!(voice.calls(), "voxtype record cancel\n");
+}
+
+#[test]
+fn listen_leaves_a_reply_s_transcription_alone() {
+    let voice = Voice::new();
+    let mut watcher = voice.watcher(&["reply", "-", "0", ""], &[], false);
+    voice.set_state("transcribing");
+    assert!(wait_for(|| voice.debug_log().contains("watch: voxtype transcribing")));
+    assert!(voice.output(&["listen"]).status.success());
+    assert!(voice.debug_log().contains("leaving it"));
+    assert_eq!(voice.calls(), "");
+    assert!(!voice.runtime().join(format!("discard.{}", watcher.id())).exists());
+    end(&mut watcher);
+}
+
+#[test]
+fn a_press_as_the_watcher_exits_leaves_no_flag_behind() {
+    // The press can land before, during or after the watcher's last look at voxtype, and while it exits. A press after
+    // it has gone may start a recording, which is right; a flag for a watcher that is gone is not.
+    for _ in 0..10 {
+        let voice = Voice::new();
+        let mut watcher = routing_watcher(&voice, "do ok");
+        while watcher.try_wait().unwrap().is_none() {
+            voice.output(&["listen"]);
+            voice.set_state("idle");
+        }
+        assert_eq!(voice.leftovers(watcher.id()), Vec::<PathBuf>::new());
+    }
+}
+
+#[test]
+fn a_stale_discard_flag_does_not_keep_listen_from_recording() {
+    let voice = Voice::new();
+    voice.set_state("idle");
+    // A SIGKILLed watcher's flag: no process is behind it, so nothing is routing.
+    std::fs::write(voice.runtime().join("discard.4000000"), "").unwrap();
+    assert!(voice.output(&["listen"]).status.success());
+    assert_eq!(starts(&voice), 1);
 }
 
 #[test]

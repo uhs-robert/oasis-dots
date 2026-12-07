@@ -1,10 +1,11 @@
-//! `voxcmd listen [--start-only]`: the voice key. Stops voxtype while it records; from idle, starts a recording into
+//! `voxcmd listen [--start-only]`: the voice key. Stops voxtype while it records, cancels it while it transcribes, drops
+//! what a routing watcher has not begun while voxtype is idle; from idle, starts a recording into
 //! the transcript file and leaves a detached watcher (`internal watch`) to route the transcript, to reply with it when
 //! an ask is waiting, or to hear it as the open session's next turn (was `listen` and `listen_locked`)
 //!
 //! The whole listen holds the session lock, so a voice key pressed during a session turn and that turn's own next
 //! listen never both start a recording. A voice key during a session takes it over: its watcher hears the next turn.
-use super::{secs_setting, voxtype_record, voxtype_state};
+use super::{secs_setting, stop, voxtype_record, voxtype_state};
 use crate::ask;
 use crate::debug::debug;
 use crate::exit::CliError;
@@ -99,8 +100,8 @@ fn listen_locked_for(
     }
     match state.as_str() {
         "recording" => return voxtype_record("stop", &[]),
-        // The transcript is already on its way to its owner.
-        "transcribing" => return true,
+        "transcribing" => return cancel_transcription(start_only),
+        "idle" if !start_only && discard_routing_watchers() => return true,
         "idle" => {}
         _ => {
             notify::notify(Kind::Error, "voxcmd", &format!("voxtype is not ready ({state})"));
@@ -160,6 +161,49 @@ fn listen_locked_for(
         session::set_owner(lock, watcher);
     }
     true
+}
+
+/// The watchers a press may drop: those routing a spoken command, which no session or ask is waiting on.
+fn routing_watchers() -> Vec<stop::LiveWatcher> {
+    stop::live_watchers()
+        .into_iter()
+        .filter(|watcher| watcher.handler == Handler::Route.name())
+        .collect()
+}
+
+/// A press while voxtype transcribes drops the transcript: voxtype is cancelled and the routing watcher is flagged, so
+/// whatever it read is not run (a cancel that lands after voxtype has begun typing cannot recall the text). Left
+/// alone when a reply or a session turn is the one waiting for the transcript: those own their own cancel
+/// (Stop Voice). A start-only listen never cancels what someone else started.
+fn cancel_transcription(start_only: bool) -> bool {
+    if start_only {
+        return true;
+    }
+    let watchers = stop::live_watchers();
+    if watchers.iter().any(|watcher| watcher.handler != Handler::Route.name()) {
+        debug("listen: voxtype transcribes for a reply or a session turn, leaving it");
+        return true;
+    }
+    // Flagged first: the watcher then sends no second cancel of its own that could reach a later recording.
+    for watcher in &watchers {
+        stop::flag_watcher(watcher);
+    }
+    debug("listen: cancelling the transcription");
+    voxtype_record("cancel", &[])
+}
+
+/// A press while voxtype is idle but a watcher still routes (or acts on) what was said: the watcher is flagged to
+/// drop the steps it has not begun, and no new recording starts. An action already running finishes. True when there
+/// was such a watcher.
+fn discard_routing_watchers() -> bool {
+    let watchers = routing_watchers();
+    for watcher in &watchers {
+        stop::flag_watcher(watcher);
+    }
+    if !watchers.is_empty() {
+        debug("listen: a watcher is still routing, discarding what it heard");
+    }
+    !watchers.is_empty()
 }
 
 /// A one-recording mode's recording is over (voxtype is idle when this is asked) and its watcher, some process other

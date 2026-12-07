@@ -24,7 +24,8 @@ Act.define("zoom.toggle", {
   run = Ipc("zoom", "toggle"),
 })
 
--- While voxtype records, either key stops it and the recording's own mode handles the result.
+-- While voxtype records, either key stops it and the recording's own mode handles the result. While it transcribes,
+-- either key cancels it.
 -- Stop Voice ends everything instead.
 Act.define("voice.dictate", {
   label = "Speech to Text",
