@@ -12,13 +12,13 @@ Write every sentence by the `plain-writing` skill. The `release-notes` skill set
 
 ## Baseline
 
-The notes describe what changed since the last stable release. Find it with `gh release list --exclude-pre-releases --exclude-drafts --limit 1`. GitHub marks alphas, betas and release candidates as pre-releases, so the command skips them. If the repo has no GitHub releases, use `git tag --sort=-creatordate` and skip pre-release tags.
+The notes describe what changed between two points. The target is the tag of the release being written, or the commit it will tag. The baseline is the newest stable release older than the target. List candidates with `gh release list --exclude-pre-releases --exclude-drafts`. GitHub marks alphas, betas and release candidates as pre-releases, so the command skips them. When you edit an existing release, the list includes that release. Skip it and take the one before. If the repo has no GitHub releases, use `git tag --sort=-creatordate` and skip pre-release tags.
 
 Do not write the notes since the last pre-release. Do not paste the commit log, the merged PR list or GitHub's generated notes as the body. Those record the work. They do not tell a user what changed for them.
 
 ## Check every entry against the baseline
 
-Before publishing, test each entry against the code at the baseline tag: `git show <tag>:<path>` and `git log <tag>..HEAD`.
+Before publishing, test each entry against the code at both ends: `git show <baseline>:<path>`, `git show <target>:<path>` and `git log <baseline>..<target>`. Use `HEAD` as the target only when the release will tag `HEAD`.
 
 - A feature absent at the baseline is new. Describe it as new, even if it changed many times between pre-releases.
 - Drop churn between pre-releases, such as a renamed option or a moved command. No user of the baseline saw the old form.
@@ -66,13 +66,14 @@ With no earlier releases, use this order and skip any section with nothing in it
 
 Write the body to `RELEASE.md` at the repo root, so the owner can edit it before publishing. Keep the file local and untracked:
 
-- If `git check-ignore -q RELEASE.md` fails, add `RELEASE.md` to `.git/info/exclude`. Do not add it to `.gitignore`, because that changes a tracked file.
+- If the repo tracks `RELEASE.md` (`git ls-files --error-unmatch RELEASE.md` succeeds), use `RELEASE.draft.md` instead. The rules below then apply to that name.
+- If `git check-ignore -q RELEASE.md` fails, append `RELEASE.md` to the file `git rev-parse --git-path info/exclude` prints. In a linked worktree `.git` is a file, so do not write to `.git/info/exclude` directly. Do not add it to `.gitignore`, because that changes a tracked file.
 - If `RELEASE.md` already exists, read it first. It holds the owner's edits. Update it in place and keep their wording unless the baseline check rules an entry out.
 - Never commit or stage it.
 
 ## Publish
 
-Publish from the draft file: `gh release create <tag> --notes-file RELEASE.md`, or `gh release edit <tag> --notes-file RELEASE.md` for an existing release. The file keeps Markdown and backticks safe from the shell. Add `--prerelease` for a pre-release, and `--draft` when the owner has not approved the text yet.
+Publish from the draft file: `gh release create <tag> --notes-file RELEASE.md`, or `gh release edit <tag> --notes-file RELEASE.md` for an existing release. The file keeps Markdown and backticks safe from the shell. If the tag does not exist yet, pass `--target <commit>` with the commit the checks used. Without it, GitHub tags the tip of the default branch. Add `--prerelease` for a pre-release, and `--draft` when the owner has not approved the text yet.
 
 ## Example
 
