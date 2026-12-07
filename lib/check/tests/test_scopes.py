@@ -69,16 +69,16 @@ CASES = [
     ("home/quickshell/.config/quickshell/ui/effects/scanlines.frag", " quickshell"),
     ("home/quickshell/.config/quickshell/ui/effects/scanlines.frag.qsb", " quickshell"),
     # voxcmd. A suite's own files reach that suite only; what several read reaches each of them.
-    ("home/voxcmd/tests/run.sh", " voxclick"),
-    ("home/voxcmd/tests/lib.sh", " voxclick"),
-    ("home/voxcmd/tests/run-phrases.sh", " voxphrases"),
-    ("home/voxcmd/tests/run-calendar.sh", " voxrest"),
-    ("home/voxcmd/tests/run-wake.sh", " voxrest"),
-    ("home/voxcmd/tests/sandbox.sh", " voxphrases voxclick voxrest"),
-    ("home/voxcmd/tests/firefox-profile", "ruff voxphrases voxclick voxrest"),
-    ("home/voxcmd/tests/fixtures/binds.json", " voxphrases voxclick voxrest"),
-    ("home/voxcmd/tests/fixtures/overview.json", " voxclick"),
-    ("home/voxcmd/tests/fixtures/ocr.tsv", " voxphrases"),
+    ("home/voxcmd/tests/run.sh", " checkscope voxclick"),
+    ("home/voxcmd/tests/lib.sh", " checkscope voxclick"),
+    ("home/voxcmd/tests/run-phrases.sh", " checkscope voxphrases"),
+    ("home/voxcmd/tests/run-calendar.sh", " checkscope voxrest"),
+    ("home/voxcmd/tests/run-wake.sh", " checkscope voxrest"),
+    ("home/voxcmd/tests/sandbox.sh", " checkscope voxphrases voxclick voxrest"),
+    ("home/voxcmd/tests/firefox-profile", "ruff checkscope voxphrases voxclick voxrest"),
+    ("home/voxcmd/tests/fixtures/binds.json", " checkscope voxphrases voxclick voxrest"),
+    ("home/voxcmd/tests/fixtures/overview.json", " checkscope voxclick"),
+    ("home/voxcmd/tests/fixtures/ocr.tsv", " checkscope voxphrases"),
     ("home/voxcmd/tests/fixtures/x.txt", " voxphrases voxclick voxrest"),
     # The crate's sources reach the suites that build it; its tests, snapshots and goldens only cargo test (voxrust).
     ("home/voxcmd/src/main.rs", " voxphrases voxclick voxrest voxrust"),
@@ -90,12 +90,12 @@ CASES = [
     ("home/voxcmd/.local/share/voxcmd/hook-cache.sh", " voxphrases voxclick voxrest voxrust"),
     ("home/voxcmd/.config/voxcmd/replacements.d/resize", " voxphrases voxclick voxrest voxrust"),
     ("home/voxcmd/tests/snapshots/cli__x.snap", " voxrust"),
-    ("home/voxcmd/tests/fixtures/match-goldens.tsv", " voxrust"),
-    ("home/voxcmd/tests/fixtures/monitor-places/grid.none.json", " voxrust"),
-    ("home/voxcmd/tests/fixtures/autostop-parity-goldens.json", " voxrust"),
+    ("home/voxcmd/tests/fixtures/match-goldens.tsv", " checkscope voxrust"),
+    ("home/voxcmd/tests/fixtures/monitor-places/grid.none.json", " checkscope voxrust"),
+    ("home/voxcmd/tests/fixtures/autostop-parity-goldens.json", " checkscope voxrust"),
     # Consumers that lib/check/steps/qml_paths.py names reach the quickshell scope beside their own.
     ("home/voxcmd/src/timer.rs", " voxphrases voxclick voxrest voxrust quickshell"),
-    ("home/voxcmd/tests/run-monitors.sh", " voxclick quickshell"),
+    ("home/voxcmd/tests/run-monitors.sh", " checkscope voxclick quickshell"),
     # voxtype is the duck suite's; the daemon runs the voxcmd suites and the prompt is also asserted by the wake suite.
     ("home/voxtype/tests/run-duck.sh", " voxduck"),
     ("home/voxtype/.local/bin/voxtype-daemon", " voxphrases voxclick voxrest"),
@@ -171,10 +171,20 @@ class PathScopes(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(scopes.path_scopes(path).split(), [scopes.VOX_RUST])
 
+    def test_a_voxcmd_suite_edit_reaches_the_tripwire_that_reads_it(self):
+        """test_voxcmd_suite_scopes.py reads every script and fixture under tests/, so an edit of one runs checkscope
+        (#1828, the gap commit 6329834e3 closed by hand for the voxrest fixtures)."""
+        for path in ("home/voxcmd/tests/fixtures/binds.json", "home/voxcmd/tests/fixtures/overview.json",
+                     "home/voxcmd/tests/fixtures/wake/x.json", "home/voxcmd/tests/fixtures/match/x.json",
+                     "home/voxcmd/tests/run-wake.sh", "home/voxcmd/tests/run.sh", "home/voxcmd/tests/lib.sh",
+                     "home/voxcmd/tests/bin/x", "home/voxcmd/tests/firefox-profile"):
+            with self.subTest(path=path):
+                self.assertIn("checkscope", scopes.path_scopes(path).split())
+
     def test_a_voxcmd_click_edit_selects_only_the_click_sub_scope(self):
         for path in ("home/voxcmd/tests/run.sh", "home/voxcmd/tests/run-sessions.sh", "home/voxcmd/tests/fixtures/overview.json"):
             with self.subTest(path=path):
-                self.assertEqual(scopes.path_scopes(path).split(), [scopes.VOX_CLICK])
+                self.assertEqual(scopes.path_scopes(path).split(), ["checkscope", scopes.VOX_CLICK])
         click_steps = [step.name for step in scopes.STEPS if step.scope == scopes.VOX_CLICK]
         self.assertEqual(click_steps, ["voxcmd-click"])
 
