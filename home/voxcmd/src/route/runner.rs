@@ -60,9 +60,10 @@ impl<'a> Runner<'a> {
         self.may_run_exact.is_some()
     }
 
-    /// A spoken step is its watcher's whole run, so the watcher's discard flag stops it as it stops a sequence's step.
+    /// A spoken step is its watcher's whole run, so the watcher's discard flag stops it as it stops a sequence's step. A
+    /// session turn is left out: its step still runs after Stop Voice, only without listening.
     fn stopped_by_voice(&self) -> bool {
-        self.rt.came_by_voice && super::sequence_run::sequence_stopped()
+        self.rt.came_by_voice && !self.rt.in_session_turn && super::sequence_run::sequence_stopped()
     }
 
     fn may_run(&self) -> bool {
