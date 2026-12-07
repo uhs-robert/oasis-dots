@@ -30,7 +30,7 @@ check() {
     fail=$((fail + 1))
   fi
 }
-has_name() { t list-windows -F '#{window_name}' | grep -qx "$1"; }
+has_name() { grep -qx "$1" < <(t list-windows -F '#{window_name}'); }
 
 # run <window name> <script> [args]: runs a script as the pane of a new window with that name
 run() {

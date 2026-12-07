@@ -41,8 +41,8 @@ check() {
 windows() { t list-windows -a -F '#{window_name}' | sort | tr '\n' ' '; }
 not() { ! "$@"; }
 # flag_has_value <pane text> <flag> <value>: the stand-in prints one argument per line, so the value follows its flag
-flag_has_value() { grep -x -A1 -- "arg:$2" <<<"$1" | grep -qx -- "arg:$3"; }
-has_name() { t list-windows -a -F '#{window_name}' | grep -qx "$1"; }
+flag_has_value() { grep -qx -- "arg:$3" < <(grep -x -A1 -- "arg:$2" <<<"$1"); }
+has_name() { grep -qx "$1" < <(t list-windows -a -F '#{window_name}'); }
 pane_of() { t capture-pane -p -t "$1"; }
 
 PATH=$work/bin:$PATH t new-session -d -s main -c "$work" "sleep 300" || {
@@ -60,7 +60,7 @@ settle() { sleep 1; }
 # pane_shows <target> <line>: waits up to 10 s until the pane holds that line
 pane_shows() {
   for _ in $(seq 1 100); do
-    ! pane_of "$1" 2>/dev/null | grep -qxF -- "$2" || return 0
+    ! grep -qxF -- "$2" < <(pane_of "$1" 2>/dev/null) || return 0
     sleep 0.1
   done
   return 1

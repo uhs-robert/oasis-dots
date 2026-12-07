@@ -151,7 +151,7 @@ seed_home() {
   # Fixed public coordinates: without them the tracked "auto" default looks the owner's city up by IP (ipwho.is) and shows it.
   printf '{"latitude": 40.7128, "longitude": -74.006, "location_name": "Kokiri Forest"}\n' >"$shadow_home/.local/state/quickshell/weather.local.json"
   # Opt-in: with frames the GoldenEye skin shows the footage, without them its drawn fallback.
-  [[ -n ${SHADOW_GOLDENEYE_FRAMES:-} && -d $owner_data/quickshell/goldeneye-frames ]] && cp -rL "$owner_data/quickshell/goldeneye-frames" "$shadow_home/.local/share/quickshell/"
+  [[ -n ${SHADOW_GOLDENEYE_FRAMES:-} && -d $owner_data/quickshell/goldeneye-frames ]] && cp -RL "$owner_data/quickshell/goldeneye-frames" "$shadow_home/.local/share/quickshell/"
   [[ -f $owner_config/fontconfig/fonts.conf ]] && cp -L "$owner_config/fontconfig/fonts.conf" "$shadow_home/.config/fontconfig/"
   # The owner's user fonts are read in place (38 MB, not state); fontconfig's cache goes to the throwaway HOME.
   if [[ -d $owner_data/fonts ]]; then
@@ -414,7 +414,7 @@ host_output_listed() {
 
 held_keyboard_listed() { shadow_hyprctl devices -j 2>/dev/null | jq -e '.keyboards | length > 0' >/dev/null; }
 hypr_socket_ready() { compgen -G "$runtime/hypr/*/.socket.sock" >/dev/null; }
-output_listed() { shadow_hyprctl monitors "$@" -j 2>/dev/null | grep -q '"WAYLAND-1"'; }
+output_listed() { grep -q '"WAYLAND-1"' < <(shadow_hyprctl monitors "$@" -j 2>/dev/null); }
 
 # owner-test-bar.sh build only makes a worktree, merges and runs just check; it never stops or swaps the live bar.
 # With no branches the bar comes from the caller's worktree (or --from DIR) as it is on disk, uncommitted edits
@@ -513,7 +513,7 @@ up() {
   src=$(resolve_source "${branches[@]}")
   local t_src=$(($(now_ms) - t0))
   # A plain copy with links resolved, so later edits or removal of a worktree cannot change the running bar.
-  cp -rL "$src" "$qs_dir"
+  cp -RL "$src" "$qs_dir"
   overlay_ignored_assets "$src"
   echo "${src%/"$qs_rel"}" >"$base/source"
   seed_home
@@ -784,7 +784,7 @@ set_voxtype() {
   echo "$state" >>"$runtime/voxtype-state"
 }
 
-player_listed() { "${shadow_env[@]}" playerctl -l 2>/dev/null | grep -qx shadowfake; }
+player_listed() { grep -qx shadowfake < <("${shadow_env[@]}" playerctl -l 2>/dev/null); }
 
 # A fake MPRIS player on the shadow's private bus, so the media popup has a track. It starts from shadow_env, never
 # client_env (it needs no Wayland), and only once the shadow's own bus socket exists. A second start replaces the first
