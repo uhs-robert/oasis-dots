@@ -242,6 +242,9 @@ impl Cleanup {
         let discard_flag = paths::discard_flag(pid);
         let threshold_file = paths::threshold_file(pid);
         let marker = paths::watcher_marker(pid);
+        // Before the flag goes: a marker left by a SIGKILLed watcher of this pid still says routing, and a press that
+        // read it would flag this watcher after its flag was cleared.
+        let _ = std::fs::write(&marker, "");
         let _ = std::fs::remove_file(&discard_flag);
         let _ = std::fs::remove_file(&threshold_file);
         let owner_file = inherited_owner_file();
@@ -253,7 +256,6 @@ impl Cleanup {
         if let Some(owner_file) = &owner_file {
             on_signal.push(RemovedOnSignal::if_holding(owner_file, &format!("{pid}\n")));
         }
-        let _ = std::fs::write(&marker, "");
         Self {
             discard_flag,
             marker,

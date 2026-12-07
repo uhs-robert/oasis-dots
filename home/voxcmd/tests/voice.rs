@@ -12,10 +12,11 @@ use common::gone_within;
 
 const INTEGRATION: &str = r#"
 name = "Tools"
-verbs = [{ action = "ok", match = 'do ok' }, { action = "slow", match = 'do slow' }]
+verbs = [{ action = "ok", match = 'do ok' }, { action = "slow", match = 'do slow' }, { action = "hooked", match = 'do hooked {target}' }]
 
 [actions]
 ok = { run = "echo ran >> $WORK/ran", silent = true }
+hooked = { run = "echo hooked >> $WORK/hooked", silent = true, candidates = "echo go >> $WORK/hook-started; sleep 1; echo now" }
 slow = { run = "sleep 2; echo done >> $WORK/done", silent = true }
 "#;
 
@@ -830,6 +831,32 @@ fn a_second_press_before_the_watcher_has_its_transcript_cancels_and_starts_nothi
     assert!(voice.debug_log().contains("still starting or waiting"));
     assert!(!voice.debug_log().contains("watch: recording discarded"));
     assert_eq!(voice.leftovers(watcher.id()), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn a_press_while_a_single_step_routes_stops_it_before_it_starts() {
+    let voice = Voice::new();
+    let mut watcher = routing_watcher(&voice, "do hooked now");
+    // The candidates hook is routing's slow part: the action has not begun.
+    assert!(wait_for(|| voice.work("hook-started").exists()));
+    assert!(voice.output(&["listen"]).status.success());
+    watcher.wait().unwrap();
+    assert!(!voice.work("hooked").exists(), "the single step ran after the cancel");
+    assert_eq!(starts(&voice), 0);
+}
+
+#[test]
+fn listen_cancel_only_cancels_a_transcription_and_does_nothing_else() {
+    for (state, calls) in [
+        ("transcribing", "voxtype record cancel\n"),
+        ("idle", ""),
+        ("recording", ""),
+    ] {
+        let voice = Voice::new();
+        voice.set_state(state);
+        assert!(voice.output(&["listen", "--cancel-only"]).status.success(), "{state}");
+        assert_eq!(voice.calls(), calls, "{state}");
+    }
 }
 
 #[test]

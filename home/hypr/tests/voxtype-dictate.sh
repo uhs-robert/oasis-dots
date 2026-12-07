@@ -51,7 +51,7 @@ press() {
 }
 
 press recording 'voxtype record stop'
-press transcribing 'voxcmd listen'
+press transcribing 'voxcmd listen --cancel-only'
 VOXCMD_STUB=$work/absent press transcribing 'voxtype record cancel'
 press idle $'playerctl status\nplayerctl pause\nvoxtype record start\nsetsid'
 press booting ''
