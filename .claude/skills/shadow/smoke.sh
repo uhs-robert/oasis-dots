@@ -215,7 +215,7 @@ reload_bar() {
       break
     }
     # A config that fails to load leaves the old instance answering, so give up at once.
-    qlog | tail -n 5 | grep -q 'Failed to load configuration' && return 1
+    grep -q 'Failed to load configuration' < <(qlog | tail -n 5) && return 1
     sleep 0.2
   done
   ((seen)) || return 1

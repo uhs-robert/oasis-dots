@@ -505,7 +505,7 @@ wait_for() {
   return 1
 }
 claude_in() { claude_runs_in "$(t display-message -p -t "$1" '#{pane_pid}')"; }
-pane_has() { t capture-pane -p -t "$1" | grep -qF -- "$2"; }
+pane_has() { grep -qF -- "$2" < <(t capture-pane -p -t "$1"); }
 idle_pane() { claude_in "$1" && pane_has "$1" '❯'; }
 idle_ready() { for target in "$@"; do wait_for idle_pane "$target"; done; }
 # leave_claude <target>: the pane becomes the shell that is left when claude exits

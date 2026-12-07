@@ -115,7 +115,7 @@ for i in "${!names[@]}"; do
     else
       hits=0
     fi
-    tmux capture-pane -p -t "$target" 2>/dev/null | grep -qF -- "$head_of_prompt" && seen=1
+    grep -qF -- "$head_of_prompt" < <(tmux capture-pane -p -t "$target" 2>/dev/null) && seen=1
     ((seen)) && break
     sleep 0.5
   done

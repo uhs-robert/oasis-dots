@@ -173,7 +173,7 @@ verify() {
     echo "$errors" >&2
     die "the bar started but logged errors (above); $load_hint"
   }
-  $log 2>&1 | grep -q 'Configuration Loaded' || die "no 'Configuration Loaded' in the log yet"
+  grep -q 'Configuration Loaded' < <($log 2>&1) || die "no 'Configuration Loaded' in the log yet"
   echo "owner-test-bar: loaded cleanly"
 }
 
