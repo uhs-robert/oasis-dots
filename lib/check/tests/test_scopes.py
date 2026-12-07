@@ -76,7 +76,7 @@ CASES = [
     ("home/voxcmd/tests/run-wake.sh", " voxrest"),
     ("home/voxcmd/tests/sandbox.sh", " voxphrases voxclick voxrest"),
     ("home/voxcmd/tests/firefox-profile", "ruff voxphrases voxclick voxrest"),
-    ("home/voxcmd/tests/fixtures/binds.json", " voxphrases voxclick"),
+    ("home/voxcmd/tests/fixtures/binds.json", " voxphrases voxclick voxrest"),
     ("home/voxcmd/tests/fixtures/overview.json", " voxclick"),
     ("home/voxcmd/tests/fixtures/ocr.tsv", " voxphrases"),
     ("home/voxcmd/tests/fixtures/x.txt", " voxphrases voxclick voxrest"),
