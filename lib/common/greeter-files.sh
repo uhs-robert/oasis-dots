@@ -70,9 +70,9 @@ copy_greeter_qs_files() {
     if [[ $entry == *'*'* ]]; then
       matches=$(cd "$qs" && find "$(dirname "$entry")" -maxdepth 1 -name "$(basename "$entry")" -print0 | tr '\0' '\n') || return 1
       [[ -n $matches ]] || return 1
-      (cd "$qs" && find "$(dirname "$entry")" -maxdepth 1 -name "$(basename "$entry")" -exec cp -r --parents -t "$dest/" {} +) || return 1
+      (cd "$qs" && find "$(dirname "$entry")" -maxdepth 1 -name "$(basename "$entry")" -exec cp -R --parents -t "$dest/" {} +) || return 1
     else
-      (cd "$qs" && cp -r --parents "${entry%/}" "$dest/") || return 1
+      (cd "$qs" && cp -R --parents "${entry%/}" "$dest/") || return 1
     fi
   done
 }

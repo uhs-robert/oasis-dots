@@ -24,9 +24,9 @@ fi
 tree="$scratch/tree"
 mkdir -p "$tree/lib/install" "$tree/home/pkg/.config" "$scratch/stubs" "$scratch/home"
 cp "$repo_dir/install.sh" "$tree/"
-cp -r "$repo_dir/lib/common" "$tree/lib/"
+cp -R "$repo_dir/lib/common" "$tree/lib/"
 cp "$repo_dir"/lib/install/*.sh "$tree/lib/install/"
-[[ -d $repo_dir/packages ]] && cp -r "$repo_dir/packages" "$tree/"
+[[ -d $repo_dir/packages ]] && cp -R "$repo_dir/packages" "$tree/"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$scratch/stubs/systemctl"
 chmod +x "$scratch/stubs/systemctl"
 

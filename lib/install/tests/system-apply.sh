@@ -266,7 +266,7 @@ grep -q 'Nothing to copy' "$scratch/out" || fail 'the diff after an apply is not
 
 case_name='the recipes'
 for recipe in diff apply; do
-  grep -A6 "^system-$recipe:" "$repo_dir/justfile" | grep -qx "    ${recipe}_system_files" || fail "system-$recipe does not run ${recipe}_system_files"
+  grep -qx "    ${recipe}_system_files" < <(grep -A6 "^system-$recipe:" "$repo_dir/justfile") || fail "system-$recipe does not run ${recipe}_system_files"
 done
 grep -q 'system/ /$' "$repo_dir/justfile" && fail 'the justfile still copies system/ whole'
 

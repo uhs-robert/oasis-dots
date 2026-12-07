@@ -41,7 +41,7 @@ expected_texts() {
     ;;
   greeter)
     if [[ $path == etc/greetd/quickshell/* ]]; then
-      echo 'greeter.sh cp -r "$repo/system/etc/greetd/quickshell/."'
+      echo 'greeter.sh cp -R "$repo/system/etc/greetd/quickshell/."'
       echo "greeter.sh --chmod=D755,F$mode"
     else
       echo "greeter.sh sudo install -Dm$mode '\$repo/system/$path' /$path"

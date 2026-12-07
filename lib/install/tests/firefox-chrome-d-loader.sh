@@ -30,7 +30,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cp -r --reflink=auto "$fx_src" "$work/fx" || exit 1
+cp -R --reflink=auto "$fx_src" "$work/fx" || exit 1
 # The copy must not depend on the host's install: a real chrome.d would load its scripts here, and the host may lack the autoconfig.
 rm -rf "$work/fx/chrome.d" "$work/fx/mozilla.cfg"
 install -Dm644 "$repo_dir/system/usr/lib/firefox/defaults/pref/autoconfig.js" "$work/fx/defaults/pref/autoconfig.js" || exit 1
