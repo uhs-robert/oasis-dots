@@ -29,6 +29,9 @@ pub enum Command {
         /// Start the recording and return; the turn ends elsewhere
         #[arg(long)]
         start_only: bool,
+        /// Only cancel a transcription; never start or stop a recording
+        #[arg(long, conflicts_with = "start_only")]
+        cancel_only: bool,
     },
     /// End the session and cancel anything open or recording
     Stop,

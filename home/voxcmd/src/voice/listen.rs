@@ -39,9 +39,18 @@ impl Handler {
     }
 }
 
-/// `voxcmd listen [--start-only]`. Exit 1 when no recording could be started or stopped (with `--start-only`, also
-/// when voxtype was not idle).
-pub fn run(start_only: bool) -> Result<(), CliError> {
+/// `voxcmd listen [--start-only | --cancel-only]`. Exit 1 when no recording could be started or stopped (with
+/// `--start-only`, also when voxtype was not idle). `--cancel-only` is for a press that means cancel and never a
+/// recording: it cancels a transcription and does nothing in any other state.
+pub fn run(start_only: bool, cancel_only: bool) -> Result<(), CliError> {
+    if cancel_only {
+        // Under the lock a listen holds, so the state read here is the one the cancel acts on.
+        let _lock = SessionLock::take();
+        if voxtype_state() == "transcribing" {
+            cancel_transcription(false);
+        }
+        return Ok(());
+    }
     if listen(start_only, None) {
         Ok(())
     } else {

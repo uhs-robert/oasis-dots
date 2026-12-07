@@ -167,9 +167,10 @@ impl<'a> Runner<'a> {
             active_before,
             in_sequence,
         };
-        // Stop Voice may have flagged the sequence while routing ran (a slow hook, the window query); bash looked only
-        // at the top of the step, so this is stricter on purpose: nothing runs after the user said stop.
-        if in_sequence && super::sequence_run::sequence_stopped() {
+        // Stop Voice or a voice key may have flagged the watcher while routing ran (a slow hook, the window query); bash
+        // looked only at the top of the step, so this is stricter on purpose: nothing runs after the user said stop. A
+        // spoken single step is the watcher's whole run, so it counts as much as a sequence's step.
+        if (in_sequence || self.rt.came_by_voice) && super::sequence_run::sequence_stopped() {
             return StepResult::new(StepOutcome::Discarded);
         }
         // After routing, whose hooks take time.

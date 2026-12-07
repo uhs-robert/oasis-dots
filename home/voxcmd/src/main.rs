@@ -89,7 +89,10 @@ fn dispatch(command: Command) -> Result<Option<String>, CliError> {
         Command::Run(args) => route::runner::run(args).map(|()| None),
         Command::Explain(args) => route::trace::run(args).map(Some),
         Command::Reply(args) => ask::reply::run(args),
-        Command::Listen { start_only } => voice::listen::run(start_only).map(|()| None),
+        Command::Listen {
+            start_only,
+            cancel_only,
+        } => voice::listen::run(start_only, cancel_only).map(|()| None),
         Command::Stop => voice::stop::run().map(|()| None),
         Command::Session(SessionCommand::End) => {
             session::run_end();
