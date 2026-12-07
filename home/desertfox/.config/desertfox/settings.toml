@@ -1,13 +1,13 @@
 default_engine = "google"
 home_page = "desertfox"
-which_key_border = "chamfer"
+which_key_border = "square"
 # DesertFox reserves new_tab_page for phase 3 and does not apply it yet; set the new-tab override separately until then.
 new_tab_page = "desertfox"
 
 bridge = true
 
 # Follow the desktop theme; the Hyprland theme generator pushes its name with `desertfox theme`.
-theme = "desktop"
+theme = "oasis_moonlight"
 newtab_bookmarks = false
 newtab_recent_tabs = false
 newtab_top_sites = false
@@ -15,9 +15,7 @@ newtab_command_hint = false
 newtab_weather = true
 newtab_weather_units = "imperial"
 newtab_closed_tabs = false
-font_family_mono = "Maple Mono NF"
-font_family = "Maple Mono NF"
 item_navigator = "shipped"
-default_site_rows_off = []
 browser_bar = true
 blur_on_load = true
+newtab_clock = "digital"
