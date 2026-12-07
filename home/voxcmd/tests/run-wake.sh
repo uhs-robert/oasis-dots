@@ -311,7 +311,8 @@ chmod +x "$voxtype_dir/voxtype"
 daemon_args() { PATH="$voxtype_dir:$PATH" XDG_DATA_HOME="$package_dir/.local/share" XDG_CONFIG_HOME="$SANDBOX_DIR/no-config" "$tests_dir/../../voxtype/.local/bin/voxtype-daemon"; }
 
 printf 'VOXCMD_DUCK_MEDIA_VOLUME=20\n' >"$voice_env"
-check "daemon prompt is the bare wake word, without the sentence" 1 "$(daemon_args | grep -c -e '--initial-prompt base Cortana\.')"
+check "daemon prompt is the base prompt alone" 1 "$(daemon_args | grep -cE -e '--initial-prompt base (-q )?daemon')"
+check "daemon prompt has no wake word" 0 "$(daemon_args | grep -ci -e 'cortana')"
 check "daemon prompt has no wake sentence" 0 "$(daemon_args | grep -c -e 'Voice commands')"
 prompt_script="$tests_dir/../../voxtype/.local/bin/voxtype-prompt"
 voxtype_prompt() { PATH="$voxtype_dir:$PATH" XDG_CONFIG_HOME="$SANDBOX_DIR/no-config" "$prompt_script" "$@"; }
