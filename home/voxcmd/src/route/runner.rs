@@ -175,11 +175,12 @@ impl<'a> Runner<'a> {
         // Stop Voice or a voice key may have flagged the watcher while routing ran (a slow hook, the window query); bash
         // looked only at the top of the step, so this is stricter on purpose: nothing runs after the user said stop. A
         // spoken single step is the watcher's whole run, so it counts as much as a sequence's step.
-        if in_sequence && super::sequence_run::sequence_stopped() || self.stopped_by_voice() {
+        if in_sequence && super::sequence_run::sequence_stopped() {
             return StepResult::new(StepOutcome::Discarded);
         }
-        // After routing, whose hooks take time.
-        if !self.may_run() {
+        // After routing, whose hooks take time. `may_run` goes first: the wake listener reads from it that the command
+        // was refused, and the watcher's flag reaches it the same way.
+        if !self.may_run() || self.stopped_by_voice() {
             return StepResult::new(StepOutcome::Discarded);
         }
         let mut result = if needs_pick(&options) {
