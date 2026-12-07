@@ -57,7 +57,7 @@ not_called() { ! called "$1"; }
 
 # A fresh / on btrfs, with no snapper config. $1 "mounted" gives .snapshots its own subvolume mount.
 fresh_root() {
-  rm -rf "$scratch/root" "$scratch/configs" "$state" "$calls"
+  rm -rf "${scratch:?}/root" "${scratch:?}/configs" "$state" "$calls"
   mkdir -p "$scratch/root" "$scratch/configs" "$state"
   touch "$calls"
   echo btrfs >"$state/fstype"

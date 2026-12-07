@@ -550,7 +550,7 @@ check "the click phrases ran from click.toml" "grep -Eq 'Click \(click\.toml\).*
 section "numbered picks"
 pkg=$root/pkg
 mkdir -p "$pkg"
-cp -r "$package/.local" "$pkg/.local"
+cp -R "$package/.local" "$pkg/.local"
 # The package has no .local/bin of its own now (auto-stop is the binary's); the stubs go in one.
 mkdir -p "$pkg/.local/bin"
 ln -sf "$SANDBOX_DIR/bin/voxcmd-pick" "$pkg/.local/bin/voxcmd-pick"
@@ -1714,7 +1714,7 @@ section "voice help"
 # pick does). A cancelled or empty pick and a help without examples are cargo tests (tests/integrations.rs).
 help_pkg=$root/help-pkg
 mkdir -p "$help_pkg"
-cp -r "$package/.local" "$help_pkg/.local"
+cp -R "$package/.local" "$help_pkg/.local"
 # The package has no .local/bin of its own now (auto-stop is the binary's); the stubs go in one.
 mkdir -p "$help_pkg/.local/bin"
 link_voxcmd_build "$help_pkg"

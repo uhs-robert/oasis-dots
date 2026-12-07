@@ -42,7 +42,7 @@ stage_greeter() {
 
   rm -rf "$dest"
   mkdir -p "$dest"
-  cp -r "$repo/system/etc/greetd/quickshell/." "$dest/" || return 1
+  cp -R "$repo/system/etc/greetd/quickshell/." "$dest/" || return 1
   copy_greeter_qs_files "$qs" "$dest" || return 1
   # Not part of the Quickshell tree: greeter_install_cmds installs it to /etc/greetd and keeps it out of the rsync.
   write_greeter_monitors "$dest/monitors.lua" || return 1
@@ -54,14 +54,14 @@ stage_greeter() {
     if [[ -d "$audio_dir" && -n "$(ls -A "$audio_dir")" ]]; then
       rm -rf "${dest:?}/features/lock/skins/$skin/audio"
       mkdir -p "$dest/features/lock/skins/$skin/audio"
-      cp -rL "$audio_dir/." "$dest/features/lock/skins/$skin/audio/"
+      cp -RL "$audio_dir/." "$dest/features/lock/skins/$skin/audio/"
     fi
   done <<<"$audio_skins"
   local frames_dir="${XDG_DATA_HOME:-$HOME/.local/share}/quickshell/goldeneye-frames"
   if (($(cat "$frames_dir/count.txt" 2>/dev/null || echo 0) > 0)); then
     rm -rf "${dest:?}/features/lock/skins/goldeneye/frames"
     mkdir -p "$dest/features/lock/skins/goldeneye/frames"
-    cp -rL "$frames_dir/." "$dest/features/lock/skins/goldeneye/frames/"
+    cp -RL "$frames_dir/." "$dest/features/lock/skins/goldeneye/frames/"
   fi
   if [[ -n ${3:-} && -f "$3/theme/theme.json" ]]; then
     cp "$3/theme/theme.json" "$dest/theme/" || return 1
