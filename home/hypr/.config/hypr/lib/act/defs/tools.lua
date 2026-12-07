@@ -25,7 +25,7 @@ Act.define("zoom.toggle", {
 })
 
 -- While voxtype records, either key stops it and the recording's own mode handles the result. While it transcribes,
--- either key cancels it.
+-- either key cancels it, except a reply or session turn waiting for its transcript (Stop Voice cancels those).
 -- Stop Voice ends everything instead.
 Act.define("voice.dictate", {
   label = "Speech to Text",

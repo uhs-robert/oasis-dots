@@ -31,9 +31,10 @@ fi
 case "$(voxtype_state)" in
 recording) exec voxtype record stop ;;
 idle) ;;
-# Transcribing: a press drops the text. voxcmd cancels it, and only cancels (the state may have moved on since it was read here), when the words are a voice command, so its watcher does not
-# route them, and cancels voxtype either way. Media already resumed when the recording ended, and a cancel that lands as
-# voxtype starts typing cannot recall what is typed.
+# Transcribing: a press drops the text, and `voxcmd listen --cancel-only` does it, so a voice command's watcher does
+# not route the words. It only cancels: the state may have moved on since it was read here. Media already resumed when
+# the recording ended. A cancel that lands as voxtype starts typing cannot recall what is typed. A reply or a session
+# turn that waits for its transcript is left to Stop Voice.
 transcribing)
   if [ -x "$VOXCMD" ]; then
     exec "$VOXCMD" listen --cancel-only

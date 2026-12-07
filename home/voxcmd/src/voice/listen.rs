@@ -175,18 +175,24 @@ fn listen_locked_for(
 /// A press while voxtype transcribes drops the transcript: voxtype is cancelled and the routing watcher is flagged, so
 /// whatever it read is not run (a cancel that lands after voxtype has begun typing cannot recall the text). Left
 /// alone when a reply or a session turn is the one waiting for the transcript: those own their own cancel
-/// (Stop Voice). A start-only listen never cancels what someone else started.
+/// (Stop Voice). One that has its transcript already is not waiting, so a new transcription is cancelled, and only
+/// route watchers are flagged: flagging a reply or a turn would drop it. A start-only listen never cancels what
+/// someone else started.
 fn cancel_transcription(start_only: bool) -> bool {
     if start_only {
         return true;
     }
     let watchers = stop::live_watchers();
-    if watchers.iter().any(|watcher| watcher.handler != Handler::Route.name()) {
+    let is_route = |watcher: &stop::LiveWatcher| watcher.handler == Handler::Route.name();
+    if watchers
+        .iter()
+        .any(|watcher| !is_route(watcher) && !watcher.is_routing())
+    {
         debug("listen: voxtype transcribes for a reply or a session turn, leaving it");
         return true;
     }
     // Flagged first: the watcher then sends no second cancel of its own that could reach a later recording.
-    for watcher in &watchers {
+    for watcher in watchers.iter().filter(|watcher| is_route(watcher)) {
         stop::flag_watcher(watcher);
     }
     debug("listen: cancelling the transcription");
