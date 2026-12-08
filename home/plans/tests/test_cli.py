@@ -30,7 +30,7 @@ WITH_FAKE_PROC = ("import runpy, sys; library, proc, entry = sys.argv[1:4]; sys.
                   "from plans import liveness; liveness.PROC_ROOT = proc; sys.argv = [entry, *sys.argv[4:]]; "
                   "runpy.run_path(entry, run_name='__main__')")
 TODAY = datetime.date.today().isoformat()
-SECTIONS = "\n## Goal\n\n## Decisions\n\n## Plan\n\n## Open questions\n\n{questions}\n## Owner checks\n"
+SECTIONS = "\n## Goal\n\n- Why.\n\n## Decisions\n\n## Plan\n\n## Open questions\n\n{questions}\n## Owner checks\n"
 FAKE_GH = """#!/usr/bin/env python3
 import sys
 args = sys.argv[1:]
@@ -880,6 +880,21 @@ class CliTest(unittest.TestCase):
             ".plans/proj/bad.md:5: status: status 'active' is none of idea, planned, approved, building, review, blocked, parked, done",
             ".plans/proj/bad.md:8: depends-on: no doc 'missing'; drop it if that piece merged",
         ])
+
+    def test_lint_reports_review_without_a_pr_and_an_empty_goal(self):
+        self.add("norpr", 10, status="review")
+        path = self.add("nogoal", 20)
+        self.write(".plans/proj/nogoal.md", self.read(path).replace("- Why.", ""))
+        result = self.plans("lint", code=1)
+        rules = sorted(line.split(": ")[1] for line in result.stdout.splitlines())
+        self.assertEqual(rules, ["empty-goal", "review-no-pr"])
+
+    def test_answer_ticks_the_question_and_records_it(self):
+        self.add("ask", 10, questions="- [ ] Which colour?\n")
+        result = self.plans("answer", "ask", "1", "Blue")
+        self.assertEqual(result.stdout, "ticked: Which colour?\n")
+        self.assertEqual(self.plans("questions").stdout, "")
+        self.plans("answer", "ask", "1", "Red", code=2)
 
     COPY = "good.sync-conflict-20261109-101500-ABCDEFG.md"
 
