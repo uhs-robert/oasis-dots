@@ -888,14 +888,17 @@ clean_local() {
 attempt_suffix='-(final[0-9]*|pr[0-9]+[a-z]?|retry[0-9]*)'
 
 # Remote branches that are other attempts at the merged head's work: its stem (the head less one attempt suffix) plus one
-# attempt suffix. Neither the bare stem nor a shared word prefix counts: feat/foo-bar is not a sibling of feat/foo.
+# attempt suffix, and the stem itself when the head had a suffix (the first attempt). A shared word prefix does not
+# count: feat/foo-bar is not a sibling of feat/foo. A head with no suffix is its own stem, so it has no bare-stem sibling.
 sibling_branches() {
   local head=$1 stem=$1 ref branch rest
   [[ ! $head =~ ^(.+)${attempt_suffix}$ ]] || stem=${BASH_REMATCH[1]}
   while IFS= read -r ref; do
     branch=${ref#refs/remotes/origin/}
     [[ $branch != "$head" && $branch != "$default" && $branch != HEAD ]] || continue
-    if [[ $branch == "$stem-"* ]]; then
+    if [[ $branch == "$stem" ]]; then
+      printf '%s\n' "$branch"
+    elif [[ $branch == "$stem-"* ]]; then
       rest=${branch#"$stem"}
       [[ ! $rest =~ ^${attempt_suffix}$ ]] || printf '%s\n' "$branch"
     fi
