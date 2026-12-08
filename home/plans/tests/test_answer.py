@@ -88,6 +88,17 @@ class AnswerTest(unittest.TestCase):
             answer.apply(doc, "3", "late")
         self.assertEqual(self.read(self.path), text)
 
+    def test_a_question_that_moved_since_the_read_is_refused_and_nothing_is_written(self):
+        doc = parse.load(self.path)
+        # Another writer removes the first question: the old n=2 ("Second?") would now hit "Third?".
+        text = self.read(self.path).replace("- [ ] Which colour?\n  The bar or the frame.\n", "")
+        with open(self.path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        with self.assertRaises(answer.AnswerError) as caught:
+            answer.apply(doc, "2", "late")
+        self.assertIn("changed", str(caught.exception))
+        self.assertEqual(self.read(self.path), text)
+
     def test_a_doc_owned_on_another_host_is_refused_until_forced(self):
         store.update(parse.load(self.path), {"owner_session": "far-1", "owner_host": test_cli.OTHER_HOST})
         before = self.read(self.path)

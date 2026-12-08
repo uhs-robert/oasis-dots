@@ -271,6 +271,21 @@ class WaitingPrTest(unittest.TestCase):
         self.assertEqual((findings, asked), ([], ["1"]))
 
 
+class TimeoutThenWaitingTest(unittest.TestCase):
+    def test_a_timeout_in_the_regular_checks_skips_the_waiting_check(self):
+        calls = []
+
+        def fake(repo, *args):
+            calls.append(args[:3])
+            return reply(stderr=f"{gh.TIMED_OUT} after 30 s", code=1)
+
+        pr_doc = parse.Doc("/r/.plans/proj/a.md", doc_text("a", 10).replace("pr: none", "pr: 3").replace('waiting_on: ""', 'waiting_on: "#9"'))
+        with mock.patch.object(gh, "gh", fake):
+            findings = gh.check("/r", [pr_doc])
+        self.assertIn("gh-error", [f.rule for f in findings])
+        self.assertNotIn(("pr", "view", "9"), calls)
+
+
 class WaitingPrWithRealGhTest(unittest.TestCase):
     """The same check through the real subprocess call, with gh absent, failing and hanging."""
 

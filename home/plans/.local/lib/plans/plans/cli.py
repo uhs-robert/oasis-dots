@@ -555,6 +555,8 @@ def run_new(args):
     for name in (args.project, args.id):
         if not validate.NAME.fullmatch(name):
             raise UsageError(f"{name!r} must be lowercase letters, digits and dashes")
+    if args.id == retire.ARCHIVE:
+        raise UsageError(f"{retire.ARCHIVE!r} is the folder where `close` archives logs; pick another id")
     if args.project == query.OLD_PROJECTS_DIR:
         raise UsageError(f"{query.OLD_PROJECTS_DIR!r} is the folder of the old layout; pick another project name")
     repo = current_repo()
