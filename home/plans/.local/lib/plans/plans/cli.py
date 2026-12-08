@@ -133,8 +133,8 @@ def build_parser():
     place.add_argument("--before", metavar="ID", help="rank the new doc right before this doc (any project)")
     new.set_defaults(run=run_new)
 
-    for name, help_text in (("close", "delete the doc and its log folder, and drop it from depends_on; run it after a merge"),
-                            ("cancel", "close, plus the open PR (unmerged), the issue (not planned) and a clean worktree")):
+    for name, help_text in (("close", "delete the doc, archive its log folder under .logs/<project>/archive/, and drop it from depends_on; run it after a merge"),
+                            ("cancel", "close (doc deleted, logs archived), plus the open PR (unmerged), the issue (not planned) and a clean worktree")):
         retire_command = commands.add_parser(name, help=help_text)
         retire_command.add_argument("id")
         add_session_option(retire_command)
@@ -143,7 +143,7 @@ def build_parser():
         retire_command.set_defaults(run=run_cancel if name == "cancel" else run_close)
 
     lint = commands.add_parser("lint", help="check every doc against the rules")
-    lint.add_argument("--gh", action="store_true", help="also check PRs, branches and issues on GitHub")
+    lint.add_argument("--gh", action="store_true", help="also check PR, issue and branch state on GitHub, and warn when waiting_on names a merged PR")
     lint.add_argument("--all", action="store_true", help="every repo under ~/.config/plans/roots")
     lint.set_defaults(run=run_lint)
 
