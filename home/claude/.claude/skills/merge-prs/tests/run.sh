@@ -2024,6 +2024,25 @@ check "keeps the local branch with the new commit" "[[ \$(git -C '$root/main' lo
 check "keeps the worktree" "[[ -f '$root/wt-final/late' ]]"
 check "says why" "grep -q 'kept local branch child-final: it moved' <<<\"\$out\""
 
+echo "== siblings: after a merge commit, a sibling that sets one of the PR's files back is kept"
+setup
+# The PR changes two files: a, and a new g2.
+echo a2 >a
+echo g2 >g2
+g add a g2
+g commit -qm "a2 and g2"
+g push -q origin child
+g branch -q child-final child
+g worktree add -q "$root/wt-tmp" child-final
+echo a >"$root/wt-tmp/a"
+g -C "$root/wt-tmp" commit -qam "set a back"
+g worktree remove "$root/wt-tmp"
+g push -q origin child-final
+out=$(PATH="$sib_path" "$script" --method merge 7 2>&1)
+show "$out"
+check "keeps it on origin" "on_origin child-final"
+check "says why" "grep -q 'kept sibling child-final: its a differs from main' <<<\"\$out\""
+
 echo "== siblings: a submodule change hidden by diff.ignoreSubmodules still keeps the sibling"
 setup
 sibling child-final

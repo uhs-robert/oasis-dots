@@ -908,21 +908,24 @@ sibling_branches() {
 # Whether every file the sibling changed since it left the default branch has the default branch's content there, so
 # deleting it loses nothing. Content, not ancestry: a rebase or squash merge gives the same change new commits. All
 # sides are commit ids the caller read once, so a fetch during the run cannot swap what is checked from what is
-# deleted. A sibling with no changes of its own (a pointer branch, a retry before any work) is kept. Its changes are
-# measured from the default branch before the merge: a merge commit makes a copy of the merged head an ancestor, which
-# would otherwise read as no changes. Sets sibling_why when it does not hold. A git failure counts as "not merged".
+# deleted. A sibling with no changes of its own before the merge (a pointer branch, a retry before any work) is kept.
+# Its changes are the files it changed from two bases: the default branch before the merge, since a merge commit makes
+# a copy of the merged head an ancestor, which reads as no changes from the current base; and the current base, since
+# from the older one a file the sibling set back to its old content reads as unchanged, though the merge changed it.
+# Sets sibling_why when it does not hold. A git failure counts as "not merged".
 sibling_merged() {
-  local default_oid=$1 before_oid=$2 oid=$3 base differs changed file
+  local default_oid=$1 before_oid=$2 oid=$3 base base_now differs changed changed_now file
   local -A differs_set=()
   sibling_why=""
-  if ! base=$(git merge-base "$before_oid" "$oid" 2>/dev/null); then
+  if ! base=$(git merge-base "$before_oid" "$oid" 2>/dev/null) || ! base_now=$(git merge-base "$default_oid" "$oid" 2>/dev/null); then
     sibling_why="it shares no history with $default"
     return 1
   fi
-  # quotePath gives both lists the same quoting, so an odd file name cannot split into two lines. A diff.ignoreSubmodules
+  # quotePath gives the lists the same quoting, so an odd file name cannot split into two lines. A diff.ignoreSubmodules
   # setting would hide a gitlink change, so it is overridden.
   if ! differs=$(git -c core.quotePath=true diff --name-only --no-renames --ignore-submodules=none "$default_oid" "$oid" --) ||
-    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames --ignore-submodules=none "$base" "$oid" --); then
+    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames --ignore-submodules=none "$base" "$oid" --) ||
+    ! changed_now=$(git -c core.quotePath=true diff --name-only --no-renames --ignore-submodules=none "$base_now" "$oid" --); then
     sibling_why="cannot compare it with $default"
     return 1
   fi
@@ -938,7 +941,7 @@ sibling_merged() {
       sibling_why="its $file differs from $default"
       return 1
     fi
-  done <<<"$changed"
+  done <<<"$changed"$'\n'"$changed_now"
 }
 
 # The local branch's tip when it holds no commits beyond the checked origin commit; fails otherwise.
@@ -1192,8 +1195,6 @@ not_merged() {
   die "#$1 is $2, not MERGED, after waiting ${wait_s}s; stopping"
 }
 
-# An interrupted earlier run already merged it; finish its local cleanup. Everything here needs the PR's head commit
-# locally: without it the branch cannot be shown to hold nothing the PR lacks, so it is kept.
 # The default branch's commit from before a PR's merge commit (its first parent), or nothing when the PR did not merge by
 # a merge commit or that commit is not on the default branch. With nothing, the sibling cleanup measures from the
 # current default branch, which keeps a copy of the head rather than deleting it.
@@ -1209,6 +1210,8 @@ default_before_merge() {
   printf '%s\n' "${ids[1]}"
 }
 
+# An interrupted earlier run already merged it; finish its local cleanup. Everything here needs the PR's head commit
+# locally: without it the branch cannot be shown to hold nothing the PR lacks, so it is kept.
 merge_pr_already_merged() {
   local pr=$1 head=$2 head_oid=$3
   echo "#$pr already merged"
