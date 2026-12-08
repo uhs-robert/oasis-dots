@@ -1723,6 +1723,179 @@ check "the second head took in the base as it stood before the run" "git -C '$OR
 check "the second head contains the first PR's squash" "git -C '$ORIGIN' merge-base --is-ancestor \$(git -C '$ORIGIN' log --format=%H --grep='^squash: br7' main) br8"
 check "main has both squashes, one each" "[[ \$(git -C '$ORIGIN' log --format=%s main | grep -c '^squash: ') == 2 ]]"
 
+# Sibling cleanup. The wrapper answers the open-PR read (every state file with that head and state=OPEN, plus one per
+# line of $GH_STATE.open_heads; $GH_STATE.pr_list_fail makes it fail) and hands every other call to the fake gh.
+# $GH_STATE.push_on_list names a branch someone pushes to during that read, after the run's last fetch.
+mkdir -p "$suite/sibling-bin"
+cat >"$suite/sibling-bin/gh" <<EOF
+#!/usr/bin/env bash
+if [[ \$* == "pr list"*"--head "*"--state open"* ]]; then
+  [[ ! -e \$GH_STATE.pr_list_fail ]] || { echo "gh: HTTP 502" >&2; exit 1; }
+  if [[ -f \$GH_STATE.push_on_list ]]; then
+    branch=\$(<"\$GH_STATE.push_on_list")
+    rm "\$GH_STATE.push_on_list"
+    w=\$(mktemp -d)
+    git clone -q -b "\$branch" "\$ORIGIN" "\$w/c"
+    echo late >"\$w/c/late"
+    git -C "\$w/c" add late
+    git -C "\$w/c" -c user.name=t -c user.email=t@t commit -qm late
+    git -C "\$w/c" push -q origin "HEAD:\$branch"
+    rm -rf "\$w"
+  fi
+  want=\$(sed -E 's/.*--head ([^ ]+).*/\1/' <<<"\$*")
+  count=0
+  for file in "\$GH_STATE" "\$GH_STATE".[0-9]*; do
+    [[ -f \$file ]] || continue
+    grep -qxF "head=\$want" "\$file" && grep -qx 'state=OPEN' "\$file" && count=\$((count + 1))
+  done
+  [[ ! -f \$GH_STATE.open_heads ]] || count=\$((count + \$(grep -cxF -- "\$want" "\$GH_STATE.open_heads")))
+  echo "\$count"
+  exit 0
+fi
+exec "$here/gh" "\$@"
+EOF
+chmod +x "$suite/sibling-bin/gh"
+sib_path="$suite/sibling-bin:$here:$PATH"
+
+# Pushes a sibling of child: a copy of child, plus a commit adding the file $2 when given.
+sibling() {
+  g branch -q "$1" child
+  if [[ -n ${2-} ]]; then
+    g worktree add -q "$root/wt-tmp" "$1"
+    echo extra >"$root/wt-tmp/$2"
+    g -C "$root/wt-tmp" add "$2"
+    g -C "$root/wt-tmp" commit -qm "extra $2"
+    g worktree remove "$root/wt-tmp"
+  fi
+  g push -q origin "$1"
+}
+on_origin() { git -C "$ORIGIN" show-ref -q --verify "refs/heads/$1"; }
+
+echo "== siblings: merged copies go; extra work, open PRs and other names stay"
+setup
+sibling child-final
+sibling child-pr2b
+sibling child-v2 extra
+sibling child-retry
+echo child-retry >"$GH_STATE.open_heads"
+# These share the prefix but not the stem: an attempt suffix must be the whole rest of the name.
+sibling child-extra
+sibling children
+sibling child-final-old
+g worktree add -q "$root/wt-pr2b" child-pr2b
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "merges" "grep -q '^7 merged (rebase)' <<<\"\$out\""
+check "deletes the merged copy child-final" "! on_origin child-final"
+check "deletes the merged copy child-pr2b" "! on_origin child-pr2b"
+check "removes the clean worktree and local branch of child-pr2b" "[[ ! -d '$root/wt-pr2b' ]] && ! git -C '$root/main' show-ref -q --verify refs/heads/child-pr2b"
+check "keeps child-v2, which has an unmerged change" "on_origin child-v2"
+check "says why it kept child-v2" "grep -q 'kept sibling child-v2: its extra differs from main' <<<\"\$out\""
+check "keeps child-retry, which has an open PR" "on_origin child-retry"
+check "says child-retry has an open PR" "grep -q 'kept sibling child-retry: it has an open PR' <<<\"\$out\""
+check "keeps child-extra, children and child-final-old" "on_origin child-extra && on_origin children && on_origin child-final-old"
+check "does not name the non-siblings" "! grep -qE 'child-extra|children|child-final-old' <<<\"\$out\""
+check "main is still there" "on_origin main"
+
+echo "== siblings: a sibling in a dirty worktree is kept with a warning"
+setup
+sibling child-final
+g worktree add -q "$root/wt-final" child-final
+echo wip >"$root/wt-final/wip"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "keeps it on origin" "on_origin child-final"
+check "keeps the worktree and the local branch" "[[ -f '$root/wt-final/wip' ]] && git -C '$root/main' show-ref -q --verify refs/heads/child-final"
+check "warns" "grep -q 'kept sibling child-final: skipped dirty worktree $root/wt-final' <<<\"\$out\""
+
+echo "== siblings: a local sibling with commits origin lacks is kept"
+setup
+sibling child-final
+g worktree add -q "$root/wt-final" child-final
+echo local >"$root/wt-final/local"
+g -C "$root/wt-final" add local
+g -C "$root/wt-final" commit -qm local
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps it on origin" "on_origin child-final"
+check "says why" "grep -q 'kept sibling child-final: local commits not on origin/child-final' <<<\"\$out\""
+
+echo "== siblings: a push to a sibling after the fetch keeps it"
+setup
+sibling child-final
+echo child-final >"$GH_STATE.push_on_list"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "keeps it on origin" "on_origin child-final"
+check "says the delete failed" "grep -q 'kept sibling child-final: cannot delete it on origin' <<<\"\$out\""
+
+echo "== siblings: gh failing keeps every sibling"
+setup
+sibling child-final
+sibling child-v2
+touch "$GH_STATE.pr_list_fail"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "keeps both" "on_origin child-final && on_origin child-v2"
+check "says why" "grep -q 'kept every sibling of child: cannot read their open PRs' <<<\"\$out\""
+
+echo "== siblings: --no-siblings deletes nothing"
+setup
+sibling child-final
+sibling child-v2
+out=$(PATH="$sib_path" "$script" --no-siblings 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "merges" "grep -q '^7 merged (rebase)' <<<\"\$out\""
+check "keeps both" "on_origin child-final && on_origin child-v2"
+check "says nothing about siblings" "! grep -q sibling <<<\"\$out\""
+out=$(PATH="$sib_path" "$script" --check --no-siblings 7 2>&1)
+code=$?
+check "--check refuses it" "[[ $code != 0 ]] && grep -q 'cannot be combined' <<<\"\$out\""
+
+echo "== siblings: --keep-branch deletes nothing"
+setup
+sibling child-final
+out=$(PATH="$sib_path" "$script" --keep-branch 7 2>&1)
+show "$out"
+check "keeps the sibling" "on_origin child-final"
+
+echo "== siblings: a squash merge of a suffixed head finds the stem branch"
+setup
+g branch -q child-final2 child
+g push -q origin child-final2
+sed -i 's/^head=child$/head=child-final2/' "$GH_STATE"
+out=$(PATH="$sib_path" "$script" --method squash 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "deletes child on origin" "! on_origin child"
+check "switches the clean main checkout off it and deletes it" "[[ \$(git -C '$root/main' branch --show-current) == main ]] && ! git -C '$root/main' show-ref -q --verify refs/heads/child"
+
+echo "== siblings: an already-merged PR still cleans its siblings"
+setup
+sibling child-final
+# The PR's change reached main by hand.
+g switch -q main
+g cherry-pick child >/dev/null
+g push -q origin main
+g switch -q child
+sed -i 's/^state=OPEN/state=MERGED/' "$GH_STATE"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "deletes the sibling" "! on_origin child-final"
+
 echo "== resolve-thread.sh"
 bash "$here/resolve-thread.sh" || fail=$((fail + 1))
 
