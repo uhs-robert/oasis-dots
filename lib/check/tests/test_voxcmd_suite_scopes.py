@@ -14,7 +14,7 @@ import scopes  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 TESTS = "home/voxcmd/tests"
-FALLTHROUGH = "home/voxcmd/*"
+FALLTHROUGH = "home/voxcmd/tests/*"
 
 # Each suite's entry scripts. voxcmd-click's run.sh runs the other five beside its own checks.
 SUITE_ENTRIES = {
