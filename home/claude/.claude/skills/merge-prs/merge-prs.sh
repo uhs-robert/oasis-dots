@@ -2,7 +2,7 @@
 # Merge PRs into the default branch in order, then clean up local worktrees and branches.
 set -euo pipefail
 
-usage="usage: merge-prs.sh [--method rebase|squash|merge] [--keep-branch] [--skip-review-gate] [--wait-review [--request-review]] <pr>...
+usage="usage: merge-prs.sh [--method rebase|squash|merge] [--keep-branch] [--no-siblings] [--skip-review-gate] [--wait-review [--request-review]] <pr>...
        merge-prs.sh --check [--skip-review-gate] [--wait-review [--request-review]] <pr>..."
 
 die() {
@@ -35,6 +35,7 @@ retry_gh() {
 
 method=""
 keep_branch=false
+clean_siblings=true
 review_gate=true
 wait_review=false
 request_review=false
@@ -53,6 +54,10 @@ while (($#)); do
     ;;
   --keep-branch)
     keep_branch=true
+    shift
+    ;;
+  --no-siblings)
+    clean_siblings=false
     shift
     ;;
   --skip-review-gate)
@@ -87,8 +92,8 @@ done
 # --check only reads, unless --request-review lets it ask for a review of a changed head (a caller waiting for reviews
 # before it merges); options that steer a merge are refused rather than silently ignored. --skip-review-gate is not one:
 # it narrows what is read to the unresolved threads.
-! $check_only || [[ -z $method && $keep_branch == false ]] ||
-  die "--check cannot be combined with --method or --keep-branch"
+! $check_only || [[ -z $method && $keep_branch == false && $clean_siblings == true ]] ||
+  die "--check cannot be combined with --method, --keep-branch or --no-siblings"
 
 worktrees=$(git worktree list --porcelain) || die "not inside a git repository"
 main_dir=$(awk '/^worktree /{print substr($0, 10); exit}' <<<"$worktrees")
@@ -878,6 +883,130 @@ clean_local() {
   git worktree prune
 }
 
+# A suffix that marks another attempt at the same work: feat/x-final2, feat/x-pr2b, feat/x-v3, feat/x-retry.
+attempt_suffix='-(final[0-9]*|pr[0-9]+[a-z]?|v[0-9]+|retry[0-9]*)'
+
+# Remote branches that are other attempts at the merged head's work: its stem (the head less one attempt suffix), or the
+# stem plus one attempt suffix. A shared word prefix is not enough: feat/foo-bar is not a sibling of feat/foo.
+sibling_branches() {
+  local head=$1 stem=$1 ref branch rest
+  [[ ! $head =~ ^(.+)${attempt_suffix}$ ]] || stem=${BASH_REMATCH[1]}
+  while IFS= read -r ref; do
+    branch=${ref#refs/remotes/origin/}
+    [[ $branch != "$head" && $branch != "$default" && $branch != HEAD ]] || continue
+    if [[ $branch == "$stem" ]]; then
+      printf '%s\n' "$branch"
+    elif [[ $branch == "$stem-"* ]]; then
+      rest=${branch#"$stem"}
+      [[ ! $rest =~ ^${attempt_suffix}$ ]] || printf '%s\n' "$branch"
+    fi
+  done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/)
+}
+
+# Whether every file the sibling changed since it left the default branch has the default branch's content there, so
+# deleting it loses nothing. Content, not ancestry: a rebase or squash merge gives the same change new commits. Sets
+# sibling_why when it does not hold. A git failure counts as "not merged".
+sibling_merged() {
+  local branch=$1 base differs changed file
+  local -A differs_set=()
+  sibling_why=""
+  if ! base=$(git merge-base "origin/$default" "origin/$branch" 2>/dev/null); then
+    sibling_why="it shares no history with $default"
+    return 1
+  fi
+  # quotePath gives both lists the same quoting, so an odd file name cannot split into two lines.
+  if ! differs=$(git -c core.quotePath=true diff --name-only --no-renames "origin/$default" "origin/$branch" --) ||
+    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames "$base" "origin/$branch" --); then
+    sibling_why="cannot compare it with $default"
+    return 1
+  fi
+  while IFS= read -r file; do
+    [[ -z $file ]] || differs_set[$file]=1
+  done <<<"$differs"
+  while IFS= read -r file; do
+    if [[ -n $file && -n ${differs_set[$file]-} ]]; then
+      sibling_why="its $file differs from $default"
+      return 1
+    fi
+  done <<<"$changed"
+}
+
+# Deletes one merged sibling on origin, then its local branch and worktree, by clean_local's rules: a dirty worktree, or
+# local commits that origin lacks, keep everything. The remote delete carries a lease, so a push since the fetch keeps it.
+clean_sibling() {
+  local branch=$1 oid wt extra err
+  oid=$(git rev-parse -q --verify "refs/remotes/origin/$branch") || return 0
+  if git show-ref --verify -q "refs/heads/$branch"; then
+    if ! extra=$(git rev-list -n 1 "refs/heads/$branch" --not "$oid" 2>/dev/null) || [[ -n $extra ]]; then
+      echo "kept sibling $branch: local commits not on origin/$branch"
+      return
+    fi
+  fi
+  git worktree prune
+  wt=$(git worktree list --porcelain | awk -v line="branch refs/heads/$branch" '/^worktree /{p=substr($0, 10)} !found && $0 == line {print p; found = 1}')
+  if [[ $wt == "$main_dir" ]]; then
+    if [[ -n $(git -C "$main_dir" status --porcelain --untracked-files=no) ]]; then
+      echo "kept sibling $branch: checked out in the main checkout $wt, which has uncommitted changes"
+      return
+    fi
+  elif [[ -n $wt && -n $(git -C "$wt" status --porcelain) ]]; then
+    echo "kept sibling $branch: skipped dirty worktree $wt"
+    return
+  fi
+  if ! err=$(git push -q --force-with-lease="refs/heads/$branch:$oid" origin ":refs/heads/$branch" 2>&1); then
+    echo "kept sibling $branch: cannot delete it on origin: ${err##*$'\n'}"
+    return
+  fi
+  echo "deleted sibling branch $branch on origin (its changes are on $default)"
+  if [[ $wt == "$main_dir" ]]; then
+    if ! err=$(git -C "$main_dir" switch -q "$default" 2>&1); then
+      echo "kept local branch $branch: the main checkout $wt could not switch to $default: ${err##*$'\n'}"
+      return
+    fi
+    echo "switched $main_dir to $default"
+  elif [[ -n $wt ]]; then
+    if ! git worktree remove "$wt"; then
+      echo "kept local branch $branch: cannot remove worktree $wt"
+      return
+    fi
+    echo "removed worktree $wt"
+  fi
+  if git show-ref --verify -q "refs/heads/$branch"; then
+    git branch -q -D "$branch"
+    echo "deleted branch $branch"
+  fi
+  git worktree prune
+}
+
+# After a merge, deletes the merged head's siblings whose changes are all on the default branch. A sibling with an open
+# PR is kept, and when gh cannot say, every sibling is: the open-PR reads all finish before the first delete.
+clean_siblings_of() {
+  local head=$1 branch open
+  local -a merged=() closed=()
+  while IFS= read -r branch; do
+    [[ -n $branch ]] || continue
+    if sibling_merged "$branch"; then
+      merged+=("$branch")
+    else
+      echo "kept sibling $branch: $sibling_why"
+    fi
+  done < <(sibling_branches "$head")
+  for branch in "${merged[@]}"; do
+    if ! open=$(retry_gh pr list --repo "$slug" --head "$branch" --state open --json number --jq length); then
+      echo "kept every sibling of $head: cannot read their open PRs"
+      return 0
+    fi
+    if [[ $open != 0 ]]; then
+      echo "kept sibling $branch: it has an open PR"
+      continue
+    fi
+    closed+=("$branch")
+  done
+  for branch in "${closed[@]}"; do
+    clean_sibling "$branch"
+  done
+}
+
 # GitHub recomputes mergeability lazily after a push; merging before it settles fails with "Head branch was modified".
 # Prints UNKNOWN unless GitHub reports the expected head with a settled state, since it can report the old head's state.
 mergeable_wait_s=${MERGE_PRS_MERGEABLE_WAIT:-60}
@@ -1028,6 +1157,8 @@ merge_pr_already_merged() {
   local pr=$1 head=$2 head_oid=$3
   echo "#$pr already merged"
   fetch
+  # The content check needs only origin, so the siblings are cleaned even when the head is not available locally.
+  $keep_branch || ! $clean_siblings || clean_siblings_of "$head"
   if ! git cat-file -e "$head_oid^{commit}" 2>/dev/null; then
     echo "kept $head: the head of #$pr ($head_oid) is not available locally, so its local commits cannot be checked"
     return 0
@@ -1132,6 +1263,7 @@ merge_pr() {
   fetch
   ! $keep_branch || return 0
   clean_local "$pr" "$head" "$head_oid"
+  ! $clean_siblings || clean_siblings_of "$head"
 }
 
 check_targets
