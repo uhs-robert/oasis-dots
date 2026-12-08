@@ -307,6 +307,14 @@ def free_archive_name(root, project, doc_id):
     return next((name for name in archive_names(doc_id) if not os.path.lexists(os.path.join(archive, name))), f"{doc_id}-{store.today()}")
 
 
+class Moved(str):
+    """What a step returns when it changed something but the outcome line should say more than the plan text did."""
+
+
+def moved(project, doc, name):
+    return Moved(f"move .logs/{project}/{doc.id}/ to .logs/{project}/{ARCHIVE}/{name}/")
+
+
 def archive_logs(root, project, logs, doc):
     """Move the log folder into `.logs/<project>/archive/<id>-<date>/`, or `-2`, `-3` and on when that name is taken:
     an id reused on the same day must not overwrite or merge into an earlier archive."""
@@ -323,9 +331,16 @@ def archive_logs(root, project, logs, doc):
     for name in archive_names(doc.id):
         target = os.path.join(archive, name)
         if os.path.islink(logs):
-            if not os.path.lexists(target):
-                os.rename(logs, target)
-                return None
+            link = os.readlink(logs)
+            if not os.path.isabs(link):
+                # The link now sits one folder deeper, so a relative target is rewritten to reach the same place.
+                link = os.path.relpath(os.path.join(os.path.dirname(logs), link), archive)
+            try:
+                os.symlink(link, target)
+            except FileExistsError:
+                continue
+            os.unlink(logs)
+            return moved(project, doc, name)
         else:
             try:
                 # mkdir fails on any taken name, so two closes never pick the same one. The rename then replaces
@@ -334,7 +349,7 @@ def archive_logs(root, project, logs, doc):
             except FileExistsError:
                 continue
             os.rename(logs, target)
-            return None
+            return moved(project, doc, name)
     raise StepFailed(f"no free archive name {doc.id}-{store.today()}-N under .logs/{project}/{ARCHIVE}")
 
 
@@ -362,5 +377,8 @@ def apply(doc, steps):
             lines.append(("failed", f"{step.text}: {error}"))
             failed = True
             continue
-        lines.append(("skipped", f"{step.text}: {reason}") if reason else ("done", step.text))
+        if isinstance(reason, Moved):
+            lines.append(("done", str(reason)))
+        else:
+            lines.append(("skipped", f"{step.text}: {reason}") if reason else ("done", step.text))
     return Outcome(lines, failed)
