@@ -1878,7 +1878,7 @@ out=$(PATH="$sib_path" "$script" --keep-branch 7 2>&1)
 show "$out"
 check "keeps the sibling" "on_origin child-final"
 
-echo "== siblings: a squash merge of a suffixed head finds the other suffixes of its stem"
+echo "== siblings: a squash merge of a suffixed head finds its stem and the stem's other suffixes"
 setup
 g branch -q child-final2 child
 g push -q origin child-final2
@@ -1889,7 +1889,8 @@ code=$?
 show "$out"
 check "exits 0" "[[ $code == 0 ]]"
 check "deletes child-pr3 on origin" "! on_origin child-pr3"
-check "keeps the bare stem child, which is not a sibling" "on_origin child && git -C '$root/main' show-ref -q --verify refs/heads/child"
+check "deletes the bare stem child, the first attempt" "! on_origin child"
+check "switches the clean main checkout off child and deletes it" "[[ \$(git -C '$root/main' branch --show-current) == main ]] && ! git -C '$root/main' show-ref -q --verify refs/heads/child"
 
 echo "== siblings: -vN names and a bare suffix are not siblings"
 setup
@@ -1905,6 +1906,18 @@ code=$?
 show "$out"
 check "exits 0" "[[ $code == 0 ]]"
 check "keeps release-v2, release-v3 and retry2" "on_origin release-v2 && on_origin release-v3 && on_origin retry2"
+
+echo "== siblings: a long-lived stem with no changes of its own stays when a suffixed head merges"
+setup
+g branch -q release-pr2 child
+g push -q origin release-pr2
+g push -q origin "main~1:refs/heads/release"
+sed -i 's/^head=child$/head=release-pr2/' "$GH_STATE"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "keeps release" "on_origin release && grep -q 'kept sibling release: it has no changes of its own' <<<\"\$out\""
 
 echo "== siblings: a merge commit makes a copy of the head an ancestor, and the copy still goes"
 setup
