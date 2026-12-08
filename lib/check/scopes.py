@@ -169,7 +169,7 @@ PATH_SCOPES = [
     ("home/voxcmd/tests/fixtures/overview.json", "checkscope " + VOX_CLICK),
     ("home/voxcmd/tests/fixtures/monitors/*", "checkscope " + VOX_CLICK),
     # Only the crate's tests read these (no shell suite names them), except integrations/, which the click suite also reads.
-    # A fixture added without a rule here falls to home/voxcmd/*, which test_voxcmd_suite_scopes.py's tripwire rejects.
+    # A fixture added without a rule here falls to home/voxcmd/tests/*, which test_voxcmd_suite_scopes.py's tripwire rejects; put its row ahead of that one.
     ("home/voxcmd/tests/fixtures/monitor-places/*", "checkscope " + VOX_RUST),
     ("home/voxcmd/tests/fixtures/speech/*", "checkscope " + VOX_RUST),
     ("home/voxcmd/tests/fixtures/match/*", "checkscope " + VOX_RUST),
