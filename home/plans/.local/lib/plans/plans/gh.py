@@ -4,11 +4,14 @@ import json
 import re
 import subprocess
 
-from .validate import Finding, key_line
+from .validate import NO_REFERENCE, Finding, key_line
 
-UNSET = (None, "", "none")
+UNSET = NO_REFERENCE
 GONE = re.compile(r"HTTP 404|Not Found")
 TIMEOUT_SECONDS = 30
+TIMED_OUT = "gh timed out"
+# `#12` or `PR 12`, not the `#12` of `org/repo#12` (another repo) or of a word such as `abc#12`.
+WAITING_PR = re.compile(r"(?<![\w/])(?:#|PR\s*#?)(\d+)\b", re.IGNORECASE)
 
 
 class GhMissing(Exception):
@@ -22,7 +25,7 @@ def gh(repo, *args):
         raise GhMissing("this needs the gh CLI") from error
     except subprocess.TimeoutExpired:
         # A failed call, so each check reports it as a gh-error finding.
-        return subprocess.CompletedProcess(["gh", *args], 1, "", f"gh timed out after {TIMEOUT_SECONDS} s")
+        return subprocess.CompletedProcess(["gh", *args], 1, "", f"{TIMED_OUT} after {TIMEOUT_SECONDS} s")
 
 
 def number_or_url(value):
@@ -35,6 +38,30 @@ def check(repo, docs):
     findings = []
     for doc in docs:
         findings += check_pr(repo, doc) + check_issue(repo, doc) + check_branch(repo, doc)
+    return findings + check_waiting(repo, docs)
+
+
+def check_waiting(repo, docs):
+    """A warning for each doc whose `waiting_on` names a PR that has merged. It stays quiet where it cannot ask: gh
+    missing, a failed call (the PR may not exist) or a timeout, which also ends all further asking in this run, so an
+    offline run pays the timeout once. A state is cached per PR number for the run."""
+    findings, states = [], {}
+    for doc in docs:
+        waiting_on = doc.keys.get("waiting_on")
+        if not isinstance(waiting_on, str):
+            continue
+        for number in dict.fromkeys(WAITING_PR.findall(waiting_on)):
+            if number not in states:
+                try:
+                    state, error = view_state(repo, "pr", number)
+                except GhMissing:
+                    return findings
+                if error and error.startswith(TIMED_OUT):
+                    return findings
+                states[number] = state
+            if states[number] == "MERGED":
+                findings.append(Finding(doc.path, key_line(doc, "waiting_on"), "warn-waiting-pr",
+                                        f"waiting_on names PR {number}, which has merged; clear it, or name the blocker in depends_on"))
     return findings
 
 

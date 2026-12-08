@@ -19,7 +19,7 @@ GOOD_KEYS = {
     "id": "demo", "project": "proj", "kind": "feature", "status": "planned", "owner_session": "none", "rank": "10",
     "depends_on": "[]", "waiting_on": '""', "issue": "none", "pr": "none", "branch": "none", "fix_rounds": "0", "updated": '"2026-11-05"',
 }
-GOOD_BODY = "# demo\n\n## Goal\n\n## Decisions\n\n## Plan\n\n## Open questions\n\n- [ ] One?\n  more of it\n- [x] Two\n\n## Owner checks\n"
+GOOD_BODY = "# demo\n\n## Goal\n\n- Why.\n\n## Decisions\n\n## Plan\n\n## Open questions\n\n- [ ] One?\n  more of it\n- [x] Two\n\n## Owner checks\n"
 
 
 def make(keys=None, drop=(), body=GOOD_BODY, name="demo"):
@@ -103,6 +103,23 @@ class DocRulesTest(unittest.TestCase):
         body = GOOD_BODY.replace("## Plan\n", "## Plans\n").replace("## Owner checks\n", "")
         findings = validate.lint_doc(make(body=body))
         self.assertEqual([f.message for f in findings], ["no `## Plan` section", "no `## Owner checks` section"])
+
+    def test_review_needs_a_pr(self):
+        for pr in ("none", '""'):
+            self.assertEqual(rules(make({"status": "review", "pr": pr})), ["review-no-pr"])
+        self.assertEqual(rules(make({"status": "review", "pr": "12"})), [])
+        self.assertEqual(rules(make({"status": "building", "pr": "none"})), [])
+
+    def test_empty_goal(self):
+        empty = GOOD_BODY.replace("- Why.\n", "")
+        for status in ("planned", "building", "done"):
+            findings = validate.lint_doc(make({"status": status}, body=empty))
+            self.assertEqual([f.rule for f in findings], ["empty-goal"], status)
+        self.assertEqual(validate.lint_doc(make({"status": "planned"}, body=empty))[0].line, make(body=empty).text.splitlines().index("## Goal") + 1)
+        self.assertEqual(rules(make({"status": "idea"}, body=empty)), [])
+        # Whitespace alone is empty. A missing Goal is the `section` rule, not a second finding.
+        self.assertEqual(rules(make(body=GOOD_BODY.replace("- Why.\n", "  \n"))), ["empty-goal"])
+        self.assertEqual(rules(make(body=GOOD_BODY.replace("## Goal\n\n- Why.\n\n", ""))), ["section"])
 
     def test_open_questions_only_checklist(self):
         body = GOOD_BODY.replace("- [x] Two\n", "- [x] Two\nA loose note\n- plain bullet\n")

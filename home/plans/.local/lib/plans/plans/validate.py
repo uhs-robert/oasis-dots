@@ -35,6 +35,10 @@ NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 CHECKLIST_ITEM = re.compile(r"- \[[ xX]\] .*")
 # The keys whose value a write must take from a closed set.
 CLOSED_VALUES = {"kind": KINDS, "status": STATUSES}
+# The values of `pr`, `issue` and `branch` that name nothing.
+NO_REFERENCE = (None, "", "none")
+# Lint skips the empty-Goal rule for these: `plans new` starts every doc with a blank Goal, and an idea stays a stub.
+STUB_STATUSES = ("idea",)
 MIGRATE = "migrate this repo"
 # Syncthing renames the losing side of a clash to `<doc>.sync-conflict-<date>-<time>-<device>.md`.
 CONFLICT_MARK = ".sync-conflict-"
@@ -79,6 +83,8 @@ def key_findings(doc):
         flag("kind", "kind", f"kind {keys['kind']!r} is none of {', '.join(KINDS)}")
     if "status" in keys and keys["status"] not in STATUSES:
         flag("status", "status", f"status {keys['status']!r} is none of {', '.join(STATUSES)}")
+    if keys.get("status") == "review" and keys.get("pr") in NO_REFERENCE:
+        flag("pr", "review-no-pr", "status review needs a pr: set pr, or move the status back")
     if "id" in keys and keys["id"] != doc.file_id:
         flag("id", "id", f"id {keys['id']!r} differs from the file name {doc.file_id!r}")
     for key in parse.INTEGER_KEYS:
@@ -191,6 +197,9 @@ def section_findings(doc):
     for title in parse.SECTIONS:
         if title not in sections:
             findings.append(Finding(doc.path, doc.body_first_line, "section", f"no `## {title}` section"))
+    goal = sections.get("Goal")
+    if goal is not None and not goal[1].strip() and doc.keys.get("status") not in STUB_STATUSES:
+        findings.append(Finding(doc.path, goal[0] - 1, "empty-goal", "the `## Goal` section is empty; say what the piece is for"))
     questions = sections.get("Open questions")
     if questions:
         first_line, text = questions

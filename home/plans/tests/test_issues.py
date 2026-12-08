@@ -2,15 +2,18 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
+from unittest import mock
+
 sys.dont_write_bytecode = True
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PACKAGE, ".local", "lib", "plans"))
-from plans import issues, parse  # noqa: E402
+from plans import gh, issues, parse  # noqa: E402
 
 ENTRY = os.path.join(PACKAGE, ".local", "bin", "plans")
 SLUG = "own/repo"
@@ -219,6 +222,92 @@ class NextTest(unittest.TestCase):
         subprocess.run(["git", "-C", self.repo, "remote", "set-url", "origin", "git@gitlab.com:own/repo.git"], check=True)
         self.assertEqual(self.plans(), "work\twork\tplanned\n")
         self.assertEqual(self.gh_calls(), 0)
+
+
+
+
+def waiting_doc(doc_id, waiting_on):
+    return parse.Doc(f"/r/.plans/proj/{doc_id}.md", doc_text(doc_id, 10).replace('waiting_on: ""', f"waiting_on: {json.dumps(waiting_on)}"))
+
+
+def reply(stdout="", stderr="", code=0):
+    return subprocess.CompletedProcess(["gh"], code, stdout, stderr)
+
+
+class WaitingPrTest(unittest.TestCase):
+    """The `waiting-pr` warning of `lint --gh`: which text names a PR, and every way gh can fail or be missing."""
+
+    def check(self, docs, states):
+        """The findings and the PR numbers asked about. `states` maps a number to MERGED, OPEN or an error reply."""
+        asked = []
+
+        def fake(repo, *args):
+            number = args[2]
+            asked.append(number)
+            answer = states[number]
+            return reply(stderr=answer[1], code=1) if isinstance(answer, tuple) else reply(json.dumps({"state": answer}))
+
+        with mock.patch.object(gh, "gh", fake):
+            return gh.check_waiting("/r", docs), asked
+
+    def test_a_merged_pr_in_waiting_on_warns_and_an_open_one_does_not(self):
+        findings, asked = self.check([waiting_doc("a", "PR 5 review"), waiting_doc("b", "#6"), waiting_doc("c", "pr #7, then #5")],
+                                     {"5": "MERGED", "6": "OPEN", "7": "OPEN"})
+        self.assertEqual([(f.path.rsplit("/", 1)[1], f.rule) for f in findings], [("a.md", "warn-waiting-pr"), ("c.md", "warn-waiting-pr")])
+        self.assertEqual(asked, ["5", "6", "7"], "each number is asked once per run")
+
+    def test_text_that_is_no_pr_of_this_repo_is_not_asked_about(self):
+        text = "owner: pick; org/repo#12, abc#13, PRO 14, issue 15, 16"
+        findings, asked = self.check([waiting_doc("a", text), waiting_doc("b", ""), waiting_doc("c", "owner: decide")], {})
+        self.assertEqual((findings, asked), ([], []))
+
+    def test_a_failed_call_for_one_pr_skips_it_and_the_rest_goes_on(self):
+        findings, asked = self.check([waiting_doc("a", "#1 and #2")], {"1": ("", "Could not resolve"), "2": "MERGED"})
+        self.assertEqual([f.rule for f in findings], ["warn-waiting-pr"])
+        self.assertEqual(asked, ["1", "2"])
+
+    def test_the_first_timeout_ends_the_asking(self):
+        findings, asked = self.check([waiting_doc("a", "#1"), waiting_doc("b", "#2")], {"1": ("", f"{gh.TIMED_OUT} after 30 s"), "2": "MERGED"})
+        self.assertEqual((findings, asked), ([], ["1"]))
+
+
+class WaitingPrWithRealGhTest(unittest.TestCase):
+    """The same check through the real subprocess call, with gh absent, failing and hanging."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.bin = os.path.join(self.temp.name, "bin")
+        os.makedirs(self.bin)
+        self.docs = [waiting_doc("a", "#1"), waiting_doc("b", "#2")]
+
+    def script(self, text):
+        path = os.path.join(self.bin, "gh")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\n" + text)
+        os.chmod(path, 0o755)
+
+    def run_check(self):
+        with mock.patch.dict(os.environ, {"PATH": self.bin}):
+            return gh.check_waiting(self.temp.name, self.docs)
+
+    def test_a_missing_gh_gives_no_finding_and_no_error(self):
+        self.assertEqual(self.run_check(), [])
+
+    def test_a_failing_gh_gives_no_finding_and_no_error(self):
+        self.script("echo 'gh: network down' >&2\nexit 1\n")
+        self.assertEqual(self.run_check(), [])
+
+    def test_a_hanging_gh_is_asked_once(self):
+        self.script(f"echo x >> \"$0.calls\"\nexec {shutil.which('sleep')} 5\n")
+        with mock.patch.object(gh, "TIMEOUT_SECONDS", 0.3):
+            self.assertEqual(self.run_check(), [])
+        with open(os.path.join(self.bin, "gh.calls"), encoding="utf-8") as handle:
+            self.assertEqual(len(handle.read().splitlines()), 1)
+
+    def test_a_merged_pr_warns(self):
+        self.script("echo '{\"state\": \"MERGED\"}'\n")
+        self.assertEqual([f.rule for f in self.run_check()], ["warn-waiting-pr", "warn-waiting-pr"])
 
 
 if __name__ == "__main__":

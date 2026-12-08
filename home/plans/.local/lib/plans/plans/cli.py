@@ -6,7 +6,7 @@ import math
 import os
 import sys
 
-from . import backup, gh, issues, liveness, parse, placement, query, retire, roots, server, store, validate, watch
+from . import answer, backup, gh, issues, liveness, parse, placement, query, retire, roots, server, store, validate, watch
 
 OK, FINDINGS, USAGE, STALE = 0, 1, 2, 3
 SESSION_ENV = "PLANS_SESSION"
@@ -103,6 +103,13 @@ def build_parser():
     note.add_argument("text")
     add_remote_force_option(note)
     note.set_defaults(run=run_note)
+
+    answer_ = commands.add_parser("answer", help="tick the n-th open question and record the answer in Decisions: plans answer <id> <n> text")
+    answer_.add_argument("id")
+    answer_.add_argument("n", help="counts from 1 over the unchecked questions, as `plans questions` prints them")
+    answer_.add_argument("text")
+    add_remote_force_option(answer_)
+    answer_.set_defaults(run=run_answer)
 
     claim = commands.add_parser("claim", help="set owner_session to this session")
     claim.add_argument("id")
@@ -402,6 +409,16 @@ def run_note(args):
         kept[-1] += "\n"
     body = parse.replace_section(doc.body, title, "".join(kept) + bullet)
     store.update(doc, {parse.BODY: body}, check_under_lock=lambda fresh: refuse_remote_owned(fresh, args.force))
+
+
+def run_answer(args):
+    doc = load_doc(roots.main_checkout(), args.id)
+    refuse_remote_owned(doc, args.force)
+    try:
+        question = answer.apply(doc, args.n, args.text, check_under_lock=lambda fresh: refuse_remote_owned(fresh, args.force))
+    except answer.AnswerError as error:
+        raise UsageError(str(error)) from None
+    print(f"ticked: {question}")
 
 
 def parse_pair(pair):

@@ -7,7 +7,6 @@ doc in place and the owner can fix the cause and run the command again.
 
 import os
 import re
-import shutil
 import subprocess
 from typing import Callable, NamedTuple
 
@@ -22,6 +21,8 @@ UNSET = gh.UNSET
 # What the caller read and the plan depends on. The doc must still hold these when the first step runs and at the delete.
 # The owner's id and pid are in it, so a same-named session that claims meanwhile stops the delete.
 GUARDED_KEYS = ("status", "owner_session", "pr", "issue", "branch", *validate.OWNER_VALUE_KEYS)
+# Where a retired doc's evidence goes, under `.logs/<project>/`. A doc with this id would be its own archive.
+ARCHIVE = "archive"
 DEPENDS_RETRIES = 3
 GIT_TIMEOUT_SECONDS = 60
 # Git sets these in hooks and they point every git call at that other repo.
@@ -241,7 +242,10 @@ def local_steps(root, doc, project, others):
     if not stays_inside(root, ".logs", project):
         raise Refused(f".logs/{project} leads outside {root}")
     if os.path.lexists(logs):
-        steps.append(Step(f"delete .logs/{project}/{doc.id}/", lambda: delete_logs(root, project, logs, doc)))
+        if doc.id == ARCHIVE:
+            raise Refused(f".logs/{project}/{ARCHIVE}/ is the archive folder, not the logs of {doc.id}; rename the doc id first")
+        target = f".logs/{project}/{ARCHIVE}/{doc.id}-{store.today()}/"
+        steps.append(Step(f"move .logs/{project}/{doc.id}/ to {target}", lambda: archive_logs(root, project, logs, doc)))
     steps.append(Step(f"delete .plans/{project}/{doc.id}.md", lambda: delete_doc(root, project, doc)))
     return steps
 
@@ -290,17 +294,36 @@ def refuse_remote_owned(fresh):
         raise RemoteOwned(fresh.path)
 
 
-def delete_logs(root, project, logs, doc):
-    # The doc delete rechecks under the lock, but the logs would already be gone by then.
+def archive_logs(root, project, logs, doc):
+    """Move the log folder into `.logs/<project>/archive/<id>-<date>/`, or `-2`, `-3` and on when that name is taken:
+    an id reused on the same day must not overwrite or merge into an earlier archive."""
+    # The doc delete rechecks under the lock, but the logs would already be moved by then.
     store.check_unchanged(doc, GUARDED_KEYS)
     if not stays_inside(root, ".logs", project):
         raise StepFailed(f".logs/{project} leads outside {root}")
-    if os.path.islink(logs):
-        os.unlink(logs)
-    elif os.path.isdir(logs):
-        shutil.rmtree(logs)
-    else:
+    if not os.path.lexists(logs):
         return "no log folder"
+    archive = os.path.join(root, ".logs", project, ARCHIVE)
+    if os.path.islink(archive):
+        raise StepFailed(f".logs/{project}/{ARCHIVE} is a link; the archive must be a real folder")
+    os.makedirs(archive, exist_ok=True)
+    base = f"{doc.id}-{store.today()}"
+    for attempt in range(1, 1000):
+        target = os.path.join(archive, base if attempt == 1 else f"{base}-{attempt}")
+        if os.path.islink(logs):
+            if not os.path.lexists(target):
+                os.rename(logs, target)
+                return None
+        else:
+            try:
+                # mkdir fails on any taken name, so two closes never pick the same one. The rename then replaces
+                # only the empty folder just made.
+                os.mkdir(target)
+            except FileExistsError:
+                continue
+            os.rename(logs, target)
+            return None
+    raise StepFailed(f"no free archive name {base}-N under .logs/{project}/{ARCHIVE}")
 
 
 def delete_doc(root, project, doc):

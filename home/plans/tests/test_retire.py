@@ -98,6 +98,7 @@ class RetireTest(unittest.TestCase):
         test_cli.CliTest.setUp(self)
         self.tools = FakeTools(self.temp.name)
         self.logs = os.path.join(self.repo, ".logs", "proj")
+        self.archive = os.path.join(self.logs, "archive")
 
     def add_logs(self, doc_id):
         path = os.path.join(self.logs, doc_id)
@@ -119,7 +120,7 @@ class RetireTest(unittest.TestCase):
 
 
 class CloseTest(RetireTest):
-    def test_close_deletes_the_doc_and_its_logs_and_drops_the_dependency_and_nothing_else(self):
+    def test_close_deletes_the_doc_archives_its_logs_and_drops_the_dependency_and_nothing_else(self):
         target = self.add("done-piece", 10, status="done")
         waiting = self.add("next-piece", 20, depends_on="[done-piece, other-piece]")
         sibling = self.add("sibling", 30)
@@ -128,9 +129,11 @@ class CloseTest(RetireTest):
         result = self.plans("close", "done-piece", env=self.tools.env())
         self.assertFalse(os.path.exists(target))
         self.assertFalse(os.path.exists(own_logs))
+        self.assertEqual(self.read(os.path.join(self.archive, f"done-piece-{test_cli.TODAY}", "report.md")), "log")
         self.assertTrue(os.path.exists(os.path.join(sibling_logs, "report.md")))
         self.assertTrue(os.path.exists(sibling))
         self.assertEqual(self.depends_on(waiting), ["other-piece"])
+        self.assertIn(f"done: move .logs/proj/done-piece/ to .logs/proj/archive/done-piece-{test_cli.TODAY}/", result.stdout)
         self.assertIn("done: delete .plans/proj/done-piece.md", result.stdout)
         self.assertEqual(self.tools.calls(), [], "close makes no GitHub or git change")
 
@@ -157,6 +160,7 @@ class CloseTest(RetireTest):
         for command in ("close", "cancel"):
             result = self.plans(command, "done-piece", "--dry-run", env=self.tools.env(states="pr:6=OPEN,issue:8=OPEN"))
             self.assertIn("would: delete .plans/proj/done-piece.md", result.stdout)
+            self.assertIn(f"would: move .logs/proj/done-piece/ to .logs/proj/archive/done-piece-{test_cli.TODAY}/", result.stdout)
             self.assertIn("would: drop done-piece from depends_on of next-piece", result.stdout)
         self.assertIn("would: close PR 6", result.stdout)
         self.assertIn("would: close issue 8 as not planned", result.stdout)
@@ -183,7 +187,7 @@ class CloseTest(RetireTest):
             with self.assertRaises(retire.Refused, msg=path):
                 retire.plan(self.repo, doc, cancel=False)
 
-    def test_a_symlinked_log_folder_loses_the_link_and_the_target_stays(self):
+    def test_a_symlinked_log_folder_moves_as_a_link_and_the_target_stays(self):
         self.add("done-piece", 10)
         target = os.path.join(self.temp.name, "precious")
         os.makedirs(target)
@@ -192,6 +196,7 @@ class CloseTest(RetireTest):
         os.symlink(target, os.path.join(self.logs, "done-piece"))
         self.plans("close", "done-piece", env=self.tools.env())
         self.assertFalse(os.path.lexists(os.path.join(self.logs, "done-piece")))
+        self.assertTrue(os.path.islink(os.path.join(self.archive, f"done-piece-{test_cli.TODAY}")))
         self.assertTrue(os.path.exists(os.path.join(target, "keep.txt")))
 
     def test_a_symlinked_project_folder_is_refused_and_nothing_outside_is_deleted(self):
@@ -322,6 +327,87 @@ class MidRunChangeTest(RetireTest):
         self.assertTrue(os.path.exists(path))
 
 
+class ArchiveTest(RetireTest):
+    def archived(self):
+        return sorted(os.listdir(self.archive)) if os.path.isdir(self.archive) else []
+
+    def test_a_taken_archive_name_gets_a_number_and_nothing_is_overwritten(self):
+        base = f"piece-{test_cli.TODAY}"
+        for round_ in range(3):
+            self.add("piece", 10)
+            logs = self.add_logs("piece")
+            with open(os.path.join(logs, "report.md"), "w", encoding="utf-8") as handle:
+                handle.write(f"round {round_}")
+            self.plans("close", "piece", env=self.tools.env())
+        self.assertEqual(self.archived(), [base, f"{base}-2", f"{base}-3"])
+        self.assertEqual([self.read(os.path.join(self.archive, name, "report.md")) for name in self.archived()],
+                         ["round 0", "round 1", "round 2"])
+
+    def test_an_archive_folder_that_exists_empty_is_never_merged_into(self):
+        base = f"piece-{test_cli.TODAY}"
+        os.makedirs(os.path.join(self.archive, base))
+        self.add("piece", 10)
+        self.add_logs("piece")
+        self.plans("close", "piece", env=self.tools.env())
+        self.assertEqual(self.archived(), [base, f"{base}-2"])
+        self.assertEqual(os.listdir(os.path.join(self.archive, base)), [])
+
+    def test_a_missing_logs_folder_closes_with_no_archive_step_and_no_archive_folder(self):
+        path = self.add("piece", 10)
+        result = self.plans("close", "piece", env=self.tools.env())
+        self.assertFalse(os.path.exists(path))
+        self.assertNotIn("move", result.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.repo, ".logs")))
+
+    def test_the_log_folder_vanishing_after_the_plan_is_a_skipped_step(self):
+        path = self.add("piece", 10)
+        logs = self.add_logs("piece")
+        doc = parse.load(path)
+        plan = retire.plan(self.repo, doc, cancel=False)
+        shutil.rmtree(logs)
+        outcome = retire.apply(doc, plan.steps)
+        self.assertFalse(outcome.failed)
+        self.assertIn(("skipped", f"move .logs/proj/piece/ to .logs/proj/archive/piece-{test_cli.TODAY}/: no log folder"), outcome.lines)
+        self.assertFalse(os.path.exists(path))
+
+    def test_a_doc_named_archive_is_refused_while_its_log_folder_is_the_archive(self):
+        path = self.add("archive", 10)
+        self.add_logs("other")
+        self.add_logs("archive")
+        result = self.plans("close", "archive", code=1, env=self.tools.env())
+        self.assertIn("archive folder", result.stderr)
+        self.assertTrue(os.path.exists(path))
+        self.assertTrue(os.path.exists(os.path.join(self.logs, "archive", "report.md")))
+
+    def test_a_doc_named_archive_without_logs_still_closes(self):
+        path = self.add("archive", 10)
+        self.plans("close", "archive", env=self.tools.env())
+        self.assertFalse(os.path.exists(path))
+
+    def test_a_doc_whose_logs_exist_next_to_an_archive_keeps_both(self):
+        self.add("a", 10)
+        self.add_logs("a")
+        self.plans("close", "a", env=self.tools.env())
+        self.add("b", 10)
+        self.add_logs("b")
+        self.plans("close", "b", env=self.tools.env())
+        self.assertEqual(self.archived(), [f"a-{test_cli.TODAY}", f"b-{test_cli.TODAY}"])
+
+    def test_an_archive_that_is_a_link_or_a_file_stops_the_step_and_keeps_doc_and_logs(self):
+        path = self.add("piece", 10)
+        logs = self.add_logs("piece")
+        outside = os.path.join(self.temp.name, "outside")
+        os.makedirs(outside)
+        os.symlink(outside, self.archive)
+        self.plans("close", "piece", code=1, env=self.tools.env())
+        self.assertTrue(os.path.exists(path) and os.path.exists(os.path.join(logs, "report.md")))
+        self.assertEqual(os.listdir(outside), [])
+        os.unlink(self.archive)
+        open(self.archive, "w").close()
+        self.plans("close", "piece", code=1, env=self.tools.env())
+        self.assertTrue(os.path.exists(path) and os.path.exists(os.path.join(logs, "report.md")))
+
+
 class GitEnvironmentTest(RetireTest):
     def test_git_variables_from_a_hook_do_not_redirect_the_git_calls(self):
         subprocess.run(["git", "-C", self.repo, "remote", "add", "origin", "git@github.com:o/r.git"], check=True)
@@ -356,6 +442,7 @@ class CancelTest(RetireTest):
         self.assertIn("feat/x", self.branches())
         self.assertFalse(os.path.exists(path))
         self.assertFalse(os.path.exists(os.path.join(self.logs, "piece")))
+        self.assertTrue(os.path.exists(os.path.join(self.archive, f"piece-{test_cli.TODAY}", "report.md")))
         self.assertEqual(self.depends_on(waiting), [])
         self.assertIn("done: close PR 6", result.stdout)
 
