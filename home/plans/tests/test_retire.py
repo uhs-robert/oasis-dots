@@ -389,6 +389,38 @@ class ArchiveTest(RetireTest):
         self.assertTrue(os.path.exists(path))
         self.assertTrue(os.path.exists(os.path.join(self.logs, "archive", "report.md")))
 
+    def test_a_relative_symlink_is_rewritten_so_it_still_reaches_its_target(self):
+        self.add("piece", 10)
+        target = os.path.join(self.logs, "real-evidence")
+        os.makedirs(target)
+        open(os.path.join(target, "keep.txt"), "w").close()
+        os.symlink("real-evidence", os.path.join(self.logs, "piece"))
+        self.plans("close", "piece", env=self.tools.env())
+        moved = os.path.join(self.archive, f"piece-{test_cli.TODAY}")
+        self.assertTrue(os.path.islink(moved))
+        self.assertTrue(os.path.exists(os.path.join(moved, "keep.txt")))
+        self.assertEqual(os.path.realpath(moved), os.path.realpath(target))
+
+    def test_an_absolute_symlink_target_is_kept(self):
+        self.add("piece", 10)
+        target = os.path.join(self.temp.name, "precious")
+        os.makedirs(target)
+        os.makedirs(self.logs)
+        os.symlink(target, os.path.join(self.logs, "piece"))
+        self.plans("close", "piece", env=self.tools.env())
+        self.assertEqual(os.readlink(os.path.join(self.archive, f"piece-{test_cli.TODAY}")), target)
+
+    def test_the_done_line_names_the_folder_used_when_the_planned_name_was_taken_after_planning(self):
+        path = self.add("piece", 10)
+        self.add_logs("piece")
+        doc = parse.load(path)
+        plan = retire.plan(self.repo, doc, cancel=False)
+        base = f"piece-{test_cli.TODAY}"
+        os.makedirs(os.path.join(self.archive, base))
+        outcome = retire.apply(doc, plan.steps)
+        self.assertIn(("done", f"move .logs/proj/piece/ to .logs/proj/archive/{base}-2/"), outcome.lines)
+        self.assertTrue(os.path.isdir(os.path.join(self.archive, f"{base}-2")))
+
     def test_new_refuses_the_id_archive(self):
         self.plans("new", "proj", "archive", code=2)
         self.assertFalse(os.path.exists(os.path.join(self.repo, ".plans", "proj", "archive.md")))
