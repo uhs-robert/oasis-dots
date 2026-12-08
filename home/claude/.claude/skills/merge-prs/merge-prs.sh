@@ -883,20 +883,19 @@ clean_local() {
   git worktree prune
 }
 
-# A suffix that marks another attempt at the same work: feat/x-final2, feat/x-pr2b, feat/x-v3, feat/x-retry.
-attempt_suffix='-(final[0-9]*|pr[0-9]+[a-z]?|v[0-9]+|retry[0-9]*)'
+# A suffix that marks another attempt at the same work: feat/x-final2, feat/x-pr2b, feat/x-retry. No -v2: repos use
+# release-v2 style names for branches that are not attempts.
+attempt_suffix='-(final[0-9]*|pr[0-9]+[a-z]?|retry[0-9]*)'
 
-# Remote branches that are other attempts at the merged head's work: its stem (the head less one attempt suffix), or the
-# stem plus one attempt suffix. A shared word prefix is not enough: feat/foo-bar is not a sibling of feat/foo.
+# Remote branches that are other attempts at the merged head's work: its stem (the head less one attempt suffix) plus one
+# attempt suffix. Neither the bare stem nor a shared word prefix counts: feat/foo-bar is not a sibling of feat/foo.
 sibling_branches() {
   local head=$1 stem=$1 ref branch rest
   [[ ! $head =~ ^(.+)${attempt_suffix}$ ]] || stem=${BASH_REMATCH[1]}
   while IFS= read -r ref; do
     branch=${ref#refs/remotes/origin/}
     [[ $branch != "$head" && $branch != "$default" && $branch != HEAD ]] || continue
-    if [[ $branch == "$stem" ]]; then
-      printf '%s\n' "$branch"
-    elif [[ $branch == "$stem-"* ]]; then
+    if [[ $branch == "$stem-"* ]]; then
       rest=${branch#"$stem"}
       [[ ! $rest =~ ^${attempt_suffix}$ ]] || printf '%s\n' "$branch"
     fi
@@ -904,15 +903,16 @@ sibling_branches() {
 }
 
 # Whether every file the sibling changed since it left the default branch has the default branch's content there, so
-# deleting it loses nothing. Content, not ancestry: a rebase or squash merge gives the same change new commits. Both
+# deleting it loses nothing. Content, not ancestry: a rebase or squash merge gives the same change new commits. All
 # sides are commit ids the caller read once, so a fetch during the run cannot swap what is checked from what is
-# deleted. A sibling with no changes of its own (a pointer branch, a retry before any work) is kept. Sets sibling_why
-# when it does not hold. A git failure counts as "not merged".
+# deleted. A sibling with no changes of its own (a pointer branch, a retry before any work) is kept. Its changes are
+# measured from the default branch before the merge: a merge commit makes a copy of the merged head an ancestor, which
+# would otherwise read as no changes. Sets sibling_why when it does not hold. A git failure counts as "not merged".
 sibling_merged() {
-  local default_oid=$1 oid=$2 base differs changed file
+  local default_oid=$1 before_oid=$2 oid=$3 base differs changed file
   local -A differs_set=()
   sibling_why=""
-  if ! base=$(git merge-base "$default_oid" "$oid" 2>/dev/null); then
+  if ! base=$(git merge-base "$before_oid" "$oid" 2>/dev/null); then
     sibling_why="it shares no history with $default"
     return 1
   fi
@@ -1010,7 +1010,7 @@ open_prs_on() {
 # After a merge, deletes the merged head's siblings whose changes are all on the default branch. A sibling with an open
 # PR is kept, and when gh cannot say, every sibling is: the open-PR reads all finish before the first delete.
 clean_siblings_of() {
-  local head=$1 branch oid default_oid open i
+  local head=$1 before_oid=${2-} branch oid default_oid open i
   local -a merged=() merged_oids=() closed=() closed_oids=()
   default_oid=$(git rev-parse -q --verify "refs/remotes/origin/$default^{commit}") || {
     echo "kept every sibling of $head: cannot read origin/$default"
@@ -1020,7 +1020,7 @@ clean_siblings_of() {
     [[ -n $branch ]] || continue
     # Fully qualified: a local branch named origin/<branch> would win over the remote-tracking ref.
     oid=$(git rev-parse -q --verify "refs/remotes/origin/$branch^{commit}") || continue
-    if sibling_merged "$default_oid" "$oid"; then
+    if sibling_merged "$default_oid" "${before_oid:-$default_oid}" "$oid"; then
       merged+=("$branch")
       merged_oids+=("$oid")
     else
@@ -1252,7 +1252,7 @@ run_pre_merge() {
 }
 
 merge_pr() {
-  local pr=$1 info head base state head_oid
+  local pr=$1 info head base state head_oid default_before
   info=$(gh pr view "$pr" --json headRefName,headRefOid,baseRefName,state \
     --jq '[.headRefName, .headRefOid, .baseRefName, .state] | @tsv') || die "cannot read PR $pr"
   IFS=$'\t' read -r head head_oid base state <<<"$info"
@@ -1271,6 +1271,8 @@ merge_pr() {
   fetch
   known_heads+=("$head_oid")
   git cat-file -e "$head_oid^{commit}" 2>/dev/null || die "PR $pr head $head_oid is not on origin/$head"
+  # The sibling cleanup measures each sibling's own changes from here.
+  default_before=$(git rev-parse -q --verify "refs/remotes/origin/$default^{commit}") || default_before=""
 
   # A stale build commit makes the PR conflict with the base's newer build; rebasing without it, then rebuilding, fixes that.
   if [[ $(await_mergeable "$pr" "$head_oid") == CONFLICTING ]]; then
@@ -1300,7 +1302,7 @@ merge_pr() {
   fetch
   ! $keep_branch || return 0
   clean_local "$pr" "$head" "$head_oid"
-  ! $clean_siblings || clean_siblings_of "$head"
+  ! $clean_siblings || clean_siblings_of "$head" "$default_before"
 }
 
 check_targets

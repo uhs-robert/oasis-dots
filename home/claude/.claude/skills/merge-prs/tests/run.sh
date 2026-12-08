@@ -1784,7 +1784,7 @@ echo "== siblings: merged copies go; extra work, open PRs and other names stay"
 setup
 sibling child-final
 sibling child-pr2b
-sibling child-v2 extra
+sibling child-pr3 extra
 sibling child-retry
 echo child-retry >"$GH_STATE.open_heads"
 # These share the prefix but not the stem: an attempt suffix must be the whole rest of the name.
@@ -1800,8 +1800,8 @@ check "merges" "grep -q '^7 merged (rebase)' <<<\"\$out\""
 check "deletes the merged copy child-final" "! on_origin child-final"
 check "deletes the merged copy child-pr2b" "! on_origin child-pr2b"
 check "removes the clean worktree and local branch of child-pr2b" "[[ ! -d '$root/wt-pr2b' ]] && ! git -C '$root/main' show-ref -q --verify refs/heads/child-pr2b"
-check "keeps child-v2, which has an unmerged change" "on_origin child-v2"
-check "says why it kept child-v2" "grep -q 'kept sibling child-v2: its extra differs from main' <<<\"\$out\""
+check "keeps child-pr3, which has an unmerged change" "on_origin child-pr3"
+check "says why it kept child-pr3" "grep -q 'kept sibling child-pr3: its extra differs from main' <<<\"\$out\""
 check "keeps child-retry, which has an open PR" "on_origin child-retry"
 check "says child-retry has an open PR" "grep -q 'kept sibling child-retry: it has an open PR' <<<\"\$out\""
 check "keeps child-extra, children and child-final-old" "on_origin child-extra && on_origin children && on_origin child-final-old"
@@ -1847,25 +1847,25 @@ check "says the delete failed" "grep -q 'kept sibling child-final: cannot delete
 echo "== siblings: gh failing keeps every sibling"
 setup
 sibling child-final
-sibling child-v2
+sibling child-pr3
 touch "$GH_STATE.pr_list_fail"
 out=$(PATH="$sib_path" "$script" 7 2>&1)
 code=$?
 show "$out"
 check "exits 0" "[[ $code == 0 ]]"
-check "keeps both" "on_origin child-final && on_origin child-v2"
+check "keeps both" "on_origin child-final && on_origin child-pr3"
 check "says why" "grep -q 'kept every sibling of child: cannot read their open PRs' <<<\"\$out\""
 
 echo "== siblings: --no-siblings deletes nothing"
 setup
 sibling child-final
-sibling child-v2
+sibling child-pr3
 out=$(PATH="$sib_path" "$script" --no-siblings 7 2>&1)
 code=$?
 show "$out"
 check "exits 0" "[[ $code == 0 ]]"
 check "merges" "grep -q '^7 merged (rebase)' <<<\"\$out\""
-check "keeps both" "on_origin child-final && on_origin child-v2"
+check "keeps both" "on_origin child-final && on_origin child-pr3"
 check "says nothing about siblings" "! grep -q sibling <<<\"\$out\""
 out=$(PATH="$sib_path" "$script" --check --no-siblings 7 2>&1)
 code=$?
@@ -1878,17 +1878,47 @@ out=$(PATH="$sib_path" "$script" --keep-branch 7 2>&1)
 show "$out"
 check "keeps the sibling" "on_origin child-final"
 
-echo "== siblings: a squash merge of a suffixed head finds the stem branch"
+echo "== siblings: a squash merge of a suffixed head finds the other suffixes of its stem"
 setup
 g branch -q child-final2 child
 g push -q origin child-final2
+sibling child-pr3
 sed -i 's/^head=child$/head=child-final2/' "$GH_STATE"
 out=$(PATH="$sib_path" "$script" --method squash 7 2>&1)
 code=$?
 show "$out"
 check "exits 0" "[[ $code == 0 ]]"
-check "deletes child on origin" "! on_origin child"
-check "switches the clean main checkout off it and deletes it" "[[ \$(git -C '$root/main' branch --show-current) == main ]] && ! git -C '$root/main' show-ref -q --verify refs/heads/child"
+check "deletes child-pr3 on origin" "! on_origin child-pr3"
+check "keeps the bare stem child, which is not a sibling" "on_origin child && git -C '$root/main' show-ref -q --verify refs/heads/child"
+
+echo "== siblings: -vN names and a bare suffix are not siblings"
+setup
+g branch -q release child
+g push -q origin release
+sed -i 's/^head=child$/head=release/' "$GH_STATE"
+for name in release-v2 release-v3 retry2; do
+  g branch -q "$name" child
+  g push -q origin "$name"
+done
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "keeps release-v2, release-v3 and retry2" "on_origin release-v2 && on_origin release-v3 && on_origin retry2"
+
+echo "== siblings: a merge commit makes a copy of the head an ancestor, and the copy still goes"
+setup
+sibling child-final
+# A pointer at an older main had no changes of its own before the merge either, so it stays.
+g push -q origin "main~1:refs/heads/child-retry3"
+head_before=$(git rev-parse child)
+out=$(PATH="$sib_path" "$script" --method merge 7 2>&1)
+code=$?
+show "$out"
+check "exits 0" "[[ $code == 0 ]]"
+check "merges with a merge commit" "grep -q '^7 merged (merge)' <<<\"\$out\" && git -C '$ORIGIN' merge-base --is-ancestor $head_before main"
+check "deletes the copy" "! on_origin child-final"
+check "keeps the pointer" "on_origin child-retry3 && grep -q 'kept sibling child-retry3: it has no changes of its own' <<<\"\$out\""
 
 echo "== siblings: an already-merged PR still cleans its siblings"
 setup
@@ -1908,11 +1938,11 @@ check "deletes the sibling" "! on_origin child-final"
 echo "== siblings: a sibling with no changes of its own is kept"
 setup
 # An older commit of main, as a pointer branch or a retry pushed before any work.
-g push -q origin "main~1:refs/heads/child-v3"
+g push -q origin "main~1:refs/heads/child-retry3"
 out=$(PATH="$sib_path" "$script" 7 2>&1)
 show "$out"
-check "keeps it on origin" "on_origin child-v3"
-check "says why" "grep -q 'kept sibling child-v3: it has no changes of its own' <<<\"\$out\""
+check "keeps it on origin" "on_origin child-retry3"
+check "says why" "grep -q 'kept sibling child-retry3: it has no changes of its own' <<<\"\$out\""
 
 echo "== siblings: a push and a fetch during the open-PR reads keep the sibling"
 setup
@@ -1935,23 +1965,23 @@ check "says it has an open PR" "grep -q 'kept sibling child-final: it has an ope
 
 echo "== siblings: a local branch named origin/<sibling> does not stand in for it"
 setup
-sibling child-v2 extra
-# Unqualified, origin/child-v2 names this local branch, a merged copy, before the remote-tracking ref.
-g branch -q origin/child-v2 child
+sibling child-pr3 extra
+# Unqualified, origin/child-pr3 names this local branch, a merged copy, before the remote-tracking ref.
+g branch -q origin/child-pr3 child
 out=$(PATH="$sib_path" "$script" 7 2>&1)
 show "$out"
-check "keeps the remote sibling with its extra work" "on_origin child-v2"
-check "says why" "grep -q 'kept sibling child-v2: its extra differs from main' <<<\"\$out\""
+check "keeps the remote sibling with its extra work" "on_origin child-pr3"
+check "says why" "grep -q 'kept sibling child-pr3: its extra differs from main' <<<\"\$out\""
 
 echo "== siblings: every open-PR read finishes before the first delete"
 setup
 sibling child-final
-sibling child-v2
+sibling child-pr3
 # Only the read for the second sibling fails, after the first sibling's reads passed.
-echo child-v2 >"$GH_STATE.pr_list_fail_head"
+echo child-pr3 >"$GH_STATE.pr_list_fail_head"
 out=$(PATH="$sib_path" "$script" 7 2>&1)
 show "$out"
-check "keeps both" "on_origin child-final && on_origin child-v2"
+check "keeps both" "on_origin child-final && on_origin child-pr3"
 check "says why" "grep -q 'kept every sibling of child: cannot read their open PRs' <<<\"\$out\""
 
 echo "== siblings: a commit made during the remote delete keeps the local branch"
