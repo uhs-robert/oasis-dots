@@ -79,7 +79,7 @@ CASES = [
     ("home/voxcmd/tests/fixtures/binds.json", " checkscope voxphrases voxclick voxrest"),
     ("home/voxcmd/tests/fixtures/overview.json", " checkscope voxclick"),
     ("home/voxcmd/tests/fixtures/ocr.tsv", " checkscope voxphrases"),
-    ("home/voxcmd/tests/fixtures/x.txt", " voxphrases voxclick voxrest"),
+    ("home/voxcmd/tests/fixtures/x.txt", " checkscope voxphrases voxclick voxrest"),
     # The crate's sources reach the suites that build it; its tests, snapshots and goldens only cargo test (voxrust).
     ("home/voxcmd/src/main.rs", " voxphrases voxclick voxrest voxrust"),
     ("home/voxcmd/Cargo.lock", " voxphrases voxclick voxrest voxrust"),
@@ -177,7 +177,10 @@ class PathScopes(unittest.TestCase):
         for path in ("home/voxcmd/tests/fixtures/binds.json", "home/voxcmd/tests/fixtures/overview.json",
                      "home/voxcmd/tests/fixtures/wake/x.json", "home/voxcmd/tests/fixtures/match/x.json",
                      "home/voxcmd/tests/run-wake.sh", "home/voxcmd/tests/run.sh", "home/voxcmd/tests/lib.sh",
-                     "home/voxcmd/tests/bin/x", "home/voxcmd/tests/firefox-profile"):
+                     "home/voxcmd/tests/bin/x", "home/voxcmd/tests/firefox-profile",
+                     # No row of their own: the tests/* fallback must still run the tripwire that flags them.
+                     "home/voxcmd/tests/fixtures/new.json", "home/voxcmd/tests/new.sh",
+                     "home/voxcmd/tests/hook-candidates-diff.sh"):
             with self.subTest(path=path):
                 self.assertIn("checkscope", scopes.path_scopes(path).split())
 
