@@ -184,6 +184,8 @@ PATH_SCOPES = [
     # hook_cache.rs and dictation.rs read the shipped share/ files, and the crate's tests read the replacement rules.
     ("home/voxcmd/.local/share/voxcmd/*", VOXCMD_SUITES_AND_CRATE),
     ("home/voxcmd/.config/voxcmd/replacements.d/*", VOXCMD_SUITES_AND_CRATE),
+    # A file under tests/ with no row above: it still runs the tripwire, which rejects it, and every suite.
+    ("home/voxcmd/tests/*", "checkscope " + VOXCMD_SUITES),
     ("home/voxcmd/*", VOXCMD_SUITES),
     ("home/voxtype/.local/bin/voxtype-daemon", VOXCMD_SUITES),
     # run-wake.sh puts this directory on PATH and asserts the prompt voxcmd builds through it; no other suite runs it.
