@@ -1,5 +1,5 @@
 """Tripwire for the per-suite voxcmd scopes in scopes.py: a file under home/voxcmd/tests that a suite reads must reach
-that suite, and a fixture must be wired by a rule of its own, not by the home/voxcmd/* fallthrough (which runs every
+that suite, and a fixture must be wired by a rule of its own, not by the home/voxcmd/tests/* fallthrough (which runs every
 suite, so a forgotten fixture would never be noticed)."""
 
 import fnmatch
@@ -75,7 +75,7 @@ class VoxcmdSuiteScopes(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertNotEqual(first_rule(path), FALLTHROUGH, (
                     f"{path} is wired to no suite: add a rule for it in scopes.py naming the suite scopes that read it "
-                    "(or \"rust\" when only the crate does), ahead of home/voxcmd/*"))
+                    "(or \"rust\" when only the crate does), ahead of home/voxcmd/tests/*"))
 
     def test_a_suite_is_reached_by_every_file_it_reads(self):
         """A file counts as read when its name appears in the suite's code or in the code of a tests/ script that code
