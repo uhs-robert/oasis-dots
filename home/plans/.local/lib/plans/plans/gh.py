@@ -38,6 +38,9 @@ def check(repo, docs):
     findings = []
     for doc in docs:
         findings += check_pr(repo, doc) + check_issue(repo, doc) + check_branch(repo, doc)
+    # An earlier timeout already showed gh is unreachable, so the waiting check does not pay another one.
+    if any(finding.rule == "gh-error" and TIMED_OUT in finding.message for finding in findings):
+        return findings
     return findings + check_waiting(repo, docs)
 
 

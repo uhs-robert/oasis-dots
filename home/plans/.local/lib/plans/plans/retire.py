@@ -244,7 +244,8 @@ def local_steps(root, doc, project, others):
     if os.path.lexists(logs):
         if doc.id == ARCHIVE:
             raise Refused(f".logs/{project}/{ARCHIVE}/ is the archive folder, not the logs of {doc.id}; rename the doc id first")
-        target = f".logs/{project}/{ARCHIVE}/{doc.id}-{store.today()}/"
+        # The step names the folder it will use, which has -2, -3 and on when the plain name is taken.
+        target = f".logs/{project}/{ARCHIVE}/{free_archive_name(root, project, doc.id)}/"
         steps.append(Step(f"move .logs/{project}/{doc.id}/ to {target}", lambda: archive_logs(root, project, logs, doc)))
     steps.append(Step(f"delete .plans/{project}/{doc.id}.md", lambda: delete_doc(root, project, doc)))
     return steps
@@ -294,6 +295,18 @@ def refuse_remote_owned(fresh):
         raise RemoteOwned(fresh.path)
 
 
+def archive_names(doc_id):
+    base = f"{doc_id}-{store.today()}"
+    yield base
+    for attempt in range(2, 1000):
+        yield f"{base}-{attempt}"
+
+
+def free_archive_name(root, project, doc_id):
+    archive = os.path.join(root, ".logs", project, ARCHIVE)
+    return next((name for name in archive_names(doc_id) if not os.path.lexists(os.path.join(archive, name))), f"{doc_id}-{store.today()}")
+
+
 def archive_logs(root, project, logs, doc):
     """Move the log folder into `.logs/<project>/archive/<id>-<date>/`, or `-2`, `-3` and on when that name is taken:
     an id reused on the same day must not overwrite or merge into an earlier archive."""
@@ -307,9 +320,8 @@ def archive_logs(root, project, logs, doc):
     if os.path.islink(archive):
         raise StepFailed(f".logs/{project}/{ARCHIVE} is a link; the archive must be a real folder")
     os.makedirs(archive, exist_ok=True)
-    base = f"{doc.id}-{store.today()}"
-    for attempt in range(1, 1000):
-        target = os.path.join(archive, base if attempt == 1 else f"{base}-{attempt}")
+    for name in archive_names(doc.id):
+        target = os.path.join(archive, name)
         if os.path.islink(logs):
             if not os.path.lexists(target):
                 os.rename(logs, target)
@@ -323,7 +335,7 @@ def archive_logs(root, project, logs, doc):
                 continue
             os.rename(logs, target)
             return None
-    raise StepFailed(f"no free archive name {base}-N under .logs/{project}/{ARCHIVE}")
+    raise StepFailed(f"no free archive name {doc.id}-{store.today()}-N under .logs/{project}/{ARCHIVE}")
 
 
 def delete_doc(root, project, doc):

@@ -51,8 +51,20 @@ def clean_text(text):
     return text
 
 
-def answered_body(body, number, text, date):
-    """(new body, the question's text) with question `number` ticked and the Decisions bullet added."""
+def question_at(body, number):
+    """The text of open question `number` in `body`, or raise AnswerError when the doc has no such question."""
+    sections = parse.body_sections(body)
+    if OPEN not in sections:
+        raise AnswerError(f"the doc needs both a `## {OPEN}` and a `## {DECISIONS}` section")
+    items = open_questions(sections[OPEN][1])
+    if number > len(items):
+        raise AnswerError(f"question {number} does not exist; the doc has {len(items)} open")
+    return items[number - 1][1]
+
+
+def answered_body(body, number, text, date, expected=None):
+    """(new body, the question's text) with question `number` ticked and the Decisions bullet added. When `expected`
+    is given and the n-th question is another one now, raise AnswerError: the list changed since the caller read it."""
     sections = parse.body_sections(body)
     if OPEN not in sections or DECISIONS not in sections:
         raise AnswerError(f"the doc needs both a `## {OPEN}` and a `## {DECISIONS}` section")
@@ -61,6 +73,8 @@ def answered_body(body, number, text, date):
     if number > len(items):
         raise AnswerError(f"question {number} does not exist; the doc has {len(items)} open")
     index, question = items[number - 1]
+    if expected is not None and question != expected:
+        raise AnswerError(f"question {number} is now {question!r}, not {expected!r}; the doc changed, read the questions again")
     lines = content.splitlines(keepends=True)
     lines[index] = lines[index].replace("- [ ]", "- [x]", 1)
     # replace_section keeps the blank lines that end the section, so they must not be in the new text as well.
@@ -75,13 +89,15 @@ def answered_body(body, number, text, date):
 
 def apply(doc, raw_number, text, check_under_lock=None):
     """Answer question `raw_number` of `doc` and return its text. The number is checked again against the doc on disk
-    under the lock, so a question list that changed since the caller read it cannot tick the wrong item silently."""
+    under the lock, and the question must still read as it did in `doc`, so a list that changed since the caller read
+    it cannot tick another item."""
     number = parse_number(raw_number)
     text = clean_text(text)
+    expected = question_at(doc.body, number)
     asked = []
 
     def transform(body):
-        new_body, question = answered_body(body, number, text, store.today())
+        new_body, question = answered_body(body, number, text, store.today(), expected)
         asked.append(question)
         return new_body
 

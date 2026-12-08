@@ -343,6 +343,16 @@ class ArchiveTest(RetireTest):
         self.assertEqual([self.read(os.path.join(self.archive, name, "report.md")) for name in self.archived()],
                          ["round 0", "round 1", "round 2"])
 
+    def test_the_step_text_names_the_numbered_folder_it_will_use(self):
+        base = f"piece-{test_cli.TODAY}"
+        os.makedirs(os.path.join(self.archive, base))
+        self.add("piece", 10)
+        self.add_logs("piece")
+        dry = self.plans("close", "piece", "--dry-run", env=self.tools.env())
+        self.assertIn(f"to .logs/proj/archive/{base}-2/", dry.stdout)
+        done = self.plans("close", "piece", env=self.tools.env())
+        self.assertIn(f"done: move .logs/proj/piece/ to .logs/proj/archive/{base}-2/", done.stdout)
+
     def test_an_archive_folder_that_exists_empty_is_never_merged_into(self):
         base = f"piece-{test_cli.TODAY}"
         os.makedirs(os.path.join(self.archive, base))
@@ -378,6 +388,10 @@ class ArchiveTest(RetireTest):
         self.assertIn("archive folder", result.stderr)
         self.assertTrue(os.path.exists(path))
         self.assertTrue(os.path.exists(os.path.join(self.logs, "archive", "report.md")))
+
+    def test_new_refuses_the_id_archive(self):
+        self.plans("new", "proj", "archive", code=2)
+        self.assertFalse(os.path.exists(os.path.join(self.repo, ".plans", "proj", "archive.md")))
 
     def test_a_doc_named_archive_without_logs_still_closes(self):
         path = self.add("archive", 10)

@@ -51,6 +51,11 @@ class Finding(NamedTuple):
     message: str
 
 
+def is_unset_reference(value):
+    """True for a pr, issue or branch value that names nothing. Whitespace alone names nothing either."""
+    return value in NO_REFERENCE or (isinstance(value, str) and not value.strip())
+
+
 def is_old_kind(doc):
     return doc.keys.get("kind") in OLD_KINDS
 
@@ -83,7 +88,7 @@ def key_findings(doc):
         flag("kind", "kind", f"kind {keys['kind']!r} is none of {', '.join(KINDS)}")
     if "status" in keys and keys["status"] not in STATUSES:
         flag("status", "status", f"status {keys['status']!r} is none of {', '.join(STATUSES)}")
-    if keys.get("status") == "review" and keys.get("pr") in NO_REFERENCE:
+    if keys.get("status") == "review" and is_unset_reference(keys.get("pr")):
         flag("pr", "review-no-pr", "status review needs a pr: set pr, or move the status back")
     if "id" in keys and keys["id"] != doc.file_id:
         flag("id", "id", f"id {keys['id']!r} differs from the file name {doc.file_id!r}")

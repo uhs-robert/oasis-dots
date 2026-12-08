@@ -107,6 +107,7 @@ class DocRulesTest(unittest.TestCase):
     def test_review_needs_a_pr(self):
         for pr in ("none", '""'):
             self.assertEqual(rules(make({"status": "review", "pr": pr})), ["review-no-pr"])
+        self.assertEqual(rules(make({"status": "review", "pr": '"  "'})), ["review-no-pr"])
         self.assertEqual(rules(make({"status": "review", "pr": "12"})), [])
         self.assertEqual(rules(make({"status": "building", "pr": "none"})), [])
 
