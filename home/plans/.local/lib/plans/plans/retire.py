@@ -40,7 +40,8 @@ class StepFailed(Exception):
 
 class Step(NamedTuple):
     text: str
-    # Returns None when it changed something, or the reason it had nothing to do. Raises StepFailed or an OSError.
+    # Returns None when it changed something, a Moved text when it changed something and the done line must name the
+    # result, or the reason it had nothing to do. Raises StepFailed or an OSError.
     run: Callable
 
 
