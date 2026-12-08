@@ -84,6 +84,7 @@ Record each minor assumption in the piece's plan doc as "Assumed: X". Send each 
    - When the permission classifier denies an action, do not retry it in another form or via an agent; hand the owner the exact `!` command. Exception: if the denied call wrapped a script that has an allow rule, inside `$(...)`, after `&&`/`;`, or with a `VAR=x` prefix, rerun that script once as a bare command before handing the owner a command.
 
 5. Give the implementer the worktree path, issue or PR, plan, constraints, relevant context, and validation requirements, through the piece's plan doc.
+   - One branch per PR. Never make `-final`, `-final2`, `-pr2b` or similar copies. Only a retry you direct resets the branch and force-pushes with lease to that same branch, never to main. Workers keep the no-amend rule. `merge-prs.sh` deletes leftover sibling branches after a merge (see the `merge-prs` skill).
    - Run no check yourself. Each implementer and fixer brief states in one clause whether the repo's merge step runs the check. The worker runs the full check only where it does not.
    - For concurrency or lifecycle work (signals, locks, processes that hand over or race), name those risks in the brief. Review rounds otherwise find these bugs one at a time.
    - When agents run in parallel, each brief lists the files it owns, a "Do NOT" line naming what a sibling owns, and the shared code it must use rather than reimplement. Where siblings must share a file, run those agents one after another if the edits are more than small additions.

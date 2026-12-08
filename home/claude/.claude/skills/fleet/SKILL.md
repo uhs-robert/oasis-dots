@@ -42,6 +42,7 @@ Arguments: `$ARGUMENTS`
    - the tier
    - the fleet merge rules above
    - the path of the scout file, which serves as the build plan
+   - the branch rule: each piece uses one branch per PR, with no `-final` or `-pr2b` copies. Only a retry the orchestrator directs force-pushes with lease to that same branch, never to main. `merge-prs.sh` deletes leftover sibling branches after a merge (see the `merge-prs` skill).
 
    Set the order with `plans set <id> 'depends_on=[...]'` and set `status=approved`. Leave `owner_session` empty. Run `plans lint`.
 8. Bundle the pieces. Add up the cost per piece from the table below and fill each session to about 60 percent of the budget. Keep pieces that edit the same files in sequence in one bundle. Put the order between bundles in `depends_on` and in the roster.
