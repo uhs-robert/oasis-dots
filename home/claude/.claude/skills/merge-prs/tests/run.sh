@@ -1723,14 +1723,23 @@ check "the second head took in the base as it stood before the run" "git -C '$OR
 check "the second head contains the first PR's squash" "git -C '$ORIGIN' merge-base --is-ancestor \$(git -C '$ORIGIN' log --format=%H --grep='^squash: br7' main) br8"
 check "main has both squashes, one each" "[[ \$(git -C '$ORIGIN' log --format=%s main | grep -c '^squash: ') == 2 ]]"
 
-# Sibling cleanup. The wrapper answers the open-PR read (every state file with that head and state=OPEN, plus one per
-# line of $GH_STATE.open_heads; $GH_STATE.pr_list_fail makes it fail) and hands every other call to the fake gh.
-# $GH_STATE.push_on_list names a branch someone pushes to during that read, after the run's last fetch.
+# Sibling cleanup. The wrapper answers the open-PR reads by head or base (every state file with that head or base and
+# state=OPEN, plus one per matching line of $GH_STATE.open_heads or $GH_STATE.open_bases) and hands every other call to
+# the fake gh. $GH_STATE.pr_list_fail makes every read fail, $GH_STATE.pr_list_fail_head only the head read of the
+# branch it names. $GH_STATE.push_on_list names a branch someone pushes to during a read, after the run's last fetch;
+# with $GH_STATE.fetch_on_list the main checkout then fetches it, as another agent's fetch would.
 mkdir -p "$suite/sibling-bin"
 cat >"$suite/sibling-bin/gh" <<EOF
 #!/usr/bin/env bash
-if [[ \$* == "pr list"*"--head "*"--state open"* ]]; then
+if [[ \$* == "pr list"*"--state open"* ]]; then
   [[ ! -e \$GH_STATE.pr_list_fail ]] || { echo "gh: HTTP 502" >&2; exit 1; }
+  side=head
+  [[ \$* == *"--head "* ]] || side=base
+  want=\$(sed -E "s/.*--\$side ([^ ]+).*/\\\\1/" <<<"\$*")
+  if [[ \$side == head && -f \$GH_STATE.pr_list_fail_head && \$want == "\$(<"\$GH_STATE.pr_list_fail_head")" ]]; then
+    echo "gh: HTTP 502" >&2
+    exit 1
+  fi
   if [[ -f \$GH_STATE.push_on_list ]]; then
     branch=\$(<"\$GH_STATE.push_on_list")
     rm "\$GH_STATE.push_on_list"
@@ -1741,14 +1750,14 @@ if [[ \$* == "pr list"*"--head "*"--state open"* ]]; then
     git -C "\$w/c" -c user.name=t -c user.email=t@t commit -qm late
     git -C "\$w/c" push -q origin "HEAD:\$branch"
     rm -rf "\$w"
+    [[ ! -f \$GH_STATE.fetch_on_list ]] || git -C "\${ORIGIN%/origin.git}/main" fetch -q origin
   fi
-  want=\$(sed -E 's/.*--head ([^ ]+).*/\1/' <<<"\$*")
   count=0
   for file in "\$GH_STATE" "\$GH_STATE".[0-9]*; do
     [[ -f \$file ]] || continue
-    grep -qxF "head=\$want" "\$file" && grep -qx 'state=OPEN' "\$file" && count=\$((count + 1))
+    grep -qxF "\$side=\$want" "\$file" && grep -qx 'state=OPEN' "\$file" && count=\$((count + 1))
   done
-  [[ ! -f \$GH_STATE.open_heads ]] || count=\$((count + \$(grep -cxF -- "\$want" "\$GH_STATE.open_heads")))
+  [[ ! -f \$GH_STATE.open_\${side}s ]] || count=\$((count + \$(grep -cxF -- "\$want" "\$GH_STATE.open_\${side}s")))
   echo "\$count"
   exit 0
 fi
@@ -1895,6 +1904,76 @@ code=$?
 show "$out"
 check "exits 0" "[[ $code == 0 ]]"
 check "deletes the sibling" "! on_origin child-final"
+
+echo "== siblings: a sibling with no changes of its own is kept"
+setup
+# An older commit of main, as a pointer branch or a retry pushed before any work.
+g push -q origin "main~1:refs/heads/child-v3"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps it on origin" "on_origin child-v3"
+check "says why" "grep -q 'kept sibling child-v3: it has no changes of its own' <<<\"\$out\""
+
+echo "== siblings: a push and a fetch during the open-PR reads keep the sibling"
+setup
+sibling child-final
+echo child-final >"$GH_STATE.push_on_list"
+touch "$GH_STATE.fetch_on_list"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps it on origin with the new work" "on_origin child-final && git -C '$ORIGIN' cat-file -e child-final:late"
+check "says the delete failed" "grep -q 'kept sibling child-final: cannot delete it on origin' <<<\"\$out\""
+
+echo "== siblings: a sibling that is the base of an open PR is kept"
+setup
+sibling child-final
+printf 'head=stacked\nbase=child-final\nstate=OPEN\n' >"$GH_STATE.9"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps it on origin" "on_origin child-final"
+check "says it has an open PR" "grep -q 'kept sibling child-final: it has an open PR' <<<\"\$out\""
+
+echo "== siblings: a local branch named origin/<sibling> does not stand in for it"
+setup
+sibling child-v2 extra
+# Unqualified, origin/child-v2 names this local branch, a merged copy, before the remote-tracking ref.
+g branch -q origin/child-v2 child
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps the remote sibling with its extra work" "on_origin child-v2"
+check "says why" "grep -q 'kept sibling child-v2: its extra differs from main' <<<\"\$out\""
+
+echo "== siblings: every open-PR read finishes before the first delete"
+setup
+sibling child-final
+sibling child-v2
+# Only the read for the second sibling fails, after the first sibling's reads passed.
+echo child-v2 >"$GH_STATE.pr_list_fail_head"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps both" "on_origin child-final && on_origin child-v2"
+check "says why" "grep -q 'kept every sibling of child: cannot read their open PRs' <<<\"\$out\""
+
+echo "== siblings: a commit made during the remote delete keeps the local branch"
+setup
+sibling child-final
+g worktree add -q "$root/wt-final" child-final
+# Origin's hook commits in the sibling's worktree while it receives the delete.
+cat >"$ORIGIN/hooks/pre-receive" <<EOF
+#!/usr/bin/env bash
+while read -r old new ref; do
+  [[ \$ref == refs/heads/child-final && \$new =~ ^0+\$ ]] || continue
+  env -i PATH="\$PATH" HOME="\$HOME" bash -c 'cd "$root/wt-final" && echo late >late && git add late &&
+    git -c user.name=t -c user.email=t@t commit -qm late' >/dev/null 2>&1
+done
+EOF
+chmod +x "$ORIGIN/hooks/pre-receive"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "deletes it on origin" "! on_origin child-final"
+check "keeps the local branch with the new commit" "[[ \$(git -C '$root/main' log -1 --format=%s child-final 2>/dev/null) == late ]]"
+check "keeps the worktree" "[[ -f '$root/wt-final/late' ]]"
+check "says why" "grep -q 'kept local branch child-final: it moved' <<<\"\$out\""
 
 echo "== resolve-thread.sh"
 bash "$here/resolve-thread.sh" || fail=$((fail + 1))

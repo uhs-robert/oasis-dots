@@ -904,20 +904,26 @@ sibling_branches() {
 }
 
 # Whether every file the sibling changed since it left the default branch has the default branch's content there, so
-# deleting it loses nothing. Content, not ancestry: a rebase or squash merge gives the same change new commits. Sets
-# sibling_why when it does not hold. A git failure counts as "not merged".
+# deleting it loses nothing. Content, not ancestry: a rebase or squash merge gives the same change new commits. Both
+# sides are commit ids the caller read once, so a fetch during the run cannot swap what is checked from what is
+# deleted. A sibling with no changes of its own (a pointer branch, a retry before any work) is kept. Sets sibling_why
+# when it does not hold. A git failure counts as "not merged".
 sibling_merged() {
-  local branch=$1 base differs changed file
+  local default_oid=$1 oid=$2 base differs changed file
   local -A differs_set=()
   sibling_why=""
-  if ! base=$(git merge-base "origin/$default" "origin/$branch" 2>/dev/null); then
+  if ! base=$(git merge-base "$default_oid" "$oid" 2>/dev/null); then
     sibling_why="it shares no history with $default"
     return 1
   fi
   # quotePath gives both lists the same quoting, so an odd file name cannot split into two lines.
-  if ! differs=$(git -c core.quotePath=true diff --name-only --no-renames "origin/$default" "origin/$branch" --) ||
-    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames "$base" "origin/$branch" --); then
+  if ! differs=$(git -c core.quotePath=true diff --name-only --no-renames "$default_oid" "$oid" --) ||
+    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames "$base" "$oid" --); then
     sibling_why="cannot compare it with $default"
+    return 1
+  fi
+  if [[ -z $changed ]]; then
+    sibling_why="it has no changes of its own"
     return 1
   fi
   while IFS= read -r file; do
@@ -931,16 +937,21 @@ sibling_merged() {
   done <<<"$changed"
 }
 
-# Deletes one merged sibling on origin, then its local branch and worktree, by clean_local's rules: a dirty worktree, or
-# local commits that origin lacks, keep everything. The remote delete carries a lease, so a push since the fetch keeps it.
+# The local branch's tip when it holds no commits beyond the checked origin commit; fails otherwise.
+local_tip_within() {
+  local branch=$1 oid=$2 tip extra
+  tip=$(git rev-parse -q --verify "refs/heads/$branch") || return 1
+  extra=$(git rev-list -n 1 "$tip" --not "$oid" 2>/dev/null) && [[ -z $extra ]] && printf '%s\n' "$tip"
+}
+
+# Deletes one merged sibling on origin, leased to the commit the content check saw, then its local branch and worktree
+# by clean_local's rules: a dirty worktree, or local commits beyond that commit, keep everything. The local side is
+# checked again after the remote delete, so a commit made meanwhile keeps the local branch.
 clean_sibling() {
-  local branch=$1 oid wt extra err
-  oid=$(git rev-parse -q --verify "refs/remotes/origin/$branch") || return 0
-  if git show-ref --verify -q "refs/heads/$branch"; then
-    if ! extra=$(git rev-list -n 1 "refs/heads/$branch" --not "$oid" 2>/dev/null) || [[ -n $extra ]]; then
-      echo "kept sibling $branch: local commits not on origin/$branch"
-      return
-    fi
+  local branch=$1 oid=$2 wt err tip=""
+  if git show-ref --verify -q "refs/heads/$branch" && ! tip=$(local_tip_within "$branch" "$oid"); then
+    echo "kept sibling $branch: local commits not on origin/$branch"
+    return
   fi
   git worktree prune
   wt=$(git worktree list --porcelain | awk -v line="branch refs/heads/$branch" '/^worktree /{p=substr($0, 10)} !found && $0 == line {print p; found = 1}')
@@ -958,6 +969,11 @@ clean_sibling() {
     return
   fi
   echo "deleted sibling branch $branch on origin (its changes are on $default)"
+  [[ -n $tip ]] || return 0
+  if [[ $(local_tip_within "$branch" "$oid") != "$tip" ]]; then
+    echo "kept local branch $branch: it moved during the delete on origin"
+    return
+  fi
   if [[ $wt == "$main_dir" ]]; then
     if ! err=$(git -C "$main_dir" switch -q "$default" 2>&1); then
       echo "kept local branch $branch: the main checkout $wt could not switch to $default: ${err##*$'\n'}"
@@ -971,39 +987,60 @@ clean_sibling() {
     fi
     echo "removed worktree $wt"
   fi
-  if git show-ref --verify -q "refs/heads/$branch"; then
-    git branch -q -D "$branch"
+  # Deleted only if still at the checked tip.
+  if git update-ref -d "refs/heads/$branch" "$tip" 2>/dev/null; then
     echo "deleted branch $branch"
+  else
+    echo "kept local branch $branch: it moved during the cleanup"
   fi
   git worktree prune
+}
+
+# Open PRs with the branch as head or as base: deleting a stacked PR's base closes that PR. Fails when gh cannot say.
+open_prs_on() {
+  local branch=$1 side count total=0
+  for side in head base; do
+    count=$(retry_gh pr list --repo "$slug" --state open "--$side" "$branch" --json number --jq length) || return 1
+    [[ $count =~ ^[0-9]+$ ]] || return 1
+    total=$((total + count))
+  done
+  echo "$total"
 }
 
 # After a merge, deletes the merged head's siblings whose changes are all on the default branch. A sibling with an open
 # PR is kept, and when gh cannot say, every sibling is: the open-PR reads all finish before the first delete.
 clean_siblings_of() {
-  local head=$1 branch open
-  local -a merged=() closed=()
+  local head=$1 branch oid default_oid open i
+  local -a merged=() merged_oids=() closed=() closed_oids=()
+  default_oid=$(git rev-parse -q --verify "refs/remotes/origin/$default^{commit}") || {
+    echo "kept every sibling of $head: cannot read origin/$default"
+    return 0
+  }
   while IFS= read -r branch; do
     [[ -n $branch ]] || continue
-    if sibling_merged "$branch"; then
+    # Fully qualified: a local branch named origin/<branch> would win over the remote-tracking ref.
+    oid=$(git rev-parse -q --verify "refs/remotes/origin/$branch^{commit}") || continue
+    if sibling_merged "$default_oid" "$oid"; then
       merged+=("$branch")
+      merged_oids+=("$oid")
     else
       echo "kept sibling $branch: $sibling_why"
     fi
   done < <(sibling_branches "$head")
-  for branch in "${merged[@]}"; do
-    if ! open=$(retry_gh pr list --repo "$slug" --head "$branch" --state open --json number --jq length); then
+  for i in "${!merged[@]}"; do
+    if ! open=$(open_prs_on "${merged[i]}"); then
       echo "kept every sibling of $head: cannot read their open PRs"
       return 0
     fi
-    if [[ $open != 0 ]]; then
-      echo "kept sibling $branch: it has an open PR"
+    if ((open)); then
+      echo "kept sibling ${merged[i]}: it has an open PR"
       continue
     fi
-    closed+=("$branch")
+    closed+=("${merged[i]}")
+    closed_oids+=("${merged_oids[i]}")
   done
-  for branch in "${closed[@]}"; do
-    clean_sibling "$branch"
+  for i in "${!closed[@]}"; do
+    clean_sibling "${closed[i]}" "${closed_oids[i]}"
   done
 }
 
