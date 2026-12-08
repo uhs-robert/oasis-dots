@@ -13,7 +13,7 @@ For agents an orchestrator starts: implementers, fixers, reviewers and explorers
 ## Implementers and fixers
 
 - Run targeted tests while building, each under 10 minutes. Run the full check once before reporting, only where the brief says the merge step does not run it. Run broader checks only when shared machinery changes.
-- Commit, push the branch and report in the same turn. Open no PR. Do not amend a commit after pushing it.
+- Commit, push the branch and report in the same turn. Open no PR. Do not amend a commit after pushing it. The one exception is a retry the orchestrator directs: it resets the branch and force-pushes with lease to that same branch.
 - Before committing, finish with the `hierarchical-documentation` pass on your diff.
 - With parallel agents, edit only the files the brief gives you and respect its "Do NOT" line. Use the shared code the brief names instead of reimplementing it. Put standalone work in a new file. Where you must share a file (a list, table, index or config), keep your edit a small addition.
 - Concurrency or lifecycle work (signals, locks, processes that hand over or race): write tests that drive each risky path before you report.
