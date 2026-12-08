@@ -883,9 +883,9 @@ clean_local() {
   git worktree prune
 }
 
-# A suffix that marks another attempt at the same work: feat/x-final2, feat/x-pr2b, feat/x-retry. No -v2: repos use
-# release-v2 style names for branches that are not attempts.
-attempt_suffix='-(final[0-9]*|pr[0-9]+[a-z]?|retry[0-9]*)'
+# A suffix that marks another attempt at the same work: feat/x-final2, feat/x-pr2b, feat/x-retry2. No -v2 and no bare
+# -retry: repos use names like release-v2 for branches that are not attempts.
+attempt_suffix='-(final[0-9]*|pr[0-9]+[a-z]?|retry[0-9]+)'
 
 # Remote branches that are other attempts at the merged head's work: its stem (the head less one attempt suffix) plus one
 # attempt suffix, and the stem itself when the head had a suffix (the first attempt). A shared word prefix does not
@@ -919,9 +919,10 @@ sibling_merged() {
     sibling_why="it shares no history with $default"
     return 1
   fi
-  # quotePath gives both lists the same quoting, so an odd file name cannot split into two lines.
-  if ! differs=$(git -c core.quotePath=true diff --name-only --no-renames "$default_oid" "$oid" --) ||
-    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames "$base" "$oid" --); then
+  # quotePath gives both lists the same quoting, so an odd file name cannot split into two lines. A diff.ignoreSubmodules
+  # setting would hide a gitlink change, so it is overridden.
+  if ! differs=$(git -c core.quotePath=true diff --name-only --no-renames --ignore-submodules=none "$default_oid" "$oid" --) ||
+    ! changed=$(git -c core.quotePath=true diff --name-only --no-renames --ignore-submodules=none "$base" "$oid" --); then
     sibling_why="cannot compare it with $default"
     return 1
   fi
@@ -1193,12 +1194,27 @@ not_merged() {
 
 # An interrupted earlier run already merged it; finish its local cleanup. Everything here needs the PR's head commit
 # locally: without it the branch cannot be shown to hold nothing the PR lacks, so it is kept.
+# The default branch's commit from before a PR's merge commit (its first parent), or nothing when the PR did not merge by
+# a merge commit or that commit is not on the default branch. With nothing, the sibling cleanup measures from the
+# current default branch, which keeps a copy of the head rather than deleting it.
+default_before_merge() {
+  local merge_oid parents
+  local -a ids=()
+  merge_oid=$(gh pr view "$1" --json mergeCommit --jq '.mergeCommit.oid // ""' 2>/dev/null) || return 0
+  [[ -n $merge_oid ]] || return 0
+  git merge-base --is-ancestor "$merge_oid" "refs/remotes/origin/$default" 2>/dev/null || return 0
+  parents=$(git rev-list --parents -n 1 "$merge_oid" 2>/dev/null) || return 0
+  read -ra ids <<<"$parents"
+  ((${#ids[@]} > 2)) || return 0
+  printf '%s\n' "${ids[1]}"
+}
+
 merge_pr_already_merged() {
   local pr=$1 head=$2 head_oid=$3
   echo "#$pr already merged"
   fetch
   # The content check needs only origin, so the siblings are cleaned even when the head is not available locally.
-  $keep_branch || ! $clean_siblings || clean_siblings_of "$head"
+  $keep_branch || ! $clean_siblings || clean_siblings_of "$head" "$(default_before_merge "$pr")"
   if ! git cat-file -e "$head_oid^{commit}" 2>/dev/null; then
     echo "kept $head: the head of #$pr ($head_oid) is not available locally, so its local commits cannot be checked"
     return 0

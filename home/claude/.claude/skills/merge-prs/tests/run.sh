@@ -1727,10 +1727,16 @@ check "main has both squashes, one each" "[[ \$(git -C '$ORIGIN' log --format=%s
 # state=OPEN, plus one per matching line of $GH_STATE.open_heads or $GH_STATE.open_bases) and hands every other call to
 # the fake gh. $GH_STATE.pr_list_fail makes every read fail, $GH_STATE.pr_list_fail_head only the head read of the
 # branch it names. $GH_STATE.push_on_list names a branch someone pushes to during a read, after the run's last fetch;
-# with $GH_STATE.fetch_on_list the main checkout then fetches it, as another agent's fetch would.
+# with $GH_STATE.fetch_on_list the main checkout then fetches it, as another agent's fetch would. The PR's merge commit
+# is the content of $GH_STATE.merge_commit; without it the read fails.
 mkdir -p "$suite/sibling-bin"
 cat >"$suite/sibling-bin/gh" <<EOF
 #!/usr/bin/env bash
+if [[ \$* == "pr view"*"mergeCommit"* ]]; then
+  [[ -f \$GH_STATE.merge_commit ]] || exit 1
+  cat "\$GH_STATE.merge_commit"
+  exit 0
+fi
 if [[ \$* == "pr list"*"--state open"* ]]; then
   [[ ! -e \$GH_STATE.pr_list_fail ]] || { echo "gh: HTTP 502" >&2; exit 1; }
   side=head
@@ -1785,8 +1791,8 @@ setup
 sibling child-final
 sibling child-pr2b
 sibling child-pr3 extra
-sibling child-retry
-echo child-retry >"$GH_STATE.open_heads"
+sibling child-retry1
+echo child-retry1 >"$GH_STATE.open_heads"
 # These share the prefix but not the stem: an attempt suffix must be the whole rest of the name.
 sibling child-extra
 sibling children
@@ -1802,8 +1808,8 @@ check "deletes the merged copy child-pr2b" "! on_origin child-pr2b"
 check "removes the clean worktree and local branch of child-pr2b" "[[ ! -d '$root/wt-pr2b' ]] && ! git -C '$root/main' show-ref -q --verify refs/heads/child-pr2b"
 check "keeps child-pr3, which has an unmerged change" "on_origin child-pr3"
 check "says why it kept child-pr3" "grep -q 'kept sibling child-pr3: its extra differs from main' <<<\"\$out\""
-check "keeps child-retry, which has an open PR" "on_origin child-retry"
-check "says child-retry has an open PR" "grep -q 'kept sibling child-retry: it has an open PR' <<<\"\$out\""
+check "keeps child-retry1, which has an open PR" "on_origin child-retry1"
+check "says child-retry1 has an open PR" "grep -q 'kept sibling child-retry1: it has an open PR' <<<\"\$out\""
 check "keeps child-extra, children and child-final-old" "on_origin child-extra && on_origin children && on_origin child-final-old"
 check "does not name the non-siblings" "! grep -qE 'child-extra|children|child-final-old' <<<\"\$out\""
 check "main is still there" "on_origin main"
@@ -2017,6 +2023,63 @@ check "deletes it on origin" "! on_origin child-final"
 check "keeps the local branch with the new commit" "[[ \$(git -C '$root/main' log -1 --format=%s child-final 2>/dev/null) == late ]]"
 check "keeps the worktree" "[[ -f '$root/wt-final/late' ]]"
 check "says why" "grep -q 'kept local branch child-final: it moved' <<<\"\$out\""
+
+echo "== siblings: a submodule change hidden by diff.ignoreSubmodules still keeps the sibling"
+setup
+sibling child-final
+g worktree add -q "$root/wt-tmp" child-final
+g -C "$root/wt-tmp" update-index --add --cacheinfo "160000,$(git rev-parse main),sub"
+g -C "$root/wt-tmp" commit -qm "bump sub"
+g worktree remove --force "$root/wt-tmp"
+g push -q origin child-final
+git config diff.ignoreSubmodules all
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps it on origin" "on_origin child-final"
+check "says why" "grep -q 'kept sibling child-final: its sub differs from main' <<<\"\$out\""
+
+echo "== siblings: an already-merged PR with a merge commit measures from before that merge"
+setup
+sibling child-final
+g switch -q main
+g merge -q --no-ff -m "merge child" child
+g push -q origin main
+git rev-parse HEAD >"$GH_STATE.merge_commit"
+g switch -q child
+sed -i 's/^state=OPEN/state=MERGED/' "$GH_STATE"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "deletes the copy of the head" "! on_origin child-final"
+# Without the merge commit it keeps the copy, the safe side.
+setup
+sibling child-final
+g switch -q main
+g merge -q --no-ff -m "merge child" child
+g push -q origin main
+g switch -q child
+sed -i 's/^state=OPEN/state=MERGED/' "$GH_STATE"
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "with no merge commit known, keeps it" "on_origin child-final"
+
+echo "== siblings: a bare -retry is not a sibling"
+setup
+sibling child-retry
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps child-retry" "on_origin child-retry && ! grep -q child-retry <<<\"\$out\""
+
+echo "== siblings: the main checkout on a sibling with uncommitted changes keeps it"
+setup
+g branch -q child-final2 child
+g push -q origin child-final2
+sed -i 's/^head=child$/head=child-final2/' "$GH_STATE"
+echo edit >>c
+out=$(PATH="$sib_path" "$script" 7 2>&1)
+show "$out"
+check "keeps child on origin and in the main checkout" "on_origin child && [[ \$(git -C '$root/main' branch --show-current) == child ]]"
+check "keeps the edit" "grep -q edit '$root/main/c'"
+check "says why" "grep -q 'kept sibling child: checked out in the main checkout .*uncommitted changes' <<<\"\$out\""
 
 echo "== resolve-thread.sh"
 bash "$here/resolve-thread.sh" || fail=$((fail + 1))
