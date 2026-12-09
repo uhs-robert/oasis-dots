@@ -211,13 +211,15 @@ Row {
         color: root.chip ? Style.bar_clock_bg : "transparent"
 
         // The whole clock row boxed (bar_clock_border). A child of the first row item, not of the row, so the
-        // row's layout does not take it for an item; it leads the row, so x counts from the row's left.
+        // row's layout does not take it for an item; x and width are measured from the row's left edge.
         Rectangle {
             visible: Style.bar_clock_border.a > 0
-            x: -10
-            y: (parent.height - height) / 2
-            width: root.width + 20
-            height: Math.min(root.bar_height, Style.bar_font_size * 2.2)
+            x: -parent.x - box_pad
+            y: Math.round((parent.height - height) / 2)
+            width: root.width + box_pad * 2
+            // Text height plus room for the outline, kept under the bar.
+            height: Math.round(Math.min(root.bar_height, Style.bar_font_size * 2.2))
+            readonly property int box_pad: 10
             color: "transparent"
             border.width: 1
             border.color: Style.bar_clock_border
@@ -303,7 +305,7 @@ Row {
         visible: !root.compact && !root.capsule && !root.on_accent && !root.dq && !root.vertical
         anchors.verticalCenter: parent.verticalCenter
         text: root.date_text
-        color: root.on_accent ? Qt.alpha(root.ink, 0.75) : root.lualine || root.horizon ? Style.text_dim : Style.bar_fg
+        color: root.on_accent ? Qt.alpha(root.ink, 0.75) : root.lualine || root.horizon ? Style.text_dim : Style.bar_clock_date_fg.a > 0 ? Style.bar_clock_date_fg : Style.bar_fg
         font.family: Style.bar_font_family
         style: Style.bar_text_style
         styleColor: Style.bar_glow_color
