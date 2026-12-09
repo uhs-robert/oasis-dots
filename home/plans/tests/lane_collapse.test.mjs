@@ -29,7 +29,9 @@ assert.equal(selection_after_collapse("a", cards, new Set(["L2"])), "a", "an ope
 assert.equal(selection_after_collapse("a", cards, new Set(["L1"])), "c", "moves to the next open card in its column");
 assert.equal(selection_after_collapse("c", cards, new Set(["L2"])), "a", "else the previous one");
 assert.equal(selection_after_collapse("a", [cards[0], cards[1]], new Set(["L1"])), null, "all folded leaves no selection");
-assert.equal(selection_after_collapse(null, cards, new Set(["L1"])), null);
+assert.equal(selection_after_collapse(null, cards, new Set(["L1"])), "c", "no selection takes the first open card");
+assert.equal(selection_after_collapse(null, cards, new Set()), "a", "also when a lane just opened");
+assert.equal(selection_after_collapse(null, cards, new Set(["L1", "L2"])), null, "or none when all are folded");
 const other_column = [{ path: "a", lane: "L1", column: 0 }, { path: "d", lane: "L2", column: 1 }];
 assert.equal(selection_after_collapse("a", other_column, new Set(["L1"])), "d", "else the first open card");
 console.log("lane_collapse ok");
