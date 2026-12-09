@@ -360,7 +360,7 @@ PanelWindow {
 
             Text {
                 id: readout
-                visible: Style.show_title && Style.title_readout !== ""
+                visible: Style.show_title && !frame.banded && Style.title_readout !== ""
                 anchors.right: parent.right
                 anchors.rightMargin: frame.title_x + 10 + frame.watch_room
                 y: title_tab.y + (title_tab.height - height) / 2

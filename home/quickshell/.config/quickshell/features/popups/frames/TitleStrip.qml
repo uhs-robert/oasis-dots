@@ -50,7 +50,7 @@ Item {
         id: title_text
         x: 12 + title_index.space
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, Math.min(implicitWidth, (value_text.visible ? value_text.x : close_box.x) - x - 8))
+        width: Math.max(0, Math.min(implicitWidth, (value_text.visible ? value_text.x : root.has_close ? close_box.x : root.width) - x - 8))
         elide: Text.ElideRight
         text: root.title
         color: root.title_color.a > 0 ? root.title_color : root.st.title_fg

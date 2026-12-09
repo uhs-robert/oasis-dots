@@ -382,6 +382,7 @@ Singleton {
     readonly property string title_readout: root.active.title_readout
     readonly property color title_readout_fg: root.active.title_readout_fg
     readonly property color chip_active_border: root.active.chip_active_border
+    readonly property bool selection_solid: root.active.selection_solid
     readonly property bool title_close: root.active.title_close
     readonly property int title_readout_size: root.active.title_readout_size
     readonly property color title_rule: root.active.title_rule
