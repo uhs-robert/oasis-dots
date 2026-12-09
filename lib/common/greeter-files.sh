@@ -36,13 +36,13 @@ GREETER_QS_FILES=(
   styles/nes/icons.js
   styles/oasis/tokens.js
   styles/oasis/icons.js
+  styles/peak/tokens.js
   styles/ps1/tokens.js
   styles/ps1/icons.js
   styles/ps2/tokens.js
   styles/ps2/icons.js
   styles/reticle/tokens.js
   styles/reticle/icons.js
-  styles/peak/tokens.js
   styles/snes/tokens.js
   styles/snes/icons.js
   styles/terminal/tokens.js

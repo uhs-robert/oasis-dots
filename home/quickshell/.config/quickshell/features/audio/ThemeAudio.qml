@@ -108,10 +108,10 @@ Singleton {
         return style_name;
     }
 
-    // "" is follow the style; an imported game hides the style pack it replaces.
+    // "" is follow the style; an imported game hides the style pack it replaces, and peak has no folder to pick until the swap.
     function pack_options() {
         const hidden = root.imported_games.map(key => root.games[key].replaces).filter(name => name);
-        return [""].concat(Style.names.filter(name => hidden.indexOf(name) < 0), Object.keys(root.extra_packs), root.imported_games);
+        return [""].concat(Style.names.filter(name => hidden.indexOf(name) < 0 && name !== "peak"), Object.keys(root.extra_packs), root.imported_games);
     }
 
     function pack_label(name) {
