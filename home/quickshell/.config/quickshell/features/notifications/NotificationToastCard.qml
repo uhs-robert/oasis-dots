@@ -294,6 +294,15 @@ Rectangle {
     }
 
     Rectangle {
+        visible: root.selected && Style.selection_solid && Style.selection_border.a > 0
+        anchors.fill: parent
+        anchors.margins: 3
+        color: "transparent"
+        border.width: 1
+        border.color: Style.selection_border
+    }
+
+    Rectangle {
         visible: Style.card_edge.a > 0 && !(root.selected && Style.selection_bar)
         x: 1
         y: 1
