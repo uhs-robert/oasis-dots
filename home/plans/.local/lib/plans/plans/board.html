@@ -267,6 +267,8 @@
     color: var(--accent); font-family: var(--sans); font-weight: 600; letter-spacing: 0.02em; }
   #sheet-doc h2::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--accent); }
   #sheet-doc h1 { font-size: 17px; } #sheet-doc h2 { font-size: 15px; } #sheet-doc h3, #sheet-doc h4 { font-size: 14px; }
+  /* Neither font has an italic face, so the doc's *emphasis* needs a synthesized slant. */
+  #sheet-doc { font-synthesis: style; }
   #sheet-doc p { margin: 6px 0; }
   #sheet-doc ul, #sheet-doc ol { margin: 4px 0; padding-left: 20px; }
   #sheet-doc li.task { list-style: none; margin-left: -18px; }
@@ -653,9 +655,12 @@ function cell_cards(cell, without_path) {
 }
 
 function move_confirmed(doc, status, request) {
-  const send = () => {
+  const send = async () => {
     request_flare(card_motion, doc.path, performance.now());
-    return write("move", request);
+    // A refused move reloads the board inside write(), which stamps the flare on the card that snapped back.
+    if (await write("move", request)) return;
+    card_motion.running.delete(doc.path);
+    all_cards().find((card) => card.dataset.path === doc.path)?.classList.remove("flare");
   };
   if (status !== doc.status && CONFIRM_STATUSES.includes(status)) ask(`Move ${doc.id} to ${status}?`, send);
   else send();
@@ -1097,7 +1102,8 @@ function plan_card_motion(state, board_paths, shown_paths, now) {
   // The stagger spreads the first paint over at most STAGGER_TOTAL_MS, however many cards there are.
   const step = kind === "lock-on" && fresh.length ? Math.min(STAGGER_MS, STAGGER_TOTAL_MS / fresh.length) : 0;
   fresh.forEach((path, index) => state.running.set(path, { kind, start: now + index * step }));
-  for (const path of board_paths) state.known.add(path);
+  // Rebuilt, not grown: a doc removed and later recreated at the same path flickers in as new.
+  state.known = new Set(board_paths);
   if (board_paths.length) state.painted = true;
   const shown = new Set(shown_paths);
   const plan = new Map();
@@ -1639,6 +1645,7 @@ async function save_section() {
   lock_editor(true);
   let response;
   let answer;
+  count_write(1);
   try {
     response = await fetch("/api/section", { method: "POST", headers: WRITE_HEADERS, body: JSON.stringify(
       { path: edit.path, title: edit.title, basis_text: edit.basis_text, text: edit.text }) });
@@ -1649,6 +1656,7 @@ async function save_section() {
     show_message("Server unreachable: the section may have saved. Your text stays here; save again once the board is back.");
     return;
   } finally {
+    count_write(-1);
     section_saving = false;
     lock_editor(false);
   }
