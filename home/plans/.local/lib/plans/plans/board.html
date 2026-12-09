@@ -138,9 +138,12 @@
   .repo-head::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--accent); }
   .repo-head .where-path { color: var(--dim); font: 400 11px var(--mono); letter-spacing: 0.02em; }
   /* A project head is a button, so a click, Enter and the DesertFox hints fold its cells. */
-  .lane-head { grid-column: 1 / -1; display: block; width: 100%; margin: 0; padding: 8px 0 2px 8px; color: var(--dim); background: none; border: 0;
+  .lane-head { grid-column: 1 / -1; display: block; margin: 0; padding: 8px 0 2px 8px; color: var(--dim); background: none; border: 0;
                border-radius: 0; font: 400 11px var(--mono); letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
   button.lane-head { cursor: pointer; }
+  /* Repo and project heads pin to the left edge, so their names stay in view when the board scrolls sideways. */
+  .repo-head, .lane-head { position: sticky; left: 16px; width: calc(var(--view-w) - var(--panel-w) - 32px); justify-self: start; }
+  .lane-head { z-index: 2; }
   button.lane-head::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.7em; vertical-align: 0.05em;
                              border-right: 1px solid currentcolor; border-bottom: 1px solid currentcolor; transform: rotate(45deg) translate(-0.1em, -0.1em); }
   button.lane-head[aria-expanded="false"]::before { transform: rotate(-45deg); }
@@ -248,7 +251,8 @@
   #tabs .count { margin-left: 6px; font: 400 11px var(--mono); letter-spacing: 0.04em; }
   /* The height keeps the swipe area under the finger on a short tab. */
   html.phone #board { display: block; min-height: calc(100vh - var(--tabs-h, 40px)); padding: 0 10px 40px; }
-  html.phone .repo-head { position: static; padding: 14px 0 2px; }
+  html.phone .repo-head { position: static; width: auto; padding: 14px 0 2px; }
+  html.phone .lane-head { position: static; width: auto; }
   html.phone .cell { min-height: 0; padding: 0; border-right: 0; }
   html.phone .card { padding: 10px 11px; }
   html.phone .card .id { font-size: 14px; }
@@ -320,7 +324,7 @@
   /* On a wide screen the sheet is a side panel beside the board, so the board stays in view and the selection moves
      under it. The scroll padding keeps a selected card out from under the panel. */
   html { --panel-full: 40vw; --panel-w: 0px; --view-w: auto; }
-  html.panel-open { --panel-w: var(--panel-full); --column-min: 140px; scroll-padding-right: var(--panel-w); }
+  html.panel-open { --panel-w: var(--panel-full); scroll-padding-right: calc(var(--panel-w) + 8px); }
   /* Both wrappers always exist on a wide screen, so the close can slide too. The wrapper's width is the slide, and
      the panel inside keeps its full width, so the content slides out of the edge instead of squeezing. The clip
      margin and clip-path leave room for the edge glow on the left only. */
@@ -1039,7 +1043,11 @@ function lane_head(label, lane_key) {
   head.dataset.lane = lane_key;
   head.append(make("span", "label", label));
   set_lane_head_state(head);
-  head.addEventListener("click", () => toggle_lane(lane_key));
+  head.addEventListener("click", (event) => {
+    toggle_lane(lane_key);
+    // A pointer click gives focus back, so the next Enter or Space reaches the board and not this button.
+    if (event.detail) head.blur();
+  });
   return head;
 }
 
@@ -1103,8 +1111,8 @@ function render() {
   const { scrollX: saved_x, scrollY: saved_y } = window;
   const container = element("board");
   const statuses = board.statuses;
-  container.style.gridTemplateColumns = `repeat(${statuses.length}, minmax(var(--column-min, 150px), 1fr))`;
-  container.style.minWidth = document.body.style.minWidth = `calc(${statuses.length} * var(--column-min, 150px) + 32px + var(--panel-w))`;
+  container.style.gridTemplateColumns = `repeat(${statuses.length}, minmax(var(--column-min, 140px), 1fr))`;
+  container.style.minWidth = document.body.style.minWidth = `calc(${statuses.length} * var(--column-min, 140px) + 32px + var(--panel-w))`;
   const column_row = make("div");
   column_row.id = "column-row";
   const column_heads = statuses.map((status) => {
@@ -1420,6 +1428,16 @@ function problem_by_path(path) {
   return null;
 }
 
+// The slide changes the room beside the panel, so a card opened in a right column is scrolled clear of the panel again
+// once the slide ends. The path guard drops it when the panel closed or moved on.
+let reveal_after_slide = null;
+document.documentElement.addEventListener("transitionend", (event) => {
+  if (event.target !== document.documentElement || event.propertyName !== "--panel-w") return;
+  const path = reveal_after_slide;
+  reveal_after_slide = null;
+  if (path && path === sheet_path && path === selected_path) selected_card()?.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+
 function open_sheet(path) {
   // A doc takes the panel back from Settings, and the previewed theme goes with it.
   if (settings_open) close_settings();
@@ -1432,6 +1450,7 @@ function open_sheet(path) {
   refresh_sheet();
   // Select only now, so the scroll sees the board the panel narrowed.
   select_card(path);
+  reveal_after_slide = path;
 }
 
 function close_sheet() {
