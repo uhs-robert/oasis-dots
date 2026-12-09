@@ -89,6 +89,7 @@
   .cell { min-height: 34px; padding: 3px; border-right: 1px dashed var(--line); }
   .card { margin: 3px 0; padding: 5px 7px; background: var(--card); border: 1px solid var(--line);
           border-left: 3px solid var(--dim); border-radius: 4px; cursor: default; user-select: none; }
+  .card.draggable { cursor: grab; }
   .card.selected { outline: 2px solid var(--accent); }
   .card.waiting { border-left-color: var(--warn); }
   .card.problem { border-left-color: var(--bad); background: var(--error-bg); }
@@ -784,6 +785,8 @@ function card_node(repo, doc) {
   card.querySelector(".owner").addEventListener("click", () => { select_card(doc.path); edit_owner(); });
   card.querySelector(".owner").title = "click or a: change the owner";
   card.addEventListener("pointerdown", (event) => start_drag(event, card, doc));
+  // Not draggable="true": that sends DesertFox to HTML5 drag events, and the board drags with pointer events. The grab cursor is what its `;gg` reads.
+  card.classList.add("draggable");
   return card;
 }
 
@@ -831,6 +834,7 @@ function render_conflicts() {
 function render() {
   render_conflicts();
   if (is_phone()) return render_phone();
+  const { scrollX: saved_x, scrollY: saved_y } = window;
   const container = element("board");
   const statuses = board.statuses;
   container.style.gridTemplateColumns = `repeat(${statuses.length}, minmax(var(--column-min, 150px), 1fr))`;
@@ -867,6 +871,8 @@ function render() {
   if (!cards.some((card) => card.dataset.path === selected_path)) selected_path = cards.length ? cards[0].dataset.path : null;
   mark_selected();
   measure_heads();
+  // Rebuilding the board shrinks the page for a moment, which clamps the scroll position.
+  window.scrollTo(saved_x, saved_y);
   if (sheet_path) follow_selection();
 }
 
@@ -969,6 +975,7 @@ function apply_layout() {
 function shown_status(doc) { return board.statuses.includes(doc.status) ? doc.status : board.statuses[0]; }
 
 function render_phone() {
+  const { scrollX: saved_x, scrollY: saved_y } = window;
   const statuses = board.statuses;
   const repos = board.repos.filter((repo) => filters.repo === ALL || repo.root === filters.repo).map((repo) => ({
     repo, docs: repo.docs.filter(doc_is_shown), problems: repo.problems.filter(problem_is_shown),
@@ -1005,6 +1012,7 @@ function render_phone() {
     }
   }
   if (!container.children.length) container.append(make("div", "empty-tab", `No cards in ${phone_status}.`));
+  window.scrollTo(saved_x, saved_y);
   if (sheet_path) refresh_sheet();
 }
 
