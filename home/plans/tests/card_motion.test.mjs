@@ -47,6 +47,11 @@ assert.equal(plan.get("a").delay, 0);
 plan = plan_card_motion(state, ["a", "b"], ["a", "b"], 7300 + MOTION_MS.flare);
 assert.deepEqual(kinds(plan), {}, "a flare plays once");
 
+plan_card_motion(state, ["b"], ["b"], 7900);
+plan = plan_card_motion(state, ["a", "b"], ["a", "b"], 8000);
+assert.deepEqual(kinds(plan), { a: "row-add" }, "a doc removed and recreated at the same path flickers in");
+plan_card_motion(state, ["a", "b"], ["a", "b"], 8000 + MOTION_MS["row-add"]);
+
 request_flare(state, "gone", 8000);
 plan_card_motion(state, ["a"], ["a"], 20000);
 assert.ok(!state.running.has("gone"), "a flare whose card never shows is dropped");
