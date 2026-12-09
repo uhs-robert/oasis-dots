@@ -4,6 +4,7 @@ import qs.theme
 // The Peak style's one linear gauge, `value` (0-1) of the way along. Two modes: "ticks" is an outlined bar with a
 // tick every 10% and a 55%-alpha fill ending in a solid edge; "blocks" is the memory-card row, `blocks` square cells,
 // used ones tinted with a lighter edge, unused ones in bg_shadow.
+// Blocks mode is square at its default size. A caller that sets a wider `width` gets wider cells, whole pixels each.
 // Colors and counts are properties, so a caller can tint it (an alert reading passes `accent`) without Peak tokens.
 // ps1's BlockGauge is not reused: it lives in features/weather (a layer above styles), fixes 15 rounded blocks and
 // takes its colors from Style.
@@ -22,8 +23,11 @@ Item {
     readonly property real clamped: Math.max(0, Math.min(1, root.value))
     readonly property int used: root.mark_last ? Math.round(root.clamped * (root.blocks - 1)) + 1 : Math.round(root.clamped * root.blocks)
 
-    implicitWidth: 120
-    implicitHeight: root.mode === "blocks" ? 11 : 12
+    readonly property int gap: Math.round(Style.px(2))
+    readonly property int min_cell: Math.round(Style.px(3))
+
+    implicitHeight: Math.round(Style.px(root.mode === "blocks" ? 11 : 12))
+    implicitWidth: root.mode === "blocks" ? root.blocks * root.implicitHeight + root.gap * (root.blocks - 1) : Math.round(Style.px(120))
 
     Item {
         anchors.fill: parent
@@ -72,7 +76,7 @@ Item {
     Row {
         anchors.fill: parent
         visible: root.mode === "blocks"
-        spacing: 2
+        spacing: root.gap
 
         Repeater {
             model: root.blocks
@@ -83,7 +87,7 @@ Item {
                 readonly property bool is_used: block.index < root.used
                 readonly property bool is_marked: root.mark_last && block.index === root.used - 1
 
-                width: Math.max(1, (root.width - 2 * (root.blocks - 1)) / root.blocks)
+                width: Math.max(root.min_cell, Math.floor((root.width - root.gap * (root.blocks - 1)) / root.blocks))
                 height: root.height
                 color: block.is_used ? Qt.alpha(root.accent, block.is_marked ? 1 : 0.7) : Qt.alpha(Theme.bg_shadow, 0.45)
                 border.width: block.is_marked ? 2 : 1
