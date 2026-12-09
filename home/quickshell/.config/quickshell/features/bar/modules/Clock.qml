@@ -210,6 +210,19 @@ Row {
         radius: 3
         color: root.chip ? Style.bar_clock_bg : "transparent"
 
+        // The whole clock row boxed (bar_clock_border). A child of the first row item, not of the row, so the
+        // row's layout does not take it for an item; it leads the row, so x counts from the row's left.
+        Rectangle {
+            visible: Style.bar_clock_border.a > 0
+            x: -10
+            y: (parent.height - height) / 2
+            width: root.width + 20
+            height: Math.min(root.bar_height, Style.bar_font_size * 2.2)
+            color: "transparent"
+            border.width: 1
+            border.color: Style.bar_clock_border
+        }
+
         Text {
             id: time_label
             x: parent.pad

@@ -161,6 +161,8 @@ var tokens = [
     tok("bar_fg_dim", "color", "transparent", "The window segment's path text; transparent falls back to text_dim.", {via: "bar"}),
     tok("bar_clock_bg", "color", "transparent", "The clock's time sits on a chip of this color when it is not transparent.", {via: "bar"}),
     tok("bar_clock_fg", "color", t => t.fg_core, "", {via: "bar"}),
+    tok("bar_clock_border", "color", "transparent", "An outline round the clock row (peak boxes the clock); transparent draws none.", {via: "bar"}),
+    tok("bar_window_chevron", "bool", true, "The chevron between the window segment's app and path.", {via: "bar"}),
     tok("bar_clock_font", "string", "", "", {expr: "root.bar.bar_clock_font || root.bar_font_family"}),
     tok("bar_clock_size", "int", 0, "Clock icon and time size in px; 0 keeps the style's own size.", {via: "bar"}),
     tok("bar_glyph_size", "int", 0, "Bar module glyphs; 0 in a style keeps Theme.glyph_size.", {expr: "root.bar.bar_glyph_size > 0 ? root.bar.bar_glyph_size : Theme.glyph_size"}),
