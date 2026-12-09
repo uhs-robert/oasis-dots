@@ -1,4 +1,4 @@
-"""Runs the node tests of the board's repo matcher, owner colors and help keys, so the `plans` check step covers it."""
+"""Runs the node tests of the board's repo matcher, owner colors, help keys and card motion, so the `plans` check step covers it."""
 
 import os
 import shutil
@@ -20,6 +20,10 @@ class BoardFuzzyTest(unittest.TestCase):
 
     def test_help_keys(self):
         result = subprocess.run(["node", os.path.join(HERE, "help_keys.test.mjs")], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_card_motion(self):
+        result = subprocess.run(["node", os.path.join(HERE, "card_motion.test.mjs")], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 

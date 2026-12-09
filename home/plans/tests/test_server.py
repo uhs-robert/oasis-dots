@@ -326,6 +326,35 @@ class BoardJsonTest(unittest.TestCase):
         self.assertIn(b"<title>plans</title>", body)
 
 
+class FontRouteTest(unittest.TestCase):
+    def setUp(self):
+        self.fixture = Fixture(self)
+        self.fixture.start()
+
+    def test_each_font_is_served_as_woff2(self):
+        for name in server.FONTS:
+            connection = http.client.HTTPConnection("127.0.0.1", self.fixture.port, timeout=5)
+            connection.request("GET", f"/fonts/{name}", headers={"Host": f"127.0.0.1:{self.fixture.port}"})
+            response = connection.getresponse()
+            body = response.read()
+            connection.close()
+            self.assertEqual(response.status, 200, name)
+            self.assertEqual(response.getheader("Content-Type"), "font/woff2", name)
+            self.assertTrue(body.startswith(b"wOF2"), name)
+
+    def test_no_other_file_is_reachable(self):
+        for path in ("/fonts/", "/fonts/OFL-Jura.txt", "/fonts/../board.html", "/fonts/..%2Fboard.html",
+                     "/fonts/%2e%2e/server.py", "/fonts//etc/passwd", "/fonts/Jura.woff2/", "/fonts/jura.woff2",
+                     "/fonts/Jura.woff2%00.txt", "/board.html"):
+            status, data = self.fixture.request("GET", path)
+            self.assertEqual(status, 404, path)
+            self.assertIn("error", data, path)
+
+    def test_a_foreign_host_is_refused(self):
+        status, _ = self.fixture.request("GET", f"/fonts/{server.FONTS[0]}", headers={"Host": "evil.example"})
+        self.assertEqual(status, 403)
+
+
 class RestartTest(unittest.TestCase):
     def test_a_restarted_server_starts_above_the_old_versions(self):
         """An open page drops a board older than the one it shows, so a new server's first board must count as newer."""

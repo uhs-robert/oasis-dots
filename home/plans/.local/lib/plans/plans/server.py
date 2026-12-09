@@ -29,6 +29,9 @@ POLL_SECONDS = 1
 RESCAN_SECONDS = 30
 KEEPALIVE_SECONDS = 15
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "board.html")
+FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+# The only files /fonts/ serves. A fixed set, so no request path ever reaches the file system.
+FONTS = ("Jura.woff2", "ShareTechMono-Regular.woff2")
 GITHUB_REMOTE_PREFIXES = ("git@github.com:", "https://github.com/", "ssh://git@github.com/")
 # The page sends this header with every write. A page on another site cannot add a custom header to a request here
 # without a CORS preflight, and this server answers none, so a forged cross-site write never gets through.
@@ -446,6 +449,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_events()
         if url.path == "/api/doc":
             return self.send_doc(urllib.parse.parse_qs(url.query).get("path", [None])[0])
+        if url.path.startswith("/fonts/") and url.path.removeprefix("/fonts/") in FONTS:
+            return self.send_font(url.path.removeprefix("/fonts/"))
         return self.send_json(404, {"error": f"no page {self.path}"})
 
     def do_POST(self):  # noqa: N802
@@ -510,6 +515,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_font(self, name):
+        with open(os.path.join(FONT_DIR, name), "rb") as handle:
+            body = handle.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "font/woff2")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "max-age=86400")
         self.end_headers()
         self.wfile.write(body)
 
