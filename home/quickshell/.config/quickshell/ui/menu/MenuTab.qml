@@ -31,7 +31,7 @@ Rectangle {
     radius: root.is_chip && root.st.pill_chips ? height / 2 : Style.radius(root.base_radius)
     readonly property bool outlined: root.st.tab_outline.a > 0
     border.width: root.is_chip && (root.st.pill_chips || root.outlined) ? 1 : !root.is_chip && root.outlined ? 1 : 0
-    border.color: root.is_chip ? (root.active ? root.st.chip_active_bg : root.st.chip_border) : root.active && root.st.selection_border.a > 0 ? root.st.selection_border : root.st.tab_outline
+    border.color: root.is_chip ? (root.active ? (root.st.chip_active_border.a > 0 ? root.st.chip_active_border : root.st.chip_active_bg) : root.st.chip_border) : root.active && root.st.selection_border.a > 0 ? root.st.selection_border : root.st.tab_outline
     readonly property color fill: !root.active ? (root.is_chip ? root.st.chip_bg : root.st.tab_bg) : root.is_chip ? root.st.chip_active_bg : root.st.tab_active_bg
     color: root.fill
 
