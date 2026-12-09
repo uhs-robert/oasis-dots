@@ -107,7 +107,9 @@ function overrides(t, ctx) {
         bar_height: 40,
         bar_clock_border: ink_40,
         bar_window_chevron: false,
-        bar_fg_dim: ink_40,
+        bar_separator: "none",
+        bar_clock_date_fg: ink_40,
+        bar_height_vertical: 34,
         small: {
             frame_pad: 8
         }
