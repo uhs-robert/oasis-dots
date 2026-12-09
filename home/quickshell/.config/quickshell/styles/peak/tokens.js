@@ -12,7 +12,7 @@ function overrides(t, ctx) {
     const ink_22 = Qt.alpha(ink, 0.22);
     const accent = t.theme_primary_strong;
     const accent_tint = Qt.alpha(accent, 0.14);
-    return {
+    return Object.assign({
         wait_anim: "ping",
         dir_anim: "scramble",
         screen_frame_corners: "square",
@@ -113,9 +113,32 @@ function overrides(t, ctx) {
         bar_hover_bg: accent_tint,
         bar_ticks: ink_22,
         small: {
-            frame_ticks: "left",
-            frame_pad: 8,
-            title_readout: ""
+            frame_ticks: "brackets",
+            frame_pad: 8
         }
+    }, frame_overrides(ink, accent, accent_tint));
+}
+
+// The popup frame, F1 of the reticle-frame board: 11px corner brackets on the faint hairline, a tinted
+// title strip with the popup's index and a readout, dash-and-rule section labels, outlined tabs and a
+// solid accent outline on the selected row. Applied over the keys above, so they win where both set one.
+function frame_overrides(ink, accent, accent_tint) {
+    return {
+        frame_ticks: "brackets",
+        selection_outline: "transparent",
+        selection_border: accent,
+        tab_active_bg: accent_tint,
+        chip_active_border: accent,
+        title_spacing: 2,
+        tab_underline: "transparent",
+        tab_rule: "transparent",
+        tab_outline: Qt.alpha(ink, 0.4),
+        section_rule: true,
+        section_fade: "transparent",
+        title_strip: Qt.alpha(accent, 0.18),
+        title_close: false,
+        title_index: ["start", "volume", "notifications", "weather", "media", "clock", "battery", "network", "bluetooth", "system", "updates", "tray", "keeptabs", "settings"],
+        title_trail: "transparent",
+        title_readout: "{code} · LINK"
     };
 }

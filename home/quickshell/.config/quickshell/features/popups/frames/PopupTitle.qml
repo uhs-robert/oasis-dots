@@ -36,6 +36,8 @@ Item {
             title: root.title
             readout_value: root.title_value
             closable: !root.passive
+            popup_name: root.popup_name
+            show_readout: true
         }
     }
 
@@ -99,7 +101,7 @@ Item {
     Text {
         id: title_readout
         // Dropped on narrow popups rather than drawn over the title.
-        visible: root.has_title && root.st.title_readout !== "" && title_tab.x + (root.st.fade_fills ? 10 + title_tab.lead_space + title_text.implicitWidth : title_tab.width) + 12 <= parent.width - anchors.rightMargin - implicitWidth
+        visible: root.has_title && !root.banded && root.st.title_readout !== "" && title_tab.x + (root.st.fade_fills ? 10 + title_tab.lead_space + title_text.implicitWidth : title_tab.width) + 12 <= parent.width - anchors.rightMargin - implicitWidth
         anchors.right: parent.right
         anchors.rightMargin: (root.lcd ? root.st.lcd_margin * 2 : 12) + root.st.inset_pad + root.device_side
         y: title_tab.y + (title_tab.height - height) / 2
@@ -133,7 +135,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.has_title && root.st.title_trail.a > 0 && width > 8
+        visible: root.has_title && !root.banded && root.st.title_trail.a > 0 && width > 8
         x: title_tab.x + (root.st.fade_fills ? 10 + title_tab.lead_space + title_text.implicitWidth + 12 : title_tab.width)
         y: title_tab.y + Math.round(title_tab.height / 2)
         width: (title_readout.visible ? title_readout.x - 12 : parent.width - title_readout.anchors.rightMargin) - x

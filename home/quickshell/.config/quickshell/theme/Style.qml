@@ -381,6 +381,8 @@ Singleton {
     readonly property real title_spacing: root.active.title_spacing
     readonly property string title_readout: root.active.title_readout
     readonly property color title_readout_fg: root.active.title_readout_fg
+    readonly property color chip_active_border: root.active.chip_active_border
+    readonly property bool title_close: root.active.title_close
     readonly property int title_readout_size: root.active.title_readout_size
     readonly property color title_rule: root.active.title_rule
     readonly property color frame_glow: root.active.frame_glow
