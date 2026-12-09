@@ -36,7 +36,7 @@ Item {
     readonly property bool has_content: root.shown_app !== "" || root.cwd !== ""
     visible: root.has_content
     // Everything but the path, and the narrowest the segment gets: the app plus up to 120px of path.
-    readonly property bool has_chevron: root.shown_app !== "" && root.cwd !== ""
+    readonly property bool has_chevron: Style.bar_window_chevron && root.shown_app !== "" && root.cwd !== ""
     readonly property real lead: root.padding * 2 + (root.shown_app !== "" ? app_text.implicitWidth : 0) + (root.has_chevron ? 22 : 0)
     readonly property real min_width: root.has_content ? root.lead + (root.cwd !== "" ? Math.min(path_text.implicitWidth, 120) : 0) : 0
     implicitWidth: root.lead + (root.cwd !== "" ? path_text.width : 0)

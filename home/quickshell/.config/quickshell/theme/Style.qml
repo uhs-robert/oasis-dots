@@ -434,6 +434,8 @@ Singleton {
     readonly property color bar_fg_dim: root.bar.bar_fg_dim
     readonly property color bar_clock_bg: root.bar.bar_clock_bg
     readonly property color bar_clock_fg: root.bar.bar_clock_fg
+    readonly property color bar_clock_border: root.bar.bar_clock_border
+    readonly property bool bar_window_chevron: root.bar.bar_window_chevron
     readonly property string bar_clock_font: root.bar.bar_clock_font || root.bar_font_family
     readonly property int bar_clock_size: root.bar.bar_clock_size
     readonly property int bar_glyph_size: root.bar.bar_glyph_size > 0 ? root.bar.bar_glyph_size : Theme.glyph_size

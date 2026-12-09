@@ -100,7 +100,14 @@ function overrides(t, ctx) {
         bar_workspace_idle: "transparent",
         bar_workspace_ring: ink_40,
         bar_hover_bg: accent_tint,
-        bar_ticks: ink_22,
+        bar_ticks: "transparent",
+        // The bar: one continuous 40px strip with an ink-40 rule below, only the clock boxed.
+        bar_island_shape: "full",
+        bar_border_width: 1,
+        bar_height: 40,
+        bar_clock_border: ink_40,
+        bar_window_chevron: false,
+        bar_fg_dim: ink_40,
         small: {
             frame_pad: 8
         }
