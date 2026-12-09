@@ -1019,10 +1019,12 @@ function toggled_lane(set, key) {
 }
 
 // cards: { path, lane, column } in board order. The selection stays when its lane is open. Otherwise it moves to
-// the nearest open card in its column (after it first), else to the first open card, else to none.
+// the nearest open card in its column (after it first), else to the first open card, else to none. With no
+// selection it takes the first open card, so a lane that opens again gives the keys something to move.
 function selection_after_collapse(selected, cards, collapsed) {
   const open = cards.filter((card) => !collapsed.has(card.lane));
   const current = cards.find((card) => card.path === selected);
+  if (selected === null) return open.length ? open[0].path : null;
   if (!current || !collapsed.has(current.lane)) return selected;
   const same_column = open.filter((card) => card.column === current.column);
   const later = same_column.find((card) => cards.indexOf(card) > cards.indexOf(current));
@@ -1150,6 +1152,8 @@ function render() {
     }
   }
   const cards = all_cards();
+  // The heads were made before their cards, so the folded count is filled in now.
+  for (const head of container.querySelectorAll(".lane-head[data-lane]")) set_lane_head_state(head);
   column_heads.forEach((head, index) => {
     const count = cards.filter((card) => card.parentElement.dataset.status === statuses[index]).length;
     head.append(make("span", "count", String(count).padStart(2, "0")));
