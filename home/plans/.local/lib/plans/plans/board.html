@@ -40,6 +40,8 @@
   @font-face { font-family: "Share Tech Mono"; src: url("/fonts/ShareTechMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
   /* Registered so lock-on can animate the bracket length. A registered initial value cannot be in rem. */
   @property --bk-len { syntax: "<length-percentage>"; inherits: true; initial-value: 11px; }
+  /* Registered so the panel's slide can animate it, and the board's padding moves with it. */
+  @property --panel-w { syntax: "<length>"; inherits: true; initial-value: 0px; }
   :root {
     --sans: "Jura", ui-sans-serif, system-ui, sans-serif;
     --mono: "Share Tech Mono", ui-monospace, monospace;
@@ -61,7 +63,9 @@
   .hidden { display: none !important; }
 
   /* Header: the page background, one hairline rule, mono labels and outline controls. */
-  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  /* The header pins to the left edge when the board scrolls sideways. That needs a body as wide as the board and a
+     header as wide as the window (--view-w, set in measure_heads). */
+  header { position: sticky; top: 0; left: 0; z-index: 5; width: var(--view-w); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
            min-height: 46px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--hair); }
   header h1 { margin: 0 14px 0 0; font-size: 15px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
   #title-btn { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; font: inherit; letter-spacing: inherit;
@@ -109,7 +113,9 @@
              padding: 8px 14px; background: var(--bg); color: var(--bad); border: 1px solid currentcolor; border-radius: 0; font: 400 12px var(--mono); }
   #message.info { color: var(--text); border-color: var(--hair); }
 
-  #board { display: grid; padding: 0 16px 40px; }
+  /* The panel's width is part of the board's right padding, so the board and the panel move together while it slides.
+     The board's minimum width (set in render) makes the page scroll sideways when the columns do not fit. */
+  #board { display: grid; padding: 0 calc(16px + var(--panel-w)) 40px 16px; }
   :root { --header-h: 46px; --column-row-h: 34px; --repo-head-h: 40px; }
   /* Lets scrollIntoView clear all three pinned bars. */
   html { scroll-padding-top: calc(var(--header-h) + var(--column-row-h) + var(--repo-head-h)); }
@@ -131,7 +137,17 @@
                align-items: center; gap: 10px; padding: 14px 0 6px; background: var(--bg); font-size: 15px; font-weight: 600; color: var(--accent); }
   .repo-head::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--accent); }
   .repo-head .where-path { color: var(--dim); font: 400 11px var(--mono); letter-spacing: 0.02em; }
-  .lane-head { grid-column: 1 / -1; padding: 8px 0 2px 8px; color: var(--dim); font: 400 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  /* A project head is a button, so a click, Enter and the DesertFox hints fold its cells. */
+  .lane-head { grid-column: 1 / -1; display: block; width: 100%; margin: 0; padding: 8px 0 2px 8px; color: var(--dim); background: none; border: 0;
+               border-radius: 0; font: 400 11px var(--mono); letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
+  button.lane-head { cursor: pointer; }
+  button.lane-head::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.7em; vertical-align: 0.05em;
+                             border-right: 1px solid currentcolor; border-bottom: 1px solid currentcolor; transform: rotate(45deg) translate(-0.1em, -0.1em); }
+  button.lane-head[aria-expanded="false"]::before { transform: rotate(-45deg); }
+  button.lane-head:hover { color: var(--accent); }
+  button.lane-head:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .lane-head .count { margin-left: 1em; color: var(--dim); letter-spacing: 0.04em; }
+  .cell.collapsed { display: none; }
   .cell { min-height: 40px; padding: 5px 6px; border-right: 1px solid var(--hair-faint); }
   .cell:last-child { border-right: 0; }
 
@@ -303,10 +319,16 @@
   #sheet-doc .front-matter th { color: var(--ink); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
   /* On a wide screen the sheet is a side panel beside the board, so the board stays in view and the selection moves
      under it. The scroll padding keeps a selected card out from under the panel. */
-  html.panel-open { --panel-w: 40vw; scroll-padding-right: var(--panel-w); }
-  html.panel-open #board { margin-right: var(--panel-w); --column-min: 120px; }
-  html:not(.phone) #sheet.open, html:not(.phone) #settings.open { --bracket: var(--hair-bright); display: block; position: fixed;
-    top: var(--header-h); right: 0; bottom: 0; z-index: 6; width: var(--panel-w); }
+  html { --panel-full: 40vw; --panel-w: 0px; --view-w: auto; }
+  html.panel-open { --panel-w: var(--panel-full); --column-min: 140px; scroll-padding-right: var(--panel-w); }
+  /* Both wrappers always exist on a wide screen, so the close can slide too. The wrapper's width is the slide, and
+     the panel inside keeps its full width, so the content slides out of the edge instead of squeezing. The clip
+     margin and clip-path leave room for the edge glow on the left only. */
+  html:not(.phone) #sheet, html:not(.phone) #settings { --bracket: var(--hair-bright); display: block; position: fixed; visibility: hidden;
+    top: var(--header-h); right: 0; bottom: 0; z-index: 6; width: var(--panel-w); overflow: clip; overflow-clip-margin: 10px;
+    clip-path: inset(0 0 0 -10px); }
+  html:not(.phone) :is(#sheet, #settings).open { visibility: visible; }
+  html:not(.phone) :is(#sheet-panel, #settings-panel) { width: var(--panel-full); margin-left: auto; }
   /* The wrapper's brackets sit on the panel's edge, which scrolls on its own inside. */
   html:not(.phone) :is(#sheet, #settings)::after { inset: 0; }
   html:not(.phone) #sheet-panel, html:not(.phone) #settings-panel { height: 100%; max-height: none; padding: 18px 22px 24px; border-top: 0;
@@ -314,7 +336,7 @@
   html:not(.phone) :is(#sheet-panel, #settings-panel) button:not(.close-x), html:not(.phone) #sheet-owner { min-height: 26px; }
   html:not(.phone) #sheet-doc h2 .section-edit { min-height: 22px; }
   /* Settings takes the doc view's place. The doc state stays, so closing Settings brings the doc back as it was. */
-  html.settings-open #sheet.open { display: none; }
+  html.settings-open #sheet.open, html.settings-open:not(.phone) #sheet { display: none; }
   html.phone #confirm .phone-only { display: flex; gap: 8px; margin-top: 12px; }
   html.phone #confirm .phone-only button { flex: 1; }
 
@@ -331,10 +353,14 @@
     #link-state[data-state="reconnecting"] i { animation: blink 1.6s steps(1) infinite; }
     html:not(.phone) .combo-list.open { animation: menu-scan 240ms linear; }
     html:not(.phone) #help-frame, html:not(.phone) #confirm > div { animation: crt-unfold 420ms cubic-bezier(0.2, 0.7, 0.1, 1); }
-    html:not(.phone) #help-frame::after, html:not(.phone) #confirm > div::after,
-    html:not(.phone) #sheet.open::after, html:not(.phone) #settings.open::after { animation: cool-bracket 600ms ease-out both; }
-    html:not(.phone) #sheet.open, html:not(.phone) #settings.open { animation: panel-unfold 360ms cubic-bezier(0.2, 0.7, 0.1, 1); }
-    html:not(.phone) #sheet-panel, html:not(.phone) #settings-panel { animation: cool-edge 600ms ease-out both; }
+    html:not(.phone) #help-frame::after, html:not(.phone) #confirm > div::after { animation: cool-bracket 600ms ease-out both; }
+    /* The Peak side panel: the width slides in 260ms and out in 120ms, and the board's padding follows it. The close
+       holds the wrapper visible until the slide ends. */
+    html:not(.phone) { transition: --panel-w 120ms ease-in; }
+    html.panel-open:not(.phone) { transition: --panel-w 260ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+    html:not(.phone) :is(#sheet, #settings) { transition: visibility 0s linear 120ms; }
+    html:not(.phone) :is(#sheet, #settings).open { transition-delay: 0s; }
+    html.panel-open:not(.phone) :is(#sheet, #settings).open > :is(#sheet-panel, #settings-panel) { animation: edge-glow 460ms ease-out; }
     /* A write in flight: a scan along the panel's bottom edge, on the wrapper so the panel's own motion stays put. */
     html.writing:not(.phone) #sheet.open::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; z-index: 1;
       background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 0 / 40% 1px no-repeat; animation: scan-across 2.2s linear infinite; }
@@ -363,13 +389,9 @@
     40% { clip-path: inset(0 0); transform: scaleY(0.006); }
     100% { clip-path: inset(0 0); transform: none; }
   }
-  @keyframes panel-unfold {
-    0% { clip-path: inset(50% calc(100% - 1px) 50% 0); }
-    35% { clip-path: inset(0 calc(100% - 1px) 0 0); }
-    100% { clip-path: inset(0); }
-  }
+  /* Peak's edge glow, on the panel's left border: accent with a glow until 55%, then it cools to the hairline. */
+  @keyframes edge-glow { 0%, 55% { border-left-color: var(--accent); box-shadow: -2px 0 8px var(--accent); } }
   @keyframes cool-bracket { from { border-color: var(--accent); } }
-  @keyframes cool-edge { from { border-left-color: var(--accent); } }
 </style>
 </head>
 <body>
@@ -967,14 +989,99 @@ function lane_cells(container, statuses, lane_key) {
     const cell = make("div", "cell");
     cell.dataset.status = status;
     cell.dataset.lane = lane_key;
+    if (collapsed_lanes.has(lane_key) && !is_phone()) cell.classList.add("collapsed");
     container.append(cell);
     cells[status] = cell;
   }
   return cells;
 }
 
+// lane-collapse:start
+// A project's cells fold away on a click on its head. The set holds lane keys (`root\nproject`, the cells'
+// data-lane) and lives in localStorage, so it survives a reload and the board's rebuilds.
+const COLLAPSED_KEY = "plans-collapsed-lanes";
+
+function parse_collapsed(text) {
+  try {
+    const keys = JSON.parse(text);
+    return new Set(Array.isArray(keys) ? keys.filter((key) => typeof key === "string") : []);
+  } catch { return new Set(); }
+}
+
+function toggled_lane(set, key) {
+  const next = new Set(set);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
+// cards: { path, lane, column } in board order. The selection stays when its lane is open. Otherwise it moves to
+// the nearest open card in its column (after it first), else to the first open card, else to none.
+function selection_after_collapse(selected, cards, collapsed) {
+  const open = cards.filter((card) => !collapsed.has(card.lane));
+  const current = cards.find((card) => card.path === selected);
+  if (!current || !collapsed.has(current.lane)) return selected;
+  const same_column = open.filter((card) => card.column === current.column);
+  const later = same_column.find((card) => cards.indexOf(card) > cards.indexOf(current));
+  const pick = later || same_column[same_column.length - 1] || open[0];
+  return pick ? pick.path : null;
+}
+// lane-collapse:end
+
+let collapsed_lanes = (() => {
+  try { return parse_collapsed(localStorage.getItem(COLLAPSED_KEY)); } catch { return new Set(); }
+})();
+
+// A phone tab shows one status, so its heads stay plain labels.
+function lane_head(label, lane_key) {
+  if (is_phone()) return make("div", "lane-head", label);
+  const head = make("button", "lane-head");
+  head.type = "button";
+  head.dataset.lane = lane_key;
+  head.append(make("span", "label", label));
+  set_lane_head_state(head);
+  head.addEventListener("click", () => toggle_lane(lane_key));
+  return head;
+}
+
+function lane_cells_of(lane_key) {
+  return [...document.querySelectorAll("#board .cell")].filter((cell) => cell.dataset.lane === lane_key);
+}
+
+// A collapsed head shows how many cards it hides, so a folded project is not mistaken for an empty one.
+function set_lane_head_state(head) {
+  const collapsed = collapsed_lanes.has(head.dataset.lane);
+  head.setAttribute("aria-expanded", String(!collapsed));
+  head.querySelector(".count")?.remove();
+  if (!collapsed) return;
+  const hidden = lane_cells_of(head.dataset.lane).reduce((sum, cell) => sum + cell.querySelectorAll(".card").length, 0);
+  head.append(make("span", "count", `(${hidden})`));
+}
+
+// Edits the page in place rather than rendering, so the scroll, the focus and every running motion stay put.
+function toggle_lane(lane_key) {
+  collapsed_lanes = toggled_lane(collapsed_lanes, lane_key);
+  try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsed_lanes])); } catch { /* an unsaved fold is not an error */ }
+  for (const cell of lane_cells_of(lane_key)) {
+    cell.classList.toggle("collapsed", collapsed_lanes.has(lane_key));
+    // display:none restarts a CSS animation, so a motion class left on a card would replay when the lane opens.
+    for (const card of cell.querySelectorAll(".card")) card.classList.remove("lock-on", "row-add", "flare");
+  }
+  for (const head of document.querySelectorAll("#board .lane-head")) if (head.dataset.lane === lane_key) set_lane_head_state(head);
+  const next = selection_after_collapse(selected_path, card_lanes(), collapsed_lanes);
+  if (next !== selected_path) {
+    selected_path = next;
+    mark_selected();
+    if (sheet_path) follow_selection();
+  }
+}
+
+function card_lanes() {
+  return all_cards().map((card) => ({ path: card.dataset.path, lane: card.parentElement.dataset.lane, column: column_index(card) }));
+}
+
 function measure_heads() {
   const root = document.documentElement.style;
+  root.setProperty("--view-w", `${document.documentElement.clientWidth}px`);
   root.setProperty("--header-h", `${document.querySelector("header").getBoundingClientRect().height}px`);
   const row = element("column-row");
   if (row) root.setProperty("--column-row-h", `${row.getBoundingClientRect().height}px`);
@@ -983,6 +1090,7 @@ function measure_heads() {
 }
 const row_observer = new ResizeObserver(measure_heads);
 new ResizeObserver(measure_heads).observe(document.querySelector("header"));
+window.addEventListener("resize", measure_heads);
 
 function render_conflicts() {
   element("conflicts").replaceChildren(...board.repos.flatMap((repo) => (repo.conflicts ?? []).map(
@@ -996,6 +1104,7 @@ function render() {
   const container = element("board");
   const statuses = board.statuses;
   container.style.gridTemplateColumns = `repeat(${statuses.length}, minmax(var(--column-min, 150px), 1fr))`;
+  container.style.minWidth = document.body.style.minWidth = `calc(${statuses.length} * var(--column-min, 150px) + 32px + var(--panel-w))`;
   const column_row = make("div");
   column_row.id = "column-row";
   const column_heads = statuses.map((status) => {
@@ -1017,14 +1126,16 @@ function render() {
     section.append(repo_head(repo));
     const problems = repo.problems.filter(problem_is_shown);
     if (problems.length) {
-      section.append(make("div", "lane-head", "unreadable"));
-      const cells = lane_cells(section, statuses, `${repo.root}\n`);
+      const lane_key = `${repo.root}\n`;
+      section.append(lane_head("unreadable", lane_key));
+      const cells = lane_cells(section, statuses, lane_key);
       for (const problem of problems) cells[problem.status || statuses[0]].append(problem_node(problem));
     }
     const projects = [...new Set(docs.map((doc) => doc.project))].sort();
     for (const project of projects) {
-      section.append(make("div", "lane-head", project));
-      const cells = lane_cells(section, statuses, `${repo.root}\n${project}`);
+      const lane_key = `${repo.root}\n${project}`;
+      section.append(lane_head(project, lane_key));
+      const cells = lane_cells(section, statuses, lane_key);
       for (const doc of docs.filter((doc) => doc.project === project)) {
         cells[statuses.includes(doc.status) ? doc.status : statuses[0]].append(card_node(repo, doc));
       }
@@ -1035,8 +1146,12 @@ function render() {
     const count = cards.filter((card) => card.parentElement.dataset.status === statuses[index]).length;
     head.append(make("span", "count", String(count).padStart(2, "0")));
   });
-  apply_card_motion(cards);
-  if (!cards.some((card) => card.dataset.path === selected_path)) selected_path = cards.length ? cards[0].dataset.path : null;
+  const open_cards = visible_cards();
+  apply_card_motion(cards, open_cards);
+  if (!open_cards.some((card) => card.dataset.path === selected_path)) {
+    selected_path = selection_after_collapse(selected_path, card_lanes(), collapsed_lanes);
+    if (!open_cards.some((card) => card.dataset.path === selected_path)) selected_path = open_cards.length ? open_cards[0].dataset.path : null;
+  }
   mark_selected();
   measure_heads();
   // Rebuilding the board shrinks the page for a moment, which clamps the scroll position.
@@ -1055,10 +1170,11 @@ function repo_head(repo) {
 // delays line the endless building loops up with the page clock, so a rebuilt card continues the loop.
 const card_motion = new_card_motion();
 
-function apply_card_motion(cards) {
+// shown: the cards on screen. A card in a collapsed lane is held back, so it never plays a motion nobody sees.
+function apply_card_motion(cards, shown = cards) {
   const now = performance.now();
   const board_paths = board.repos.flatMap((repo) => [...repo.docs, ...repo.problems].map((item) => item.path));
-  const plan = plan_card_motion(card_motion, board_paths, cards.map((card) => card.dataset.path), now);
+  const plan = plan_card_motion(card_motion, board_paths, shown.map((card) => card.dataset.path), now);
   for (const card of cards) {
     const motion = plan.get(card.dataset.path);
     if (motion) {
@@ -1118,6 +1234,8 @@ function plan_card_motion(state, board_paths, shown_paths, now) {
 // lock-on:end
 
 function all_cards() { return [...document.querySelectorAll("#board .card")]; }
+// The cards the keys walk: the ones not folded away with their project.
+function visible_cards() { return all_cards().filter((card) => !card.closest(".cell.collapsed")); }
 function selected_card() { return all_cards().find((card) => card.dataset.path === selected_path) || null; }
 
 // edge is "top" or "bottom" to scroll the window fully, past the sticky bars and the repo and lane titles that
@@ -1157,7 +1275,7 @@ function column_index(card) { return board.statuses.indexOf(card.parentElement.d
 function step_in_column(offset) {
   const card = selected_card();
   if (!card) return;
-  const column = all_cards().filter((other) => column_index(other) === column_index(card));
+  const column = visible_cards().filter((other) => column_index(other) === column_index(card));
   const target = column[column.indexOf(card) + offset] || card;
   const at_end = target === column[offset < 0 ? 0 : column.length - 1];
   select_card(target.dataset.path, at_end ? (offset < 0 ? "top" : "bottom") : undefined);
@@ -1165,7 +1283,7 @@ function step_in_column(offset) {
 
 // gg and G pick the first or last card of the current column. With no selection they use the first column that has cards.
 function jump_in_column(last) {
-  const cards = all_cards();
+  const cards = visible_cards();
   const card = selected_card() || cards[0];
   if (!card) return;
   const column = cards.filter((other) => column_index(other) === column_index(card));
@@ -1178,7 +1296,7 @@ function step_column(offset) {
   if (!card) return;
   const top = card.getBoundingClientRect().top;
   for (let column = column_index(card) + offset; column >= 0 && column < board.statuses.length; column += offset) {
-    const candidates = all_cards().filter((other) => column_index(other) === column);
+    const candidates = visible_cards().filter((other) => column_index(other) === column);
     if (!candidates.length) continue;
     const distance = (other) => Math.abs(other.getBoundingClientRect().top - top);
     candidates.sort((a, b) => distance(a) - distance(b));
@@ -1204,6 +1322,7 @@ function is_phone() { return phone_query.matches; }
 function apply_layout() {
   document.documentElement.classList.toggle("phone", is_phone());
   element("board").style.gridTemplateColumns = "";
+  element("board").style.minWidth = document.body.style.minWidth = "";
   // The tabs replace the status filter, which the phone hides.
   if (is_phone() && filters.status !== ALL) {
     combos.status.reset();
@@ -1243,11 +1362,11 @@ function render_phone() {
     container.append(section);
     section.append(repo_head(repo));
     if (tab_problems.length) {
-      section.append(make("div", "lane-head", "unreadable"));
+      section.append(lane_head("unreadable", ""));
       lane_cells(section, [phone_status], `${repo.root}\n`)[phone_status].append(...tab_problems.map(problem_node));
     }
     for (const project of [...new Set(tab_docs.map((doc) => doc.project))].sort()) {
-      section.append(make("div", "lane-head", project));
+      section.append(lane_head(project, ""));
       const cell = lane_cells(section, [phone_status], `${repo.root}\n${project}`)[phone_status];
       cell.append(...tab_docs.filter((doc) => doc.project === project).map((doc) => card_node(repo, doc)));
     }
@@ -1322,7 +1441,7 @@ function close_sheet() {
 }
 
 function side_panel_width() {
-  return (sheet_path || settings_open) && !is_phone() ? element(settings_open ? "settings" : "sheet").offsetWidth : 0;
+  return (sheet_path || settings_open) && !is_phone() ? element(settings_open ? "settings-panel" : "sheet-panel").offsetWidth : 0;
 }
 
 function mark_panel_open() {
