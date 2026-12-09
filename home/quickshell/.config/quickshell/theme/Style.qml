@@ -17,7 +17,7 @@ Singleton {
     // The saved choice; `name` differs from it only while the style picker previews.
     property string saved_name: "oasis"
     // Everyday styles, then consoles by release year, then sci-fi.
-    readonly property var order: ["oasis", "modern", "neovim", "terminal", "crt", "nes", "gameboy", "snes", "ps1", "ff7", "goldeneye", "ps2", "tie", "halflife", "metroid", "reticle"]
+    readonly property var order: ["oasis", "modern", "neovim", "terminal", "crt", "nes", "gameboy", "snes", "ps1", "ff7", "goldeneye", "ps2", "tie", "halflife", "metroid", "reticle", "peak"]
     readonly property var names: root.order.filter(n => n in root.styles).concat(Object.keys(root.styles).filter(n => root.order.indexOf(n) < 0))
     // Picker skins any style can borrow (Theme options), drawn in the borrowing style's palette and fonts; "" is the plain look.
     readonly property var picker_skins: ["", "goldeneye", "nvimfloat", "scanvisor", "pokemon", "scope", "duckhunt", "materia", "tmux", "tvosd", "jrpg", "tiecomp", "scopeitem"]

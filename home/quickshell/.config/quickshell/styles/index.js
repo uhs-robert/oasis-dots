@@ -11,6 +11,7 @@
 .import "ps2/tokens.js" as Ps2
 .import "tie/tokens.js" as Tie
 .import "reticle/tokens.js" as Reticle
+.import "peak/tokens.js" as Peak
 .import "halflife/tokens.js" as Halflife
 .import "gameboy/tokens.js" as Gameboy
 .import "ff7/tokens.js" as Ff7
@@ -19,7 +20,7 @@
 .import "neovim/tokens.js" as Neovim
 
 // Watched by Style.qml for hot reload, relative to this folder.
-var sources = ["../theme/StyleSchema.js", "index.js", "goldeneye/watch_tokens.js", "terminal/tokens.js", "crt/tokens.js", "nes/tokens.js", "snes/tokens.js", "ps1/tokens.js", "goldeneye/tokens.js", "metroid/tokens.js", "ps2/tokens.js", "tie/tokens.js", "reticle/tokens.js", "halflife/tokens.js", "gameboy/tokens.js", "ff7/tokens.js", "oasis/tokens.js", "modern/tokens.js", "neovim/tokens.js"];
+var sources = ["../theme/StyleSchema.js", "index.js", "goldeneye/watch_tokens.js", "terminal/tokens.js", "crt/tokens.js", "nes/tokens.js", "snes/tokens.js", "ps1/tokens.js", "goldeneye/tokens.js", "metroid/tokens.js", "ps2/tokens.js", "tie/tokens.js", "reticle/tokens.js", "peak/tokens.js", "halflife/tokens.js", "gameboy/tokens.js", "ff7/tokens.js", "oasis/tokens.js", "modern/tokens.js", "neovim/tokens.js"];
 
 // Every style's raw token set by name: the schema defaults with the style's overrides laid over them.
 function build(t, version) {
@@ -43,6 +44,7 @@ function build(t, version) {
         "ps2": style(Ps2),
         "tie": style(Tie),
         "reticle": style(Reticle),
+        "peak": style(Peak),
         "halflife": style(Halflife),
         "gameboy": style(Gameboy),
         "ff7": style(Ff7),
