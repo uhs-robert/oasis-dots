@@ -15,7 +15,7 @@ qs ipc call style cycle
 
 `set` takes a style name and `cycle` moves to the next one.
 
-The styles, in picker order: `oasis` (the default), `modern`, `neovim`, `terminal`, `crt`, `nes`, `gameboy`, `snes`, `ps1`, `ff7`, `goldeneye`, `ps2`, `tie`, `halflife`, `metroid` and `reticle`. Everyday styles come first, then consoles by release year, then sci-fi.
+The styles, in picker order: `oasis` (the default), `modern`, `neovim`, `terminal`, `crt`, `nes`, `gameboy`, `snes`, `ps1`, `ff7`, `goldeneye`, `ps2`, `tie`, `halflife`, `metroid`, `reticle` and `peak`. Everyday styles come first, then consoles by release year, then sci-fi.
 
 ## Switching palette
 
