@@ -94,6 +94,29 @@ class GeneratedThemesTest(unittest.TestCase):
                          "board.html is stale: run home/plans/.local/lib/plans/gen_board_themes.py")
 
 
+class LookTest(unittest.TestCase):
+    """The reticle look takes every colour from the theme roles, so each of the generated themes repaints all of it."""
+
+    def look_css(self):
+        with open(BOARD, encoding="utf-8") as handle:
+            style = handle.read().split("<style>")[1].split("</style>")[0]
+        return style.split("/* themes:end */")[1]
+
+    def test_the_look_has_no_colour_of_its_own(self):
+        css = self.look_css()
+        # The one literal is the opaque mask that cuts the corner brackets, which never shows as a colour.
+        literals = [hit for hit in re.findall(r"#[0-9A-Fa-f]{3,8}\b|rgba?\(|hsla?\(", css) if hit != "#000"]
+        self.assertEqual(literals, [])
+
+    def test_every_variable_it_reads_is_a_role_or_its_own_token(self):
+        css = self.look_css()
+        defined = {*gen_board_themes.ROLES, "overlay", *re.findall(r"--([\w-]+):", css)}
+        # The page sets these from JavaScript: the measured bar heights, the panel width and the motion phases.
+        defined |= {"tabs-h", "scan-phase", "blink-phase"}
+        used = set(re.findall(r"var\(--([\w-]+)", css))
+        self.assertEqual(used - defined, set())
+
+
 def empty_roots(state):
     # An empty roots file means no repos. A missing one would fall back to the owner's real checkouts.
     path = os.path.join(state, "roots")

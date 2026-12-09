@@ -34,109 +34,182 @@
   html[data-theme="starlight_dark"] { --bg: #000000; --panel: #0C131C; --card: #1C2028; --line: #4D4528; --text: #F5F5DC; --dim: #A3ABB8; --accent: #5BADFF; --warn: #F0E68C; --bad: #FFA0A0; --good: #A3E39A; --error-bg: #532E2E; --assignee-orange: #F8B471; --assignee-teal: #69C3AA; --assignee-sky: #87CEEB; --assignee-iris: #A870F0; --assignee-magenta: #C695FF; --overlay: rgba(11, 14, 20, 0.6); }
   html[data-theme="twilight_dark"] { --bg: #1B1320; --panel: #261A32; --card: #362343; --line: #71609A; --text: #F5F5DC; --dim: #A3ABB8; --accent: #F7997D; --warn: #F0E68C; --bad: #FFA0A0; --good: #A3E39A; --error-bg: #532E2E; --assignee-orange: #F8B471; --assignee-teal: #69C3AA; --assignee-sky: #87CEEB; --assignee-iris: #A9A9ED; --assignee-magenta: #C695FF; --overlay: rgba(18, 13, 23, 0.6); }
   /* themes:end */
-  html { color-scheme: dark; }
+  /* The Peak reticle look. Every colour comes from the theme roles above; the structure is one pale ink (the text
+     with a little accent) mixed over the page at three strengths. The two fonts come from the server's /fonts/. */
+  @font-face { font-family: "Jura"; src: url("/fonts/Jura.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+  @font-face { font-family: "Share Tech Mono"; src: url("/fonts/ShareTechMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  /* Registered so lock-on can animate the bracket length. A registered initial value cannot be in rem. */
+  @property --bk-len { syntax: "<length-percentage>"; inherits: true; initial-value: 11px; }
+  :root {
+    --sans: "Jura", ui-sans-serif, system-ui, sans-serif;
+    --mono: "Share Tech Mono", ui-monospace, monospace;
+    --ink: color-mix(in srgb, var(--text) 80%, var(--accent));
+    --hair-faint: color-mix(in srgb, var(--ink) 22%, var(--bg));
+    --hair: color-mix(in srgb, var(--ink) 40%, var(--bg));
+    --hair-bright: var(--ink);
+    --surface: color-mix(in srgb, var(--panel) 55%, var(--bg));
+    --tint-row: color-mix(in srgb, var(--accent) 7%, transparent);
+    --tint-btn: color-mix(in srgb, var(--accent) 12%, transparent);
+    --bk-len: 0.7rem;
+    --lock-on-delay: 0ms;
+  }
+  html { color-scheme: dark; font-synthesis: none; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.35 system-ui, sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-           padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0 8px 0 0; font-size: 15px; }
-  #title-btn { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px; font: inherit;
-               color: var(--text); background: none; border: 0; border-radius: 4px; cursor: pointer; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 14px/1.4 var(--sans); letter-spacing: -0.01em; }
+  button, input, textarea { font-family: inherit; }
+  a { color: var(--accent); }
+  .hidden { display: none !important; }
+
+  /* Header: the page background, one hairline rule, mono labels and outline controls. */
+  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+           min-height: 46px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--hair); }
+  header h1 { margin: 0 14px 0 0; font-size: 15px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+  #title-btn { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; font: inherit; letter-spacing: inherit;
+               text-transform: inherit; color: var(--text); background: none; border: 1px solid transparent; border-radius: 0; cursor: pointer; }
   #title-btn svg { color: var(--accent); }
-  #title-btn:hover { color: var(--accent); }
-  #title-btn:focus-visible { outline: 1px solid var(--accent); }
-  header input, #settings input { background: var(--card); color: var(--text); border: 1px solid var(--line);
-                                border-radius: 4px; padding: 3px 6px; font: inherit; }
-  header input[type=text] { width: 14em; }
+  #title-btn:hover { color: var(--accent); border-color: var(--hair-faint); }
+  :is(#title-btn, #help-btn, #settings-btn, .close-x, #tabs button, #sheet-panel button, #settings-panel button, #confirm button):focus-visible,
+  :is(header, #settings, #sheet-panel) input:focus, .section-editor textarea:focus { outline: 1px solid var(--accent); outline-offset: 2px; }
+  header input, #settings input { height: 28px; padding: 0 8px; background: var(--bg); color: var(--text); border: 1px solid var(--hair);
+                                  border-radius: 0; font: 400 12px var(--mono); letter-spacing: 0.02em; }
+  header input::placeholder, #settings input::placeholder, #sheet-owner::placeholder { color: var(--dim); }
+  header input[type=text] { width: 12em; }
   .combo-picker { position: relative; }
   header input.combo { width: 11em; }
   #settings input.combo { width: 100%; }
-  #repo { width: 16em; }
+  #repo { width: 14em; }
   #status, #kind { width: 9em; }
   .combo-list { position: absolute; top: 100%; left: 0; z-index: 8; display: none; min-width: 100%; max-height: 50vh;
-                overflow-y: auto; margin: 2px 0 0; padding: 2px 0; list-style: none; background: var(--card);
-                border: 1px solid var(--line); border-radius: 4px; }
+                overflow-y: auto; margin: 3px 0 0; padding: 2px 0; list-style: none; background: var(--bg);
+                border: 1px solid var(--hair); border-radius: 0; font: 400 12px var(--mono); letter-spacing: 0.02em; }
   .combo-list.open { display: block; }
-  .combo-list li { padding: 3px 8px; white-space: nowrap; cursor: pointer; }
-  .combo-list li.active { background: var(--line); color: var(--accent); }
-  .combo-list li.chosen { font-weight: 600; }
+  .combo-list li { position: relative; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
+  /* The active row is the Peak sidebar row: accent text and a short accent tick at the left edge. */
+  .combo-list li.active { background: var(--tint-row); color: var(--accent); }
+  .combo-list li.active::before { content: ""; position: absolute; left: 0; top: 50%; width: 0.4rem; height: 1px; background: var(--accent); }
+  .combo-list li.chosen { color: var(--text); text-decoration: underline 1px var(--hair); text-underline-offset: 3px; }
+  .combo-list li.active.chosen { color: var(--accent); }
   .combo-list li.none { color: var(--dim); cursor: default; }
-  header label { color: var(--dim); }
-  #help-btn, #settings-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0;
-                  color: var(--dim); background: none; border: 0; border-radius: 4px; cursor: pointer; }
-  #help-btn { margin-left: auto; font: 600 15px system-ui, sans-serif; }
-  #help-btn:hover, #settings-btn:hover { color: var(--accent); }
-  #help-btn:focus-visible, #settings-btn:focus-visible { color: var(--accent); outline: 1px solid var(--accent); }
-  #message { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 11; display: none;
-             max-width: 80vw; padding: 8px 14px; border-radius: 6px; background: var(--bad); color: var(--bg); }
-  #message.info { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
-  #board { display: grid; padding: 0 12px 40px; }
-  :root { --header-h: 42px; --column-row-h: 26px; --repo-head-h: 36px; }
+  header label { display: flex; align-items: center; gap: 7px; color: var(--dim); font: 400 12px var(--mono); letter-spacing: 0.02em; }
+  header input[type=checkbox] { appearance: none; width: 13px; height: 13px; margin: 0; padding: 0; background: var(--bg); border: 1px solid var(--hair); }
+  header input[type=checkbox]:checked { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--bg); }
+  /* The event stream's state: live, or reconnecting while EventSource retries. */
+  #link-state { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font: 400 11px var(--mono);
+                letter-spacing: 0.08em; text-transform: uppercase; }
+  #link-state i { width: 6px; height: 6px; border: 1px solid var(--dim); }
+  #link-state[data-state="live"] i { border-color: var(--good); background: var(--good); }
+  #link-state[data-state="reconnecting"] { color: var(--warn); }
+  #link-state[data-state="reconnecting"] i { border-color: var(--warn); background: var(--warn); }
+  #link-state[data-state="offline"] { color: var(--bad); }
+  #link-state[data-state="offline"] i { border-color: var(--bad); }
+  #help-btn, #settings-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+                             color: var(--dim); background: none; border: 1px solid var(--hair); border-radius: 0; cursor: pointer; font: 400 13px var(--mono); }
+  #help-btn:hover, #settings-btn:hover { color: var(--accent); border-color: var(--hair-bright); background: var(--tint-btn); }
+  #message { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 11; display: none; max-width: 80vw;
+             padding: 8px 14px; background: var(--bg); color: var(--bad); border: 1px solid currentcolor; border-radius: 0; font: 400 12px var(--mono); }
+  #message.info { color: var(--text); border-color: var(--hair); }
+
+  #board { display: grid; padding: 0 16px 40px; }
+  :root { --header-h: 46px; --column-row-h: 34px; --repo-head-h: 40px; }
   /* Lets scrollIntoView clear all three pinned bars. */
   html { scroll-padding-top: calc(var(--header-h) + var(--column-row-h) + var(--repo-head-h)); }
   /* Sticky only works against the whole board, so the column heads share one row spanning the grid. Subgrid keeps
      the tracks identical to the cell rows below. */
-  #column-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: sticky;
-                top: var(--header-h); z-index: 4; background: var(--bg); }
-  .column-head { padding: 6px; color: var(--dim); font-weight: 600; text-transform: uppercase; font-size: 11px;
-                 border-bottom: 1px solid var(--line); }
+  #column-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: sticky; top: var(--header-h); z-index: 4;
+                background: var(--bg); border-bottom: 1px solid var(--hair); }
+  /* The column heads and the page title are the only wide-tracked caps. A 1px tick leads each one. */
+  .column-head { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px; color: var(--ink); font-weight: 600;
+                 font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .column-head::before { content: ""; flex: none; width: 1.2em; height: 1px; background: var(--hair-bright); }
+  .column-head .count { margin-left: auto; color: var(--dim); font: 400 11px var(--mono); letter-spacing: 0.04em; }
+  .column-head[data-status="building"] { color: var(--accent); }
+  .column-head[data-status="building"]::before { background: var(--accent); }
   /* One section per repo: a sticky head stays pinned only inside its own section, so the next repo's head takes over. */
   .repo-section { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
   /* Padding, not margin, for the gap above: a margin would leave the sticky box short and let cards show in it. */
-  .repo-head { grid-column: 1 / -1; position: sticky; top: calc(var(--header-h) + var(--column-row-h)); z-index: 3;
-               padding: 14px 0 4px; background: var(--bg); font-size: 14px; font-weight: 600; color: var(--accent); }
-  .lane-head { grid-column: 1 / -1; padding: 2px 0 0 4px; color: var(--dim); font-size: 12px; }
-  .cell { min-height: 34px; padding: 3px; border-right: 1px dashed var(--line); }
-  .card { margin: 3px 0; padding: 5px 7px; background: var(--card); border: 1px solid var(--line);
-          border-left: 3px solid var(--dim); border-radius: 4px; cursor: default; user-select: none; }
+  .repo-head { grid-column: 1 / -1; position: sticky; top: calc(var(--header-h) + var(--column-row-h)); z-index: 3; display: flex;
+               align-items: center; gap: 10px; padding: 14px 0 6px; background: var(--bg); font-size: 15px; font-weight: 600; color: var(--accent); }
+  .repo-head::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--accent); }
+  .repo-head .where-path { color: var(--dim); font: 400 11px var(--mono); letter-spacing: 0.02em; }
+  .lane-head { grid-column: 1 / -1; padding: 8px 0 2px 8px; color: var(--dim); font: 400 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .cell { min-height: 40px; padding: 5px 6px; border-right: 1px solid var(--hair-faint); }
+  .cell:last-child { border-right: 0; }
+
+  /* A card: a faint frame, four bright corner brackets on its edge, no radius, no shadow. Brackets never nest. */
+  .card { --bracket: var(--hair-bright); position: relative; margin: 6px 0; padding: 8px 9px; background-color: var(--surface);
+          border: 1px solid var(--hair-faint); border-radius: 0; cursor: default; user-select: none; }
+  /* The brackets: a real 1px border on the box edge, masked down to four corner squares. Eight gradients would sit
+     under the frame's own border. The pseudo-element never takes the pointer. */
+  .card::before, #sheet::after, #settings::after, #help-frame::after, #confirm > div::after {
+    content: ""; position: absolute; inset: -1px; pointer-events: none; border: 1px solid var(--bracket);
+    --corner: linear-gradient(#000 0 0) no-repeat;
+    -webkit-mask: var(--corner) 0 0 / var(--bk-len) var(--bk-len), var(--corner) 100% 0 / var(--bk-len) var(--bk-len),
+                  var(--corner) 0 100% / var(--bk-len) var(--bk-len), var(--corner) 100% 100% / var(--bk-len) var(--bk-len);
+            mask: var(--corner) 0 0 / var(--bk-len) var(--bk-len), var(--corner) 100% 0 / var(--bk-len) var(--bk-len),
+                  var(--corner) 0 100% / var(--bk-len) var(--bk-len), var(--corner) 100% 100% / var(--bk-len) var(--bk-len); }
+  /* DesertFox's ;gg reads this grab cursor to find a draggable card. Only the card has it, never its cell. */
   .card.draggable { cursor: grab; }
-  .card.selected { outline: 2px solid var(--accent); }
-  .card.waiting { border-left-color: var(--warn); }
-  .card.problem { border-left-color: var(--bad); background: var(--error-bg); }
-  .card.remote { border-style: dashed; opacity: 0.75; }
-  .card .id { font-weight: 600; word-break: break-all; }
-  .card .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; color: var(--dim); font-size: 11px; }
-  .card .waiting-on { margin-top: 3px; color: var(--warn); font-size: 12px; }
-  .card .error { margin-top: 3px; color: var(--bad); font-size: 11px; word-break: break-word; }
-  /* Outside the filters and the repo pick: a conflict copy is a lost edit, so no view hides it. */
-  .conflict { margin: 4px 8px 0; padding: 4px 8px; background: var(--error-bg); border-left: 3px solid var(--bad);
-              font-size: 12px; word-break: break-all; }
-  .badge { padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; }
-  .owner-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+  .card:hover { background-color: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-color: var(--hair); }
+  .card.selected { --bracket: var(--accent); border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 2px; }
+  .card .id { font: 400 13px var(--mono); letter-spacing: 0.02em; color: var(--text); overflow-wrap: anywhere; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; color: var(--dim); font: 400 10.5px var(--mono); letter-spacing: 0.02em; }
+  /* Status chips: coloured text and a 1px currentcolor outline, never a fill. */
+  .badge { padding: 0 5px; line-height: 16px; border: 1px solid currentcolor; border-radius: 0; color: var(--dim); text-decoration: none; }
+  .badge.kind { color: var(--ink); border-color: var(--hair); }
+  .badge.rank { border-color: var(--hair-faint); }
   .badge.depends { color: var(--accent); }
-  a { color: var(--accent); }
-  .card.dragging { position: relative; z-index: 6; opacity: 0.85; pointer-events: none; }
-  .drop-marker { height: 3px; margin: -1px 0; background: var(--accent); border-radius: 2px; }
-  .owner-input { width: 100%; margin-top: 3px; background: var(--bg); color: var(--text);
-                 border: 1px solid var(--accent); border-radius: 3px; font: inherit; }
+  .badge.pr { color: var(--good); }
+  a.badge:hover { background: var(--tint-btn); }
+  .owner-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; }
+  .card .waiting-on { margin-top: 7px; padding-left: 8px; color: var(--warn); font: 400 11px var(--mono); border-left: 1px solid var(--warn); }
+  .card.waiting { box-shadow: inset 2px 0 0 var(--warn); }
+  .card.waiting .id::before, .card[data-status="building"] .id::before { content: ""; display: inline-block; width: 6px; height: 6px;
+    margin-right: 7px; vertical-align: 1px; border: 1px solid var(--warn); }
+  /* Building: a solid accent dot and a 1px accent segment on the left edge. Both move only under motion below. */
+  .card[data-status="building"] .id::before { border-color: var(--accent); background: var(--accent); }
+  .card[data-status="building"]::after { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 1px; pointer-events: none;
+    background: linear-gradient(transparent, var(--accent) 30% 70%, transparent) 0 50% / 1px 40% no-repeat; }
+  .card.problem { --bracket: var(--bad); background-color: color-mix(in srgb, var(--bad) 10%, var(--surface));
+                  border-color: color-mix(in srgb, var(--bad) 45%, var(--bg)); }
+  .card.remote { --bracket: var(--hair); border-style: dashed; opacity: 0.75; }
+  .card .error { margin-top: 6px; color: var(--bad); font: 400 11px var(--mono); overflow-wrap: anywhere; }
+  .card.dragging { z-index: 6; opacity: 0.85; pointer-events: none; --bracket: var(--accent); }
+  .drop-marker { height: 1px; margin: 2px 0; background: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .owner-input { width: 100%; height: 24px; margin-top: 6px; padding: 0 6px; background: var(--bg); color: var(--text);
+                 border: 1px solid var(--accent); border-radius: 0; font: 400 12px var(--mono); }
+  /* Outside the filters and the repo pick: a conflict copy is a lost edit, so no view hides it. */
+  .conflict { margin: 6px 16px 0; padding: 4px 10px; color: var(--bad); border: 1px solid currentcolor; font: 400 11px var(--mono); word-break: break-all; }
+
+  /* Dialogs: the page background, a faint frame and corner brackets on a frame that does not scroll. */
   /* Above Help (z-index 9), so a question that arrives while Help is open is not hidden behind it. */
-  #confirm { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
-             background: var(--overlay); }
-  #confirm div { padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; max-width: 70ch; }
-  #help { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center;
-          padding: 12px; background: var(--overlay); }
+  #confirm { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; background: var(--overlay); }
+  #confirm > div { --bracket: var(--hair-bright); position: relative; max-width: 70ch; padding: 16px 20px; background: var(--bg);
+                   border: 1px solid var(--hair-faint); font: 400 13px var(--mono); letter-spacing: 0.02em; }
+  #help { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; padding: 12px; background: var(--overlay); }
   #help.open { display: flex; }
-  #help-panel { width: 100%; max-width: 640px; max-height: 100%; overflow-y: auto; padding: 14px 18px 18px;
-                background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-  #help-panel .top { display: flex; align-items: center; gap: 8px; }
-  #help-panel h2 { flex: 1; margin: 0; font-size: 16px; }
-  #help-panel h3 { margin: 14px 0 6px; color: var(--dim); font-size: 11px; text-transform: uppercase; }
+  #help-frame { --bracket: var(--hair-bright); position: relative; display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: 100%; }
+  #help-frame::after { inset: 0; }
+  #help-panel { min-height: 0; overflow-y: auto; padding: 16px 20px 20px; background: var(--bg); border: 1px solid var(--hair-faint); }
+  #help-panel .top, #settings-panel .top { display: flex; align-items: center; gap: 8px; }
+  #help-panel h2, #settings-panel h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+  /* Tick-led section labels. */
+  #help-panel h3, #sheet-panel > h3 { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; color: var(--ink);
+    font: 400 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  #help-panel h3::before, #sheet-panel > h3::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--hair-bright); }
   #help-panel dl { display: grid; grid-template-columns: 8em 1fr; gap: 6px 16px; align-items: baseline; margin: 0; }
   #help-panel dt { display: flex; flex-wrap: wrap; gap: 4px; }
   #help-panel dd { margin: 0; }
-  #help-panel kbd { min-width: 1.6em; padding: 1px 6px; background: var(--card); color: var(--accent);
-                    border: 1px solid var(--line); border-radius: 4px; font: 12px ui-monospace, monospace; text-align: center; }
-  /* One borderless X for every panel. The doubled class and :is raise it over the panels' own button rules. */
-  html :is(#sheet-panel, #settings-panel, #help-panel) button.close-x.close-x { display: flex; align-items: center; justify-content: center;
-        flex: none; width: 24px; height: 24px; padding: 0; color: var(--dim); background: none; border: 0; border-radius: 4px;
-        cursor: pointer; }
-  html :is(#sheet-panel, #settings-panel, #help-panel) button.close-x.close-x:hover,
-  html :is(#sheet-panel, #settings-panel, #help-panel) button.close-x.close-x:focus-visible { color: var(--accent); }
-  html :is(#sheet-panel, #settings-panel, #help-panel) button.close-x.close-x:focus-visible { outline: 1px solid var(--accent); }
-  html.phone :is(#sheet-panel, #settings-panel, #help-panel) button.close-x.close-x { width: 32px; height: 32px; }
-  #settings-panel h2 { flex: 1; margin: 0; font-size: 16px; }
-  #settings-panel label { display: block; margin: 14px 0 4px; color: var(--dim); }
-  .hidden { display: none !important; }
+  #help-panel kbd { min-width: 1.6em; padding: 0 6px; color: var(--accent); border: 1px solid var(--hair); border-radius: 0;
+                    font: 400 12px var(--mono); line-height: 18px; text-align: center; }
+  /* One X for every panel. */
+  .close-x { display: flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; color: var(--dim);
+             background: none; border: 1px solid var(--hair); border-radius: 0; cursor: pointer; }
+  .close-x:hover { color: var(--accent); border-color: var(--hair-bright); background: var(--tint-btn); }
+  html.phone .close-x { width: 32px; height: 32px; }
+  #settings-panel label { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; color: var(--ink); font: 400 11px var(--mono);
+                          letter-spacing: 0.08em; text-transform: uppercase; }
+  #settings-panel label::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--hair-bright); }
+
   /* The phone layout (html.phone, set below PHONE_MAX_WIDTH): one status at a time as tabs, and a sheet per card.
      None of it shows on a wide screen. */
   #tabs, #sheet, #settings, #confirm .phone-only { display: none; }
@@ -147,88 +220,154 @@
   html.phone #settings-panel { height: 70vh; }
   html.phone #help-btn, html.phone #settings-btn { width: 32px; height: 32px; }
   html.phone #title-btn { height: 32px; padding: 0 6px; }
-  html.phone #title-word { display: none; }
+  html.phone #title-word, html.phone #link-word { display: none; }
   html.phone #repo-picker { flex: 1 1 100%; }
   html.phone #repo { width: 100%; }
   html.phone #status-picker { display: none; }
   html.phone #tabs { display: flex; position: sticky; top: 0; z-index: 5; overflow-x: auto; scrollbar-width: none;
-                     background: var(--panel); border-bottom: 1px solid var(--line); }
-  #tabs button { flex: none; padding: 11px 10px 9px; background: none; border: 0; border-bottom: 2px solid transparent;
-                 color: var(--dim); font: 600 12px system-ui, sans-serif; text-transform: uppercase; }
+                     background: var(--bg); border-bottom: 1px solid var(--hair); }
+  #tabs button { flex: none; padding: 11px 10px 9px; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--dim);
+                 font: 600 11px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
   #tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
-  #tabs .count { margin-left: 4px; font-weight: 400; }
+  #tabs .count { margin-left: 6px; font: 400 11px var(--mono); letter-spacing: 0.04em; }
   /* The height keeps the swipe area under the finger on a short tab. */
   html.phone #board { display: block; min-height: calc(100vh - var(--tabs-h, 40px)); padding: 0 10px 40px; }
   html.phone .repo-head { position: static; padding: 14px 0 2px; }
   html.phone .cell { min-height: 0; padding: 0; border-right: 0; }
-  html.phone .card { padding: 9px 10px; font-size: 14px; }
+  html.phone .card { padding: 10px 11px; }
+  html.phone .card .id { font-size: 14px; }
   html.phone .card .meta { font-size: 12px; }
-  .empty-tab { padding: 30px 0; color: var(--dim); text-align: center; }
-  html.phone #sheet.open, html.phone #settings.open { display: flex; position: fixed; inset: 0; z-index: 8; align-items: flex-end;
-                           background: var(--overlay); }
-  #sheet-panel, #settings-panel { width: 100%; max-height: 88vh; overflow-y: auto; padding: 12px 14px 24px; background: var(--panel);
-                 border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; font-size: 14px; }
-  #sheet-panel .top, #settings-panel .top { display: flex; align-items: flex-start; gap: 8px; }
-  #sheet-panel .sheet-id { flex: 1; margin: 0; font-size: 16px; word-break: break-all; }
-  #sheet-panel .where { color: var(--dim); font-size: 12px; margin-top: 2px; }
-  #sheet-panel > h3 { margin: 14px 0 6px; color: var(--dim); font-size: 11px; text-transform: uppercase; }
+  .empty-tab { padding: 30px 0; color: var(--dim); font: 400 12px var(--mono); text-align: center; }
+  html.phone #sheet.open, html.phone #settings.open { display: flex; position: fixed; inset: 0; z-index: 8; align-items: flex-end; background: var(--overlay); }
+  /* The phone sheet covers the screen edge, so its wrapper takes no brackets. */
+  html.phone :is(#sheet, #settings)::after { display: none; }
+  #sheet-panel, #settings-panel { width: 100%; max-height: 88vh; overflow-y: auto; padding: 14px 16px 24px; background: var(--bg);
+                                  border-top: 1px solid var(--hair); border-radius: 0; font-size: 14px; }
+  #sheet-panel .top { display: flex; align-items: flex-start; gap: 8px; }
+  #sheet-panel .sheet-id { flex: 1; margin: 0; font: 600 18px var(--sans); letter-spacing: 0.02em; word-break: break-all; }
+  #sheet-panel .where { margin-top: 4px; color: var(--dim); font: 400 12px var(--mono); letter-spacing: 0.02em; }
   #sheet-panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  #sheet-panel .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; color: var(--dim); font-size: 12px; }
-  #sheet-panel .waiting-on { margin-top: 6px; color: var(--warn); }
-  #sheet-panel .error { margin-top: 6px; color: var(--bad); word-break: break-word; }
-  #sheet-panel button, #settings-panel button, #confirm button { padding: 8px 12px; background: var(--card); color: var(--text);
-                                          border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  #sheet-panel button.current { border-color: var(--accent); color: var(--accent); }
-  #sheet-panel button:disabled { opacity: 0.4; }
-  #sheet-owner { flex: 1; min-width: 0; padding: 8px; background: var(--bg); color: var(--text);
-                 border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  #sheet-panel .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; color: var(--dim); font: 400 11px var(--mono); }
+  #sheet-panel .waiting-on { margin-top: 10px; padding-left: 8px; color: var(--warn); font: 400 12px var(--mono); border-left: 1px solid var(--warn); }
+  #sheet-panel .error { margin-top: 10px; color: var(--bad); font: 400 12px var(--mono); overflow-wrap: anywhere; }
+  /* Outline buttons: transparent, a hairline, mono labels, a 12% accent tint on hover. */
+  :is(#sheet-panel, #settings-panel, #confirm) button:not(.close-x) { min-height: 36px; padding: 0 12px; background: transparent; color: var(--text);
+    border: 1px solid var(--hair); border-radius: 0; font: 400 12px var(--mono); letter-spacing: 0.02em; cursor: pointer; }
+  :is(#sheet-panel, #settings-panel, #confirm) button:not(.close-x):hover { border-color: var(--hair-bright); background: var(--tint-btn); }
+  /* The current status is the Peak active row: an accent box and a short accent tick to its left. */
+  #sheet-panel button.current { position: relative; border-color: var(--accent); color: var(--accent); }
+  #sheet-panel button.current::before { content: ""; position: absolute; left: -7px; top: 50%; width: 0.4rem; height: 1px; background: var(--accent); }
+  #sheet-panel button:disabled { opacity: 0.4; cursor: default; }
+  #sheet-panel button:disabled:hover { border-color: var(--hair); background: transparent; }
+  #sheet-owner { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; background: var(--bg); color: var(--text); border: 1px solid var(--hair);
+                 border-radius: 0; font: 400 12px var(--mono); }
   /* The rendered doc. Its markup comes from render_markdown only. */
-  #sheet-doc { padding: 4px 10px; background: var(--bg); border-radius: 6px; line-height: 1.45; word-break: break-word; }
-  #sheet-doc h1, #sheet-doc h2, #sheet-doc h3, #sheet-doc h4 { margin: 14px 0 6px; color: var(--accent); }
+  #sheet-doc { padding: 2px 0; line-height: 1.5; word-break: break-word; border-top: 1px solid var(--hair-faint); }
+  #sheet-doc h1, #sheet-doc h2, #sheet-doc h3, #sheet-doc h4 { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px;
+    color: var(--accent); font-family: var(--sans); font-weight: 600; letter-spacing: 0.02em; }
+  #sheet-doc h2::before { content: ""; flex: none; width: 1.5em; height: 1px; background: var(--accent); }
   #sheet-doc h1 { font-size: 17px; } #sheet-doc h2 { font-size: 15px; } #sheet-doc h3, #sheet-doc h4 { font-size: 14px; }
   #sheet-doc p { margin: 6px 0; }
-  #sheet-doc ul, #sheet-doc ol { margin: 4px 0; padding-left: 22px; }
+  #sheet-doc ul, #sheet-doc ol { margin: 4px 0; padding-left: 20px; }
   #sheet-doc li.task { list-style: none; margin-left: -18px; }
-  #sheet-doc li.task input { margin: 0 4px 0 0; vertical-align: -1px; accent-color: var(--accent); }
+  #sheet-doc li.task input { appearance: none; width: 12px; height: 12px; margin: 0 8px 0 0; vertical-align: -2px; border: 1px solid var(--hair-bright);
+                             background: transparent; }
+  #sheet-doc li.task input:checked { border-color: var(--good); background: var(--good); box-shadow: inset 0 0 0 2px var(--bg); }
+  #sheet-doc li.task input:disabled { opacity: 0.5; }
   /* A 32px box, so a finger hits it. */
-  html.phone #sheet-doc li.task input { width: 32px; height: 32px; margin: 2px 6px 2px -6px; vertical-align: middle; }
-  #sheet-doc h2 .section-edit { margin-left: 8px; padding: 1px 8px; font-size: 12px; font-weight: 400; }
+  html.phone #sheet-doc li.task input { width: 32px; height: 32px; margin: 2px 6px 2px -6px; vertical-align: middle; box-shadow: inset 0 0 0 9px var(--bg); }
+  html.phone #sheet-doc li.task input:not(:checked) { box-shadow: none; }
+  #sheet-doc h2 .section-edit { min-height: 22px; margin-left: auto; font-weight: 400; }
   /* 16px text: iOS zooms the page into any smaller input. */
-  .section-editor textarea { width: 100%; min-height: 8em; padding: 6px; background: var(--card); color: var(--text);
-                             border: 1px solid var(--accent); border-radius: 4px; font: 16px/1.4 ui-monospace, monospace; }
+  .section-editor textarea { width: 100%; min-height: 8em; padding: 6px 8px; background: var(--bg); color: var(--text);
+                             border: 1px solid var(--accent); border-radius: 0; font: 400 16px/1.4 var(--mono); }
   .section-conflict { margin: 6px 0; }
-  .section-conflict .banner { color: var(--warn); }
+  .section-conflict .banner { color: var(--warn); font: 400 12px var(--mono); }
   .section-conflict pre { white-space: pre-wrap; }
-  .section-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 8px 0;
-                 background: var(--bg); }
-  .section-bar .count { flex: 1; color: var(--dim); font-size: 12px; }
+  .section-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 8px 0; background: var(--bg); }
+  .section-bar .count { flex: 1; color: var(--dim); font: 400 12px var(--mono); }
   .section-bar .count.over { color: var(--bad); }
-  #sheet-doc code { padding: 0 3px; background: var(--card); border-radius: 3px; font: 12px ui-monospace, monospace; }
-  #sheet-doc pre { margin: 6px 0; padding: 8px; overflow-x: auto; background: var(--card); border-radius: 4px;
-                   font: 12px/1.4 ui-monospace, monospace; }
-  #sheet-doc pre code { padding: 0; background: none; }
-  #sheet-doc pre.raw { white-space: pre-wrap; background: none; padding: 4px 0; }
-  #sheet-doc hr { border: 0; border-top: 1px solid var(--line); }
-  #sheet-doc details.front-matter { margin: 6px 0; color: var(--dim); font-size: 12px; }
+  #sheet-doc code { padding: 0 4px; background: var(--surface); border: 1px solid var(--hair-faint); font: 400 12px var(--mono); }
+  #sheet-doc pre { margin: 6px 0; padding: 8px 10px; overflow-x: auto; background: var(--surface); border: 1px solid var(--hair-faint);
+                   font: 400 12px/1.45 var(--mono); }
+  #sheet-doc pre code { padding: 0; background: none; border: 0; }
+  #sheet-doc pre.raw { white-space: pre-wrap; background: none; border: 0; padding: 4px 0; }
+  #sheet-doc hr { border: 0; border-top: 1px solid var(--hair-faint); }
+  #sheet-doc details.front-matter { margin: 8px 0; color: var(--dim); font: 400 12px var(--mono); }
   #sheet-doc .front-matter summary { cursor: pointer; }
-  #sheet-doc .front-matter table { margin-top: 4px; border-collapse: collapse; }
-  #sheet-doc .front-matter th, #sheet-doc .front-matter td { padding: 1px 10px 1px 0; text-align: left; vertical-align: top; }
-  #sheet-doc .front-matter th { font-weight: 400; }
+  #sheet-doc .front-matter table { margin-top: 6px; border-collapse: collapse; }
+  #sheet-doc .front-matter th, #sheet-doc .front-matter td { padding: 2px 16px 2px 0; text-align: left; vertical-align: top; font-weight: 400;
+                                                            border-bottom: 1px solid var(--hair-faint); }
+  #sheet-doc .front-matter th { color: var(--ink); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
   /* On a wide screen the sheet is a side panel beside the board, so the board stays in view and the selection moves
      under it. The scroll padding keeps a selected card out from under the panel. */
   html.panel-open { --panel-w: 40vw; scroll-padding-right: var(--panel-w); }
   html.panel-open #board { margin-right: var(--panel-w); --column-min: 120px; }
-  html:not(.phone) #sheet.open, html:not(.phone) #settings.open { display: block; position: fixed; top: var(--header-h); right: 0; bottom: 0; z-index: 6;
-                                 width: var(--panel-w); }
-  html:not(.phone) #sheet-panel, html:not(.phone) #settings-panel { height: 100%; max-height: none; border-top: 0; border-left: 1px solid var(--line);
-                                  border-radius: 0; font-size: 13px; }
-  html:not(.phone) #sheet-panel button, html:not(.phone) #settings-panel button { padding: 4px 9px; }
+  html:not(.phone) #sheet.open, html:not(.phone) #settings.open { --bracket: var(--hair-bright); display: block; position: fixed;
+    top: var(--header-h); right: 0; bottom: 0; z-index: 6; width: var(--panel-w); }
+  /* The wrapper's brackets sit on the panel's edge, which scrolls on its own inside. */
+  html:not(.phone) :is(#sheet, #settings)::after { inset: 0; }
+  html:not(.phone) #sheet-panel, html:not(.phone) #settings-panel { height: 100%; max-height: none; padding: 18px 22px 24px; border-top: 0;
+    border-left: 1px solid var(--hair); }
+  html:not(.phone) :is(#sheet-panel, #settings-panel) button:not(.close-x), html:not(.phone) #sheet-owner { min-height: 26px; }
+  html:not(.phone) #sheet-doc h2 .section-edit { min-height: 22px; }
   /* Settings takes the doc view's place. The doc state stays, so closing Settings brings the doc back as it was. */
   html.settings-open #sheet.open { display: none; }
-  html:not(.phone) #sheet-owner { padding: 4px 8px; }
-  html.phone #confirm .phone-only { display: flex; gap: 8px; max-width: none; margin-top: 12px; padding: 0;
-                                    background: none; border: 0; }
+  html.phone #confirm .phone-only { display: flex; gap: 8px; margin-top: 12px; }
   html.phone #confirm .phone-only button { flex: 1; }
+
+  /* Motion, wide screen only: the phone stays still. Cards lock on once per path (see lock-on:start), so a live
+     update, a filter or the scroll restore never replays it. Each still frame above is the motion's end state. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.phone) .card.lock-on::before { animation: lock-on-brackets 520ms cubic-bezier(0.2, 0.7, 0.1, 1) var(--lock-on-delay) both; }
+    html:not(.phone) .card.lock-on > * { animation: lock-on-content 380ms ease-out calc(160ms + var(--lock-on-delay)) both; }
+    html:not(.phone) .card.row-add { animation: row-add 360ms linear var(--lock-on-delay) both; }
+    html:not(.phone) .card.flare { animation: flare 520ms ease-out var(--lock-on-delay) both; }
+    /* The phase delays come from the page clock, so a card a render rebuilds carries on mid-sweep instead of restarting. */
+    html:not(.phone) .card[data-status="building"]::after { animation: scan-up 2.2s linear var(--scan-phase, 0ms) infinite; }
+    html:not(.phone) .card[data-status="building"] .id::before { animation: blink 1.6s steps(1) var(--blink-phase, 0ms) infinite; }
+    #link-state[data-state="reconnecting"] i { animation: blink 1.6s steps(1) infinite; }
+    html:not(.phone) .combo-list.open { animation: menu-scan 240ms linear; }
+    html:not(.phone) #help-frame, html:not(.phone) #confirm > div { animation: crt-unfold 420ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+    html:not(.phone) #help-frame::after, html:not(.phone) #confirm > div::after,
+    html:not(.phone) #sheet.open::after, html:not(.phone) #settings.open::after { animation: cool-bracket 600ms ease-out both; }
+    html:not(.phone) #sheet.open, html:not(.phone) #settings.open { animation: panel-unfold 360ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+    html:not(.phone) #sheet-panel, html:not(.phone) #settings-panel { animation: cool-edge 600ms ease-out both; }
+    /* A write in flight: a scan along the panel's bottom edge, on the wrapper so the panel's own motion stays put. */
+    html.writing:not(.phone) #sheet.open::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; z-index: 1;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 0 / 40% 1px no-repeat; animation: scan-across 2.2s linear infinite; }
+  }
+  @keyframes lock-on-brackets {
+    0% { opacity: 0; --bk-len: 50%; border-color: var(--accent); }
+    12% { opacity: 1; }
+    70% { --bk-len: 50%; border-color: var(--accent); }
+    100% { opacity: 1; --bk-len: 0.7rem; border-color: var(--bracket); }
+  }
+  @keyframes lock-on-content { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes row-add {
+    0% { opacity: 0; box-shadow: inset 2px 0 0 var(--accent); }
+    20% { opacity: 1; } 35% { opacity: 0.35; } 55% { opacity: 1; box-shadow: inset 2px 0 0 var(--accent); }
+  }
+  @keyframes flare {
+    0% { border-color: var(--accent); box-shadow: 0 0 10px var(--accent); opacity: 0.35; }
+    20% { opacity: 1; } 40% { opacity: 0.6; } 60% { opacity: 1; border-color: var(--accent); }
+  }
+  @keyframes scan-up { from { background-position: 0 166.7%; } to { background-position: 0 -66.7%; } }
+  @keyframes scan-across { from { background-position: -66.7% 0; } to { background-position: 166.7% 0; } }
+  @keyframes blink { 70% { opacity: 0.2; } }
+  @keyframes menu-scan { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+  @keyframes crt-unfold {
+    0% { clip-path: inset(0 50%); transform: scaleY(0.006); }
+    40% { clip-path: inset(0 0); transform: scaleY(0.006); }
+    100% { clip-path: inset(0 0); transform: none; }
+  }
+  @keyframes panel-unfold {
+    0% { clip-path: inset(50% calc(100% - 1px) 50% 0); }
+    35% { clip-path: inset(0 calc(100% - 1px) 0 0); }
+    100% { clip-path: inset(0); }
+  }
+  @keyframes cool-bracket { from { border-color: var(--accent); } }
+  @keyframes cool-edge { from { border-left-color: var(--accent); } }
 </style>
 </head>
 <body>
@@ -263,6 +402,7 @@
     <ul id="kind-list" class="combo-list" role="listbox"></ul>
   </div>
   <label title="Cards waiting on the owner: a question, an approval or a task"><input id="waiting" type="checkbox"> Needs me</label>
+  <span id="link-state" data-state="connecting" title="Live updates from the server" aria-live="polite"><i></i><span id="link-word">connecting</span></span>
   <button id="help-btn" type="button" aria-label="Help" title="Help (?)">?</button>
   <button id="settings-btn" type="button" aria-label="Settings" title="Settings (,)">
     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
@@ -274,7 +414,7 @@
 <div id="sheet"><div id="sheet-panel"></div></div>
 <div id="message"></div>
 <div id="confirm"><div></div></div>
-<div id="help" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"><div id="help-panel"></div></div>
+<div id="help" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"><div id="help-frame"><div id="help-panel"></div></div></div>
 <div id="settings" role="dialog" aria-label="Settings">
   <div id="settings-panel">
     <div class="top"><h2>Settings</h2></div>
@@ -384,8 +524,16 @@ let pending_confirm = null;
 let server_lost = false;
 
 // One write. A refusal (409 and the rest) names the reason, and the reload snaps the card back to the disk state.
+let writes_in_flight = 0;
+
+function count_write(offset) {
+  writes_in_flight += offset;
+  document.documentElement.classList.toggle("writing", writes_in_flight > 0);
+}
+
 async function write(action, body) {
   let response;
+  count_write(1);
   try {
     response = await fetch(`/api/${action}`, { method: "POST", headers: WRITE_HEADERS, body: JSON.stringify(body) });
   } catch {
@@ -393,6 +541,8 @@ async function write(action, body) {
     server_lost = true;
     show_message(`Server unreachable: the change to ${doc_name(body.path)} may have landed. The board reloads when the server is back.`);
     return false;
+  } finally {
+    count_write(-1);
   }
   const answer = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
   if (response.status === 409 && answer.keys) {
@@ -503,7 +653,10 @@ function cell_cards(cell, without_path) {
 }
 
 function move_confirmed(doc, status, request) {
-  const send = () => write("move", request);
+  const send = () => {
+    request_flare(card_motion, doc.path, performance.now());
+    return write("move", request);
+  };
   if (status !== doc.status && CONFIRM_STATUSES.includes(status)) ask(`Move ${doc.id} to ${status}?`, send);
   else send();
 }
@@ -761,11 +914,11 @@ function card_node(repo, doc) {
   if (doc.remote_host) card.classList.add("remote");
   card.append(make("div", "id", doc.id));
   const meta = make("div", "meta");
-  meta.append(make("span", "badge", doc.kind), make("span", "badge owner", doc.owner_session),
-              make("span", "badge", `rank ${doc.rank}`));
+  meta.append(make("span", "badge kind", doc.kind), make("span", "badge owner", doc.owner_session),
+              make("span", "badge rank", `rank ${doc.rank}`));
   const link = pr_link(repo, doc.pr);
   if (link) {
-    const node = link.href ? make("a", "badge", link.label) : make("span", "badge", link.label);
+    const node = link.href ? make("a", "badge pr", link.label) : make("span", "badge pr", link.label);
     if (link.href) { node.href = link.href; node.target = "_blank"; node.rel = "noopener"; }
     meta.append(node);
   }
@@ -840,7 +993,12 @@ function render() {
   container.style.gridTemplateColumns = `repeat(${statuses.length}, minmax(var(--column-min, 150px), 1fr))`;
   const column_row = make("div");
   column_row.id = "column-row";
-  column_row.append(...statuses.map((status) => make("div", "column-head", status)));
+  const column_heads = statuses.map((status) => {
+    const head = make("div", "column-head", status);
+    head.dataset.status = status;
+    return head;
+  });
+  column_row.append(...column_heads);
   container.replaceChildren(column_row);
   row_observer.disconnect();
   row_observer.observe(column_row);
@@ -851,7 +1009,7 @@ function render() {
     if (!docs.length && !repo.problems.some(problem_is_shown)) continue;
     const section = make("div", "repo-section");
     container.append(section);
-    section.append(make("div", "repo-head", repo.label));
+    section.append(repo_head(repo));
     const problems = repo.problems.filter(problem_is_shown);
     if (problems.length) {
       section.append(make("div", "lane-head", "unreadable"));
@@ -868,6 +1026,11 @@ function render() {
     }
   }
   const cards = all_cards();
+  column_heads.forEach((head, index) => {
+    const count = cards.filter((card) => card.parentElement.dataset.status === statuses[index]).length;
+    head.append(make("span", "count", String(count).padStart(2, "0")));
+  });
+  apply_card_motion(cards);
   if (!cards.some((card) => card.dataset.path === selected_path)) selected_path = cards.length ? cards[0].dataset.path : null;
   mark_selected();
   measure_heads();
@@ -875,6 +1038,78 @@ function render() {
   window.scrollTo(saved_x, saved_y);
   if (sheet_path) follow_selection();
 }
+
+// The repo's folder beside its label, with the home folder as ~. The page has no $HOME, so this guesses it.
+function repo_head(repo) {
+  const head = make("div", "repo-head", repo.label);
+  head.append(make("span", "where-path", repo.root.replace(/^\/(home|Users)\/[^/]+(?=\/|$)/, "~")));
+  return head;
+}
+
+// Motion lives in CSS and only runs on a wide screen. Each render stamps the plan onto the new card nodes. The phase
+// delays line the endless building loops up with the page clock, so a rebuilt card continues the loop.
+const card_motion = new_card_motion();
+
+function apply_card_motion(cards) {
+  const now = performance.now();
+  const board_paths = board.repos.flatMap((repo) => [...repo.docs, ...repo.problems].map((item) => item.path));
+  const plan = plan_card_motion(card_motion, board_paths, cards.map((card) => card.dataset.path), now);
+  for (const card of cards) {
+    const motion = plan.get(card.dataset.path);
+    if (motion) {
+      card.classList.add(motion.kind);
+      card.style.setProperty("--lock-on-delay", `${Math.round(motion.delay)}ms`);
+    }
+    if (card.dataset.status === "building") {
+      card.style.setProperty("--scan-phase", `${-Math.round(now % SCAN_MS)}ms`);
+      card.style.setProperty("--blink-phase", `${-Math.round(now % BLINK_MS)}ms`);
+    }
+  }
+}
+
+// lock-on:start
+// Which cards a render animates, kept across renders because render() rebuilds every card. A path locks on once, at
+// the first paint. A path that first shows up in a later board flickers in (row-add). `known` holds every path the
+// board has held, shown or hidden, so a filter that reveals a doc animates nothing. A card rebuilt while its motion
+// still runs gets the same motion back with a negative delay, so it carries on instead of restarting or vanishing.
+const MOTION_MS = { "lock-on": 540, "row-add": 360, flare: 520 };
+const STAGGER_MS = 30;
+const STAGGER_TOTAL_MS = 400;
+// A flare waits this long for its card to show (the move's reload), then is dropped.
+const FLARE_WAIT_MS = 5000;
+const SCAN_MS = 2200;
+const BLINK_MS = 1600;
+
+function new_card_motion() {
+  return { painted: false, known: new Set(), running: new Map() };
+}
+
+// The drop flare starts at the first render that shows the card, after the move's reload.
+function request_flare(state, path, now) {
+  state.running.set(path, { kind: "flare", start: null, requested: now });
+}
+
+// board_paths: every doc and error card the board holds. shown_paths: the cards this render drew, in board order.
+// Returns path -> { kind, delay } for the shown cards that animate. A negative delay resumes a running motion.
+function plan_card_motion(state, board_paths, shown_paths, now) {
+  const fresh = shown_paths.filter((path) => !state.known.has(path) && !state.running.has(path));
+  const kind = state.painted ? "row-add" : "lock-on";
+  // The stagger spreads the first paint over at most STAGGER_TOTAL_MS, however many cards there are.
+  const step = kind === "lock-on" && fresh.length ? Math.min(STAGGER_MS, STAGGER_TOTAL_MS / fresh.length) : 0;
+  fresh.forEach((path, index) => state.running.set(path, { kind, start: now + index * step }));
+  for (const path of board_paths) state.known.add(path);
+  if (board_paths.length) state.painted = true;
+  const shown = new Set(shown_paths);
+  const plan = new Map();
+  for (const [path, motion] of state.running) {
+    if (motion.start === null && shown.has(path)) motion.start = now;
+    const over = motion.start === null ? now - motion.requested > FLARE_WAIT_MS : now - motion.start >= MOTION_MS[motion.kind];
+    if (over) state.running.delete(path);
+    else if (motion.start !== null && shown.has(path)) plan.set(path, { kind: motion.kind, delay: motion.start - now });
+  }
+  return plan;
+}
+// lock-on:end
 
 function all_cards() { return [...document.querySelectorAll("#board .card")]; }
 function selected_card() { return all_cards().find((card) => card.dataset.path === selected_path) || null; }
@@ -1000,7 +1235,7 @@ function render_phone() {
     if (!tab_docs.length && !tab_problems.length) continue;
     const section = make("div", "repo-section");
     container.append(section);
-    section.append(make("div", "repo-head", repo.label));
+    section.append(repo_head(repo));
     if (tab_problems.length) {
       section.append(make("div", "lane-head", "unreadable"));
       lane_cells(section, [phone_status], `${repo.root}\n`)[phone_status].append(...tab_problems.map(problem_node));
@@ -1012,6 +1247,8 @@ function render_phone() {
     }
   }
   if (!container.children.length) container.append(make("div", "empty-tab", `No cards in ${phone_status}.`));
+  // The phone stays still, but the plan still learns the paths, so a wide screen later does not replay them.
+  apply_card_motion(all_cards());
   window.scrollTo(saved_x, saved_y);
   if (sheet_path) refresh_sheet();
 }
@@ -2185,8 +2422,17 @@ const events = new EventSource("/api/events");
 events.addEventListener("version", (event) => {
   if (!board || server_lost || Number(event.data) !== board.version) load_board();
 });
-events.addEventListener("open", () => { events_open = true; sync_body_controls(); });
-events.addEventListener("error", () => { events_open = false; sync_body_controls(); });
+// The header readout: live while the stream is open, reconnecting while EventSource retries, offline once it gives up.
+function show_link_state(state) {
+  element("link-state").dataset.state = state;
+  element("link-word").textContent = state;
+}
+events.addEventListener("open", () => { events_open = true; show_link_state("live"); sync_body_controls(); });
+events.addEventListener("error", () => {
+  events_open = false;
+  show_link_state(events.readyState === EventSource.CLOSED ? "offline" : "reconnecting");
+  sync_body_controls();
+});
 </script>
 </body>
 </html>
