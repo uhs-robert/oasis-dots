@@ -377,7 +377,7 @@ Singleton {
             latitude: lat,
             longitude: lon,
             current: "us_aqi,pm2_5,pm10,ozone",
-            hourly: "us_aqi",
+            hourly: "us_aqi,pm2_5,pm10,ozone",
             forecast_days: 2,
             timezone: "auto"
         };
@@ -428,6 +428,9 @@ Singleton {
         const hourly = blob.hourly || {};
         const times = hourly.time || [];
         const aqis = hourly.us_aqi || [];
+        const pm25s = hourly.pm2_5 || [];
+        const pm10s = hourly.pm10 || [];
+        const ozones = hourly.ozone || [];
         const now_local = new Date(cur.time || Date.now());
         const all = [];
         for (let i = 0; i < times.length; i++) {
@@ -435,7 +438,11 @@ Singleton {
                 dt: new Date(times[i]).toISOString(),
                 date: times[i].substr(0, 10),
                 hour: parseInt(times[i].substr(11, 2), 10),
-                aqi: Math.round(root.parse_num(aqis[i], 0))
+                aqi: Math.round(root.parse_num(aqis[i], 0)),
+                // Null when the feed has no reading, so a card can show a dash instead of a false zero.
+                pm25: root.parse_num(pm25s[i], null),
+                pm10: root.parse_num(pm10s[i], null),
+                ozone: root.parse_num(ozones[i], null)
             });
         }
         let next = all.filter(h => new Date(h.dt) >= now_local);

@@ -5,7 +5,7 @@
 // A fixture patches the fields it names and leaves the rest; "base" is the synthetic full state
 // the offscreen renderer starts from so renders do not depend on the network or the clock.
 
-const names = ["base", "alerts1", "alerts3", "aqi-bad", "rain", "night"];
+const names = ["base", "alerts1", "alerts3", "aqi-good", "aqi-bad", "rain", "night"];
 
 const hour_ms = 3600000;
 const day_ms = 24 * hour_ms;
@@ -67,6 +67,10 @@ function make_day(now, i) {
     };
 }
 
+function round1(x) {
+    return Math.round(x * 10) / 10;
+}
+
 function base(now) {
     const hours = [];
     for (let i = 0; i < 72; i++) hours.push(make_hour(now, i));
@@ -88,7 +92,7 @@ function base(now) {
         utc_offset: 0,
         data_unit: "fahrenheit",
         aq_current: { aqi: 42, pm25: 9.1, pm10: 14.3, ozone: 61 },
-        aq_hours: hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 38 + (i % 6) * 3 })),
+        aq_hours: hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 38 + (i % 6) * 3, pm25: round1(9.1 - (i % 6) * 0.8 + i * 0.1), pm10: round1(14.3 + (i % 6) * 3), ozone: round1(61 + i * 1.2) })),
         aq_has_data: true,
         alerts: [],
         alerts_has_data: true
@@ -195,11 +199,22 @@ function patch(name, state, now) {
         return { alerts: [make_alert(now, "tornado")], alerts_has_data: true };
     case "alerts3":
         return { alerts: [make_alert(now, "tornado"), make_alert(now, "thunder"), make_alert(now, "flood")], alerts_has_data: true };
+    case "aqi-good":
+        // The same rows as the synthetic base, so the cards show good air that drifts by the hour.
+        return {
+            aq_current: { aqi: 42, pm25: 6.2, pm10: 14.2, ozone: 48 },
+            aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 38 + (i % 6) * 3, pm25: round1(6.2 + (i % 8) * 1.4), pm10: round1(14.2 + (i % 6) * 6), ozone: round1(48 + i * 3.4) })),
+            aq_has_data: true
+        };
     case "aqi-bad": {
         const hours = state.hours.slice(0, 24);
         return {
             aq_current: { aqi: 228, pm25: 112.4, pm10: 160.8, ozone: 96 },
-            aq_hours: hours.map((h, i) => ({ dt: h.dt, aqi: Math.round(150 + 90 * Math.sin(Math.min(1, i / 12) * Math.PI / 2) - Math.max(0, i - 14) * 6) })),
+            aq_hours: hours.map((h, i) => {
+                const rise = Math.sin(Math.min(1, i / 12) * Math.PI / 2);
+                const smoke = rise - Math.max(0, i - 14) * 0.07;
+                return { dt: h.dt, aqi: Math.round(150 + 90 * rise - Math.max(0, i - 14) * 6), pm25: round1(40 + 72 * smoke), pm10: round1(60 + 100 * smoke), ozone: round1(70 + 26 * smoke) };
+            }),
             aq_has_data: true
         };
     }
