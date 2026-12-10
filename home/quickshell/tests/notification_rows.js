@@ -7,7 +7,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/notifications/NotificationRows.js"), "utf8");
 const T = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { action_for_digit, visible_rows, group_entries, owning_app, step };", T);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { action_for_digit, visible_rows, group_entries, owning_app, step, unread_count };", T);
 const R = T.api;
 
 const e = (id, read, critical) => ({ entry: { id, read, critical: !!critical }, type: "entry" });
@@ -42,6 +42,9 @@ const cases = [
   ["owning_app: from an entry to its app row", () => R.owning_app(R.visible_rows(rows, true, "ci", crit, unread), 3), 1],
   ["owning_app: an app row is its own", () => R.owning_app(R.visible_rows(rows, true, "ci", crit, unread), 4), 4],
   ["owning_app: none in a flat list", () => R.owning_app(R.visible_rows([e(1, false)], false, "", crit, unread), 0), -1],
+  ["unread_count: an id read only by opening still counts", () => R.unread_count([{ id: 1, read: true }, { id: 2, read: true }], [1]), 1],
+  ["unread_count: a dismissed entry no longer counts", () => R.unread_count([{ id: 2, read: true }], [1, 2]), 1],
+  ["unread_count: a replacement reusing an id counts once", () => R.unread_count([{ id: 1, read: false }], [1]), 1],
   ["step: clamps at both ends", () => [R.step(3, 0, -1), R.step(3, 2, 1), R.step(3, 1, 1)], [0, 2, 2]],
   ["step: an empty list stays at 0", () => R.step(0, 5, 1), 0],
 ];

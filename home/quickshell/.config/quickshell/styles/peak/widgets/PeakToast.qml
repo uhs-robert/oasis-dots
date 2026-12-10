@@ -31,7 +31,7 @@ Item {
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
     readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
     readonly property bool critical: root.level === "critical"
-    readonly property color chip_color: root.inverted ? Style.selection_fg : root.critical ? Style.pal.error : root.level === "low" ? Style.text_muted : Style.text_accent
+    readonly property color chip_color: root.inverted ? Style.selection_fg : root.critical ? Style.pal.error : Style.text_accent
     readonly property real gutter: Style.px(12)
 
     signal open()
