@@ -26,8 +26,10 @@ Item {
     readonly property int phase_at: Detail.phase_index(root.moon_phase)
     readonly property real midnight_ms: root.day ? WeatherState.local_midnight_ms(root.day.date) : 0
 
-    // Re-read each minute so the marker moves while the popup stays open.
+    // Re-read each minute so the marker moves while the popup stays open. The timer is off on battery, so the clock
+    // is also read when today is selected and when the timer starts, or the marker would keep an old hour.
     property real now_ms: Date.now()
+    onIs_todayChanged: if (root.is_today) root.now_ms = Date.now()
     readonly property real now_minutes: root.is_today && root.day ? Detail.minutes_since(root.now_ms, root.midnight_ms) : -1
 
     readonly property var moon: {
@@ -55,6 +57,7 @@ Item {
         interval: 60000
         running: PowerSource.on_ac && root.visible && root.is_today
         repeat: true
+        onRunningChanged: if (running) root.now_ms = Date.now()
         onTriggered: root.now_ms = Date.now()
     }
 
