@@ -266,9 +266,10 @@ Popup {
     // Opens on the Apps tab with the app of the latest activity expanded, as board variant C shows it.
     function peak_open() {
         root.set_tab(1);
-        const first = root.rows.find(r => r.type === "app_header");
-        root.peak_expanded = first ? first.name : "";
-        root.peak_cursor = 0;
+        // The newest app by history, whatever the sort: By name lists it elsewhere than first.
+        root.peak_expanded = NotificationRows.latest_app(NotificationState.history);
+        root.peak_cursor = Math.max(0, root.peak_rows.findIndex(r => r.type === "app" && r.name === root.peak_expanded));
+        root.peak_scroll();
     }
 
     function peak_scroll() {
@@ -289,9 +290,12 @@ Popup {
     }
 
     function peak_click(index) {
+        const again = index === root.peak_cursor;
         root.peak_cursor = index;
         const row = root.peak_rows[index];
-        if (row && row.type === "app") root.peak_toggle(row.name, !row.expanded);
+        // A second click on a selected note opens it, unless its action buttons are showing: those keep the selection.
+        if (row && row.type === "entry" && again && root.actions_of(row.entry).length === 0) root.invoke_entry(row.entry);
+        else if (row && row.type === "app") root.peak_toggle(row.name, !row.expanded);
     }
 
     function peak_invoke_action(entry, action) {
