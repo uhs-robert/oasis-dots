@@ -11,7 +11,10 @@ Popup {
     id: root
 
     popup_name: "mail"
-    preferred_width: 320
+    preferred_width: root.peak_layout ? 480 : 320
+    title_value: root.peak_layout ? MailState.total + " UNREAD" : ""
+    title_status: root.peak_layout || root.st.title_status
+    footer_override: root.peak_layout ? "j/k move · i inbox · u next unread · r refresh · q close" : ""
     footer_hint: "j/k move · gg/G first/last · i inbox · u next unread · r refresh · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
@@ -20,6 +23,8 @@ Popup {
     onWheel_stepped: (dir, horizontal) => {
         if (!horizontal) root.selected = root.clamp_index(root.selected, dir, 0, root.rows.length);
     }
+
+    readonly property bool peak_layout: Style.popup_layout === "peak"
 
     // The most rows drawn, so a mailbox with many unread folders cannot outgrow the popup.
     readonly property int max_rows: 12
@@ -50,7 +55,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_layout ? peak_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -61,6 +66,11 @@ Popup {
                 event.accepted = true;
             } else if (event.key === Qt.Key_K) {
                 root.selected = root.wrap_index(root.selected, -1, 0, root.rows.length);
+                root.play_if_moved(before);
+                event.accepted = true;
+            } else if (root.peak_layout && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+                // Along the tile row; j/k above keep walking the folders one by one.
+                root.selected = root.grid_index(root.selected, event.key === Qt.Key_L ? 1 : -1, 0, root.rows.length, 3, 0);
                 root.play_if_moved(before);
                 event.accepted = true;
             } else if (event.key === Qt.Key_I) {
@@ -80,8 +90,34 @@ Popup {
             }
         }
 
+        PeakMail {
+            id: peak_view
+            visible: root.peak_layout
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            folders: root.rows
+            selected: root.selected
+            hidden: root.hidden_rows
+            empty_text: MailState.refused ? MailState.message : "No unread mail"
+            preview_allowed: MailPreviewState.allowed
+            messages: MailPreviewState.rows
+            onFolder_picked: index => root.selected = index
+            onInbox: {
+                ThemeAudio.play("confirm");
+                Popups.close();
+                MailActions.open_inbox();
+            }
+            onNext_unread: {
+                ThemeAudio.play("confirm");
+                Popups.close();
+                MailActions.next_unread();
+            }
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

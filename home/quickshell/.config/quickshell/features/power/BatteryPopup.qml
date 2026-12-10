@@ -23,7 +23,10 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: 260
+    preferred_width: root.peak_active ? 440 : 260
+    title_value: root.peak_active ? root.state_label.toUpperCase() : ""
+    title_status: root.peak_layout || root.st.title_status
+    footer_override: root.peak_active ? "j/k move · h/l adjust · s/b/p profile · q close" : ""
     footer_hint: "j/k move · gg/G first/last · h/l adjust · Enter profile · s/b/p profile · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
@@ -49,6 +52,9 @@ Popup {
 
     readonly property bool ppd_available: Power.ppd_available
     readonly property bool nes: root.st.console_views === "nes"
+    readonly property bool peak_layout: Style.popup_layout === "peak"
+    // The console styles keep their own views; Peak's tiles show only where none is set.
+    readonly property bool peak_active: root.peak_layout && root.st.console_views === ""
     readonly property real status_indent: root.nes ? 22 : 0
     readonly property real percent_width: percent_metrics.height > 0 ? Math.max(32, Math.ceil(percent_metrics.advanceWidth("100%"))) : 32
     property int selected: 0
@@ -117,7 +123,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_active ? peak_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -171,8 +177,37 @@ Popup {
             }
         }
 
+        PeakBattery {
+            id: peak_view
+            visible: root.peak_active
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            has_battery: root.has_battery
+            percent: root.percent
+            state_label: root.state_label
+            charging: root.state === UPowerDeviceState.Charging || root.state === UPowerDeviceState.PendingCharge
+            time_text: root.has_battery ? Power.format_time(battery_device.timeToEmpty > 0 ? battery_device.timeToEmpty : battery_device.timeToFull) : ""
+            rate: root.rate
+            brightness: Backlight.percent
+            has_kbd: Backlight.has_kbd
+            kbd: Backlight.kbd_percent
+            ppd_available: root.ppd_available
+            profiles: root.profiles
+            active_profile: PowerProfiles.profile
+            selected_kind: root.row_kind(root.selected)
+            selected_profile: root.row_kind(root.selected) === "profile" ? root.nav_rows[root.selected].index : -1
+            onPicked: kind => root.selected = root.nav_rows.findIndex(r => r.kind === kind)
+            onProfile_picked: index => {
+                root.selected = root.nav_rows.findIndex(r => r.kind === "profile" && r.index === index);
+                PowerProfiles.profile = root.profiles[index].value;
+                ThemeAudio.play("confirm");
+            }
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

@@ -1,0 +1,134 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+import qs.features.popups.frames
+import qs.styles.peak.widgets as Peak
+import "MailParse.js" as Parse
+
+// Peak's mail view: one tile per unread folder in three columns, the Latest headers of the chosen folder, and the
+// Inbox and Next unread buttons. A view over MailPopup's state: the popup keeps the keys and the cursor, a click on a
+// tile calls `folder_picked`. The tiles wrap into rows, and the popup's j/k still walk them one by one.
+PeakSystemBody {
+    id: root
+
+    property var folders: []
+    property int selected: 0
+    property bool preview_allowed: false
+    property var messages: []
+    property string empty_text: ""
+    property int hidden: 0
+    readonly property int columns: 3
+
+    signal folder_picked(int index)
+    signal inbox()
+    signal next_unread()
+
+    Text {
+        Layout.fillWidth: true
+        visible: root.folders.length === 0
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        text: root.empty_text
+        color: Style.text_dim
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-2)
+    }
+
+    GridLayout {
+        Layout.fillWidth: true
+        columns: root.columns
+        columnSpacing: Math.round(Style.px(8))
+        rowSpacing: Math.round(Style.px(8))
+
+        Repeater {
+            model: root.folders
+
+            Peak.ReadingTile {
+                id: tile
+                required property var modelData
+                required property int index
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                clickable: true
+                // The account is the sub line, for two inboxes that share a name.
+                label: tile.modelData.path
+                value: String(tile.modelData.unread)
+                sub: tile.modelData.account
+                selected: tile.index === root.selected
+                onClicked: root.folder_picked(tile.index)
+            }
+        }
+    }
+
+    Text {
+        Layout.fillWidth: true
+        visible: root.hidden > 0
+        text: "and " + root.hidden + " more folders"
+        color: Style.text_dim
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-3)
+    }
+
+    // Headers show only while the setting is on and nobody can see the screen, as in the old view.
+    PeakSectionLabel {
+        visible: root.preview_allowed && root.messages.length > 0
+        label: "Latest"
+    }
+
+    Repeater {
+        model: root.preview_allowed ? root.messages : []
+
+        ColumnLayout {
+            id: message
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: 0
+
+            Text {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                text: message.modelData.subject || "(no subject)"
+                color: Style.text_fg
+                font.family: Style.font_family
+                font.pixelSize: Style.fs(-1)
+            }
+
+            Text {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                text: message.modelData.from + " / " + Parse.short_date(message.modelData.date, new Date())
+                color: Style.text_muted
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-3)
+            }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(Style.px(8))
+
+        Peak.OutlineButton {
+            key: "i"
+            label: "Inbox"
+            onClicked: root.inbox()
+        }
+
+        Peak.OutlineButton {
+            key: "u"
+            label: "Next unread"
+            on: true
+            onClicked: root.next_unread()
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+}
