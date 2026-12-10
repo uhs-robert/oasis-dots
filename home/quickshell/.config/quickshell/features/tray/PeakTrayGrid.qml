@@ -13,6 +13,8 @@ GridLayout {
     id: root
 
     property var popup: null
+    // The width to split in thirds: the caller's column, not this grid's own width, which follows its cells.
+    property real full_width: 0
     property var cells: []
     property int selected: 0
     // The cursor shows only while the popup is on the grid, so an open menu is the one lit thing.
@@ -37,7 +39,7 @@ GridLayout {
             readonly property bool picked: root.cursor_shown && cell.index === root.selected
             readonly property bool inverted: cell.picked && Style.selection_inverse
 
-            Layout.preferredWidth: (root.width - (Pt.columns - 1) * root.columnSpacing) / Pt.columns
+            Layout.preferredWidth: (root.full_width - (Pt.columns - 1) * root.columnSpacing) / Pt.columns
             implicitHeight: Math.round(Style.px(84))
 
             Rectangle {

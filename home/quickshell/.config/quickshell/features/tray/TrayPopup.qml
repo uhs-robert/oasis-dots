@@ -305,6 +305,7 @@ Popup {
                 Layout.fillWidth: true
                 visible: root.items.length > 0
                 popup: root
+                full_width: peak_column.width
                 cells: root.items
                 selected: root.selected
                 cursor_shown: !root.menu_inline

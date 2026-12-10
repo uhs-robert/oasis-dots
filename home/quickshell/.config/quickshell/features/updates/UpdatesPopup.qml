@@ -19,7 +19,9 @@ Popup {
     title_status: root.peak_active || root.st.title_status
     footer_override: root.peak_active ? "Tab/[ ] views · hjkl move · gg/G ends · u update · r refresh · t reminders · q close" : ""
     fit_island: true
-    min_width: 400
+    // A fit_island popup takes its width from min_width, not preferred_width. Peak's three action buttons and its
+    // two-column list need more than the narrow plain list does.
+    min_width: root.peak_active ? 560 : 400
     body_height: content.implicitHeight + 24
     key_help: "Tab/[ ] views · " + (root.grid_columns > 0 ? "hjkl" : "j/k") + " move · gg/G ends · r refresh · u upgrade · t " + (UpdatesState.reminders_off ? "reminders on" : "reminders off") + " · q close"
 
