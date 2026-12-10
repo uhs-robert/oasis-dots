@@ -53,6 +53,12 @@ function owning_app(shown, index) {
     return -1;
 }
 
+// The app of the newest notification, named as the Apps rows name it (history is newest first). Empty with no history.
+function latest_app(history) {
+    if (history.length === 0) return "";
+    return history[0].notification ? history[0].notification.appName : "Unknown";
+}
+
 // A j/k step clamped to the rows, so a held key stops at the ends.
 function step(count, index, delta) {
     if (count <= 0) return 0;

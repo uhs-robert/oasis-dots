@@ -85,6 +85,9 @@ Item {
             }
 
             Text {
+                // Bounded so a long app name never pushes the summary out.
+                Layout.maximumWidth: Math.round(root.width * 0.4)
+                elide: Text.ElideRight
                 text: root.meta
                 color: root.muted
                 font.family: Style.number_font
@@ -107,6 +110,7 @@ Item {
         }
 
         Flow {
+            id: buttons
             visible: root.selected && root.actions.length > 0
             Layout.fillWidth: true
             Layout.topMargin: Style.px(3)
@@ -120,6 +124,7 @@ Item {
                     required property var modelData
                     required property int index
                     label: action_button.modelData.text
+                    max_width: buttons.width
                     focused: root.focused_action === action_button.index
                     onActivated: root.action(action_button.index)
                 }

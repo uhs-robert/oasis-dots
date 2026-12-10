@@ -7,7 +7,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/notifications/NotificationRows.js"), "utf8");
 const T = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { action_for_digit, visible_rows, group_entries, owning_app, step, unread_count };", T);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { action_for_digit, visible_rows, group_entries, owning_app, step, unread_count, latest_app };", T);
 const R = T.api;
 
 const e = (id, read, critical) => ({ entry: { id, read, critical: !!critical }, type: "entry" });
@@ -45,6 +45,8 @@ const cases = [
   ["unread_count: an id read only by opening still counts", () => R.unread_count([{ id: 1, read: true }, { id: 2, read: true }], [1]), 1],
   ["unread_count: a dismissed entry no longer counts", () => R.unread_count([{ id: 2, read: true }], [1, 2]), 1],
   ["unread_count: a replacement reusing an id counts once", () => R.unread_count([{ id: 1, read: false }], [1]), 1],
+  ["latest_app: the newest entry's app", () => R.latest_app([{ notification: { appName: "ci" } }, { notification: { appName: "mail" } }]), "ci"],
+  ["latest_app: no history is empty, no notification is Unknown", () => [R.latest_app([]), R.latest_app([{ notification: null }])], ["", "Unknown"]],
   ["step: clamps at both ends", () => [R.step(3, 0, -1), R.step(3, 2, 1), R.step(3, 1, 1)], [0, 2, 2]],
   ["step: an empty list stays at 0", () => R.step(0, 5, 1), 0],
 ];

@@ -16,6 +16,8 @@ Item {
     // A latched state, such as Do Not Disturb on or the current tab.
     property bool active: false
     property bool key_enabled: true
+    // The most width the button may take; a longer label is elided. 0 means no limit.
+    property real max_width: 0
     readonly property bool hovered: area.containsMouse
     readonly property bool lit: root.focused || root.hovered
     readonly property bool solid: root.focused && !Style.chip_outline
@@ -24,7 +26,7 @@ Item {
 
     signal activated()
 
-    implicitWidth: row.implicitWidth + Style.px(16)
+    implicitWidth: root.max_width > 0 ? Math.min(row.implicitWidth + Style.px(16), root.max_width) : row.implicitWidth + Style.px(16)
     implicitHeight: Math.round(Style.px(26))
     opacity: root.key_enabled ? 1 : 0.35
 
@@ -38,6 +40,7 @@ Item {
     RowLayout {
         id: row
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - Style.px(16))
         spacing: Style.px(7)
 
         KeyBadge {
@@ -48,6 +51,9 @@ Item {
         }
 
         Text {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            elide: Text.ElideRight
             text: root.label
             color: root.solid ? Style.pal.bg_crust : root.inverted ? Style.selection_fg : root.active && !root.lit ? Style.text_accent : Style.text_fg
             font.family: Style.number_font

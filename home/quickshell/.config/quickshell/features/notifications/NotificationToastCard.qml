@@ -389,7 +389,7 @@ Rectangle {
             hovered: root.highlighted && !root.selected
             focused_action: root.focused_action
             in_drawer: root.in_drawer
-            onOpen: root.open_default()
+            onOpen: root.open_button()
             onDismiss: root.close_animated("dismiss")
             onAction: index => NotificationState.invoke_action(root.entry, root.actions[index])
         }
@@ -631,6 +631,13 @@ Rectangle {
         else if (action === "resume") NotificationState.resume_toast(root.entry);
         else return;
         root.hover_held = action === "pause";
+    }
+
+    // The Open button does what Enter does on a focused stack: it lets go of the keyboard, then opens the default action
+    // or, with none, just hides the toast. A background click keeps its own policy in open_default.
+    function open_button() {
+        NotificationState.leave_toast_focus();
+        root.close_animated("default");
     }
 
     function open_default() {

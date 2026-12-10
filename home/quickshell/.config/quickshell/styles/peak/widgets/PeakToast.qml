@@ -164,6 +164,7 @@ Item {
             spacing: Style.px(8)
 
             Flow {
+                id: buttons
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 spacing: Style.px(8)
@@ -191,6 +192,7 @@ Item {
                         // Only nine digit keys exist; a tenth action stays reachable with h and l and the mouse.
                         key: action_button.index < 9 ? String(action_button.index + 1) : ""
                         label: action_button.modelData.text
+                        max_width: buttons.width
                         focused: root.selected && root.focused_action === action_button.index
                         onActivated: root.action(action_button.index)
                     }
