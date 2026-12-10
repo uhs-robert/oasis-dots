@@ -38,7 +38,7 @@ Item {
     component KeyBox: Rectangle {
         property alias text: key_text.text
         visible: key_text.text !== ""
-        implicitWidth: Math.round(Style.px(15))
+        implicitWidth: Math.max(Math.round(Style.px(15)), key_text.implicitWidth + Math.round(Style.px(8)))
         implicitHeight: Math.round(Style.px(15))
         color: "transparent"
         border.width: 1

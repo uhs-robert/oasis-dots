@@ -1,0 +1,56 @@
+.pragma library
+
+// The maths behind Peak's tray grid and its inline menu list. Pure, so the node test can run it. The grid is a fixed
+// number of columns of icon cells; a menu row is { separator, enabled } (more fields ride along untouched).
+
+const columns = 3;
+
+function row_count(count, cols) {
+    return cols > 0 ? Math.ceil(count / cols) : 0;
+}
+
+// The grid row and column of cell `index`.
+function cell_pos(index, cols) {
+    return { row: Math.floor(index / cols), col: index % cols };
+}
+
+// Whether a menu row can be moved to and triggered.
+function selectable(row) {
+    return !row.separator && row.enabled;
+}
+
+// The next selectable row from `from` by `delta` (1 or -1), wrapping round the list; `from` itself when no other row
+// can be picked. -1 as `from` starts from just before the first row going down and just after the last going up.
+function step_row(rows, from, delta) {
+    const count = rows.length;
+    const base = from < 0 && delta < 0 ? count : from;
+    for (let i = 1; i <= count; i++) {
+        const at = ((base + delta * i) % count + count) % count;
+        if (selectable(rows[at])) return at;
+    }
+    return from;
+}
+
+function first_row(rows) {
+    return rows.findIndex(selectable);
+}
+
+// The row a digit key picks: the nth selectable row, counted from 1; -1 past the end or for a digit over 9.
+function pick_row(rows, digit) {
+    if (digit < 1 || digit > 9) return -1;
+    let seen = 0;
+    for (let i = 0; i < rows.length; i++) {
+        if (!selectable(rows[i])) continue;
+        seen++;
+        if (seen === digit) return i;
+    }
+    return -1;
+}
+
+// The number a selectable row shows in its key box, 1 to 9; 0 for a row with none (separator, disabled, or past 9).
+function row_number(rows, index) {
+    if (!selectable(rows[index])) return 0;
+    let seen = 0;
+    for (let i = 0; i <= index; i++) if (selectable(rows[i])) seen++;
+    return seen <= 9 ? seen : 0;
+}
