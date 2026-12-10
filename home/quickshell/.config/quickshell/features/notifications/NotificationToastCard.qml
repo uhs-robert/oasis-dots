@@ -8,6 +8,7 @@ import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.ps1.widgets as Ps1
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
+import qs.styles.peak.widgets as Peak
 import qs.ui.effects
 import qs.ui.frames
 import qs.ui.menu
@@ -26,6 +27,8 @@ Rectangle {
     // The drawer is growing or folding; see `reconcile_hover`.
     property bool moving: false
     property bool hover_held: false
+    // This card's place in the stack, for the peak title strip's index.
+    property int position: 0
     readonly property bool highlighted: root.selected || hover_handler.hovered
     readonly property var notification: root.entry ? root.entry.notification : null
     // A Dragon Quest window; toast_enter "type" types its summary out once.
@@ -34,8 +37,10 @@ Rectangle {
     readonly property bool tile: Style.card_layout === "tile"
     // An nvim-notify window: border and title line in the level color.
     readonly property bool notify: Style.card_layout === "notify"
+    // A mini bracket popup with keyed buttons (styles/peak/widgets/PeakToast.qml); it draws the whole card face.
+    readonly property bool peak: Style.card_layout === "peak"
     // Card layouts that draw their own surface behind the toast.
-    readonly property bool own_surface: root.dq || root.oasis || root.tile
+    readonly property bool own_surface: root.dq || root.oasis || root.tile || root.peak
     property real typed: 1
     readonly property string summary: root.notification ? root.notification.summary : ""
 
@@ -83,7 +88,7 @@ Rectangle {
         onTriggered: root.time_tick += 1
     }
 
-    implicitHeight: layout.implicitHeight + (root.tile ? 28 : 16) + Style.inset_pad * 2 + Style.slant_room
+    implicitHeight: root.peak ? peak_face.implicitHeight : layout.implicitHeight + (root.tile ? 28 : 16) + Style.inset_pad * 2 + Style.slant_room
     radius: root.in_drawer ? 0 : root.tile ? Style.frame_radius : root.notify ? 6 : Style.radius(8)
     color: root.in_drawer ? (root.selected ? Qt.alpha(Style.pal.bg_surface, 0.6) : "transparent") : Style.frame_visor || Style.custom_frame || root.own_surface ? "transparent" : Style.boxed_cards
         ? (root.selected ? Qt.tint(Style.frame_color, Qt.alpha(Style.caret_color, 0.08)) : Style.frame_color)
@@ -278,7 +283,7 @@ Rectangle {
 
     Rectangle {
         // Not in the drawer: the rule between cards and the frame's own edge already close each card.
-        visible: Style.frame_top_rule && !root.in_drawer
+        visible: Style.frame_top_rule && !root.in_drawer && !root.peak
         x: root.border.width
         y: root.border.width
         width: root.width - root.border.width * 2
@@ -294,7 +299,7 @@ Rectangle {
     }
 
     Rectangle {
-        visible: root.selected && Style.selection_solid && Style.selection_border.a > 0
+        visible: root.selected && Style.selection_solid && Style.selection_border.a > 0 && !root.peak
         anchors.fill: parent
         anchors.margins: 3
         color: "transparent"
@@ -321,7 +326,7 @@ Rectangle {
     }
 
     Text {
-        visible: root.selected && Style.row_cursor !== "" && Style.caret_phase
+        visible: root.selected && Style.row_cursor !== "" && Style.caret_phase && !root.peak
         x: 3 + Style.inset_pad
         y: layout.y + 1
         text: Style.row_cursor
@@ -350,7 +355,7 @@ Rectangle {
 
     // Styles with a title strip head the toast like a window: the app line sits on the strip.
     Rectangle {
-        visible: Style.title_strip.a > 0
+        visible: Style.title_strip.a > 0 && !root.peak
         x: root.border.width
         y: root.border.width
         width: root.width - root.border.width * 2
@@ -365,8 +370,34 @@ Rectangle {
         }
     }
 
+    Loader {
+        id: peak_face
+        active: root.peak
+        visible: active
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        sourceComponent: Peak.PeakToast {
+            app_name: root.notification ? root.notification.appName : ""
+            summary: root.summary
+            body: root.notification ? NotificationState.clean_body(root.notification.body) : ""
+            level: root.notification && root.notification.urgency === NotificationUrgency.Critical ? "critical" : root.notification && root.notification.urgency === NotificationUrgency.Low ? "low" : "normal"
+            position: root.position
+            actions: root.actions
+            relative_time: root.relative_time
+            selected: root.selected
+            hovered: root.highlighted && !root.selected
+            focused_action: root.focused_action
+            in_drawer: root.in_drawer
+            onOpen: root.open_default()
+            onDismiss: root.close_animated("dismiss")
+            onAction: index => NotificationState.invoke_action(root.entry, root.actions[index])
+        }
+    }
+
     RowLayout {
         id: layout
+        visible: !root.peak
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -568,7 +599,7 @@ Rectangle {
     // Cards share the drawer's material, so a rule between them stands in for each one's own border; a hovered card
     // gets its outline back.
     Rectangle {
-        visible: root.in_drawer
+        visible: root.in_drawer && !root.peak
         anchors.fill: parent
         z: 3
         color: "transparent"
@@ -577,7 +608,7 @@ Rectangle {
     }
 
     Rectangle {
-        visible: root.in_drawer && !root.highlighted
+        visible: root.in_drawer && (!root.highlighted || root.peak)
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
@@ -602,12 +633,14 @@ Rectangle {
         root.hover_held = action === "pause";
     }
 
+    function open_default() {
+        const has_default = NotificationState.find_default_action(root.notification) !== null;
+        root.close_animated(has_default ? "default" : "hide");
+    }
+
     MouseArea {
         anchors.fill: parent
         z: -1
-        onClicked: {
-            const has_default = NotificationState.find_default_action(root.notification) !== null;
-            root.close_animated(has_default ? "default" : "hide");
-        }
+        onClicked: root.open_default()
     }
 }

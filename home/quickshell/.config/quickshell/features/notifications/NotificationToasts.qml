@@ -123,6 +123,7 @@ PanelWindow {
         else if (event.text === "$") NotificationState.move_toast_action(99);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) NotificationState.invoke_selected_toast();
         else if (event.key === Qt.Key_D || event.key === Qt.Key_X) NotificationState.dismiss_selected_toast();
+        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && !shift) NotificationState.invoke_toast_action_at(event.key - Qt.Key_0);
         else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Q) NotificationState.leave_toast_focus();
         else return;
         event.accepted = true;
@@ -199,6 +200,8 @@ PanelWindow {
                     id: toast_card
                     Layout.fillWidth: true
                     required property var modelData
+                    required property int index
+                    position: toast_card.index
                     entry: root.visible_toasts.find(e => e.id === toast_card.modelData) || null
                     in_drawer: root.drawer
                     moving: root.moving
