@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.core
 import qs.theme
 import qs.styles.peak.widgets
 import qs.features.weather
@@ -61,7 +62,7 @@ Item {
 
     Timer {
         interval: 60000
-        running: root.alerts.length > 0
+        running: PowerSource.on_ac && root.visible && root.alerts.length > 0
         repeat: true
         onTriggered: root.now_ms = Date.now()
     }

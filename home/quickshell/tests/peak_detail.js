@@ -39,10 +39,19 @@ const cases = [
   ["phase index at the eight centers", () => [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].map(phase_index), [0, 1, 2, 3, 4, 5, 6, 7]],
 ];
 
+// JSON turns a NaN into null, so null and NaN are named before the round trip and cannot pass for each other.
+function plain(v) {
+  if (v === null) return "<null>";
+  if (typeof v === "number" && Number.isNaN(v)) return "<NaN>";
+  if (Array.isArray(v)) return Array.from(v, plain);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
+  return v;
+}
+
 let failed = 0;
 for (const [name, run, want] of cases) {
   try {
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(run())), JSON.parse(JSON.stringify(want)));
+    assert.deepStrictEqual(plain(run()), plain(want));
   } catch (e) {
     failed++;
     console.error("FAIL " + name + "\n" + e.message);

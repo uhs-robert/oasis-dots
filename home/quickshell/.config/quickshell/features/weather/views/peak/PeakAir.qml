@@ -21,7 +21,15 @@ Item {
     readonly property real full_scale: Stacks.range_of(Stacks.air, root.slice.map(r => r.aqi), 0).hi
 
     // The current reading is fresher than the first forecast hour, so the NOW hour takes the pollutants from it.
-    readonly property var pollutants: root.cursor_index === 0 && WeatherState.aq_current ? WeatherState.aq_current : root.cursor_row
+    // A pollutant the current feed omitted falls back to the hour's own row (a dash when that has none either), never a 0.
+    readonly property var pollutants: {
+        const row = root.cursor_row || {};
+        const cur = root.cursor_index === 0 ? WeatherState.aq_current : null;
+        if (!cur) return row;
+        const missing = cur.missing || [];
+        const pick = k => missing.includes(k) ? (row[k] === undefined ? null : row[k]) : cur[k];
+        return { pm25: pick("pm25"), pm10: pick("pm10"), ozone: pick("ozone") };
+    }
     readonly property var items: root.slice.map((r, i) => {
         const hr = WeatherState.hours.find(h => h.date === r.date && h.hour === r.hour);
         return {

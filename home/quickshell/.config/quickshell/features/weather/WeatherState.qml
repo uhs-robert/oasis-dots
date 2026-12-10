@@ -422,7 +422,9 @@ Singleton {
             aqi: Math.round(root.parse_num(cur.us_aqi, -1)),
             pm25: root.parse_num(cur.pm2_5, 0),
             pm10: root.parse_num(cur.pm10, 0),
-            ozone: root.parse_num(cur.ozone, 0)
+            ozone: root.parse_num(cur.ozone, 0),
+            // The other styles read these three as plain numbers and need the 0, so a reading the feed omitted is named here for the views that can show a dash.
+            missing: ["pm2_5", "pm10", "ozone"].filter(k => isNaN(parseFloat(cur[k]))).map(k => k.replace("_", ""))
         };
 
         const hourly = blob.hourly || {};

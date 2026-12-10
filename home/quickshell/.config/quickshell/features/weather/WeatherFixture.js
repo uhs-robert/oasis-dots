@@ -5,7 +5,7 @@
 // A fixture patches the fields it names and leaves the rest; "base" is the synthetic full state
 // the offscreen renderer starts from so renders do not depend on the network or the clock.
 
-const names = ["base", "alerts1", "alerts3", "aqi-good", "aqi-bad", "rain", "night"];
+const names = ["base", "alerts1", "alerts3", "aqi-good", "aqi-gap", "aqi-bad", "rain", "night"];
 
 const hour_ms = 3600000;
 const day_ms = 24 * hour_ms;
@@ -204,6 +204,13 @@ function patch(name, state, now) {
         return {
             aq_current: { aqi: 42, pm25: 6.2, pm10: 14.2, ozone: 48 },
             aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 38 + (i % 6) * 3, pm25: round1(6.2 + (i % 8) * 1.4), pm10: round1(14.2 + (i % 6) * 6), ozone: round1(48 + i * 3.4) })),
+            aq_has_data: true
+        };
+    case "aqi-gap":
+        // The feed sent no current PM2.5 or ozone, and the first hour row has none either: those cards show a dash, PM10 a real reading.
+        return {
+            aq_current: { aqi: 42, pm25: 0, pm10: 14.2, ozone: 0, missing: ["pm25", "ozone"] },
+            aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 40 + i, pm25: i === 0 ? null : 6 + i, pm10: 14.2 + i, ozone: i === 0 ? null : 50 + i })),
             aq_has_data: true
         };
     case "aqi-bad": {
