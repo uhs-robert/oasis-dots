@@ -82,7 +82,12 @@ PanelWindow {
         return !!root.console_osd && root.console_osd.hides.indexOf(part) >= 0;
     }
 
-    readonly property string title: root.showing_vox ? root.vox_phase.toUpperCase() + (VoxSessionState.active ? (root.peak_layout ? " / " : " - ") + VoxSessionState.label.toUpperCase() : "") : root.peak_layout && root.kind === "volume" && root.muted ? "VOLUME / MUTED" : root.kind.toUpperCase()
+    readonly property string title: {
+        const sep = root.peak_layout ? " / " : " - ";
+        if (root.showing_vox) return root.vox_phase.toUpperCase() + (VoxSessionState.active ? sep + VoxSessionState.label.toUpperCase() : "");
+        if (root.peak_layout && root.kind === "volume" && root.muted) return "VOLUME / MUTED";
+        return root.kind.toUpperCase();
+    }
 
     // Peak's strip text at the right end: the voice phase, or the last volume change. Empty for every other layout.
     readonly property string readout: {
@@ -631,11 +636,11 @@ PanelWindow {
                 id: peak_osd
                 Peak.SheetOsd {
                     level: root.level
-                    muted: root.muted
+                    muted: root.muted && root.kind === "volume"
                     number: root.muted && root.kind === "volume" ? "MUTE" : root.percent + "%"
                     label: root.kind === "brightness" ? "Backlight" : root.sink ? root.sink.description || root.sink.name : ""
                     centre_label: root.kind === "volume" && root.sink ? root.sink.nickname : ""
-                    chip: root.muted && root.kind === "volume" ? "MUTED" : root.level >= 1 ? "MAX" : ""
+                    chip: root.muted && root.kind === "volume" ? "MUTED" : root.percent >= 100 ? "MAX" : ""
                     icon: Component {
                         BarIcon {
                             name: root.kind === "volume" ? "volume" : ""
