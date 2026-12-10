@@ -42,6 +42,7 @@ ColumnLayout {
             anchors.leftMargin: Style.px(10)
             anchors.rightMargin: Style.px(10)
             toggle_key: ""
+            selected: root.toggle_selected
             label: root.no_wifi_reason !== "" ? root.no_wifi_reason : "Wi-Fi"
             checked: root.no_wifi_reason === "" && root.wifi_enabled
             show_state: root.no_wifi_reason === ""

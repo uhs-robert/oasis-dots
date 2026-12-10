@@ -132,6 +132,7 @@ ColumnLayout {
     // One boxed settings row; the box takes the accent edge while selected.
     component SettingBox: Rectangle {
         property bool selected: false
+        readonly property bool inverted: selected && Style.selection_inverse
         Layout.fillWidth: true
         color: selected ? Style.selection_bg : "transparent"
         border.width: 1
@@ -152,6 +153,7 @@ ColumnLayout {
             anchors.rightMargin: Style.px(10)
             label: "Autoconnect"
             toggle_key: ""
+            selected: root.setting_selected === 0
             checked: !!root.profile && root.profile.autoconnect
             onToggled: root.activate(0)
         }
@@ -171,6 +173,7 @@ ColumnLayout {
             anchors.rightMargin: Style.px(10)
             label: "Metered"
             toggle_key: ""
+            selected: root.setting_selected === 1
             checked: !!root.profile && root.profile.metered === "yes"
             state_label: root.profile ? root.metered_labels[root.profile.metered] || "Auto" : ""
             onToggled: root.activate(1)
@@ -187,7 +190,7 @@ ColumnLayout {
             x: Style.px(10) + autoconnect.inset
             anchors.verticalCenter: parent.verticalCenter
             text: "DNS"
-            color: Style.text_strong
+            color: parent.inverted ? Style.selection_fg : Style.text_strong
             font.family: Style.font_family
             font.pixelSize: Style.fs(-1)
         }
@@ -200,7 +203,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             wrapMode: Text.Wrap
             text: root.profile && root.profile.dns.length > 0 ? root.profile.dns.join(" ") : "Auto"
-            color: root.profile && root.profile.dns.length > 0 ? Style.text_fg : Style.toggle_off
+            color: parent.inverted ? Style.selection_fg : root.profile && root.profile.dns.length > 0 ? Style.text_fg : Style.toggle_off
             font.family: Style.font_family
             font.pixelSize: Style.fs(-2)
         }

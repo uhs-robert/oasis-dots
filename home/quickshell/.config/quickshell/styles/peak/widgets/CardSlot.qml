@@ -14,6 +14,10 @@ Item {
     property string mark: ""
     property bool selected: false
     property bool dashed: false
+    // Inverse-selection styles repaint a selected slot's text in one color.
+    readonly property bool inverted: root.selected && Style.selection_inverse
+    readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
+    readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
     default property alias content: content_area.data
 
     signal clicked()
@@ -72,7 +76,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: root.label
-                color: root.label_color
+                color: root.inverted ? Style.selection_fg : root.label_color
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-5)
                 font.letterSpacing: 2
@@ -81,7 +85,7 @@ Item {
             Text {
                 visible: root.mark !== ""
                 text: root.mark
-                color: Style.text_muted
+                color: root.muted
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-2)
             }
@@ -91,7 +95,7 @@ Item {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: root.name
-            color: root.dashed ? Style.text_dim : Style.text_fg
+            color: root.dashed ? Style.text_dim : root.ink
             font.family: Style.title_font_family
             font.pixelSize: Style.fs(root.dashed ? 0 : 1)
         }
