@@ -51,7 +51,7 @@ PeakSystemBody {
                 required property var modelData
                 required property int index
 
-                Layout.preferredWidth: (tiles.width - (root.columns - 1) * tiles.columnSpacing) / root.columns
+                Layout.preferredWidth: (root.width - (root.columns - 1) * tiles.columnSpacing) / root.columns
                 clickable: true
                 // The account is the sub line, for two inboxes that share a name.
                 label: tile.modelData.path
