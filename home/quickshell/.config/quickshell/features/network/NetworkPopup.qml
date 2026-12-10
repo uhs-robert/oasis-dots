@@ -10,16 +10,20 @@ import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
 import "Network.js" as Net
+import "PeakNetwork.js" as Pn
 import qs.core
 
 Popup {
     id: root
 
     popup_name: "network"
-    preferred_width: 320
+    preferred_width: root.peak_layout ? 440 : 320
+    footer_override: root.peak_layout ? root.key_help : ""
     key_help: root.password_mode || root.dns_edit_mode ? "" : root.forget_confirm ? "y forget · n keep" : root.on_details ? root.details_help : root.list_help
     footer_hint: root.key_help
     sub_views: ["Networks", "Details"]
+
+    readonly property bool peak_layout: Style.popup_layout === "peak"
 
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
@@ -254,7 +258,8 @@ Popup {
         root.dns_text = pending ? pending.props[1].split(",").filter(d => d !== "").join(" ") : root.profile.dns.join(" ");
         root.setting_error = "";
         root.dns_edit_mode = true;
-        details_pane.focus_dns();
+        if (root.peak_layout) peak_details_pane.focus_dns();
+        else details_pane.focus_dns();
     }
 
     function finish_dns_edit(apply) {
@@ -431,7 +436,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.password_mode ? password_pane.implicitHeight : view_column.implicitHeight
+        implicitHeight: root.password_mode ? (root.peak_layout ? join_header.implicitHeight + password_pane.implicitHeight + Style.px(8) : password_pane.implicitHeight) : view_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -503,8 +508,28 @@ Popup {
                 spacing: 6
                 visible: !root.on_details
 
+                PeakWifiHeader {
+                    Layout.fillWidth: true
+                    visible: root.peak_layout
+                    show_toggle: true
+                    label: root.active_wifi_network ? "CONNECTED" : "WIRED"
+                    name: root.active_wifi_network ? root.active_wifi_network.name : root.link_wired ? root.wired_device.name : ""
+                    line: root.active_wifi_network ? Pn.address_line(root.wifi_ipv4, root.details.dev && root.details.dev.speed && root.details.dev.speed !== "unknown" ? root.details.dev.speed : "") : root.link_wired ? root.wired_ipv4 : ""
+                    strength: root.active_wifi_network ? root.active_wifi_network.signalStrength : -1
+                    status_text: root.status_text
+                    no_wifi_reason: root.no_wifi_reason
+                    wifi_enabled: Networking.wifiEnabled
+                    toggle_selected: root.selected === -1
+                    onToggle_clicked: {
+                        root.selected = -1;
+                        root.forget_confirm = false;
+                        root.toggle_wifi();
+                    }
+                }
+
                 WifiHeader {
                     Layout.fillWidth: true
+                    visible: !root.peak_layout
                     st: root.st
                     wifi: root.active_wifi_network
                     wired_device: root.wired_device
@@ -527,8 +552,27 @@ Popup {
                     }
                 }
 
+                Rectangle {
+                    visible: root.forget_confirm && root.peak_layout
+                    Layout.fillWidth: true
+                    implicitHeight: peak_forget.implicitHeight + Style.px(16)
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Style.pal.error
+
+                    Text {
+                        id: peak_forget
+                        anchors.centerIn: parent
+                        text: ("Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n").toUpperCase()
+                        color: Style.pal.error
+                        font.family: Style.font_family
+                        font.pixelSize: Style.fs(-2)
+                        font.letterSpacing: 2
+                    }
+                }
+
                 Text {
-                    visible: root.forget_confirm
+                    visible: root.forget_confirm && !root.peak_layout
                     text: "Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n"
                     color: Style.pal.error
                     font.family: root.st.font_family
@@ -550,28 +594,34 @@ Popup {
                         scanning: root.link_watch && root.link_scanning
                     }
 
-                    delegate: WifiRow {
-                        id: net_row
-                        width: network_list.width
-                        popup_st: root.st
-                        selected: net_row.index === root.selected
-                        link_watch: root.link_watch
-                        codec: root.codec
-                        ps2: root.ps2
-                        onActivated: {
-                            root.selected = net_row.index;
-                            root.forget_confirm = false;
-                            if (net_row.is_advanced) root.open_advanced();
-                            else root.connect_to(net_row.modelData);
-                        }
-                    }
+                    delegate: root.peak_layout ? peak_row : plain_row
                 }
+            }
+
+            PeakDetailsPane {
+                id: peak_details_pane
+                Layout.fillWidth: true
+                visible: root.on_details && root.peak_layout
+                target: root.details_target
+                ssid: root.details_ssid
+                loaded: !!root.details.loaded
+                profile: root.profile
+                rows: root.detail_rows
+                setting_selected: root.setting_selected
+                dns_edit_mode: root.dns_edit_mode
+                dns_text: root.dns_text
+                saving: modify_proc.running
+                setting_error: root.setting_error
+                metered_labels: root.metered_labels
+                onActivate: i => root.activate_setting(i)
+                onDns_edited: t => root.dns_text = t
+                onDns_finished: apply => root.finish_dns_edit(apply)
             }
 
             DetailsPane {
                 id: details_pane
                 Layout.fillWidth: true
-                visible: root.on_details
+                visible: root.on_details && !root.peak_layout
                 st: root.st
                 target: root.details_target
                 ssid: root.details_ssid
@@ -602,11 +652,24 @@ Popup {
             }
         }
 
+        PeakWifiHeader {
+            id: join_header
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            visible: root.peak_layout && root.password_mode
+            label: "JOIN"
+            name: root.password_target ? root.password_target.name : ""
+            line: root.password_target ? Pn.security_line(WifiSecurityType.toString(root.password_target.security), "") : ""
+            strength: root.password_target ? root.password_target.signalStrength : -1
+        }
+
         PasswordPane {
             id: password_pane
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.top: parent.top
+            anchors.top: root.peak_layout ? join_header.bottom : parent.top
+            anchors.topMargin: root.peak_layout ? Style.px(8) : 0
             visible: root.password_mode
             st: root.st
             target_name: root.password_target ? root.password_target.name : ""
@@ -618,6 +681,42 @@ Popup {
             onToggle_reveal: root.password_visible = !root.password_visible
             onSubmit: root.submit_password()
             onCancel: root.cancel_password()
+        }
+    }
+
+    Component {
+        id: plain_row
+
+        WifiRow {
+            id: net_row
+            width: network_list.width
+            popup_st: root.st
+            selected: net_row.index === root.selected
+            link_watch: root.link_watch
+            codec: root.codec
+            ps2: root.ps2
+            onActivated: {
+                root.selected = net_row.index;
+                root.forget_confirm = false;
+                if (net_row.is_advanced) root.open_advanced();
+                else root.connect_to(net_row.modelData);
+            }
+        }
+    }
+
+    Component {
+        id: peak_row
+
+        PeakWifiRow {
+            id: net_row
+            width: network_list.width
+            selected: net_row.index === root.selected
+            onActivated: {
+                root.selected = net_row.index;
+                root.forget_confirm = false;
+                if (net_row.is_advanced) root.open_advanced();
+                else root.connect_to(net_row.modelData);
+            }
         }
     }
 }

@@ -17,7 +17,10 @@ Popup {
     id: root
 
     popup_name: "bluetooth"
-    preferred_width: 260
+    preferred_width: root.peak_layout ? 520 : 260
+    title_value: root.peak_layout && root.scanning ? "SCANNING" : ""
+    title_status: root.peak_layout || root.st.title_status
+    footer_override: root.peak_layout ? (root.forget_confirm ? "y forget · n keep" : "j/k move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
     footer_hint: root.forget_confirm ? "y forget · n keep" : "j/k move · gg/G first/last · Enter connect · s scan · T trust · x forget · t toggle · q close"
     body_height: Math.max(340, content.implicitHeight + 24)
     jumps_enabled: !root.forget_confirm
@@ -29,6 +32,7 @@ Popup {
         if (!horizontal) root.selected = root.clamp_index(root.selected, dir, min, root.rows.length - min);
     }
 
+    readonly property bool peak_layout: Style.popup_layout === "peak"
     readonly property var adapter: QsBt.Bluetooth.defaultAdapter
     readonly property bool has_adapter: !!adapter
     readonly property bool scanning: has_adapter && adapter.discovering
@@ -279,7 +283,7 @@ Popup {
             spacing: 4
 
             Loader {
-                active: root.link_watch
+                active: root.link_watch && !root.peak_layout
                 visible: active
                 Layout.fillWidth: true
                 Layout.bottomMargin: 4
@@ -305,7 +309,34 @@ Popup {
                 }
             }
 
+            Rectangle {
+                visible: root.peak_layout
+                Layout.fillWidth: true
+                implicitHeight: peak_power.implicitHeight + Style.px(14)
+                color: root.selected === -1 ? Style.selection_bg : "transparent"
+                border.width: 1
+                border.color: root.selected === -1 ? Style.text_accent : Style.hairline
+
+                ToggleRow {
+                    id: peak_power
+                    toggle_key: ""
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: Style.px(10)
+                    anchors.rightMargin: Style.px(10)
+                    label: root.has_adapter ? root.adapter.name : "No adapter"
+                    checked: root.has_adapter && root.adapter.enabled
+                    show_state: root.has_adapter
+                    onToggled: {
+                        root.selected = -1;
+                        root.toggle_power();
+                    }
+                }
+            }
+
             ToggleRow {
+                visible: !root.peak_layout
                 label: root.has_adapter ? root.adapter.name : "No adapter"
                 checked: root.has_adapter && root.adapter.enabled
                 show_state: root.has_adapter
@@ -316,8 +347,50 @@ Popup {
                 }
             }
 
+            PeakBluetoothSlots {
+                visible: root.peak_layout && root.has_adapter && root.adapter.enabled
+                Layout.fillWidth: true
+                rows: root.rows
+                paired_count: root.devices.length
+                nearby_count: root.nearby.length
+                selected: root.selected
+                scanning: root.scanning
+                pair_target: root.pair_target
+                pair_phase: root.pair_phase
+                onActivated: device => root.activate(device)
+            }
+
+            Rectangle {
+                visible: root.forget_confirm && root.peak_layout
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                implicitHeight: peak_forget.implicitHeight + Style.px(16)
+                color: "transparent"
+                border.width: 1
+                border.color: Style.pal.error
+
+                Text {
+                    id: peak_forget
+                    anchors.centerIn: parent
+                    text: ("Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n").toUpperCase()
+                    color: Style.pal.error
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-2)
+                    font.letterSpacing: 2
+                }
+            }
+
             Text {
-                visible: root.forget_confirm
+                visible: root.peak_layout && (!root.has_adapter || !root.adapter.enabled)
+                Layout.topMargin: 6
+                text: root.has_adapter ? "Bluetooth is off" : "No adapter"
+                color: root.st.text_dim
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-2)
+            }
+
+            Text {
+                visible: root.forget_confirm && !root.peak_layout
                 Layout.topMargin: 6
                 text: "Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n"
                 color: Style.pal.error
@@ -326,14 +399,14 @@ Popup {
             }
 
             MenuSection {
-                visible: root.link_watch
+                visible: root.link_watch && !root.peak_layout
                 Layout.fillWidth: true
                 Layout.topMargin: 6
                 label: root.has_adapter && root.adapter.enabled ? "GADGETS" : "GADGETS OFFLINE"
             }
 
             Text {
-                visible: root.devices.length === 0
+                visible: root.devices.length === 0 && !root.peak_layout
                 Layout.topMargin: 6
                 text: "No paired devices"
                 color: root.st.text_dim
@@ -342,24 +415,24 @@ Popup {
             }
 
             Repeater {
-                model: root.party ? root.devices : []
+                model: root.party && !root.peak_layout ? root.devices : []
                 delegate: party_delegate
             }
 
             Repeater {
-                model: root.party ? [] : root.devices
+                model: root.party || root.peak_layout ? [] : root.devices
                 delegate: row_delegate
             }
 
             MenuSection {
-                visible: root.scanning || root.nearby.length > 0
+                visible: (root.scanning || root.nearby.length > 0) && !root.peak_layout
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 label: root.link_watch ? (root.scanning ? "NEARBY · SCANNING..." : "NEARBY") : root.scanning ? "Nearby · scanning" : "Nearby"
             }
 
             Text {
-                visible: root.scanning && root.nearby.length === 0
+                visible: root.scanning && root.nearby.length === 0 && !root.peak_layout
                 text: "Looking for devices"
                 color: root.st.text_dim
                 font.family: root.st.font_family
@@ -367,12 +440,12 @@ Popup {
             }
 
             Repeater {
-                model: root.party ? root.nearby : []
+                model: root.party && !root.peak_layout ? root.nearby : []
                 delegate: party_delegate
             }
 
             Repeater {
-                model: root.party ? [] : root.nearby
+                model: root.party || root.peak_layout ? [] : root.nearby
                 delegate: row_delegate
             }
         }

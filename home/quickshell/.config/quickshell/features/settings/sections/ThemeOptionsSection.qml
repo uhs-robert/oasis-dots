@@ -19,7 +19,7 @@ RowsSection {
     // lands in Effects rather than vanishing.
     readonly property var group_keys: ({
             "Frame & bar": ["screen_frame", "corner_style", "bar_island_shape", "bar_island_opacity", "workspace_art", "bar_icon_set", "bar_meeting_marker"],
-            "Skins": ["picker_skin", "overview_skin", "osd_layout", "weather_header", "keeptabs_layout", "done_anim", "wait_anim", "toast_enter", "dir_anim"],
+            "Skins": ["picker_skin", "overview_skin", "osd_layout", "weather_header", "popup_layout", "keeptabs_layout", "done_anim", "wait_anim", "toast_enter", "dir_anim"],
             "Fonts": ["font_family", "bar_font_family", "font_size"]
         })
 
@@ -55,6 +55,7 @@ RowsSection {
             overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, or MGS1 Scope's reticle.",
             osd_layout: "Volume and brightness OSD. Watch Dial also adds dials to Volume and Battery.",
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
+            popup_layout: "Media, network and Bluetooth popups, from any style, drawn in your palette.",
             keeptabs_layout: "KeepTabs Agents and Usage screens, from any style, drawn in your palette.",
             done_anim: "The keeptabs celebration when a session finishes, from any style.",
             wait_anim: "The keeptabs cue when a session waits on you, from any style.",
