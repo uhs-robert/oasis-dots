@@ -173,6 +173,22 @@ PanelWindow {
         return Math.max(min, Math.min(min + count - 1, i + delta));
     }
 
+    // The one j/k/h/l step for a module's selectable items: `count` items from index 0, laid out in `columns`, with an
+    // optional row above them at index `min` (-1 for a switch row). One column is today's list: j/k wrap, h/l do nothing.
+    // With more columns j/k move a row and h/l a cell, all without wrapping so a step never lands in another column;
+    // j from a row above a short last row lands on its last item. k from the top row goes to the `min` row, and j from
+    // the `min` row enters item 0. Returns the new index, equal to `i` when the step goes nowhere.
+    function grid_index(i, dx, dy, count, columns, min) {
+        if (columns <= 1) return dy !== 0 ? wrap_index(i, dy, min, count - min) : i;
+        if (i < 0) return dy > 0 && count > 0 ? 0 : i;
+        const last_row = Math.floor((count - 1) / columns);
+        if (dy > 0) return i + columns < count ? i + columns : (Math.floor(i / columns) < last_row ? count - 1 : i);
+        if (dy < 0) return i - columns >= 0 ? i - columns : (min < 0 ? min : i);
+        if (dx > 0) return i % columns < columns - 1 && i + 1 < count ? i + 1 : i;
+        if (dx < 0) return i % columns > 0 ? i - 1 : i;
+        return i;
+    }
+
     function is_help_key(event) {
         return event.key === Qt.Key_Question || event.text === "?";
     }

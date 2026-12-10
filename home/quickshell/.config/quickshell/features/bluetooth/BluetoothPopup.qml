@@ -20,7 +20,7 @@ Popup {
     preferred_width: root.peak_layout ? 520 : 260
     title_value: root.peak_layout && root.scanning ? "SCANNING" : ""
     title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? (root.forget_confirm ? "y forget · n keep" : "j/k move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
+    footer_override: root.peak_layout ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
     footer_hint: root.forget_confirm ? "y forget · n keep" : "j/k move · gg/G first/last · Enter connect · s scan · T trust · x forget · t toggle · q close"
     body_height: Math.max(340, content.implicitHeight + 24)
     jumps_enabled: !root.forget_confirm
@@ -169,6 +169,30 @@ Popup {
         }
     }
 
+    readonly property int peak_columns: 2
+
+    // Peak's keys over its two grids: the power row (-1), the paired grid, then the nearby grid, each a separate
+    // grid, so the vertical step crosses between them here and grid_index handles the moves inside one.
+    function peak_step(dx, dy) {
+        const s = root.selected;
+        const paired = root.devices.length;
+        const total = root.rows.length;
+        const cols = root.peak_columns;
+        if (s < 0) return dy > 0 && total > 0 ? 0 : s;
+        if (s < paired) {
+            const next = root.grid_index(s, dx, dy, paired, cols, root.has_adapter ? -1 : 0);
+            if (next === s && dy > 0 && total > paired) return paired + Math.min(s % cols, total - paired - 1);
+            return next;
+        }
+        const next = paired + root.grid_index(s - paired, dx, dy, total - paired, cols, 0);
+        if (next === s && dy < 0 && s - paired < cols) {
+            if (paired === 0) return root.has_adapter ? -1 : s;
+            const last_row = Math.floor((paired - 1) / cols) * cols;
+            return Math.min(last_row + (s - paired) % cols, paired - 1);
+        }
+        return next;
+    }
+
     // Keeps the cursor on a device as it moves from the nearby list to the paired one.
     function follow(device) {
         const i = root.rows.indexOf(device);
@@ -234,7 +258,7 @@ Popup {
             }
 
             const row = root.slots_hidden ? undefined : root.rows[root.selected];
-            if (root.slots_hidden && (event.key === Qt.Key_J || event.key === Qt.Key_K)) {
+            if (root.slots_hidden && (event.key === Qt.Key_J || event.key === Qt.Key_K || event.key === Qt.Key_H || event.key === Qt.Key_L)) {
                 event.accepted = true;
                 return;
             }
@@ -256,6 +280,10 @@ Popup {
                     root.forget_confirm = true;
                     ThemeAudio.play("confirm");
                 }
+                event.accepted = true;
+            } else if (root.peak_layout && (event.key === Qt.Key_H || event.key === Qt.Key_J || event.key === Qt.Key_K || event.key === Qt.Key_L)) {
+                root.selected = root.peak_step(event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0, event.key === Qt.Key_J ? 1 : event.key === Qt.Key_K ? -1 : 0);
+                root.play_if_moved(before);
                 event.accepted = true;
             } else if (event.key === Qt.Key_J) {
                 const min = root.has_adapter ? -1 : 0;
