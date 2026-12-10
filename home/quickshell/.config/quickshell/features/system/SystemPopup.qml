@@ -14,9 +14,28 @@ Popup {
     id: root
 
     popup_name: "system"
-    preferred_width: 340
+    preferred_width: root.peak_layout ? 440 : 340
+    title_value: root.peak_layout ? (root.any_hot ? "HOT" : "NOMINAL") : ""
+    title_status: root.peak_layout || root.st.title_status
+    footer_override: root.peak_layout ? "Enter or b open btop · q close" : ""
     footer_hint: "b/Enter btop · q close"
     body_height: content.implicitHeight + 24
+
+    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool any_hot: root.stat_rows.some(r => r.kind !== "btop" && root.meter_hot(r.kind))
+    // The peak tiles read the same text and meters as the rows; the number and unit split at the first non-digit.
+    readonly property var peak_stats: root.stat_rows.filter(r => r.kind !== "btop").map(r => {
+        const text = root.value_text(r.kind);
+        const split = text.match(/^([\d.]+)(.*)$/);
+        return {
+            label: r.label,
+            value: split ? split[1] : text,
+            unit: split ? split[2].replace("°", "") : "",
+            sub: r.kind === "memory" && SysStats.has_mem_sample ? SysStats.mem_used_gb.toFixed(1) + " / " + SysStats.mem_total_gb.toFixed(1) + " G" : "",
+            gauge: root.meter_value(r.kind),
+            hot: root.meter_hot(r.kind)
+        };
+    })
 
     readonly property real label_width: label_metrics.height > 0 ? Math.max(40, Math.ceil(label_metrics.advanceWidth("Temp"))) : 40
 
@@ -75,7 +94,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_layout ? peak_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -86,8 +105,19 @@ Popup {
             }
         }
 
+        PeakSystem {
+            id: peak_view
+            visible: root.peak_layout
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            stats: root.peak_stats
+            onBtop_requested: root.open_btop()
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

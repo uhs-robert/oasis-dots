@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.features.popups.frames
 import qs.theme
+import qs.styles.peak.widgets as Peak
 import qs.features.power
 import qs.features.voice
 
@@ -12,13 +13,17 @@ Popup {
     popup_name: "confirm"
     title: "Confirm"
     // Sized to the question on one line beside Yes and No, wrapping past the cap.
-    preferred_width: Math.min(440, Math.max(root.watch ? 260 : 200, question_metrics.width / Style.scale + (root.watch ? 24 : 110)))
+    title_value: root.peak_layout ? "CONFIRM" : ""
+    title_status: root.peak_layout || root.st.title_status
+    footer_override: root.peak_layout ? "y/Enter yes · n/Esc no" : ""
+    preferred_width: root.peak_layout ? 420 : Math.min(440, Math.max(root.watch ? 260 : 200, question_metrics.width / Style.scale + (root.watch ? 24 : 110)))
     footer_hint: "y/Enter yes · n/Esc no"
     body_height: content.implicitHeight + 24
     // Exclusive for as long as the card asks: a grab that let go once the card was active handed the keyboard back to
     // the picker still closing behind it, and Hyprland passed it on to a window when that picker unmapped.
     hold_keyboard: true
 
+    readonly property bool peak_layout: Style.popup_layout === "peak"
     readonly property bool watch: root.st.confirm_layout === "watch"
 
     TextMetrics {
@@ -44,6 +49,11 @@ Popup {
             anchors.left: parent.left
             anchors.right: parent.right
             spacing: 8
+
+            Peak.TickRuler {
+                visible: root.peak_layout
+                Layout.fillWidth: true
+            }
 
             PowerConfirm {
                 id: confirm_row

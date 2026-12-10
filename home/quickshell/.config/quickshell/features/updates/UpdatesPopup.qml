@@ -15,6 +15,9 @@ Popup {
 
     popup_name: "updates"
     preferred_width: 520
+    title_value: root.peak_active ? UpdatesState.total + " PENDING" : ""
+    title_status: root.peak_layout || root.st.title_status
+    footer_override: root.peak_active ? "Tab/[ ] views · hjkl move · gg/G ends · u update · r refresh · t reminders · q close" : ""
     fit_island: true
     min_width: 400
     body_height: content.implicitHeight + 24
@@ -22,6 +25,8 @@ Popup {
 
     readonly property int content_height: Style.px(320)
     readonly property bool nes: root.st.console_views === "nes"
+    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_active: root.peak_layout && root.st.console_views === ""
     sub_views: root.nes ? ["Official x" + UpdatesState.official.length, "AUR x" + UpdatesState.aur.length] : ["Official (" + UpdatesState.official.length + ")", "AUR (" + UpdatesState.aur.length + ")"]
     jumps_enabled: true
     cursor_state: root.selected
@@ -36,7 +41,8 @@ Popup {
     property int selected: 0
 
     function reveal(index) {
-        if (list_view.item && list_view.item.reveal) list_view.item.reveal(index);
+        if (root.peak_active) peak_view.reveal(index);
+        else if (list_view.item && list_view.item.reveal) list_view.item.reveal(index);
         else row_list.positionViewAtIndex(index, ListView.Contain);
     }
     readonly property bool ps2: root.st.console_views === "ps2"
@@ -60,7 +66,7 @@ Popup {
     onJump_last: root.go_last()
 
     // A console grid view exposes its column count; with more than one column, j/k move by rows and h/l along a row.
-    readonly property int grid_columns: list_view.item && list_view.item.columns > 1 ? list_view.item.columns : 0
+    readonly property int grid_columns: root.peak_active ? peak_view.columns : list_view.item && list_view.item.columns > 1 ? list_view.item.columns : 0
 
     // Grid moves stop at the edges instead of wrapping, so a step never lands in a different column.
     // j from the row above a short last row lands on its last item, as in a file manager grid.
@@ -137,13 +143,49 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_active ? peak_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => root.handle_key(event)
 
+        PeakUpdates {
+            id: peak_view
+            visible: root.peak_active
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            total: UpdatesState.total
+            official: UpdatesState.official
+            aur: UpdatesState.aur
+            sub: root.current_sub
+            items: root.current_list
+            selected: root.selected
+            reminders_off: UpdatesState.reminders_off
+            status: UpdatesState.checking ? "Checking..." : UpdatesState.error ? "Check failed" : UpdatesState.last_checked > 0 ? TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked"
+            status_warn: UpdatesState.error !== "" && !UpdatesState.checking
+            onSub_picked: index => {
+                root.current_sub = index;
+                root.selected = 0;
+                ThemeAudio.play("cursor");
+            }
+            onItem_picked: index => {
+                root.selected = index;
+                ThemeAudio.play("cursor");
+            }
+            onUpdate_all: root.run_selected_upgrade()
+            onRefresh: {
+                UpdatesState.refresh();
+                ThemeAudio.play("confirm");
+            }
+            onReminders: {
+                UpdatesState.toggle_reminders();
+                ThemeAudio.play("confirm");
+            }
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -205,7 +247,7 @@ Popup {
                 Text {
                     width: Math.min(implicitWidth, parent.width)
                     elide: Text.ElideRight
-                    text: UpdatesState.checking ? "Checking…" : UpdatesState.error ? UpdatesState.error : UpdatesState.reminders_off ? "Reminders off · t turns them on" : (UpdatesState.last_checked > 0 ? "Checked " + TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked")
+                    text: UpdatesState.checking ? "Checking…" : UpdatesState.error ? UpdatesState.error : UpdatesState.reminders_off ? "Reminders off · t turns them on" : (UpdatesState.last_checked > 0 ? TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked")
                     color: UpdatesState.error && !UpdatesState.checking ? Style.pal.warning : root.st.text_muted
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-3)

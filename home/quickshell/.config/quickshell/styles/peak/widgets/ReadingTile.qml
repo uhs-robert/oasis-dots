@@ -64,7 +64,7 @@ Item {
                 text: root.value
                 color: root.hot && !root.inverted ? root.alert : root.ink
                 font.family: Style.number_font
-                font.pixelSize: Style.fs(5)
+                font.pixelSize: Style.fs(9)
             }
 
             Text {

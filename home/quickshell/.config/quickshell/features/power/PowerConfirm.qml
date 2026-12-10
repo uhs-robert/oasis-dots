@@ -18,7 +18,8 @@ RowLayout {
 
     spacing: 12
 
-    readonly property bool watch: root.st.confirm_layout === "watch"
+    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool watch: root.st.confirm_layout === "watch" && !root.peak_layout
     readonly property var words: ({ lock: "LOCK", logout: "LOG OUT", reboot: "RESTART", poweroff: "POWER OFF" })
 
     function confirm() {
@@ -36,6 +37,15 @@ RowLayout {
         else if (event.key === Qt.Key_N || event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace) root.cancel();
         else return;
         event.accepted = true;
+    }
+
+    PeakPowerConfirm {
+        visible: root.peak_layout
+        Layout.fillWidth: true
+        action: root.action
+        question: root.question
+        onConfirmed: root.confirm()
+        onCancelled: root.cancel()
     }
 
     ColumnLayout {
@@ -90,7 +100,7 @@ RowLayout {
     }
 
     Text {
-        visible: !root.watch
+        visible: !root.watch && !root.peak_layout
         Layout.fillWidth: root.asks_question
         Layout.minimumWidth: 0
         wrapMode: Text.Wrap
@@ -101,7 +111,7 @@ RowLayout {
     }
 
     Text {
-        visible: !root.watch
+        visible: !root.watch && !root.peak_layout
         text: "Yes"
         color: Style.pal.ok
         font.family: root.st.font_family
@@ -114,7 +124,7 @@ RowLayout {
     }
 
     Text {
-        visible: !root.watch
+        visible: !root.watch && !root.peak_layout
         text: "No"
         color: Style.pal.error
         font.family: root.st.font_family
