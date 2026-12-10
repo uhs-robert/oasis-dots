@@ -79,7 +79,7 @@ function overrides(t, ctx) {
         toggle_on: accent,
         toggle_off: ink_40,
         marker_fill: false,
-        osd_layout: "ring",
+        osd_layout: "peak",
         weather_header: "ring",
         clock_layout: "card",
         keeptabs_layout: "ring",
