@@ -39,7 +39,8 @@ HintDrawer {
     // after the groups.
     readonly property bool peak: Style.popup_layout === "peak"
     // The width the footer block takes beside the groups, with its gap.
-    readonly property real footer_room: root.peak ? peak_footer.implicitWidth + root.gap : 0
+    readonly property bool has_peak_footer: root.peak && !!root.held_hint && (root.held_hint.footer || []).length > 0
+    readonly property real footer_room: root.has_peak_footer ? peak_footer.implicitWidth + root.gap : 0
     // The room the plate's contents have on this screen: its width less the edge gaps and the plate's padding.
     readonly property real room: (root.screen ? root.screen.width : 1920) - 2 * root.edge_gap - 28
     // The name chip goes above the groups, on one line, when that saves the groups a row: on a narrow screen or with a
@@ -57,7 +58,7 @@ HintDrawer {
 
     Grid {
         anchors.centerIn: parent
-        columns: root.stacked ? 1 : root.peak ? 3 : 2
+        columns: root.stacked ? 1 : root.has_peak_footer ? 3 : 2
         columnSpacing: root.gap
         rowSpacing: 10
         verticalItemAlignment: Grid.AlignVCenter
@@ -113,7 +114,7 @@ HintDrawer {
         }
         Row {
             id: peak_footer
-            visible: root.peak
+            visible: root.has_peak_footer
             spacing: 6
             Repeater {
                 model: root.peak && root.held_hint ? root.held_hint.footer || [] : []
