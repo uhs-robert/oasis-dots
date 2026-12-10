@@ -12,7 +12,7 @@ Text {
     property int size_bump: 0
     property color fg_override: "transparent"
 
-    width: (root.st.section_rule || root.st.section_fade.a > 0 || root.st.section_fold) && parent ? parent.width : undefined
+    width: (root.st.section_rule || root.st.section_line.a > 0 || root.st.section_fade.a > 0 || root.st.section_fold) && parent ? parent.width : undefined
     clip: root.st.section_rule
     text: root.st.section_rule ? "── " + root.label + " " + "─".repeat(160) : root.st.section_fold ? "\u25be " + root.label : root.label
     color: root.fg_override.a > 0 ? root.fg_override : root.st.section_fg
@@ -42,6 +42,15 @@ Text {
         text: root.st.section_fold ? "\u00b7".repeat(120) : ""
         color: root.st.text_muted
         font: root.font
+    }
+
+    Rectangle {
+        visible: root.st.section_line.a > 0
+        x: root.leftPadding + root.contentWidth + 8
+        y: root.topPadding + Math.round(root.contentHeight / 2)
+        width: Math.max(0, root.width - x)
+        height: 1
+        color: root.st.section_line
     }
 
     Rectangle {
