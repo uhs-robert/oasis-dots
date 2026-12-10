@@ -90,13 +90,12 @@ function marker_cell(now_minutes, count) {
     return Math.floor(now_minutes / (day_minutes / count));
 }
 
-// Eight axis labels at three-hour steps: "12A", "3A" ... or "00", "03" ...
-function axis_labels(h24) {
-    const labels = [];
-    for (let h = 0; h < 24; h += 3) {
-        labels.push(h24 ? (h < 10 ? "0" : "") + h : (h % 12 || 12) + (h < 12 ? "A" : "P"));
-    }
-    return labels;
+// The eight clock hours of the axis, at three-hour steps. The view prints them through TimeFormat, so Settings >
+// Date & time decides between "3A" and "03".
+function axis_hours() {
+    const hours = [];
+    for (let h = 0; h < 24; h += 3) hours.push(h);
+    return hours;
 }
 
 // Index 0-7 of the eight phases for a phase fraction 0-1 (0 new, 0.5 full); each phase spans an eighth centered on its point.
