@@ -102,6 +102,9 @@ Item {
         Text {
             Layout.alignment: Qt.AlignHCenter
             Layout.maximumWidth: root.width - Math.round(Style.px(8))
+            // A narrow tile shrinks a long label (Power Off) down to fs(-5) before it elides.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Style.fs(-5)
             elide: Text.ElideRight
             text: root.label
             color: root.tall_ink
