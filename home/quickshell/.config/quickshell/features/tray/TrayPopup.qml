@@ -195,11 +195,9 @@ Popup {
             root.open_native_menu(root.menu_item, peak_menu_view, row.entry);
             return;
         }
-        // After the close, so a window the action opens keeps focus. The entry can be gone by then.
-        const entry = row.entry;
-        Popups.after_close(() => {
-            if (entry) entry.triggered();
-        });
+        // Not Popups.after_close: closing the popup frees the dbusmenu item, so a trigger delayed past the close sends nothing.
+        row.entry.triggered();
+        Popups.close();
     }
 
     // h or Esc: back to the grid.
