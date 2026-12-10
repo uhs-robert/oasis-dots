@@ -9,20 +9,24 @@ Rectangle {
 
     property int index: -1
     property var shown: ({ first: 0, end: 0 })
+    // Peak boxes the digit in an outline, like its key caps.
+    readonly property bool peak: Style.popup_layout === "peak"
     readonly property string digit: BrowseLayout.hint_of(root.index, root.shown)
 
     visible: root.digit !== ""
     width: Math.max(height, digit_text.implicitWidth + 6)
     height: digit_text.implicitHeight + 2
-    radius: Style.radius(3)
-    color: Qt.alpha(Theme.bg_surface, 0.9)
+    radius: root.peak ? 0 : Style.radius(3)
+    color: root.peak ? "transparent" : Qt.alpha(Theme.bg_surface, 0.9)
+    border.width: root.peak ? 1 : 0
+    border.color: Qt.alpha(Style.text_fg, 0.4)
 
     Text {
         id: digit_text
         anchors.centerIn: parent
         text: root.digit
         color: Style.text_muted
-        font.family: Style.font_family
+        font.family: root.peak ? Style.number_font : Style.font_family
         font.pixelSize: Style.fs(-5)
         font.bold: true
     }

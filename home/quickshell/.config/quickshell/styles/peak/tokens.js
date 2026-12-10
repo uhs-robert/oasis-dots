@@ -46,6 +46,7 @@ function overrides(t, ctx) {
         caret_color: accent,
         caret_blink: false,
         row_cursor: "■",
+        whichkey_arrow: "\u2192",
         tab_active_fg: accent,
         tab_fg: ink_40,
         tab_caps: true,

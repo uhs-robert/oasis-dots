@@ -70,7 +70,9 @@ Item {
         anchors.bottomMargin: Style.px(7)
         spacing: Style.px(2)
 
+        // A slot with neither label, mark nor name is a bare frame around its content (the launcher's browse cards).
         RowLayout {
+            visible: root.label !== "" || root.mark !== ""
             Layout.fillWidth: true
 
             Text {
@@ -92,6 +94,7 @@ Item {
         }
 
         Text {
+            visible: root.name !== ""
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: root.name
