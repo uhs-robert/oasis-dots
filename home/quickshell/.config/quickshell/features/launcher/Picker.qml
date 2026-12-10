@@ -511,7 +511,7 @@ Popup {
             border.width: root.insert && !root.peak_layout ? 1 : 0
             border.color: root.st.caret_color
 
-            Peak.PeakSearchBar {
+            PeakSearchBar {
                 id: peak_bar
                 visible: root.peak_layout
                 anchors.fill: parent
@@ -687,7 +687,7 @@ Popup {
                     width: browse_flick.width
                     height: line_slot.spec.height
 
-                    Peak.PeakGroupHeader {
+                    PeakGroupHeader {
                         visible: root.peak_layout && line_slot.spec.kind === "header"
                         anchors.left: parent.left
                         anchors.right: parent.right
