@@ -5,6 +5,7 @@ import qs.theme
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
+import qs.features.clock
 import "MailParse.js" as Parse
 
 Popup {
@@ -103,6 +104,8 @@ Popup {
             empty_text: MailState.refused ? MailState.message : "No unread mail"
             preview_allowed: MailPreviewState.allowed
             messages: MailPreviewState.rows
+            headers_failed: MailPreviewState.status === "failed"
+            truncated: MailState.truncated
             onFolder_picked: index => root.selected = index
             onInbox: {
                 ThemeAudio.play("confirm");
@@ -235,7 +238,7 @@ Popup {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             wrapMode: Text.NoWrap
-                            text: message_row.modelData.from + "  " + Parse.short_date(message_row.modelData.date, new Date())
+                            text: message_row.modelData.from + "  " + Parse.short_date(message_row.modelData.date, new Date(), TimeFormat.format)
                             color: root.st.text_dim
                             font.family: root.st.font_family
                             font.pixelSize: root.st.fs(-3)

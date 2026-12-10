@@ -25,7 +25,7 @@ Popup {
     cursor_state: root.selected
     wheel_steps: true
     onWheel_stepped: (dir, horizontal) => {
-        if (!horizontal) root.selected = root.clamp_index(root.selected, dir, 0, root.items.length);
+        if (!horizontal && !root.menu_inline) root.selected = root.clamp_index(root.selected, dir, 0, root.items.length);
     }
 
     readonly property var items: SystemTray.items.values
@@ -167,11 +167,11 @@ Popup {
         root.open_native_menu(item_data, source_item);
     }
 
-    function open_native_menu(item_data, source_item) {
+    function open_native_menu(item_data, source_item, menu_handle) {
         if (!item_data || !item_data.hasMenu || !source_item) return;
         if (menu_anchor.visible) menu_anchor.close();
         root.suspend_grab = true;
-        menu_anchor.menu = item_data.menu;
+        menu_anchor.menu = menu_handle || item_data.menu;
         menu_anchor.anchor.item = source_item;
         Qt.callLater(() => {
             if (!menu_anchor.visible) menu_anchor.open();
@@ -192,11 +192,14 @@ Popup {
         if (!row || !Pt.selectable(row)) return;
         ThemeAudio.play("confirm");
         if (row.submenu) {
-            root.open_native_menu(root.menu_item, peak_menu_view);
+            root.open_native_menu(root.menu_item, peak_menu_view, row.entry);
             return;
         }
-        row.entry.triggered();
-        Popups.close();
+        // After the close, so a window the action opens keeps focus. The entry can be gone by then.
+        const entry = row.entry;
+        Popups.after_close(() => {
+            if (entry) entry.triggered();
+        });
     }
 
     // h or Esc: back to the grid.
