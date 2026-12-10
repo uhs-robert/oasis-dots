@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 
-// A bar module's outlined chip (Peak): a 1px edge, 11px corner ticks that appear on hover, and an alert edge. Fills its parent, which sets the margins.
+// A bar module's outlined chip (Peak): a 1px edge, 11px corner ticks that appear on hover, and an alert edge. On a top or bottom bar the parent sets the width and the margins and the chip sets its own height; on a side bar it fills its parent.
 Item {
     id: root
 
