@@ -125,7 +125,7 @@ Popup {
 
         oasis: { prefix: "Oasis", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
-        peak: { prefix: "Peak", views: ["Hourly", "Air"] },
+        peak: { prefix: "Peak", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
         pokedex: { prefix: "Dex", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 

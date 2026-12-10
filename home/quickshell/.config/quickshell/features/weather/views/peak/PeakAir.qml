@@ -6,7 +6,7 @@ import "PeakStacks.js" as Stacks
 
 // Hourly's Air sub-view in Peak: the next 24 hours as the same block stacks, filled to the hour's AQI and colored by
 // its band. The air feed carries only the AQI, so each hour's glyph and rain chance come from the forecast hour of
-// the same date and hour. Pollutant readouts are not drawn here. h/l move the hour cursor.
+// the same date and hour. Three pollutant cards sit above the stacks and follow the cursor hour. h/l move the hour cursor.
 Item {
     id: root
 
@@ -20,6 +20,8 @@ Item {
     readonly property var cursor_row: root.slice[root.cursor_index]
     readonly property real full_scale: Stacks.range_of(Stacks.air, root.slice.map(r => r.aqi), 0).hi
 
+    // The current reading is fresher than the first forecast hour, so the NOW hour takes the pollutants from it.
+    readonly property var pollutants: root.cursor_index === 0 && WeatherState.aq_current ? WeatherState.aq_current : root.cursor_row
     readonly property var items: root.slice.map((r, i) => {
         const hr = WeatherState.hours.find(h => h.date === r.date && h.hour === r.hour);
         return {
@@ -47,6 +49,11 @@ Item {
         anchors.fill: parent
         spacing: 6
         visible: WeatherState.aq_has_data
+
+        PeakPollutants {
+            Layout.fillWidth: true
+            reading: root.pollutants
+        }
 
         PeakHourStacks {
             Layout.fillWidth: true
