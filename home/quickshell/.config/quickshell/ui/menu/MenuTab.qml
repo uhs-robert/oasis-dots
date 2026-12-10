@@ -21,7 +21,8 @@ Rectangle {
     property color badge_color: "transparent"
 
     readonly property bool is_chip: !root.Layout.fillWidth
-    readonly property bool show_key: root.st.tab_keys && !root.is_chip && root.key !== ""
+    // A counted tab shows its count box instead of the key number.
+    readonly property bool show_key: root.st.tab_keys && !root.is_chip && root.key !== "" && root.badge_count <= 0
     readonly property real key_space: root.show_key ? key_badge.width + 6 : 0
     readonly property bool bracketed: root.active && !root.is_chip && root.st.tab_brackets.a > 0
     readonly property real bracket_space: root.bracketed ? open_bracket.implicitWidth * 2 + 4 : 0
