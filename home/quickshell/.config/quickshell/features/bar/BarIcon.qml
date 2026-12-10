@@ -27,6 +27,8 @@ Item {
     readonly property bool ink_body: Style.bar_icon_set === "peak"
     readonly property color body_color: root.ink_body ? Style.bar_fg : root.tint
     readonly property color lit_color: root.ink_body ? root.tint : root.highlight
+    // Peak's unlit blocks and its off-state slash.
+    readonly property color dim_color: Qt.alpha(Style.bar_fg, 0.3)
 
     readonly property var rows: IconSets.sprite(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)
     readonly property var vector: IconSets.vector(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)
@@ -124,6 +126,22 @@ Item {
             fillRule: root.vector && root.vector.fill_rule === "evenodd" ? ShapePath.OddEvenFill : ShapePath.WindingFill
             scale: Qt.size(root.unit, root.unit)
             PathSvg { path: root.vector && root.vector.accent ? root.vector.accent : "" }
+        }
+
+        ShapePath {
+            fillColor: root.dim_color
+            strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            scale: Qt.size(root.unit, root.unit)
+            PathSvg { path: root.vector && root.vector.dim ? root.vector.dim : "" }
+        }
+
+        ShapePath {
+            fillColor: Theme.theme_label
+            strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            scale: Qt.size(root.unit, root.unit)
+            PathSvg { path: root.vector && root.vector.alert ? root.vector.alert : "" }
         }
     }
 }

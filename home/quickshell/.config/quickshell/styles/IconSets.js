@@ -38,7 +38,7 @@ var sets = {
 
 var names = Object.keys(sets);
 
-// An entry is sprite rows (an array of strings), a vector { w, h, body, accent?, fill_rule? } drawn on a viewBox w wide and h (24) tall, or text { text, font? } such as an emoji.
+// An entry is sprite rows (an array of strings), a vector { w, h, body, accent?, dim?, alert?, fill_rule? } (dim and alert are drawn by the Peak set only) drawn on a viewBox w wide and h (24) tall, or text { text, font? } such as an emoji.
 function entry(set, name, variant, fallback) {
     const table = sets[set];
     const icon = table ? table[name] : undefined;
@@ -58,7 +58,7 @@ function sprite(set, name, variant, fallback) {
 // The vector entry, or null when the set has no vector for this icon and variant. An entry may be all accent (every segment lit), with an empty body.
 function vector(set, name, variant, fallback) {
     const drawn = entry(set, name, variant, fallback);
-    return drawn && !Array.isArray(drawn) && (drawn.body || drawn.accent) ? drawn : null;
+    return drawn && !Array.isArray(drawn) && (drawn.body || drawn.accent || drawn.dim || drawn.alert) ? drawn : null;
 }
 
 // The text entry { text, font? }, or null when the set has no text for this icon and variant.
@@ -104,7 +104,7 @@ function vector_extent(set, name) {
     let height = 0;
     for (const variant in icon) {
         const drawn = icon[variant];
-        if (!drawn || Array.isArray(drawn) || !(drawn.body || drawn.accent)) continue;
+        if (!drawn || Array.isArray(drawn) || !(drawn.body || drawn.accent || drawn.dim || drawn.alert)) continue;
         width = Math.max(width, drawn.w);
         height = Math.max(height, drawn.h);
     }
