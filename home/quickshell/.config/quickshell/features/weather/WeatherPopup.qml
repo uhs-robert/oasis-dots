@@ -9,6 +9,7 @@ import qs.features.weather.views.oasis
 import qs.features.weather.views.hev
 import qs.features.weather.views.memcard
 import qs.features.weather.views.mode7
+import qs.features.weather.views.peak
 import qs.features.weather.views.pokedex
 import qs.features.weather.views.ring
 import qs.features.weather.views.scan
@@ -44,7 +45,7 @@ Popup {
     readonly property bool hev: Style.weather_header === "hev"
     readonly property bool dex: Style.weather_header === "pokedex"
     // Headers that carry their own alert (HEV banner, Pokédex alert, FF7 status panel) replace the shared banner.
-    readonly property bool own_alert: root.hev || root.dex || Style.weather_header === "status" || Style.weather_header === "hero" || Style.weather_header === "lsp"
+    readonly property bool own_alert: root.hev || root.dex || Style.weather_header === "status" || Style.weather_header === "hero" || Style.weather_header === "lsp" || Style.weather_header === "peak"
 
     readonly property var daily_sub_names: ["Temp & Precip", "Wind", "UV", "Sunshine", "Sun & Moon"]
     readonly property int sun_moon_sub: 4
@@ -123,6 +124,8 @@ Popup {
         mode7: { prefix: "Mode7", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
         oasis: { prefix: "Oasis", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
+
+        peak: { prefix: "Peak", views: ["Hourly", "Air"] },
 
         pokedex: { prefix: "Dex", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
@@ -297,7 +300,7 @@ Popup {
                 Layout.fillWidth: true
                 active: Style.weather_header !== ""
                 visible: active
-                sourceComponent: ({ scope: scope_header, watch: watch_header, memcard: memcard_header, battle: battle_header, mode7: mode7_header, wttr: wttr_header, weatherstar: ws_header, towers: towers_header, scan: scan_header, hev: hev_header, pokedex: dex_header, status: status_header, oasis: oasis_header, hero: hero_header, lsp: lsp_header })[Style.weather_header] || ring_header
+                sourceComponent: ({ scope: scope_header, watch: watch_header, memcard: memcard_header, battle: battle_header, mode7: mode7_header, wttr: wttr_header, weatherstar: ws_header, towers: towers_header, scan: scan_header, hev: hev_header, pokedex: dex_header, status: status_header, oasis: oasis_header, hero: hero_header, lsp: lsp_header, peak: peak_header })[Style.weather_header] || ring_header
 
                 Component {
                     id: scope_header
@@ -367,6 +370,13 @@ Popup {
                     id: lsp_header
                     WeatherLsp {
                         trail: [root.tabs[root.current_tab] || "", root.sub_views[root.current_sub] || ""]
+                        onAlert_clicked: root.open_alerts()
+                    }
+                }
+
+                Component {
+                    id: peak_header
+                    PeakHeader {
                         onAlert_clicked: root.open_alerts()
                     }
                 }
@@ -493,6 +503,8 @@ Popup {
                 labels: root.tabs
                 current: root.current_tab
                 tab_height: Style.px(26)
+                // Peak colors the Alerts tab and counts the alerts in it; the other styles leave tab_badges empty.
+                tab_badges: Style.weather_header === "peak" && root.has_alerts ? ({ 2: { count: WeatherState.alerts.length, color: WeatherState.alert_color(WeatherState.alerts[0].severity) } }) : ({})
                 onPicked: i => {
                     root.set_tab(i);
                     ThemeAudio.play("cursor");

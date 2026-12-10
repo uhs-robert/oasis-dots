@@ -1,0 +1,58 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+import qs.features.weather
+import "PeakStacks.js" as Stacks
+
+// Hourly's Air sub-view in Peak: the next 24 hours as the same block stacks, filled to the hour's AQI and colored by
+// its band. The air feed carries only the AQI, so each hour's glyph and rain chance come from the forecast hour of
+// the same date and hour. Pollutant readouts are not drawn here. h/l move the hour cursor.
+Item {
+    id: root
+
+    property int hour_cursor: 0
+    // Called with the clicked hour index; the popup owns hour_cursor, so clicks report up rather than assign it locally.
+    property var on_select: function (i) {}
+
+    readonly property var slice: WeatherState.aq_hours.slice(0, 24)
+    // The cursor is shared with the longer hourly range, so it is clamped to these 24 hours.
+    readonly property int cursor_index: Math.max(0, Math.min(root.slice.length - 1, root.hour_cursor))
+    readonly property var cursor_row: root.slice[root.cursor_index]
+    readonly property real full_scale: Stacks.range_of(Stacks.air, root.slice.map(r => r.aqi), 0).hi
+
+    readonly property var items: root.slice.map((r, i) => {
+        const hr = WeatherState.hours.find(h => h.date === r.date && h.hour === r.hour);
+        return {
+            code: hr ? hr.code : 0,
+            is_day: hr ? hr.is_day : true,
+            frac: Stacks.fraction(r.aqi, { lo: 0, hi: root.full_scale }),
+            text: Stacks.value_text(Stacks.air, r.aqi),
+            color: WeatherState.aqi_color(r.aqi),
+            pop: hr ? hr.pop : 0,
+            label: i === 0 ? "NOW" : WeatherState.format_hour(new Date(r.dt)).replace(" ", "").toUpperCase()
+        };
+    })
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 6
+
+        PeakHourStacks {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            items: root.items
+            cursor: root.cursor_index
+            on_select: i => root.on_select(i)
+        }
+
+        Text {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: root.cursor_row ? "SELECTED  " + (root.cursor_index === 0 ? "NOW" : WeatherState.format_hour(new Date(root.cursor_row.dt)).toUpperCase()) + "  AQI " + root.cursor_row.aqi + "  " + WeatherState.aqi_band(root.cursor_row.aqi).label.toUpperCase() : ""
+            color: Style.text_muted
+            font.family: Style.font_family
+            font.pixelSize: Style.fs(-5)
+            font.letterSpacing: Style.label_spacing
+        }
+    }
+}
