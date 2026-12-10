@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.theme
 import qs.styles.ps1.widgets as Ps1
+import qs.styles.peak.widgets as Peak
 import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.snes.widgets as SnesParts
 import qs.features.clock.views
@@ -14,9 +15,9 @@ Popup {
     id: root
 
     popup_name: "clock"
-    title: root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
-    preferred_width: 320
-    footer_hint: root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
+    title: root.card ? "Clock" : root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
+    preferred_width: root.card ? 420 : 320
+    footer_hint: root.card && !root.day_level && root.agenda_on ? "Enter day / n next event" : root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     // The ? view describes both levels, whichever one is showing.
     key_help: root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter open the day · o day view · c create · t/gg today · Tab/[ ] zone · q close · j/k event (in a day) · Enter join (in a day) · o view event (in a day) · e edit event (in a day) · h/Esc back to the grid" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     body_height: content.implicitHeight + 24
@@ -27,6 +28,8 @@ Popup {
     jumps_enabled: true
     cursor_state: [root.view_year, root.view_month, Timezones.index, root.selected.getTime(), root.event_index, root.day_level]
 
+    // peak: the time row and the countdown card above the zones, outlined chips and agenda rows below.
+    readonly property bool card: root.st.clock_layout === "card"
     readonly property bool bios: root.st.console_views === "ps1"
     readonly property bool is_open: Popups.open_name === "clock"
     // A Dragon Quest adventure-log title, the day of the year ("DAY 284"), with the time at the right; the viewed month moves into the body.
@@ -38,13 +41,14 @@ Popup {
         return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 86400000) + 1;
     }
     readonly property string day_title: "DAY " + root.day_of_year
-    title_status: root.nes || root.st.title_status
-    title_value: root.nes ? TimeFormat.format(root.title_now) : ""
+    title_status: root.nes || root.card || root.st.title_status
+    title_value: root.nes ? TimeFormat.format(root.title_now) : root.card ? "WEEK " + root.week_number(root.title_now) : ""
 
+    // The card's time row shows seconds, so it ticks only while the popup is open.
     SystemClock {
         id: title_clock
-        enabled: root.nes && root.is_open
-        precision: SystemClock.Minutes
+        enabled: (root.nes || root.card) && root.is_open
+        precision: root.card ? SystemClock.Seconds : SystemClock.Minutes
     }
     onIs_openChanged: if (is_open) {
         go_today();
@@ -71,6 +75,17 @@ Popup {
     readonly property int agenda_first: root.day_level ? Math.max(0, Math.min(root.event_index - root.agenda_rows + 1, root.day_events.length - root.agenda_rows)) : 0
     readonly property var chosen_event: root.day_level ? root.day_events[root.event_index] || null : null
     readonly property var agenda_events: root.day_events.slice(root.agenda_first, root.agenda_first + root.agenda_rows)
+
+    // What the countdown card shows: the live meeting, else the one inside the lead-in, else today's next, else nothing.
+    readonly property var card_event: CalendarState.current_event || CalendarState.chip_event || CalendarState.next_event_today
+    readonly property bool card_live: CalendarState.in_meeting
+    readonly property bool card_counting: !root.card_live && CalendarState.chip_event !== null
+    readonly property int card_minutes: root.card_event && !root.card_live ? CalendarState.minutes_to(root.card_event) : 0
+    readonly property real card_progress: root.card_live ? 1 : root.card_counting ? Math.max(0, Math.min(1, 1 - root.card_minutes / CalendarState.chip_window_minutes)) : 0
+
+    function clock_text(ms) {
+        return TimeFormat.format(Timezones.shift(new Date(ms)));
+    }
 
     Connections {
         target: CalendarState
@@ -457,6 +472,51 @@ exit 0
             anchors.top: parent.top
             spacing: 8
 
+            // peak: the time row and the countdown card, in the slot the console clocks fill.
+            ColumnLayout {
+                visible: root.card
+                Layout.fillWidth: true
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    Text {
+                        text: TimeFormat.digits(root.title_now, true)
+                        color: root.st.text_fg
+                        font.family: root.st.number_font
+                        font.pixelSize: root.st.fs(18)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        Layout.bottomMargin: 4
+                        text: Qt.formatDate(root.title_now, "ddd MMM dd").toUpperCase() + " / " + (Timezones.abbrevs[Timezones.index] || "")
+                        elide: Text.ElideRight
+                        color: root.st.text_muted
+                        font.family: root.st.number_font
+                        font.pixelSize: root.st.fs(-3)
+                        font.letterSpacing: 2
+                    }
+                }
+
+                Peak.CountdownCard {
+                    id: countdown
+                    visible: root.agenda_on
+                    Layout.fillWidth: true
+                    time_text: root.card_event ? root.clock_text(root.card_event.start_ms) : ""
+                    title_text: root.card_event ? root.card_event.title : "NO MEETING TODAY"
+                    tag_text: root.card_live ? "NOW" : root.card_event ? "IN" : ""
+                    value_text: root.card_live ? "ENDS " + root.clock_text(root.card_event.end_ms) : root.card_event ? countdown.minutes_text(root.card_minutes) : ""
+                    progress: root.card_progress
+                    mark_last: root.card_live || (root.card_counting && root.card_progress > 0.9)
+                    dim: !root.card_live && !root.card_counting
+                    foot_text: root.card_live ? "STARTED " + root.clock_text(root.card_event.start_ms) : root.card_counting ? "" : !root.card_event ? "NO COUNTDOWN" : "COUNTS DOWN FROM " + root.clock_text(root.card_event.start_ms - CalendarState.chip_window_minutes * 60000)
+                }
+            }
+
             // Console clock screens above the calendar.
             Loader {
                 readonly property Component view: root.st.frame_watch ? watch_clock : ({ snes: snes_clock, ps1: ps1_clock, ps2: ps2_clock })[root.st.console_views] || null
@@ -499,7 +559,7 @@ exit 0
             }
 
             Text {
-                visible: !root.has_title || root.nes
+                visible: (!root.has_title || root.nes) && !root.card
                 Layout.alignment: Qt.AlignHCenter
                 text: Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMMM yyyy")
                 color: root.st.text_fg
@@ -510,9 +570,9 @@ exit 0
 
             Row {
                 id: zone_row
-                Layout.alignment: Qt.AlignHCenter
+                Layout.alignment: root.card ? Qt.AlignLeft : Qt.AlignHCenter
                 Layout.topMargin: root.st.console_views === "snes" ? 6 : 0
-                spacing: 10
+                spacing: root.card ? 8 : 10
 
                 Repeater {
                     model: Timezones.zones
@@ -524,11 +584,24 @@ exit 0
                         readonly property bool is_active: index === Timezones.index
 
                         text: Timezones.abbrevs[index] || "..."
-                        color: is_active ? (root.st.marker_fill ? root.st.title_fg : root.st.text_accent) : root.st.text_muted
+                        color: root.card ? (is_active ? root.st.chip_active_fg : root.st.chip_fg) : is_active ? (root.st.marker_fill ? root.st.title_fg : root.st.text_accent) : root.st.text_muted
+                        leftPadding: root.card ? 10 : 0
+                        rightPadding: root.card ? 10 : 0
+                        topPadding: root.card ? 6 : 0
+                        bottomPadding: root.card ? 6 : 0
                         font.family: root.st.font_family
                         font.pixelSize: root.st.fs(-2)
                         font.bold: is_active
-                        font.underline: is_active && !root.st.marker_fill
+                        font.underline: is_active && !root.st.marker_fill && !root.card
+
+                        Rectangle {
+                            z: -1
+                            visible: root.card
+                            anchors.fill: parent
+                            color: zone_label.is_active ? root.st.chip_active_bg : "transparent"
+                            border.width: 1
+                            border.color: zone_label.is_active ? root.st.chip_active_border : root.st.chip_border
+                        }
 
                         Rectangle {
                             z: -1
@@ -547,6 +620,37 @@ exit 0
                             }
                         }
                     }
+                }
+            }
+
+            Item {
+                visible: root.card
+                Layout.fillWidth: true
+                implicitHeight: month_heading.implicitHeight + 6
+
+                Text {
+                    id: month_heading
+                    text: Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMMM yyyy")
+                    color: root.st.text_fg
+                    font.family: root.st.title_font_family
+                    font.pixelSize: root.st.font_size + 2
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.baseline: month_heading.baseline
+                    text: "H L MONTH"
+                    color: root.st.text_muted
+                    font.family: root.st.number_font
+                    font.pixelSize: root.st.fs(-4)
+                    font.letterSpacing: 1
+                }
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: root.st.hairline_dim
                 }
             }
 
@@ -683,9 +787,19 @@ exit 0
 
                             readonly property bool chosen: root.day_level && root.agenda_first + index === root.event_index
                             readonly property bool live: CalendarState.is_live(modelData)
+                            // peak: the cursor row and the meeting the countdown card is about are outlined and marked.
+                            readonly property bool outlined: root.card && (chosen || ((root.card_live || root.card_counting) && root.event_key(modelData) === root.event_key(root.card_event)))
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: line_probe.implicitHeight
+
+                            Rectangle {
+                                visible: agenda_row.outlined
+                                anchors.fill: parent
+                                color: "transparent"
+                                border.width: 1
+                                border.color: root.st.selection_border
+                            }
 
                             MouseArea {
                                 anchors.fill: parent
@@ -697,11 +811,12 @@ exit 0
 
                             RowLayout {
                                 anchors.fill: parent
+                                anchors.leftMargin: root.card ? 6 : 0
                                 spacing: 6
 
                                 Text {
                                     Layout.preferredWidth: 8
-                                    text: agenda_row.chosen ? ">" : ""
+                                    text: root.card ? (agenda_row.outlined ? root.st.row_cursor : "") : agenda_row.chosen ? ">" : ""
                                     color: root.st.text_accent
                                     font.family: root.st.font_family
                                     font.pixelSize: root.st.fs(-1)
