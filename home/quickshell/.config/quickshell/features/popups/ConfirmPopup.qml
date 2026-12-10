@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.features.popups.frames
 import qs.theme
-import qs.styles.peak.widgets as Peak
 import qs.features.power
 import qs.features.voice
 
@@ -49,11 +48,6 @@ Popup {
             anchors.left: parent.left
             anchors.right: parent.right
             spacing: 8
-
-            Peak.TickRuler {
-                visible: root.peak_layout
-                Layout.fillWidth: true
-            }
 
             PowerConfirm {
                 id: confirm_row

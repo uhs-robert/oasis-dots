@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.features.popups
 import qs.features.popups.frames
-import qs.styles.peak.widgets as Peak
 
 Popup {
     id: root
@@ -23,26 +22,17 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: confirm_row.implicitHeight + (root.peak_layout ? peak_ruler.height + Style.px(10) : 0)
+        implicitHeight: confirm_row.implicitHeight
         focus: true
 
         Keys.onPressed: event => confirm_row.handle_key(event)
-
-        Peak.TickRuler {
-            id: peak_ruler
-            visible: root.peak_layout
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-        }
 
         PowerConfirm {
             id: confirm_row
             anchors.horizontalCenter: root.peak_layout ? undefined : parent.horizontalCenter
             anchors.left: root.peak_layout ? parent.left : undefined
             anchors.right: root.peak_layout ? parent.right : undefined
-            anchors.top: root.peak_layout ? peak_ruler.bottom : parent.top
-            anchors.topMargin: root.peak_layout ? Style.px(10) : 0
+            anchors.top: parent.top
             st: root.st
             action: Popups.power_action
             onConfirmed: {
