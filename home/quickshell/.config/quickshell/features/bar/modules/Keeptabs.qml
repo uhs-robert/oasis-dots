@@ -28,7 +28,7 @@ BarModule {
     readonly property bool wait_hides_glyph: wait_loader.item ? wait_loader.item.hides_glyph : false
     // Half the island's module spacing, which is also its edge padding.
     readonly property real edge_room: 8
-    // Peak's scan-line strip, eight cells under each glyph. It needs the height, so a side bar goes without.
+    // Peak's sweep pulses run on an eight-cell track under each glyph. Only the pulses draw cells, so the glyph stays centred in its chip; a side bar goes without.
     readonly property bool strip_on: (Style.wait_anim === "sweep" || Style.done_anim === "sweep") && !root.vertical
     readonly property real strip_gap: 1
     readonly property real strip_height: 2
@@ -143,7 +143,7 @@ BarModule {
                 readonly property Item count_text: badge.count_item
                 readonly property real content_width: badge.implicitWidth
                 implicitWidth: badge.implicitWidth
-                implicitHeight: badge.implicitHeight + (root.strip_on ? root.strip_room + root.strip_height : 0)
+                implicitHeight: badge.implicitHeight
 
                 // Its slot reaches half the row spacing past each side, or the island's spacing at the module's ends.
                 readonly property var slot: {
@@ -188,22 +188,6 @@ BarModule {
                     target: root
                     property: "wait_anchor"
                     value: group.slot
-                }
-
-                Row {
-                    visible: root.strip_on
-                    y: badge.implicitHeight + root.strip_room
-                    spacing: root.strip_gap
-
-                    Repeater {
-                        model: 8
-
-                        Rectangle {
-                            width: (group.content_width - 7 * root.strip_gap) / 8
-                            height: root.strip_height
-                            color: group.is_done || group.is_wait ? Qt.alpha(badge.tint, 0.5) : Qt.alpha(Style.bar_fg, 0.22)
-                        }
-                    }
                 }
 
                 BadgedGlyph {
