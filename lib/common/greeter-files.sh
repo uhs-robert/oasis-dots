@@ -37,6 +37,7 @@ GREETER_QS_FILES=(
   styles/oasis/tokens.js
   styles/oasis/icons.js
   styles/peak/tokens.js
+  styles/peak/icons.js
   styles/ps1/tokens.js
   styles/ps1/icons.js
   styles/ps2/tokens.js

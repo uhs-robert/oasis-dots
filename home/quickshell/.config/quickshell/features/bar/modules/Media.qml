@@ -13,6 +13,7 @@ BarModule {
     id: root
     compact_hidden: well.compact_extra
     module_name: "media"
+    chip: false
     wash: false
     hover_popup: true
 

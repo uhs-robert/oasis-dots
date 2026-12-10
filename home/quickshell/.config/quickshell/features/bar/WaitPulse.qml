@@ -23,10 +23,10 @@ Item {
     // These redraw the glyph themselves, so the module hides the real one while they play.
     readonly property bool hides_glyph: root.mode === "rumble" || root.mode === "transmission" || root.mode === "hev_alert" || root.mode === "atb"
     // Drawn beneath the glyph row so the glyph and its count badge stay on top.
-    readonly property bool under: ["pressanykey", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "mirage"].indexOf(root.mode) !== -1
+    readonly property bool under: ["pressanykey", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "mirage", "sweep"].indexOf(root.mode) !== -1
     readonly property real strength: root.nudge ? 0.6 : 1
     readonly property real half: root.glyph_size / 2
-    readonly property var durations: ({ bubble: [1200, 700], cursor: [1200, 600], pressanykey: [1400, 700], advance: [1400, 600], hand: [1200, 600], alert: [1000, 600], rumble: [1000, 450], transmission: [1200, 500], scan: [1300, 700], comms: [1200, 500], ping: [1400, 900], hev_alert: [900, 600], exclaim: [1000, 600], atb: [1600, 1000], mirage: [1400, 800] })
+    readonly property var durations: ({ bubble: [1200, 700], cursor: [1200, 600], pressanykey: [1400, 700], advance: [1400, 600], hand: [1200, 600], alert: [1000, 600], rumble: [1000, 450], transmission: [1200, 500], scan: [1300, 700], comms: [1200, 500], ping: [1400, 900], hev_alert: [900, 600], exclaim: [1000, 600], atb: [1600, 1000], mirage: [1400, 800], sweep: [1050, 700] })
     readonly property int duration: (root.durations[root.mode] || root.durations.bubble)[root.nudge ? 1 : 0]
     property real elapsed
     readonly property real tail: 1 - root.phase(root.duration - 150, 150)
@@ -74,7 +74,7 @@ Item {
     }
 
     Loader {
-        sourceComponent: ({ bubble: bubble_c, cursor: cursor_c, pressanykey: pressanykey_c, advance: advance_c, hand: hand_c, alert: alert_c, rumble: rumble_c, transmission: transmission_c, scan: scan_c, comms: comms_c, ping: ping_c, hev_alert: hev_alert_c, exclaim: exclaim_c, atb: atb_c, mirage: mirage_c })[root.mode] || bubble_c
+        sourceComponent: ({ bubble: bubble_c, cursor: cursor_c, pressanykey: pressanykey_c, advance: advance_c, hand: hand_c, alert: alert_c, rumble: rumble_c, transmission: transmission_c, scan: scan_c, comms: comms_c, ping: ping_c, hev_alert: hev_alert_c, exclaim: exclaim_c, atb: atb_c, mirage: mirage_c, sweep: sweep_c })[root.mode] || bubble_c
     }
 
     Component {
@@ -600,6 +600,27 @@ Item {
                 color: exclaim.dark
                 font.family: "Press Start 2P"
                 font.pixelSize: 8
+            }
+        }
+    }
+
+    // sweep (Peak): a lit cell steps across the eight-cell strip the module draws under the glyph. The strip itself belongs to Keeptabs.qml, so this draws only the lit cell.
+    Component {
+        id: sweep_c
+
+        Item {
+            readonly property var strip: root.slot ? root.slot.strip : null
+            readonly property int cell_count: 8
+            readonly property real cell_width: strip ? (strip.w - (cell_count - 1) * strip.gap) / cell_count : 0
+
+            Rectangle {
+                visible: !!parent.strip
+                x: parent.strip ? parent.strip.x + Math.min(parent.cell_count - 1, root.step(130)) * (parent.cell_width + parent.strip.gap) : 0
+                y: parent.strip ? parent.strip.y : 0
+                width: parent.cell_width
+                height: parent.strip ? parent.strip.h : 0
+                color: root.color
+                opacity: root.strength * root.tail
             }
         }
     }

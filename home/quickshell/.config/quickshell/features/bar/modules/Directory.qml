@@ -7,6 +7,7 @@ import qs.features.bar
 BarModule {
     id: root
     module_name: "directory"
+    chip: false
     has_popup: false
     wash: false
 

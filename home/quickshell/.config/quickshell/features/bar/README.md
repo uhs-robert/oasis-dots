@@ -137,6 +137,10 @@ The command prints one line of JSON (the last line counts):
 
 Commands run asynchronously and only while a `cmdstatus` module is on a bar. A run still going when the next one is due is skipped, so a slow command never stacks up. The file is watched, so edits apply at once. After changing state from a script, `qs-ipc call cmdstatus refresh <id>` reruns that entry now instead of waiting for its interval.
 
+## Peak modules
+
+Peak (`styles/peak/tokens.js`, `module_overrides`) draws each module in an outlined chip (`bar_module_chip`; `BarModule` loads `ModuleChip`, a module opts out with `chip: false` or turns the edge to the alert colour with `chip_alert`) and uses its own icon set, `styles/peak/icons.js`: the outline in the bar ink and the lit blocks in the module's tint (`BarIcon` reads `Style.bar_icon_set === "peak"`). The set also holds the three `keeptabs` icons (running, wait, done), which `Keeptabs.qml` passes to `BadgedGlyph` only on that set. With `wait_anim` `sweep` the keeptabs module draws an eight-cell strip under each glyph (not on a side bar): the wait pulse steps a lit cell across it and the done pulse fills it, both in `WaitPulse.qml` and `DonePulse.qml`.
+
 ## Tools
 
 Everything here is optional; a missing tool only disables the feature next to it.

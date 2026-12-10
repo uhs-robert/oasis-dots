@@ -1,6 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.features.popups
+import qs.styles.peak.widgets as Peak
 import "../VerticalLayout.js" as VerticalLayout
 
 Item {
@@ -27,6 +28,10 @@ Item {
     // What the full form adds that compact hides, where that can change while hidden (a media title). Auto compact reads it.
     property real compact_hidden: 0
     property bool wash: true
+    // A module in alert (battery low, cpu hot) turns the chip's edge to the alert colour, where Style.bar_module_chip draws one.
+    property bool chip_alert: false
+    // A wide text module (directory, media title) opts out of the chip.
+    property bool chip: true
     // The width the content may use on a side bar: the bar's thickness less the island's capsule inset, its border on both sides and the air. The floating strip's inset is not taken off: it grows the bar window, the plate stays bar_height thick.
     readonly property real cross: VerticalLayout.cross_width(root.bar_height, Style.bar_capsule + Style.bar_border_width * 2 + VerticalLayout.air_px)
     // Set by a lualine cell: the pointer is anywhere on the cell (lead arrow and padding included), not only on the module.
@@ -51,6 +56,17 @@ Item {
         radius: Style.bar_radius(4)
         color: Style.bar_hover_bg
         opacity: root.wash && hover_handler.hovered ? 0.5 : 0
+    }
+
+    Loader {
+        active: Style.bar_module_chip && root.chip
+        anchors.fill: parent
+        anchors.margins: -5
+        z: -1
+        sourceComponent: Peak.ModuleChip {
+            hovered: root.hovered
+            alert: root.chip_alert
+        }
     }
 
     HoverPopup {

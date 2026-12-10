@@ -17,6 +17,7 @@ BarModule {
     readonly property bool show_temp: root.effective_stat === "temperature"
     readonly property bool show_mem: root.effective_stat === "memory"
     readonly property bool dim: !PowerSource.on_ac
+    chip_alert: root.hot
 
     readonly property string glyph: root.show_temp ? "" : (root.show_mem ? "" : "")
     readonly property bool hot: root.show_temp && SysStats.has_temp_sample && SysStats.temp_c >= 80

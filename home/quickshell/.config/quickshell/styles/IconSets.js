@@ -12,6 +12,7 @@
 .import "halflife/icons.js" as Halflife
 .import "tie/icons.js" as Tie
 .import "reticle/icons.js" as Reticle
+.import "peak/icons.js" as Peak
 .import "modern/icons.js" as Modern
 .import "terminal/icons.js" as Terminal
 
@@ -30,6 +31,7 @@ var sets = {
     "halflife": Halflife.vectors,
     "tie": Tie.vectors,
     "reticle": Reticle.vectors,
+    "peak": Peak.vectors,
     "modern": Modern.vectors,
     "terminal": Terminal.icons
 };

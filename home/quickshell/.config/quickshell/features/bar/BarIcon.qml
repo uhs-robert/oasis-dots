@@ -23,6 +23,11 @@ Item {
     // For a column: a Nerd Font glyph's advance box is not symmetric around its ink (side bearings differ by glyph), so the glyph is shifted until its ink, not its advance box, is centred. Off on a top bar, whose glyphs stay where they were.
     property bool ink_centre: false
 
+    // The Peak set draws its outline in the bar's ink and its lit blocks in the module's tint, so a warn or alert tint colours only the value.
+    readonly property bool ink_body: Style.bar_icon_set === "peak"
+    readonly property color body_color: root.ink_body ? Style.bar_fg : root.tint
+    readonly property color lit_color: root.ink_body ? root.tint : root.highlight
+
     readonly property var rows: IconSets.sprite(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)
     readonly property var vector: IconSets.vector(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)
     readonly property var text_entry: IconSets.text(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)
@@ -106,7 +111,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: root.tint
+            fillColor: root.body_color
             strokeColor: "transparent"
             fillRule: root.vector && root.vector.fill_rule === "evenodd" ? ShapePath.OddEvenFill : ShapePath.WindingFill
             scale: Qt.size(root.unit, root.unit)
@@ -114,7 +119,7 @@ Item {
         }
 
         ShapePath {
-            fillColor: root.highlight
+            fillColor: root.lit_color
             strokeColor: "transparent"
             fillRule: root.vector && root.vector.fill_rule === "evenodd" ? ShapePath.OddEvenFill : ShapePath.WindingFill
             scale: Qt.size(root.unit, root.unit)
