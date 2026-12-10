@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.theme
+import qs.styles.peak.widgets as Peak
 import qs.ui.keys
 import qs.features.bar
 import "../../ui/keys/KeyHints.js" as KeyHints
@@ -34,11 +35,16 @@ HintDrawer {
     // A second line under the submap name; empty hides it.
     readonly property string status_text: WindowTargetState.active && WindowTargetState.selected.length > 0 ? WindowTargetState.selected.length + " selected" : ""
     readonly property int gap: 18
+    // Peak draws the name as an outlined box, every key as a key-capped button, and the Esc and ? keys as a third block
+    // after the groups.
+    readonly property bool peak: Style.popup_layout === "peak"
+    // The width the footer block takes beside the groups, with its gap.
+    readonly property real footer_room: root.peak ? peak_footer.implicitWidth + root.gap : 0
     // The room the plate's contents have on this screen: its width less the edge gaps and the plate's padding.
     readonly property real room: (root.screen ? root.screen.width : 1920) - 2 * root.edge_gap - 28
     // The name chip goes above the groups, on one line, when that saves the groups a row: on a narrow screen or with a
     // large font its column costs more than the line it takes on top.
-    readonly property bool stacked: groups.fill(root.room - root.gap - mode_block.stacked_width).rows > groups.fill(root.room).rows
+    readonly property bool stacked: groups.fill(root.room - root.gap - root.footer_room - mode_block.stacked_width).rows > groups.fill(root.room).rows
 
     // One per screen, shown on the focused one: a single window following the focus by rebinding `screen` is remapped on
     // every change, which fought the `visible` binding.
@@ -51,13 +57,14 @@ HintDrawer {
 
     Grid {
         anchors.centerIn: parent
-        columns: root.stacked ? 1 : 2
+        columns: root.stacked ? 1 : root.peak ? 3 : 2
         columnSpacing: root.gap
         rowSpacing: 10
         verticalItemAlignment: Grid.AlignVCenter
         HintModeBlock {
             id: mode_block
             inline: root.stacked
+            outlined: root.peak
             title: root.held_hint ? root.held_hint.name : ""
             Text {
                 visible: root.held_status_text !== ""
@@ -69,6 +76,7 @@ HintDrawer {
             }
             // Esc and the ? that opens the full which-key list.
             Row {
+                visible: !root.peak
                 spacing: 8
                 Repeater {
                     model: root.held_hint ? root.held_hint.footer || [] : []
@@ -100,7 +108,32 @@ HintDrawer {
             id: groups
             groups: root.held_hint ? root.held_hint.groups : []
             // Wraps whole groups before the plate outgrows the screen.
-            max_width: root.stacked ? root.room : root.room - root.gap - mode_block.width
+            max_width: root.stacked ? root.room : root.room - root.gap - root.footer_room - mode_block.width
+            key_delegate: root.peak ? peak_key : null
+        }
+        Row {
+            id: peak_footer
+            visible: root.peak
+            spacing: 6
+            Repeater {
+                model: root.peak && root.held_hint ? root.held_hint.footer || [] : []
+                Peak.KeyedButton {
+                    required property var modelData
+                    key: KeyHints.with_glyphs(modelData[0])
+                    label: modelData[1]
+                }
+            }
+        }
+    }
+
+    Component {
+        id: peak_key
+        Peak.KeyedButton {
+            id: key_button
+            // Filled in by the HintGroups loader.
+            property var pair: ["", ""]
+            key: KeyHints.with_glyphs(key_button.pair[0])
+            label: key_button.pair[1]
         }
     }
 }

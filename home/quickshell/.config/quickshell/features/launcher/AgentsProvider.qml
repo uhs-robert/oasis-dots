@@ -224,7 +224,7 @@ PickerProvider {
         }
     }
 
-    card: root.condition_screen ? condition_card : plain_card
+    card: root.condition_screen ? condition_card : Style.popup_layout === "peak" ? peak_card : plain_card
 
     // Its traces scroll only while the card is visible, the grid shows and the machine is on mains power.
     Component {
@@ -232,6 +232,68 @@ PickerProvider {
         AgentConditionCard {
             tail: root.tails[entry.id] || ""
             animating: visible && root.shows_cards && PowerSource.on_ac
+        }
+    }
+
+    // Peak: the state word over the title, the agent and directory, the pane's last line, and the context gauge at the foot.
+    Component {
+        id: peak_card
+        Item {
+            id: card
+            property var entry: ({})
+            property var positions: []
+            property bool selected: false
+
+            AgentStateBadge {
+                id: state_label
+                run_state: card.entry.state || ""
+            }
+
+            Text {
+                id: title
+                anchors.top: state_label.visible ? state_label.bottom : parent.top
+                anchors.topMargin: Style.px(2)
+                width: parent.width
+                elide: Text.ElideRight
+                textFormat: Text.StyledText
+                text: Fuzzy.highlight(card.entry.label || "", card.positions, String(Style.text_accent))
+                color: Style.text_fg
+                font.family: Style.title_font_family
+                font.pixelSize: Style.fs(1)
+            }
+
+            Text {
+                id: where
+                anchors.top: title.bottom
+                anchors.topMargin: Style.px(4)
+                width: parent.width
+                elide: Text.ElideMiddle
+                text: [card.entry.agent || "", card.entry.cwd_short || ""].filter(s => s !== "").join(" \u00b7 ")
+                textFormat: Text.PlainText
+                color: Style.text_muted
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-4)
+            }
+
+            Text {
+                anchors.top: where.bottom
+                anchors.topMargin: Style.px(2)
+                width: parent.width
+                elide: Text.ElideRight
+                text: root.tails[card.entry.id] || ""
+                textFormat: Text.PlainText
+                color: Style.text_dim
+                font.family: Style.mono_font
+                font.pixelSize: Style.fs(-4)
+            }
+
+            AgentContextBar {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                fill: true
+                context: card.entry.context || null
+            }
         }
     }
 

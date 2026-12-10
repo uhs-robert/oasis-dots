@@ -33,6 +33,9 @@ PanelWindow {
     readonly property string footer_hint: (root.payload.footer || []).map(f => ({ ESC: "Esc", BS: "Backspace", RET: "Enter", TAB: "Tab", SPACE: "space" }[f.key] || f.key) + " " + f.desc).join(" · ")
     // goldeneye draws the HUD as a watch panel with boxed keys.
     readonly property bool watch: Style.frame_watch
+    // Peak marks a group with a trailing "+" and names it like any other key, where the plain look dims or bolds it.
+    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property real group_mark_space: root.peak_layout ? Style.px(22) : 0
     readonly property bool has_footer: Style.show_footer && root.footer_hint !== ""
 
     readonly property int gap: root.drawer ? 0 : Style.px(18)
@@ -389,7 +392,8 @@ PanelWindow {
                             id: row
                             required property var modelData
 
-                            Layout.preferredWidth: root.key_width + Style.px(8) + root.arrow_space + desc_text.width
+                            Layout.fillWidth: root.peak_layout
+                            Layout.preferredWidth: root.key_width + Style.px(8) + root.arrow_space + desc_text.width + root.group_mark_space
                             Layout.preferredHeight: root.row_height
 
                             Rectangle {
@@ -435,11 +439,21 @@ PanelWindow {
                                 width: Math.min(implicitWidth, root.desc_max_width)
                                 elide: Text.ElideRight
                                 text: row.modelData.desc
-                                color: root.watch && row.modelData.destructive ? Style.pal.error : row.modelData.group ? Style.accent_color : Style.pal.fg
+                                color: root.watch && row.modelData.destructive ? Style.pal.error : row.modelData.group && !root.peak_layout ? Style.accent_color : Style.pal.fg
                                 font.family: root.watch && row.modelData.group ? Style.title_font_family : Style.font_family
                                 font.pixelSize: root.watch && row.modelData.group ? Style.fs(-6) : root.text_size
                                 font.capitalization: root.watch && row.modelData.group ? Font.AllUppercase : Font.MixedCase
-                                font.bold: row.modelData.group === true && !root.watch
+                                font.bold: row.modelData.group === true && !root.watch && !root.peak_layout
+                            }
+
+                            Text {
+                                visible: root.peak_layout && row.modelData.group === true
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "+"
+                                color: Style.text_muted
+                                font.family: Style.number_font
+                                font.pixelSize: root.text_size
                             }
                         }
                     }

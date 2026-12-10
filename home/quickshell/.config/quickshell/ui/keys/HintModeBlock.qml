@@ -7,6 +7,8 @@ Rectangle {
     id: root
     property string title: ""
     property bool inline: false
+    // Peak: an outlined accent box with the name in spaced caps, no fill.
+    property bool outlined: false
     default property alias lines: block.data
     // The width it takes stacked, whatever `inline` is, so a caller can pick a layout without a binding loop.
     readonly property real stacked_width: {
@@ -19,8 +21,10 @@ Rectangle {
 
     width: block.implicitWidth + 24
     height: block.implicitHeight + 14
-    radius: Math.min(Style.frame_radius, 4)
-    color: Style.title_bg
+    radius: root.outlined ? 0 : Math.min(Style.frame_radius, 4)
+    color: root.outlined ? Qt.alpha(Style.text_accent, 0.14) : Style.title_bg
+    border.width: root.outlined ? 1 : 0
+    border.color: Style.text_accent
     Grid {
         id: block
         anchors.centerIn: parent
@@ -32,10 +36,12 @@ Rectangle {
         verticalItemAlignment: Grid.AlignVCenter
         Text {
             text: root.title
-            color: Style.title_fg
-            font.family: Style.title_font_family
-            font.pixelSize: Style.fs(0)
-            font.bold: true
+            color: root.outlined ? Style.text_accent : Style.title_fg
+            font.family: root.outlined ? Style.number_font : Style.title_font_family
+            font.pixelSize: root.outlined ? Style.fs(-3) : Style.fs(0)
+            font.bold: !root.outlined
+            font.letterSpacing: root.outlined ? 2 : 0
+            font.capitalization: root.outlined ? Font.AllUppercase : Font.MixedCase
         }
     }
 }
