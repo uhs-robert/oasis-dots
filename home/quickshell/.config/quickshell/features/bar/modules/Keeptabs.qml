@@ -29,7 +29,7 @@ BarModule {
     // Half the island's module spacing, which is also its edge padding.
     readonly property real edge_room: 8
     // Peak's scan-line strip, eight cells under each glyph. It needs the height, so a side bar goes without.
-    readonly property bool strip_on: Style.wait_anim === "sweep" && !root.vertical
+    readonly property bool strip_on: (Style.wait_anim === "sweep" || Style.done_anim === "sweep") && !root.vertical
     readonly property real strip_gap: 1
     readonly property real strip_height: 2
     readonly property real strip_room: 3
@@ -164,7 +164,7 @@ BarModule {
                         badge_x: count_text.x - cx,
                         badge_y: count_text.y - cy,
                         count: group.modelData.count,
-                        strip: {
+                        strip: !root.strip_on ? null : {
                             x: -cx,
                             y: badge.implicitHeight + root.strip_room - cy,
                             w: group.content_width,
