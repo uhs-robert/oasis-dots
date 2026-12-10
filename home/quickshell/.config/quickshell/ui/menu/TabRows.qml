@@ -18,6 +18,8 @@ ColumnLayout {
     property real tab_height: Style.px(24)
     // Other label sets this row switches between; the tallest reserves the height so switching never resizes.
     property var reserve_labels: []
+    // Tab index to { count, color }: a count box and color for that tab (the weather Alerts tab). Empty draws nothing.
+    property var tab_badges: ({})
 
     signal picked(int index)
 
@@ -50,11 +52,14 @@ ColumnLayout {
 
     readonly property real bracket_space: root.st.tab_brackets.a > 0 && !root.chips ? label_metrics.advanceWidth("[]") + 4 : 0
 
+    // A badged tab is wider by its count box; MenuTab draws the box at about this width.
+    readonly property real badge_w: 22
+
     function needs(list) {
         // Reading .font re-runs dependent bindings when the style changes the font.
         const f = label_metrics.font;
         const hand = root.st.hand_cursor ? 20 : 0;
-        return list.map(l => root.pills ? label_metrics.advanceWidth(root.st.chip_brackets ? "[" + l + "]" : l) + 20 + hand : label_metrics.advanceWidth(l) + 12 + root.key_space + root.bracket_space + hand);
+        return list.map((l, i) => (root.tab_badges[i] ? root.badge_w : 0) + (root.pills ? label_metrics.advanceWidth(root.st.chip_brackets ? "[" + l + "]" : l) + 20 + hand : label_metrics.advanceWidth(l) + 12 + root.key_space + root.bracket_space + hand));
     }
 
     // Fewest balanced rows of consecutive indices whose widths fit `avail`.
@@ -132,6 +137,8 @@ ColumnLayout {
                         label: root.labels[tab.modelData] || ""
                         active: tab.modelData === root.current
                         key: root.chips || tab.modelData >= 9 ? "" : String(tab.modelData + 1)
+                        badge_count: root.tab_badges[tab.modelData] ? root.tab_badges[tab.modelData].count : 0
+                        badge_color: root.tab_badges[tab.modelData] ? root.tab_badges[tab.modelData].color : "transparent"
                         onClicked: root.picked(tab.modelData)
                     }
                 }
