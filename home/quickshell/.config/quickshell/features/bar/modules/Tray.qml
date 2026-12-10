@@ -9,6 +9,7 @@ import qs.features.popups
 BarModule {
     id: root
     module_name: "tray"
+    chip: false
 
     readonly property int count: SystemTray.items.values.length
     readonly property bool needs_attention: SystemTray.items.values.some(i => i.status === Status.NeedsAttention)
