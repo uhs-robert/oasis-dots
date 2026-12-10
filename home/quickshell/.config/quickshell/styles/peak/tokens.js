@@ -71,6 +71,7 @@ function overrides(t, ctx) {
         chip_active_bg: accent_tint,
         chip_active_fg: accent,
         chip_pick: accent,
+        chip_outline: true,
         chip_fg: ink,
         chip_border: ink_40,
         pill_chips: false,
