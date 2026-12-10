@@ -18,12 +18,18 @@ Popup {
     size_class: "large"
     preferred_width: 520
     body_height: content.implicitHeight + 24
-    key_help: "Tab player · space play · h/l seek · H/L track · s shuffle · r loop · G tab · q close"
+    key_help: "Tab player · space play · h/l seek · H/L track · s shuffle · r loop · n tab · q close"
+    footer_hint: root.peak_layout ? root.key_help : ""
+    footer_override: root.peak_layout ? root.key_help : ""
+    title: root.peak_layout && root.player ? (root.player.identity || "Player").toUpperCase() : root.popup_name.toUpperCase()
+    title_value: root.peak_layout && root.player ? (root.player.isPlaying ? "PLAYING" : "PAUSED") : ""
+    title_status: root.peak_layout || root.st.title_status
 
     readonly property var player: MediaState.active
     readonly property var players: MediaState.players
     cursor_state: root.player_index(root.player)
     readonly property bool has_art: !!root.player && root.player.trackArtUrl !== ""
+    readonly property bool peak_layout: Style.popup_layout === "peak"
     readonly property bool ps2: Style.console_views === "ps2"
 
     // The PS1 CD Player transport under the progress bar.
@@ -97,16 +103,33 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 14
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_layout ? peak_body.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => root.handle_key(event)
         Keys.onTabPressed: event => root.handle_key(event)
         Keys.onBacktabPressed: event => root.handle_key(event)
 
+        Loader {
+            id: peak_body
+            active: root.peak_layout
+            visible: active
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: PeakMedia {
+                player: root.player
+                players: root.players
+                has_art: root.has_art
+                fmt_time: root.fmt_time
+                onJump: root.jump_to_tab()
+            }
+        }
+
         // --- Backdrop: the album art, heavily blurred and dimmed, tinting the panel ---
         Item {
             id: backdrop
+            visible: !root.peak_layout
             anchors.fill: parent
             clip: true
             z: 0
@@ -136,6 +159,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
+            visible: !root.peak_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

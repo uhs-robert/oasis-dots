@@ -145,6 +145,7 @@ var tokens = [
     tok("level_layout", "string", "", 'Level rows: "capsule" draws them as tall capsule sliders with live peaks, "slant" and "visor" the same with slanted ends or visor glass (Volume popup and OSD only); "" keeps the shared slider.'),
     tok("card_layout", "string", "", ""),
     tok("weather_header", "string", "", ""),
+    tok("popup_layout", "string", "", 'Media, network and Bluetooth popups, one of Style.popup_layouts: "" keeps the plain lists, "peak" draws the memory-card player, the connected-network header and the card slots.'),
     tok("keeptabs_layout", "string", "", 'KeepTabs popup layout, one of Style.keeptabs_layouts: "" keeps the plain Agents and Usage lists.'),
     tok("clock_layout", "string", "", 'Clock popup layout: "" keeps the console clock slot; "card" (peak) draws the time row and the countdown card.'),
     tok("picker_skin", "string", "", 'Picker and region cursor/loupe/target treatment, one of Style.picker_skins: "" keeps the shared look, "scope" swaps in the MGS binocular skin.'),

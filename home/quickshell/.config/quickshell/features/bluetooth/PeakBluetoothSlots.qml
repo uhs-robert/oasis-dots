@@ -1,0 +1,125 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Bluetooth as QsBt
+import qs.theme
+import qs.styles.peak.widgets as Peak
+import "PeakBluetooth.js" as Pb
+
+// Peak's device view: the paired devices as memory-card slots in two columns, then the nearby ones under a rule. A
+// slot has a state label, the name, a shield when trusted and a 10-block battery. The popup owns selection and
+// pairing; `rows` is its devices-then-nearby list, and a click calls `activated` with the device.
+ColumnLayout {
+    id: root
+
+    property var rows: []
+    property int paired_count: 0
+    property int nearby_count: 0
+    property int selected: 0
+    property bool scanning: false
+    property var pair_target: null
+    property string pair_phase: ""
+
+    readonly property var cells: Pb.slot_cells(root.paired_count, root.nearby_count, root.scanning)
+
+    signal activated(var device)
+
+    spacing: Style.px(8)
+
+    // The pair phase of `device`, or "" when it is not the one being paired.
+    function pair_of(device) {
+        return device === root.pair_target ? root.pair_phase : "";
+    }
+
+    function link_of(device) {
+        return device.state === QsBt.BluetoothDeviceState.Connecting ? "connecting" : device.state === QsBt.BluetoothDeviceState.Disconnecting ? "disconnecting" : "";
+    }
+
+    function label_color(label) {
+        return label === "CONNECTED" ? Style.pal.ok : label === "FAILED" ? Style.pal.error : label === "PAIRING" || label === "CONNECTING" || label === "DISCONNECTING" ? Style.pal.warning : Style.text_muted;
+    }
+
+    component SlotGrid: GridLayout {
+        id: grid
+        property var cells: []
+        Layout.fillWidth: true
+        columns: 2
+        columnSpacing: Style.px(8)
+        rowSpacing: Style.px(8)
+
+        Repeater {
+            model: grid.cells
+
+            Peak.CardSlot {
+                id: slot
+                required property var modelData
+                readonly property var device: slot.modelData.kind === "device" ? root.rows[slot.modelData.row] : null
+                readonly property string state_text: slot.device ? Pb.slot_label({ paired: slot.device.paired, connected: slot.device.connected, link: root.link_of(slot.device) }, root.pair_of(slot.device)) : "NEARBY"
+                readonly property int blocks: slot.device ? Pb.battery_blocks(slot.device.battery, slot.device.batteryAvailable) : 0
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                dashed: slot.modelData.kind === "empty"
+                label: slot.state_text
+                label_color: root.label_color(slot.state_text)
+                name: slot.device ? slot.device.name : slot.modelData.text
+                mark: slot.device && slot.device.paired && slot.device.trusted ? "\u{f0565}" : ""
+                selected: !!slot.device && slot.modelData.row === root.selected
+                onClicked: root.activated(slot.device)
+
+                RowLayout {
+                    visible: !!slot.device && slot.device.paired
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Style.px(8)
+
+                    Peak.Gauge {
+                        visible: !!slot.device && slot.device.batteryAvailable
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.px(8)
+                        implicitHeight: Style.px(8)
+                        mode: "blocks"
+                        blocks: 10
+                        value: slot.blocks / 10
+                        accent: Style.pal.ok
+                    }
+
+                    Text {
+                        text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : "NO BATTERY"
+                        color: Style.text_muted
+                        font.family: Style.number_font
+                        font.pixelSize: Style.fs(-4)
+                        font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : 1.5
+                    }
+                }
+            }
+        }
+    }
+
+    SlotGrid {
+        cells: root.cells.paired
+    }
+
+    RowLayout {
+        visible: root.scanning || root.nearby_count > 0
+        Layout.fillWidth: true
+        spacing: Style.px(8)
+
+        Rectangle { Layout.preferredWidth: Style.px(14); implicitHeight: 1; color: Style.hairline }
+
+        Text {
+            text: root.scanning ? "NEARBY / SCANNING" : "NEARBY"
+            color: Style.text_muted
+            font.family: Style.number_font
+            font.pixelSize: Style.fs(-5)
+            font.letterSpacing: 2
+        }
+
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Style.hairline }
+    }
+
+    SlotGrid {
+        visible: root.nearby_count > 0
+        cells: root.cells.nearby
+    }
+}

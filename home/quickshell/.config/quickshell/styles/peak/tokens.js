@@ -83,6 +83,7 @@ function overrides(t, ctx) {
         weather_header: "peak",
         clock_layout: "card",
         keeptabs_layout: "peak",
+        popup_layout: "peak",
         range_line: true,
         weather_icon_tint: accent,
         bar_font_family: "Share Tech Mono",

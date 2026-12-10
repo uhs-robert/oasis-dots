@@ -1,0 +1,112 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+
+// A memory-card slot: an outlined box with a small state label over a name, a mark at the top right, and a content
+// area below for whatever the caller puts in (a battery, a note). Selected draws the accent edge and tint; `dashed`
+// is the empty slot, its name dimmed and its edge broken.
+Item {
+    id: root
+
+    property string label: ""
+    property color label_color: Style.text_muted
+    property string name: ""
+    property string mark: ""
+    property bool selected: false
+    property bool dashed: false
+    default property alias content: content_area.data
+
+    signal clicked()
+
+    implicitHeight: Math.max(Math.round(Style.px(66)), body.implicitHeight + Style.px(14))
+    Layout.fillHeight: true
+
+    Rectangle {
+        anchors.fill: parent
+        visible: !root.dashed
+        color: root.selected ? Style.selection_bg : "transparent"
+        border.width: 1
+        border.color: root.selected ? Style.text_accent : Qt.alpha(Style.text_fg, 0.4)
+    }
+
+    // A dashed edge is short segments along each side.
+    Repeater {
+        model: root.dashed ? 4 : 0
+
+        Item {
+            id: side
+            required property int index
+            readonly property bool horizontal: index < 2
+            x: index === 3 ? root.width - 1 : 0
+            y: index === 1 ? root.height - 1 : 0
+            width: horizontal ? root.width : 1
+            height: horizontal ? 1 : root.height
+
+            Repeater {
+                model: Math.ceil((side.horizontal ? side.width : side.height) / 6)
+
+                Rectangle {
+                    required property int index
+                    x: side.horizontal ? index * 6 : 0
+                    y: side.horizontal ? 0 : index * 6
+                    width: side.horizontal ? 3 : 1
+                    height: side.horizontal ? 1 : 3
+                    color: Qt.alpha(Style.text_fg, 0.28)
+                }
+            }
+        }
+    }
+
+    ColumnLayout {
+        id: body
+        anchors.fill: parent
+        anchors.leftMargin: Style.px(10)
+        anchors.rightMargin: Style.px(10)
+        anchors.topMargin: Style.px(7)
+        anchors.bottomMargin: Style.px(7)
+        spacing: Style.px(2)
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            Text {
+                Layout.fillWidth: true
+                text: root.label
+                color: root.label_color
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-5)
+                font.letterSpacing: 2
+            }
+
+            Text {
+                visible: root.mark !== ""
+                text: root.mark
+                color: Style.text_muted
+                font.family: Style.font_family
+                font.pixelSize: Style.fs(-2)
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: root.name
+            color: root.dashed ? Style.text_dim : Style.text_fg
+            font.family: Style.title_font_family
+            font.pixelSize: Style.fs(root.dashed ? 0 : 1)
+        }
+
+        Item {
+            id: content_area
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            implicitHeight: childrenRect.height
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: !root.dashed
+        onClicked: root.clicked()
+    }
+}
