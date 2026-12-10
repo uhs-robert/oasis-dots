@@ -9,6 +9,8 @@ Item {
     id: root
 
     property bool empty: false
+    // Shown on its monitor; the focused workspace is also active.
+    property bool active: false
     property bool focused: false
     property bool urgent: false
     property bool hovered: false
@@ -20,7 +22,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.focused || root.lit ? (root.focused ? Style.bar_workspace_active : Style.bar_hover_bg) : Style.bar_workspace_idle
+        color: root.active || root.focused ? Style.bar_workspace_active : root.lit ? Style.bar_hover_bg : Style.bar_workspace_idle
         border.width: 1
         border.color: root.edge_color
     }

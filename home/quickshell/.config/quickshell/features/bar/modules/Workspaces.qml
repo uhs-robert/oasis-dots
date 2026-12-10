@@ -67,8 +67,8 @@ Item {
     readonly property bool doors: !root.vertical && Style.workspace_art === "doors"
     // Lualine buffers: numbered tabs with their apps, full bar height.
     readonly property bool buffers: !root.vertical && Style.workspace_art === "buffers"
-    readonly property int icon_size: materia ? (compact ? 10 : 12) : doors ? (compact ? 12 : 14) : party ? (compact ? 14 : 16) : slimes ? (small_art ? 14 : 16) : cells ? 16 : slots ? (compact ? 15 : 17) : compact ? 16 : 19
-    readonly property int pill_height: materia ? slot_size : doors ? (compact ? 26 : 30) : map ? 34 : slots ? (compact ? 26 : 30) : party ? (compact ? 22 : 26) : cells ? 26 : slimes ? (small_art ? 22 : 30) : root.pill_tokens.bar_pill_height > 0 ? root.pill_tokens.bar_pill_height - (compact ? 4 : 0) : compact ? 20 : 22
+    readonly property int icon_size: materia ? (compact ? 10 : 12) : doors ? (compact ? 12 : 14) : party ? (compact ? 14 : 16) : slimes ? (small_art ? 14 : 16) : cells ? (small_art ? 14 : 16) : slots ? (compact ? 15 : 17) : compact ? 16 : 19
+    readonly property int pill_height: materia ? slot_size : doors ? (compact ? 26 : 30) : map ? 34 : slots ? (compact ? 26 : 30) : party ? (compact ? 22 : 26) : cells ? (small_art ? 22 : 26) : slimes ? (small_art ? 22 : 30) : root.pill_tokens.bar_pill_height > 0 ? root.pill_tokens.bar_pill_height - (compact ? 4 : 0) : compact ? 20 : 22
     readonly property int tile_face: compact ? 8 : 10
     readonly property int tile_depth: compact ? 2 : 3
 
@@ -414,6 +414,7 @@ Item {
                         id: peak_cell
                         Peak.WorkspaceCells {
                             empty: pill.is_empty
+                            active: pill.modelData.active
                             focused: pill.modelData.focused
                             urgent: pill.modelData.urgent === true
                             hovered: pill_hover.hovered
