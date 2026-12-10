@@ -4,8 +4,9 @@
 // The Peak instrument look: one pale ink (fg_strong) at 22, 40 and 100 percent draws every line and
 // label, one accent marks the active and the primary, and nothing is round, filled or shadowed.
 // Chips, key caps and buttons are outlines. Share Tech Mono sets labels and numbers, Jura the titles.
-// The layout, icon and marker keys still name reticle's pieces until the Peak gauge and icon pieces
-// land; they are the only values shared with reticle, and reticle itself is not touched.
+// The layout and marker keys still name reticle's pieces until the Peak gauge pieces land; they are
+// the only values shared with reticle, and reticle itself is not touched. The bar icon set and the
+// wait and done cues are Peak's own (module_overrides).
 function overrides(t, ctx) {
     const ink = t.fg_strong;
     const ink_40 = Qt.alpha(ink, 0.4);
@@ -13,10 +14,8 @@ function overrides(t, ctx) {
     const accent = t.theme_primary_strong;
     const accent_tint = Qt.alpha(accent, 0.14);
     return Object.assign({
-        wait_anim: "ping",
         dir_anim: "scramble",
         screen_frame_corners: "square",
-        done_anim: "ring",
         text_muted: ink_40,
         text_dim: ink_40,
         text_fg: ink,
@@ -86,7 +85,6 @@ function overrides(t, ctx) {
         range_line: true,
         weather_icon_tint: accent,
         bar_font_family: "Share Tech Mono",
-        bar_icon_set: "reticle",
         bar_meeting_marker: "ring_gauge",
         bar_font_size: t.font_size + 1,
         bar_letter_spacing: 0.5,

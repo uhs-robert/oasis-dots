@@ -443,7 +443,7 @@ Item {
         opacity: (root.nudge ? 0.6 : 1) * (1 - root.phase(root.duration - 200, 200))
 
         Repeater {
-            model: sweep_fill.cell_count
+            model: sweep_fill.strip ? sweep_fill.cell_count : 0
 
             Rectangle {
                 required property int index
