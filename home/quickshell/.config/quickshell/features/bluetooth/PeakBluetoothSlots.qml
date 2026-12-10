@@ -15,6 +15,7 @@ ColumnLayout {
     property int paired_count: 0
     property int nearby_count: 0
     property int selected: 0
+    property int columns: 2
     property bool scanning: false
     property var pair_target: null
     property string pair_phase: ""
@@ -42,7 +43,7 @@ ColumnLayout {
         id: grid
         property var cells: []
         Layout.fillWidth: true
-        columns: 2
+        columns: root.columns
         columnSpacing: Style.px(8)
         rowSpacing: Style.px(8)
 
