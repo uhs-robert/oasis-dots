@@ -1,0 +1,157 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.ui.menu
+import qs.theme
+import qs.styles.peak.widgets as Peak
+import "KeeptabsFormat.js" as Fmt
+
+// The Peak Agents tab: memory-card save rows. Each session is a state box, a state word and title, the context
+// percent in large digits and a 20-block gauge. A waiting row takes the warning color throughout, a standby (idle)
+// row shows the running icon dimmed. Inputs and callbacks are the contract in AgentsView.qml.
+Item {
+    id: root
+
+    property var sessions: []
+    property int selected: 0
+    property int pick_exit: 0
+    property var st: Style
+    property var on_select: function (i) {}
+    property var on_activate: function (id) {}
+    property bool draws_footer: false
+
+    readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
+    readonly property var state_words: ({ waiting: "AWAITING", done: "COMPLETE", running: "ACTIVE" })
+    readonly property var state_icons: ({ waiting: "wait", done: "done", running: "running" })
+
+    function ensure_visible(i) {
+        session_list.positionViewAtIndex(i, ListView.Contain);
+    }
+
+    Text {
+        anchors.centerIn: parent
+        visible: root.sessions.length === 0
+        text: root.pick_exit === 0 ? "No agent sessions" : root.pick_exit === 127 ? "keeptabs-pick not available" : "keeptabs-pick failed"
+        color: root.pick_exit === 0 ? root.st.text_dim : Style.pal.warning
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-2)
+        font.letterSpacing: 2
+        font.capitalization: Font.AllUppercase
+    }
+
+    ListView {
+        id: session_list
+        anchors.fill: parent
+        visible: root.sessions.length > 0
+        clip: true
+        spacing: 4
+        model: root.sessions
+        currentIndex: root.selected
+
+        delegate: MenuRow {
+            id: save
+            required property var modelData
+            required property int index
+            readonly property bool has_context: save.modelData.context_pct !== null && save.modelData.context_pct !== undefined
+            readonly property bool standby: !root.state_icons[save.modelData.state]
+            readonly property bool waiting: save.modelData.state === "waiting"
+            readonly property color gauge_color: save.has_context ? Fmt.context_bar_color(save.modelData.context_pct, root.colors) : root.st.text_dim
+            readonly property color state_tint: save.standby ? root.st.text_dim : save.waiting ? Style.pal.warning : save.modelData.state === "done" ? Style.pal.ok : root.st.text_primary
+
+            width: session_list.width
+            height: Style.px(62)
+            selected: save.index === root.selected
+
+            PeakStateBox {
+                id: box
+                anchors.left: parent.left
+                anchors.leftMargin: 6 + save.inset
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.px(44)
+                height: Style.px(44)
+                variant: root.state_icons[save.modelData.state] || "running"
+                tint: save.state_tint
+                icon_opacity: save.standby ? 0.45 : 1
+            }
+
+            ColumnLayout {
+                anchors.left: box.right
+                anchors.leftMargin: 10
+                anchors.right: parent.right
+                anchors.rightMargin: 8 + save.key_space
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: root.state_words[save.modelData.state] || "STANDBY"
+                        color: save.fg(save.state_tint)
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-4)
+                        font.bold: true
+                        font.letterSpacing: 2.5
+                    }
+
+                    RowLabel {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        label: save.modelData.title || "Untitled"
+                        color: save.fg(root.st.text_fg)
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-1)
+                    }
+
+                    Text {
+                        text: save.has_context ? save.modelData.context_pct + "%" : "--"
+                        color: save.fg(save.gauge_color)
+                        font.family: root.st.number_font
+                        font.pixelSize: root.st.fs(3)
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    RowLabel {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        label: (save.modelData.agent || "claude") + " / " + (save.modelData.project || "") + " / " + (save.modelData.where || "") + " / " + Fmt.age(save.modelData.since)
+                        color: save.fg(root.st.text_muted)
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-3)
+                    }
+
+                    Text {
+                        visible: save.has_context
+                        text: Fmt.fmt_tokens(save.modelData.context_used) + "/" + Fmt.fmt_tokens(save.modelData.context_window)
+                        color: save.fg(root.st.text_dim)
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-4)
+                    }
+                }
+
+                Peak.Gauge {
+                    Layout.fillWidth: true
+                    mode: "blocks"
+                    blocks: 20
+                    accent: save.gauge_color
+                    ink: root.st.text_strong
+                    value: save.has_context ? save.modelData.context_pct / 100 : 0
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    root.on_select(save.index);
+                    root.on_activate(save.modelData.id);
+                }
+            }
+        }
+    }
+}
