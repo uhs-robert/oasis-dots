@@ -12,7 +12,7 @@ PeakSystemBody {
     property var rows: []
     readonly property var sections: ["Capture", "Record", "Tools"]
     // Columns this narrow cannot hold the full labels, and the section already says "Record".
-    readonly property var short_labels: ({ f: "Focused", R: "Region", W: "Window", S: "Screen", F: "Focused", p: "Pixel", t: "Text", x: "Scroll", X: "Scroll img" })
+    readonly property var short_labels: ({ f: "Focused", R: "Region", W: "Window", S: "Screen", F: "Focused", p: "Pixel", t: "Text", x: "Scroll", X: "Stitch" })
 
     RowLayout {
         Layout.fillWidth: true
