@@ -23,19 +23,30 @@ Item {
     readonly property var items: root.slice.map((r, i) => {
         const hr = WeatherState.hours.find(h => h.date === r.date && h.hour === r.hour);
         return {
-            code: hr ? hr.code : 0,
+            code: hr ? hr.code : -1,
             is_day: hr ? hr.is_day : true,
             frac: Stacks.fraction(r.aqi, { lo: 0, hi: root.full_scale }),
             text: Stacks.value_text(Stacks.air, r.aqi),
             color: WeatherState.aqi_color(r.aqi),
-            pop: hr ? hr.pop : 0,
+            pop: hr ? hr.pop : -1,
             label: i === 0 ? "NOW" : WeatherState.format_hour(new Date(r.dt)).replace(" ", "").toUpperCase()
         };
     })
 
+    Text {
+        anchors.centerIn: parent
+        visible: !WeatherState.aq_has_data
+        text: WeatherState.aq_loading ? "LOADING" : "AIR QUALITY UNAVAILABLE"
+        color: Style.text_dim
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-3)
+        font.letterSpacing: Style.label_spacing
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 6
+        visible: WeatherState.aq_has_data
 
         PeakHourStacks {
             Layout.fillWidth: true
