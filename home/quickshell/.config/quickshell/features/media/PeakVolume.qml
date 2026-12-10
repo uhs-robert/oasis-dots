@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import qs.theme
+import qs.ui.menu
 import qs.features.popups.frames
 import qs.styles.peak.widgets as Peak
 
@@ -53,10 +54,14 @@ PeakSystemBody {
         return row.node === Pipewire.defaultAudioSink || row.node === Pipewire.defaultAudioSource;
     }
 
-    // Brings an app row into view; tiles and cards are always in view.
+    // Scrolls a device card or app row into view; the tiles above the viewport are always in view.
     function reveal(index) {
         const n = root.app_indices.indexOf(index);
-        if (n >= 0) apps.positionViewAtIndex(n, ListView.Contain);
+        const item = n >= 0 ? app_repeater.itemAt(n) : cards_repeater.itemAt(root.device_indices.indexOf(index));
+        if (!item) return;
+        const top = item.mapToItem(body, 0, 0).y;
+        if (top < scroller.contentY) scroller.contentY = top;
+        else if (top + item.height > scroller.contentY + scroller.height) scroller.contentY = Math.min(scroller.contentHeight, top + item.height) - scroller.height;
     }
 
     RowLayout {
@@ -132,182 +137,203 @@ PeakSystemBody {
         }
     }
 
-    PeakSectionLabel {
-        id: devices_label
-        visible: root.device_indices.length > 0
-        label: "Devices"
-    }
-
-    GridLayout {
-        id: cards
+    // Cards and apps share one viewport, so a long device or app list scrolls under the cap and the footer stays on screen.
+    Flickable {
+        id: scroller
         Layout.fillWidth: true
-        visible: root.device_indices.length > 0
-        columns: 2
-        columnSpacing: root.cell_gap
-        rowSpacing: root.cell_gap
-        uniformCellWidths: true
-
-        Repeater {
-            model: root.device_indices
-
-            Peak.CardSlot {
-                id: card
-                required property int modelData
-                readonly property var row: root.rows[modelData]
-                readonly property bool is_out: row.type === "sink_device"
-                readonly property bool is_default: root.is_default(row)
-
-                Layout.fillWidth: true
-                label: (is_out ? "OUT" : "IN") + (is_default ? " / DEFAULT" : "")
-                name: root.row_label(row)
-                mark: root.row_key(modelData)
-                selected: root.selected === modelData
-                onClicked: {
-                    root.picked(modelData);
-                    root.default_picked(modelData);
-                }
-
-                Rectangle {
-                    parent: card
-                    visible: card.is_default
-                    x: 0
-                    y: 0
-                    width: Math.round(Style.px(3))
-                    height: card.height
-                    color: Style.text_accent
-                }
-            }
-        }
-
-        // An odd count leaves the last cell as the empty slot.
-        Peak.CardSlot {
-            visible: root.device_indices.length % 2 === 1
-            Layout.fillWidth: true
-            dashed: true
-        }
-    }
-
-    PeakSectionLabel {
-        id: apps_label
-        label: "Apps"
-    }
-
-    ListView {
-        id: apps
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, Math.max(3 * root.app_row_height, root.max_height - tiles.implicitHeight - devices_label.implicitHeight - cards.implicitHeight - apps_label.implicitHeight - 5 * root.cell_gap))
-        visible: root.app_indices.length > 0
+        Layout.preferredHeight: Math.min(body.implicitHeight, Math.max(3 * root.app_row_height, root.max_height - tiles.implicitHeight - root.cell_gap))
+        contentWidth: width
+        contentHeight: body.implicitHeight
         clip: true
         interactive: contentHeight > height
-        model: root.app_indices
+        boundsBehavior: Flickable.StopAtBounds
 
-        delegate: Item {
-            id: app
-            required property int modelData
-            readonly property bool is_selected: root.selected === modelData
-            readonly property bool muted: root.muted_of(modelData)
+        ColumnLayout {
+            id: body
+            width: scroller.width
+            spacing: root.cell_gap
 
-            width: apps.width
-            height: root.app_row_height
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.topMargin: 1
-                anchors.bottomMargin: 1
-                color: app.is_selected ? Style.selection_bg : "transparent"
-                border.width: app.is_selected ? 1 : 0
-                border.color: Style.text_accent
+            PeakSectionLabel {
+                id: devices_label
+                visible: root.device_indices.length > 0
+                label: "Devices"
             }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Math.round(Style.px(8))
-                anchors.rightMargin: Math.round(Style.px(8))
-                spacing: Math.round(Style.px(12))
+            GridLayout {
+                id: cards
+                Layout.fillWidth: true
+                visible: root.device_indices.length > 0
+                columns: 2
+                columnSpacing: root.cell_gap
+                rowSpacing: root.cell_gap
+                uniformCellWidths: true
 
-                Text {
-                    Layout.preferredWidth: Math.round(Style.px(140))
-                    elide: Text.ElideRight
-                    text: root.row_label(root.rows[app.modelData]).toUpperCase()
-                    textFormat: Text.PlainText
-                    color: app.muted ? Style.text_muted : Style.text_fg
-                    font.family: Style.number_font
-                    font.pixelSize: Style.fs(-3)
-                    font.letterSpacing: 1
+                Repeater {
+                    id: cards_repeater
+                    model: root.device_indices
+
+                    Peak.CardSlot {
+                        id: card
+                        required property int modelData
+                        readonly property var row: root.rows[modelData]
+                        readonly property bool is_out: row.type === "sink_device"
+                        readonly property bool is_default: root.is_default(row)
+
+                        Layout.fillWidth: true
+                        label: (is_out ? "OUT" : "IN") + (is_default ? " / DEFAULT" : "")
+                        name: root.row_label(row)
+                        mark: root.row_key(modelData)
+                        selected: root.selected === modelData
+                        onClicked: {
+                            root.picked(modelData);
+                            root.default_picked(modelData);
+                        }
+
+                        Rectangle {
+                            parent: card
+                            visible: card.is_default
+                            x: 0
+                            y: 0
+                            width: Math.round(Style.px(3))
+                            height: card.height
+                            color: Style.text_accent
+                        }
+                    }
                 }
 
-                Peak.Gauge {
-                    id: app_gauge
+                // An odd count leaves the last cell as the empty slot.
+                Peak.CardSlot {
+                    visible: root.device_indices.length % 2 === 1
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(Style.px(8))
-                    mode: "blocks"
-                    blocks: 10
-                    value: root.level_of(app.modelData)
-                    // Muted dims the gauge to 35 percent, as SheetOsd does.
-                    opacity: app.muted ? 0.35 : 1
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.topMargin: -Math.round(Style.px(8))
-                        anchors.bottomMargin: -Math.round(Style.px(8))
-                        onPressed: mouse => report(mouse.x)
-                        onPositionChanged: mouse => {
-                            if (pressed) report(mouse.x);
-                        }
-
-                        function report(x) {
-                            root.moved(app.modelData, Math.round(Math.max(0, Math.min(1, x / width)) * 100));
-                        }
-                    }
-                }
-
-                Text {
-                    Layout.preferredWidth: Math.round(Style.px(44))
-                    horizontalAlignment: Text.AlignRight
-                    text: app.muted ? "MUTE" : Math.round(root.level_of(app.modelData) * 100) + "%"
-                    color: app.muted ? Style.pal.error : Style.text_muted
-                    font.family: Style.number_font
-                    font.pixelSize: Style.fs(-4)
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: Math.round(Style.px(18))
-                    Layout.preferredHeight: Math.round(Style.px(18))
-                    color: "transparent"
-                    border.width: 1
-                    border.color: app.muted ? Style.pal.error : Qt.alpha(Style.text_fg, 0.4)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "M"
-                        color: app.muted ? Style.pal.error : Style.text_muted
-                        font.family: Style.number_font
-                        font.pixelSize: Style.fs(-5)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: root.mute_clicked(app.modelData)
-                    }
+                    dashed: true
                 }
             }
 
-            // Accepting the wheel here keeps it from scrolling the list.
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    root.wheeled(app.modelData, event);
-                    event.accepted = true;
+            PeakSectionLabel {
+                id: apps_label
+                label: "Apps"
+            }
+
+        Column {
+            id: apps
+            Layout.fillWidth: true
+            visible: root.app_indices.length > 0
+
+            Repeater {
+                id: app_repeater
+                model: root.app_indices
+
+                delegate: Item {
+                    id: app
+                    required property int modelData
+                    readonly property bool is_selected: root.selected === modelData
+                    readonly property bool muted: root.muted_of(modelData)
+
+                    width: apps.width
+                    height: root.app_row_height
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.topMargin: 1
+                        anchors.bottomMargin: 1
+                        color: app.is_selected ? Style.selection_bg : "transparent"
+                        border.width: app.is_selected ? 1 : 0
+                        border.color: Style.text_accent
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Style.px(8))
+                        anchors.rightMargin: Math.round(Style.px(8))
+                        spacing: Math.round(Style.px(12))
+
+                        // RowLabel underlines the `/` query; the caps are a font setting so the match runs on the real name.
+                        RowLabel {
+                            Layout.preferredWidth: Math.round(Style.px(140))
+                            elide: Text.ElideRight
+                            label: root.row_label(root.rows[app.modelData])
+                            font.capitalization: Font.AllUppercase
+                            color: app.muted ? Style.text_muted : Style.text_fg
+                            font.family: Style.number_font
+                            font.pixelSize: Style.fs(-3)
+                            font.letterSpacing: 1
+                        }
+
+                        Peak.Gauge {
+                            id: app_gauge
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.round(Style.px(8))
+                            mode: "blocks"
+                            blocks: 10
+                            value: root.level_of(app.modelData)
+                            // Muted dims the gauge to 35 percent, as SheetOsd does.
+                            opacity: app.muted ? 0.35 : 1
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.topMargin: -Math.round(Style.px(8))
+                                anchors.bottomMargin: -Math.round(Style.px(8))
+                                onPressed: mouse => report(mouse.x)
+                                onPositionChanged: mouse => {
+                                    if (pressed) report(mouse.x);
+                                }
+
+                                function report(x) {
+                                    root.moved(app.modelData, Math.round(Math.max(0, Math.min(1, x / width)) * 100));
+                                }
+                            }
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Math.round(Style.px(44))
+                            horizontalAlignment: Text.AlignRight
+                            text: app.muted ? "MUTE" : Math.round(root.level_of(app.modelData) * 100) + "%"
+                            color: app.muted ? Style.pal.error : Style.text_muted
+                            font.family: Style.number_font
+                            font.pixelSize: Style.fs(-4)
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: Math.round(Style.px(18))
+                            Layout.preferredHeight: Math.round(Style.px(18))
+                            color: "transparent"
+                            border.width: 1
+                            border.color: app.muted ? Style.pal.error : Qt.alpha(Style.text_fg, 0.4)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "M"
+                                color: app.muted ? Style.pal.error : Style.text_muted
+                                font.family: Style.number_font
+                                font.pixelSize: Style.fs(-5)
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: root.mute_clicked(app.modelData)
+                            }
+                        }
+                    }
+
+                    // Accepting the wheel here keeps it from scrolling the viewport.
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: event => {
+                            root.wheeled(app.modelData, event);
+                            event.accepted = true;
+                        }
+                    }
                 }
             }
         }
-    }
 
-    Text {
-        visible: root.app_indices.length === 0
-        text: "No apps playing"
-        color: Style.text_dim
-        font.family: Style.font_family
-        font.pixelSize: Style.fs(-2)
+            Text {
+                visible: root.app_indices.length === 0
+                text: "No apps playing"
+                color: Style.text_dim
+                font.family: Style.font_family
+                font.pixelSize: Style.fs(-2)
+            }
+        }
     }
 }
