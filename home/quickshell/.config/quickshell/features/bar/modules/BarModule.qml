@@ -60,8 +60,13 @@ Item {
 
     Loader {
         active: Style.bar_module_chip && root.chip
-        anchors.fill: parent
+        anchors.fill: root.vertical ? parent : undefined
+        anchors.left: root.vertical ? undefined : parent.left
+        anchors.right: root.vertical ? undefined : parent.right
+        anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
         anchors.margins: -5
+        // On a horizontal bar the chip sets its own height, so no module's content makes it taller or shorter than its neighbours.
+        height: item ? item.implicitHeight : 0
         z: -1
         sourceComponent: Peak.ModuleChip {
             hovered: root.hovered
