@@ -75,7 +75,7 @@ function overrides(t, ctx) {
         chip_fg: ink,
         chip_border: ink_40,
         pill_chips: false,
-        card_layout: "rule",
+        card_layout: "peak",
         toggle_brackets: false,
         toggle_on: accent,
         toggle_off: ink_40,

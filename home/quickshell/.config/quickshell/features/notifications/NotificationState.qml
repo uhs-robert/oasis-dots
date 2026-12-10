@@ -6,6 +6,7 @@ import qs.features.popups
 import qs.features.audio
 import qs.core
 import "NotificationMarkup.js" as NotificationMarkup
+import "NotificationRows.js" as NotificationRows
 
 // One shared notification server for every bar/popup/toast. Entries wrap a tracked
 // Notification with the time it arrived; history and toasts are newest-first arrays.
@@ -292,6 +293,13 @@ Singleton {
         if (!entry) return;
         if (action) root.invoke_action(entry, action);
         else root.invoke_default(entry);
+    }
+
+    // A digit key runs the selected toast's nth app action (1 is the first). No such action leaves everything as it is.
+    function invoke_toast_action_at(digit) {
+        const entry = root.selected_toast();
+        const action = entry ? NotificationRows.action_for_digit(root.actions_of(entry), digit) : null;
+        if (action) root.invoke_action(entry, action);
     }
 
     function dismiss_selected_toast() {
