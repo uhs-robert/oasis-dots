@@ -5,15 +5,6 @@
 
 const columns = 3;
 
-function row_count(count, cols) {
-    return cols > 0 ? Math.ceil(count / cols) : 0;
-}
-
-// The grid row and column of cell `index`.
-function cell_pos(index, cols) {
-    return { row: Math.floor(index / cols), col: index % cols };
-}
-
 // Whether a menu row can be moved to and triggered.
 function selectable(row) {
     return !row.separator && row.enabled;

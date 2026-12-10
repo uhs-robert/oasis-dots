@@ -165,23 +165,23 @@ PeakSystemBody {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "u"
             label: "Update all"
-            on: true
-            onClicked: root.update_all()
+            active: true
+            onActivated: root.update_all()
         }
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "r"
             label: "Refresh"
-            onClicked: root.refresh()
+            onActivated: root.refresh()
         }
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "t"
             label: root.reminders_off ? "Reminders off" : "Reminders on"
-            onClicked: root.reminders()
+            onActivated: root.reminders()
         }
 
         Item { Layout.fillWidth: true }

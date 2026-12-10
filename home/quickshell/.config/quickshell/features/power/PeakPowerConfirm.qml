@@ -36,28 +36,28 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             tall: true
-            selected: true
+            focused: true
             key: "y"
             glyph: root.question !== "" ? "\u{f012c}" : Power.glyphs[root.action] || ""
             label: root.question !== "" ? "Yes" : root.yes_label !== "" ? root.yes_label : (Power.labels[root.action] || "Confirm") + "?"
             hint: root.question !== "" ? "" : root.hints[root.action] || ""
             edge: root.question !== "" ? "transparent" : Power.color(root.action, Style) || "transparent"
-            onClicked: root.confirmed()
+            onActivated: root.confirmed()
         }
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             tall: true
             key: "n"
-            glyph: root.question !== "" ? "\u{f0156}" : "\u{f0156}"
+            glyph: "\u{f0156}"
             label: root.question !== "" ? "No" : root.no_label
             hint: root.question !== "" ? "" : root.no_hint
-            onClicked: root.cancelled()
+            onActivated: root.cancelled()
         }
     }
 }

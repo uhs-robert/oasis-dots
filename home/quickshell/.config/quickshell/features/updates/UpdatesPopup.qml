@@ -16,7 +16,7 @@ Popup {
     popup_name: "updates"
     preferred_width: 520
     title_value: root.peak_active ? UpdatesState.total + " PENDING" : ""
-    title_status: root.peak_layout || root.st.title_status
+    title_status: root.peak_active || root.st.title_status
     footer_override: root.peak_active ? "Tab/[ ] views · hjkl move · gg/G ends · u update · r refresh · t reminders · q close" : ""
     fit_island: true
     min_width: 400
@@ -247,7 +247,7 @@ Popup {
                 Text {
                     width: Math.min(implicitWidth, parent.width)
                     elide: Text.ElideRight
-                    text: UpdatesState.checking ? "Checking…" : UpdatesState.error ? UpdatesState.error : UpdatesState.reminders_off ? "Reminders off · t turns them on" : (UpdatesState.last_checked > 0 ? TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked")
+                    text: UpdatesState.checking ? "Checking…" : UpdatesState.error ? UpdatesState.error : UpdatesState.reminders_off ? "Reminders off · t turns them on" : (UpdatesState.last_checked > 0 ? "Checked " + TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked")
                     color: UpdatesState.error && !UpdatesState.checking ? Style.pal.warning : root.st.text_muted
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-3)

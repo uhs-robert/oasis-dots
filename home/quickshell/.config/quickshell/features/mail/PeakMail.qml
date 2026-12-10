@@ -116,17 +116,17 @@ PeakSystemBody {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "i"
             label: "Inbox"
-            onClicked: root.inbox()
+            onActivated: root.inbox()
         }
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "u"
             label: "Next unread"
-            on: true
-            onClicked: root.next_unread()
+            active: true
+            onActivated: root.next_unread()
         }
 
         Item { Layout.fillWidth: true }

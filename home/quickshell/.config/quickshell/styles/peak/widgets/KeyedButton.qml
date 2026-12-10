@@ -5,7 +5,9 @@ import qs.ui.keys
 
 // An outlined button with a key cap and a label: `[ENTER] OPEN`. The edge is the dim ink; hover, focus or `active` (a
 // switch that is on, the current tab) turn it to the accent. A style with chip_outline off paints a focused button
-// solid instead, as its other action chips do. Without a `key` the cap is left out.
+// solid instead, as its other action chips do. Without a `key` the cap is left out. With `tall` it is a tile instead:
+// a glyph over the label and a hint line, the key cap in the corner, a selection fill when focused or active, and an
+// `edge` color for a danger action (power confirm, the start sessions).
 Item {
     id: root
 
@@ -18,19 +20,30 @@ Item {
     property bool key_enabled: true
     // The most width the button may take; a longer label is elided. 0 means no limit.
     property real max_width: 0
+    property bool tall: false
+    property string glyph: ""
+    property string hint: ""
+    property color edge: "transparent"
+    readonly property bool has_edge: root.edge.a > 0
     readonly property bool hovered: area.containsMouse
     readonly property bool lit: root.focused || root.hovered
     readonly property bool solid: root.focused && !Style.chip_outline
     // Inverse-selection styles fill a latched button in the selection color, so its label takes the one inverse ink.
     readonly property bool inverted: root.active && Style.selection_inverse
+    // The tall tile fills in the selection color for focus as well as for active, so both take the inverse ink.
+    readonly property bool tall_lit: root.focused || root.active
+    readonly property bool tall_inverted: root.tall_lit && Style.selection_inverse
+    readonly property color tall_ink: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active ? Style.text_accent : Style.text_fg
+    readonly property color tall_muted: root.tall_inverted ? Style.selection_fg : Style.text_muted
 
     signal activated()
 
-    implicitWidth: root.max_width > 0 ? Math.min(row.implicitWidth + Style.px(16), root.max_width) : row.implicitWidth + Style.px(16)
-    implicitHeight: Math.round(Style.px(26))
+    implicitWidth: root.tall ? Math.round(Style.px(90)) : root.max_width > 0 ? Math.min(row.implicitWidth + Style.px(16), root.max_width) : row.implicitWidth + Style.px(16)
+    implicitHeight: root.tall ? Math.round(Style.px(76)) : Math.round(Style.px(26))
     opacity: root.key_enabled ? 1 : 0.35
 
     Rectangle {
+        visible: !root.tall
         anchors.fill: parent
         color: root.solid ? Style.chip_pick : root.active ? Style.selection_bg : "transparent"
         border.width: 1
@@ -39,6 +52,7 @@ Item {
 
     RowLayout {
         id: row
+        visible: !root.tall
         anchors.centerIn: parent
         width: Math.min(implicitWidth, root.width - Style.px(16))
         spacing: Style.px(7)
@@ -60,6 +74,74 @@ Item {
             font.pixelSize: Style.fs(-3)
             font.letterSpacing: 1.5
             font.capitalization: Font.AllUppercase
+        }
+    }
+
+    Rectangle {
+        visible: root.tall
+        anchors.fill: parent
+        color: root.tall_lit ? Style.selection_bg : "transparent"
+        border.width: 1
+        border.color: root.has_edge ? root.edge : root.tall_lit ? Style.text_accent : root.hovered ? Style.text_fg : Qt.alpha(Style.text_fg, 0.4)
+    }
+
+    ColumnLayout {
+        visible: root.tall
+        anchors.centerIn: parent
+        spacing: Math.round(Style.px(2))
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.glyph !== ""
+            text: root.glyph
+            color: root.tall_ink
+            font.family: Style.font_family
+            font.pixelSize: Style.fs(5)
+        }
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: root.width - Math.round(Style.px(8))
+            elide: Text.ElideRight
+            text: root.label
+            color: root.tall_ink
+            font.family: Style.font_family
+            font.pixelSize: Style.fs(-3)
+        }
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.hint !== ""
+            text: root.hint.toUpperCase()
+            color: root.tall_muted
+            font.family: Style.number_font
+            font.pixelSize: Style.fs(-5)
+            font.letterSpacing: 1
+        }
+    }
+
+    // The tile's key cap is a plain box so it can take the edge or the inverse ink, which KeyBadge cannot.
+    Rectangle {
+        visible: root.tall && root.key !== ""
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Math.round(Style.px(5))
+        implicitWidth: Math.max(Math.round(Style.px(15)), tall_key.implicitWidth + Math.round(Style.px(8)))
+        implicitHeight: Math.round(Style.px(15))
+        width: implicitWidth
+        height: implicitHeight
+        color: "transparent"
+        border.width: 1
+        border.color: root.tall_inverted ? Style.selection_fg : Qt.alpha(root.has_edge ? root.edge : Style.text_accent, 0.7)
+
+        Text {
+            id: tall_key
+            anchors.centerIn: parent
+            text: root.key
+            color: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : Style.text_accent
+            font.family: Style.number_font
+            font.pixelSize: Style.fs(-5)
+            font.bold: true
         }
     }
 
