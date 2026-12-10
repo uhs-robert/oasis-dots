@@ -585,6 +585,7 @@ Item {
                             workspace_id: pill.modelData.id
                             glyph: pill.glyph
                             icon_opacity: pill.map && !pill.modelData.focused ? 0.6 : 1
+                            tint: root.cells ? (pill.modelData.urgent === true ? Theme.theme_label : pill.modelData.focused && icon_item.index === 0 ? Style.text_accent : "transparent") : "transparent"
                             width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes || root.cells ? 0 : 4)
                             height: width
                             transform: Translate { y: pill.hop && Hyprland.activeToplevel === icon_item.modelData ? -2 : 0 }

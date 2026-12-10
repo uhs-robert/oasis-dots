@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Widgets
 import qs.features.popups
 
@@ -11,6 +12,8 @@ Item {
     property int workspace_id: 0
     property real glyph: 16
     property real icon_opacity: 1
+    // Recolours the icon to this colour when it is not transparent; the effect layer exists only while tinted.
+    property color tint: "transparent"
     // Art drawn under the icon, e.g. a materia slot.
     default property alias underlay: under.data
 
@@ -30,6 +33,11 @@ Item {
         implicitSize: root.glyph
         opacity: root.dragging ? 0.35 : root.icon_opacity
         source: WindowState.icon_for(root.modelData)
+        layer.enabled: root.tint.a > 0
+        layer.effect: MultiEffect {
+            colorization: 1
+            colorizationColor: root.tint
+        }
     }
 
     MouseArea {
