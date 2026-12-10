@@ -19,6 +19,8 @@ Item {
     readonly property bool hovered: area.containsMouse
     readonly property bool lit: root.focused || root.hovered
     readonly property bool solid: root.focused && !Style.chip_outline
+    // Inverse-selection styles fill a latched button in the selection color, so its label takes the one inverse ink.
+    readonly property bool inverted: root.active && Style.selection_inverse
 
     signal activated()
 
@@ -47,7 +49,7 @@ Item {
 
         Text {
             text: root.label
-            color: root.solid ? Style.pal.bg_crust : root.active && !root.lit ? Style.text_accent : Style.text_fg
+            color: root.solid ? Style.pal.bg_crust : root.inverted ? Style.selection_fg : root.active && !root.lit ? Style.text_accent : Style.text_fg
             font.family: Style.number_font
             font.pixelSize: Style.fs(-3)
             font.letterSpacing: 1.5
