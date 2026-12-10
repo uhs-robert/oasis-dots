@@ -660,7 +660,8 @@ PanelWindow {
                     level: 0
                     warm: !root.vox_recording
                     number: root.elapsed
-                    label: root.vox_recording ? "Mic level" : "Last recording"
+                    label: "Last recording"
+                    wave_label: "Newest right"
                     centre_label: "Working"
                     icon: Component {
                         BarIcon {
@@ -668,7 +669,7 @@ PanelWindow {
                             variant: root.vox_recording ? "idle" : "wait"
                             glyph: root.glyph
                             font_family: Theme.font_family
-                            glyph_size: Style.px(26)
+                            glyph_size: root.vox_recording ? Style.px(20) : Style.px(26)
                             tint: root.vox_recording ? Style.text_accent : Theme.warning
                         }
                     }

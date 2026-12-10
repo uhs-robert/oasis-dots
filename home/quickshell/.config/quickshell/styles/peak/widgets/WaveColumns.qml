@@ -14,7 +14,8 @@ Item {
     property color tint: Style.text_accent
 
     readonly property int column_count: 40
-    readonly property real pitch: root.width / root.column_count
+    readonly property int gap: 2
+    readonly property int bar_width: Math.max(2, Math.floor((root.width - root.gap * (root.column_count - 1)) / root.column_count))
     property var wave_levels: []
     property double last_tick: 0
 
@@ -68,8 +69,8 @@ Item {
             required property int index
             readonly property real level: root.envelope[index]
 
-            x: Math.round(index * root.pitch)
-            width: Math.max(2, Math.round(root.pitch) - 3)
+            x: index * (root.bar_width + root.gap)
+            width: root.bar_width
             height: Math.max(2, Math.round(root.height * level))
             y: Math.round((root.height - height) / 2)
             color: Qt.alpha(root.tint, 0.55)

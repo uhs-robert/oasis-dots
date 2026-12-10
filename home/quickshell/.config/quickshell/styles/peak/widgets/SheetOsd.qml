@@ -4,8 +4,8 @@ import qs.core
 import qs.theme
 
 // Peak's OSD card, the sheet memory card: a boxed glyph, a big readout and its label, then 15 blocks over a scale row.
-// One card serves volume, brightness and voice. A voice recording swaps the blocks and scale for the mic's columns in the
-// same height, so the card keeps its size across the phases. Transcribing sweeps a lit run across the blocks.
+// One card serves volume, brightness and voice. Transcribing sweeps a lit run across the blocks. A voice recording
+// (`wave`) is board variant B instead: a bare mic, the elapsed time, a note on the right and the mic's columns below.
 ColumnLayout {
     id: root
 
@@ -22,8 +22,10 @@ ColumnLayout {
     property Component icon: null
     // The accent tint of lit blocks and the glyph, or the warning tint.
     property bool warm: false
-    // The mic columns in place of the blocks and scale row.
+    // Variant B's recording layout in place of the card body.
     property bool wave: false
+    // The note at the right of the recording row.
+    property string wave_label: ""
     // The waveform source, supplied by the OSD so this widget stays out of features/voice.
     property var sample: n => new Array(n).fill(0)
     property real gain: 1
@@ -41,6 +43,7 @@ ColumnLayout {
     implicitWidth: root.sheet_width
 
     RowLayout {
+        visible: !root.wave
         Layout.fillWidth: true
         spacing: Style.px(12)
 
@@ -84,12 +87,12 @@ ColumnLayout {
 
     Item {
         id: meter_slot
+        visible: !root.wave
         Layout.preferredWidth: root.sheet_width
         Layout.preferredHeight: root.block_height + Style.px(4) + root.scale_height
 
         Gauge {
             id: blocks
-            visible: !root.wave
             width: root.sheet_width
             height: root.block_height
             mode: "blocks"
@@ -131,17 +134,7 @@ ColumnLayout {
             }
         }
 
-        WaveColumns {
-            visible: root.wave
-            anchors.fill: parent
-            running: root.wave_running && root.wave
-            sample: root.sample
-            gain: root.gain
-            tint: root.tone
-        }
-
         Item {
-            visible: !root.wave
             y: root.block_height + Style.px(4)
             width: parent.width
             height: root.scale_height
@@ -194,5 +187,42 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    RowLayout {
+        visible: root.wave
+        Layout.fillWidth: true
+        spacing: Style.px(12)
+
+        Loader { sourceComponent: root.icon }
+
+        Text {
+            text: root.number
+            color: Style.text_fg
+            font.family: Style.number_font
+            font.pixelSize: Style.px(40)
+            font.features: { "tnum": 1 }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignRight
+            text: root.wave_label.toUpperCase()
+            color: Style.text_muted
+            font.family: Style.number_font
+            font.pixelSize: Style.fs(-4)
+            font.letterSpacing: 2
+        }
+    }
+
+    WaveColumns {
+        visible: root.wave
+        Layout.fillWidth: true
+        Layout.topMargin: Style.px(4)
+        Layout.preferredHeight: Style.px(44)
+        running: root.wave_running && root.wave
+        sample: root.sample
+        gain: root.gain
+        tint: root.tone
     }
 }
