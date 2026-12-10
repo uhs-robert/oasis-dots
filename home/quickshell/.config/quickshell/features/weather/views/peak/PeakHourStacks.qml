@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.styles.peak.widgets
-import qs.features.weather
 import qs.features.weather.views.shared
 import "PeakStacks.js" as Stacks
 
@@ -85,7 +84,8 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: slot.modelData.pop + "%"
+                    // A pop of -1 means no forecast hour matched (an air hour), so nothing is claimed.
+                    text: slot.modelData.pop >= 0 ? slot.modelData.pop + "%" : ""
                     color: slot.modelData.pop > 0 ? Theme.info : Style.text_muted
                     font.family: Style.font_family
                     font.pixelSize: Style.fs(-6)

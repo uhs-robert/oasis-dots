@@ -52,14 +52,25 @@ ColumnLayout {
 
     readonly property real bracket_space: root.st.tab_brackets.a > 0 && !root.chips ? label_metrics.advanceWidth("[]") + 4 : 0
 
-    // A badged tab is wider by its count box; MenuTab draws the box at about this width.
-    readonly property real badge_w: 22
+    // Same font as MenuTab's count box, so the room reserved for it follows the style's font and scale.
+    FontMetrics {
+        id: badge_metrics
+        font.family: root.st.label_font_family
+        font.pixelSize: Math.max(8, root.font_size - 2)
+    }
+
+    // A badged tab is wider by its count box and the gap before it, as MenuTab draws them.
+    function badge_room(index) {
+        const badge = root.tab_badges[index];
+        if (!badge) return 0;
+        return Math.max(badge_metrics.height + 2, badge_metrics.advanceWidth(String(badge.count)) + 6) + 6;
+    }
 
     function needs(list) {
         // Reading .font re-runs dependent bindings when the style changes the font.
         const f = label_metrics.font;
         const hand = root.st.hand_cursor ? 20 : 0;
-        return list.map((l, i) => (root.tab_badges[i] ? root.badge_w : 0) + (root.pills ? label_metrics.advanceWidth(root.st.chip_brackets ? "[" + l + "]" : l) + 20 + hand : label_metrics.advanceWidth(l) + 12 + root.key_space + root.bracket_space + hand));
+        return list.map((l, i) => root.badge_room(i) + (root.pills ? label_metrics.advanceWidth(root.st.chip_brackets ? "[" + l + "]" : l) + 20 + hand : label_metrics.advanceWidth(l) + 12 + root.key_space + root.bracket_space + hand));
     }
 
     // Fewest balanced rows of consecutive indices whose widths fit `avail`.

@@ -504,7 +504,7 @@ Popup {
                 current: root.current_tab
                 tab_height: Style.px(26)
                 // Peak colors the Alerts tab and counts the alerts in it; the other styles leave tab_badges empty.
-                tab_badges: Style.weather_header === "peak" && root.has_alerts ? ({ 2: { count: WeatherState.alerts.length, color: WeatherState.alert_color(WeatherState.alerts[0].severity) } }) : ({})
+                tab_badges: Style.weather_header === "peak" && root.has_alerts ? ({ [root.tabs.length - 1]: { count: WeatherState.alerts.length, color: WeatherState.alert_color(WeatherState.alerts[0].severity) } }) : ({})
                 onPicked: i => {
                     root.set_tab(i);
                     ThemeAudio.play("cursor");

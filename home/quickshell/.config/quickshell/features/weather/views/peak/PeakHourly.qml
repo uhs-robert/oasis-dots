@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.core
 import qs.theme
 import qs.features.weather
 import "PeakStacks.js" as Stacks
@@ -18,7 +17,6 @@ Item {
     property real scroll_x: 0
     property var on_scroll: function (x) {}
 
-    readonly property var sub_names: ["TEMP", "PRECIP", "WIND", "UV", "HUMID"]
     // Heavy rain in the forecast's own unit, so amount text and the stack agree in mm and inches.
     readonly property real precip_full_scale: WeatherState.metric ? 5 : 0.2
 
