@@ -47,6 +47,8 @@ BarModule {
         return "level_4";
     }
 
+    chip_alert: has_battery && !charging && percent <= 20
+
     readonly property color glyph_color: {
         if (charging || power_state === UPowerDeviceState.FullyCharged) return Theme.theme_primary;
         if (percent <= 20) return Theme.theme_label;

@@ -113,7 +113,7 @@ function overrides(t, ctx) {
         small: {
             frame_pad: 8
         }
-    }, frame_overrides(ink, accent, accent_tint), workspace_overrides());
+    }, frame_overrides(ink, accent, accent_tint), workspace_overrides(), module_overrides());
 }
 
 // The bar's workspaces: boxed app-icon cells, drawn by styles/peak/widgets/WorkspaceCells.qml in the
@@ -146,5 +146,16 @@ function frame_overrides(ink, accent, accent_tint) {
         title_index: ["start", "volume", "notifications", "weather", "media", "clock", "battery", "network", "bluetooth", "system", "updates", "tray", "keeptabs", "settings"],
         title_trail: "transparent",
         title_readout: "{code} · LINK"
+    };
+}
+
+// The bar modules, variant C of the reticle-bar-modules board: the Peak icon set (solid accent blocks),
+// each module in an outlined chip and the KeepTabs scan-line sweep for its wait and done cues.
+function module_overrides() {
+    return {
+        bar_icon_set: "peak",
+        bar_module_chip: true,
+        wait_anim: "sweep",
+        done_anim: "sweep"
     };
 }

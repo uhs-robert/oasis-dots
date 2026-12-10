@@ -28,6 +28,11 @@ BarModule {
     readonly property bool wait_hides_glyph: wait_loader.item ? wait_loader.item.hides_glyph : false
     // Half the island's module spacing, which is also its edge padding.
     readonly property real edge_room: 8
+    // Peak's scan-line strip, eight cells under each glyph. It needs the height, so a side bar goes without.
+    readonly property bool strip_on: Style.wait_anim === "sweep" && !root.vertical
+    readonly property real strip_gap: 1
+    readonly property real strip_height: 2
+    readonly property real strip_room: 3
 
     function play_wait(nudge) {
         if (!root.groups.some(g => g.glyph === KeeptabsState.wait_glyph)) return;
@@ -138,7 +143,7 @@ BarModule {
                 readonly property Item count_text: badge.count_item
                 readonly property real content_width: badge.implicitWidth
                 implicitWidth: badge.implicitWidth
-                implicitHeight: badge.implicitHeight
+                implicitHeight: badge.implicitHeight + (root.strip_on ? root.strip_room + root.strip_height : 0)
 
                 // Its slot reaches half the row spacing past each side, or the island's spacing at the module's ends.
                 readonly property var slot: {
@@ -158,7 +163,14 @@ BarModule {
                         badge_bottom: count_text.y + count_text.height - cy,
                         badge_x: count_text.x - cx,
                         badge_y: count_text.y - cy,
-                        count: group.modelData.count
+                        count: group.modelData.count,
+                        strip: {
+                            x: -cx,
+                            y: badge.implicitHeight + root.strip_room - cy,
+                            w: group.content_width,
+                            h: root.strip_height,
+                            gap: root.strip_gap
+                        }
                     };
                 }
 
@@ -178,15 +190,33 @@ BarModule {
                     value: group.slot
                 }
 
+                Row {
+                    visible: root.strip_on
+                    y: badge.implicitHeight + root.strip_room
+                    spacing: root.strip_gap
+
+                    Repeater {
+                        model: 8
+
+                        Rectangle {
+                            width: (group.content_width - 7 * root.strip_gap) / 8
+                            height: root.strip_height
+                            color: group.is_done || group.is_wait ? Qt.alpha(badge.tint, 0.5) : Qt.alpha(Style.bar_fg, 0.22)
+                        }
+                    }
+                }
+
                 BadgedGlyph {
                     id: badge
+                    icon_name: Style.bar_icon_set === "peak" ? "keeptabs" : ""
+                    icon_variant: group.is_done ? "done" : group.is_wait ? "wait" : "running"
                     glyph: group.modelData.glyph
                     count: group.modelData.count
                     tint: group.modelData.color || Theme.theme_primary
                     // Pango rise is in 1/1024 pt; keeptabs uses +-1024 to bob the running icon.
                     // The robot's body sits low under its antenna, so the bob is lifted 2px to center the body.
                     glyph_rise: group.modelData.rise ? group.modelData.rise + 2048 : 0
-                    glyph_opacity: (group.is_done && pulse_loader.active) || (group.is_wait && root.wait_hides_glyph) ? 0 : 1
+                    glyph_opacity: (group.is_done && pulse_loader.item && pulse_loader.item.hides_glyph) || (group.is_wait && root.wait_hides_glyph) ? 0 : 1
                 }
             }
         }

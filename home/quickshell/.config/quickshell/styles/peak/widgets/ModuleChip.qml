@@ -1,0 +1,52 @@
+import QtQuick
+import qs.theme
+
+// A bar module's outlined chip (Peak): a 1px edge, 11px corner ticks that appear on hover, and an alert edge. Fills its parent, which sets the margins.
+Item {
+    id: root
+
+    property bool hovered: false
+    property bool alert: false
+
+    readonly property color edge: root.alert ? Theme.theme_label : Style.bar_border_color
+    readonly property color tick: root.alert ? Theme.theme_label : Theme.theme_primary
+    readonly property int tick_length: 11
+
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        border.width: 1
+        border.color: root.hovered ? root.tick : root.edge
+    }
+
+    Repeater {
+        model: root.hovered ? 4 : 0
+
+        Item {
+            id: corner
+            required property int index
+            readonly property bool at_right: index % 2 === 1
+            readonly property bool at_bottom: index >= 2
+            x: at_right ? root.width - width : 0
+            y: at_bottom ? root.height - height : 0
+            width: root.tick_length
+            height: root.tick_length
+
+            Rectangle {
+                x: corner.at_right ? corner.width - width : 0
+                y: corner.at_bottom ? corner.height - height : 0
+                width: corner.width
+                height: 2
+                color: root.tick
+            }
+
+            Rectangle {
+                x: corner.at_right ? corner.width - width : 0
+                y: corner.at_bottom ? corner.height - height : 0
+                width: 2
+                height: corner.height
+                color: root.tick
+            }
+        }
+    }
+}

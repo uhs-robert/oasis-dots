@@ -46,9 +46,12 @@ Item {
     readonly property bool target_lock: root.mode === "lock"
     readonly property bool ring_lock: root.mode === "ring"
     readonly property bool shooting: root.mode === "shooting_star"
+    // sweep (Peak): cells fill left to right in the module's strip, then it fades. The module's own glyph stays, so none of the other effects draw.
+    readonly property bool sweep: root.mode === "sweep"
+    readonly property bool hides_glyph: !root.sweep
     // lcd reuses the pixel stepping/snapping machinery, just on a coarser refresh.
     readonly property bool stepped: root.pixel || root.lcd || root.levelup
-    readonly property int duration: root.hev || root.acquired ? (root.nudge ? 700 : 1000) : root.levelup ? (root.nudge ? 500 : 800) : root.target_lock ? (root.nudge ? 600 : 900) : (root.shooting ? 1000 : root.lcd ? 1300 : 1100) - (root.nudge ? 400 : 0)
+    readonly property int duration: root.hev || root.acquired || root.sweep ? (root.nudge ? 700 : 1000) : root.levelup ? (root.nudge ? 500 : 800) : root.target_lock ? (root.nudge ? 600 : 900) : (root.shooting ? 1000 : root.lcd ? 1300 : 1100) - (root.nudge ? 400 : 0)
     property real elapsed
     readonly property real t: root.pixel ? Math.floor(root.elapsed / 80) * 80 : root.lcd ? Math.floor(root.elapsed / 100) * 100 : root.elapsed
     // lcd's final blink phase fills the last 200ms, once the hearts are done.
@@ -98,7 +101,7 @@ Item {
 
     Rectangle {
         readonly property real p: root.phase(0, 600)
-        visible: !root.hev && !root.levelup && !root.fanfare && !root.acquired && !root.target_lock && !root.ring_lock && !root.shooting && p > 0 && p < 1
+        visible: !root.hev && !root.levelup && !root.fanfare && !root.acquired && !root.target_lock && !root.ring_lock && !root.shooting && !root.sweep && p > 0 && p < 1
         width: root.stepped ? 2 * Math.round((root.ring_min + (root.ring_max - root.ring_min) * p) / 2) : root.ring_min + (root.ring_max - root.ring_min) * root.out_quad(p)
         height: width
         x: -width / 2
@@ -111,7 +114,7 @@ Item {
     }
 
     Repeater {
-        model: root.hev || root.levelup || root.fanfare || root.acquired || root.target_lock || root.ring_lock || root.shooting ? [] : root.nudge ? [{ dx: 0, delay: 100 }] : [{ dx: -3, delay: 120 }, { dx: 3, delay: 260 }, { dx: 0, delay: 400 }]
+        model: root.hev || root.levelup || root.fanfare || root.acquired || root.target_lock || root.ring_lock || root.shooting || root.sweep ? [] : root.nudge ? [{ dx: 0, delay: 100 }] : [{ dx: -3, delay: 120 }, { dx: 3, delay: 260 }, { dx: 0, delay: 400 }]
 
         Item {
             id: heart
@@ -361,7 +364,7 @@ Item {
         style: root.hev_flash || root.acq_flash ? Text.Outline : Style.bar_text_style
         styleColor: root.hev_flash ? Qt.alpha(Style.pal.ok, 0.7) : root.acq_flash ? Qt.alpha(root.color, 0.8) : Style.bar_glow_color
         scale: root.hev || root.fanfare || root.acquired ? 1 : root.pop_scale
-        visible: !root.lcd || root.elapsed < root.blink_start || root.blink_step % 2 === 1
+        visible: root.hides_glyph && (!root.lcd || root.elapsed < root.blink_start || root.blink_step % 2 === 1)
     }
 
     // Above the pickup + and the energy tank, which come to rest over the badge.
@@ -424,5 +427,32 @@ Item {
         border.width: 1
         border.color: root.color
         opacity: (root.nudge ? 0.7 : 1) * (p < 1 ? 1 : 1 - root.phase(600, Math.max(1, root.duration - 600)))
+    }
+
+    // The strip Keeptabs.qml draws under the glyph, filled by lit cells.
+    Item {
+        id: sweep_fill
+        readonly property var strip: root.slot ? root.slot.strip : null
+        readonly property int cell_count: 8
+        readonly property real cell_width: strip ? (strip.w - (cell_count - 1) * strip.gap) / cell_count : 0
+        readonly property int lit: Math.ceil(cell_count * root.phase(0, root.nudge ? 500 : 700))
+
+        visible: root.sweep && !!strip
+        x: strip ? strip.x : 0
+        y: strip ? strip.y : 0
+        opacity: (root.nudge ? 0.6 : 1) * (1 - root.phase(root.duration - 200, 200))
+
+        Repeater {
+            model: sweep_fill.cell_count
+
+            Rectangle {
+                required property int index
+                visible: index < sweep_fill.lit
+                x: index * (sweep_fill.cell_width + sweep_fill.strip.gap)
+                width: sweep_fill.cell_width
+                height: sweep_fill.strip.h
+                color: root.color
+            }
+        }
     }
 }
