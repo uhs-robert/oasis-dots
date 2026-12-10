@@ -162,6 +162,7 @@ OUTSIDE_REFS = [
     ("home/quickshell/tests/input_settings/run_js.js", "features/settings/HyprInputValidation.js"),
     ("home/quickshell/tests/notification_markup.js", "features/notifications/NotificationMarkup.js"),
     ("home/quickshell/tests/toast_extent.js", "features/notifications/ToastExtent.js"),
+    ("home/quickshell/tests/notification_rows.js", "features/notifications/NotificationRows.js"),
     ("home/quickshell/tests/cava_viewers.js", "features/media/CavaViewers.js"),
     ("home/quickshell/tests/style_title_readout.js", "theme/StyleSchema.js"),
     ("home/quickshell/tests/ansi_text.js", "features/launcher/AnsiText.js"),
