@@ -1,0 +1,313 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Services.Pipewire
+import qs.theme
+import qs.features.popups.frames
+import qs.styles.peak.widgets as Peak
+
+// Peak's volume sheet: the default output and input as reading tiles, the devices as numbered memory-card slots, then
+// one gauge row per app. A view over VolumePopup's rows: the popup keeps the keys and the cursor, `selected` is the row
+// index under it, and a click, drag or wheel is reported back as a signal.
+PeakSystemBody {
+    id: root
+
+    // The popup's rows, each { type, node }, and the row index under the cursor.
+    property var rows: []
+    property int selected: -1
+    property real max_height: 600
+    property var row_label: row => ""
+    property var row_key: index => ""
+
+    signal picked(int index)
+    signal default_picked(int index)
+    signal moved(int index, int pct)
+    signal wheeled(int index, var event)
+    signal mute_clicked(int index)
+
+    readonly property int cell_gap: Math.round(Style.px(8))
+    readonly property int app_row_height: Math.round(Style.px(30))
+    readonly property var tile_indices: [root.index_of("sink_slider"), root.index_of("source_slider")]
+    readonly property var device_indices: root.rows.map((r, i) => r.type === "sink_device" || r.type === "source_device" ? i : -1).filter(i => i >= 0)
+    readonly property var app_indices: root.rows.map((r, i) => r.type === "stream" ? i : -1).filter(i => i >= 0)
+
+    function index_of(type) {
+        return root.rows.findIndex(r => r.type === type);
+    }
+
+    function audio_of(index) {
+        const row = root.rows[index];
+        return row && row.node ? row.node.audio : null;
+    }
+
+    function level_of(index) {
+        const a = root.audio_of(index);
+        return a ? a.volume : 0;
+    }
+
+    function muted_of(index) {
+        const a = root.audio_of(index);
+        return !!a && a.muted;
+    }
+
+    function is_default(row) {
+        return row.node === Pipewire.defaultAudioSink || row.node === Pipewire.defaultAudioSource;
+    }
+
+    // Brings an app row into view; tiles and cards are always in view.
+    function reveal(index) {
+        const n = root.app_indices.indexOf(index);
+        if (n >= 0) apps.positionViewAtIndex(n, ListView.Contain);
+    }
+
+    RowLayout {
+        id: tiles
+        Layout.fillWidth: true
+        spacing: root.cell_gap
+
+        Repeater {
+            model: root.tile_indices
+
+            Item {
+                id: tile_cell
+                required property int modelData
+                required property int index
+                readonly property bool is_out: index === 0
+                readonly property bool present: modelData >= 0
+                readonly property bool muted: root.muted_of(modelData)
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                implicitHeight: tile.implicitHeight
+
+                Peak.ReadingTile {
+                    id: tile
+                    anchors.fill: parent
+                    // A muted tile dims as a whole; the red edge and chip below stay at full strength.
+                    opacity: tile_cell.muted ? 0.65 : 1
+                    clickable: tile_cell.present
+                    adjustable: tile_cell.present
+                    label: tile_cell.is_out ? "Output" : "Input"
+                    value: !tile_cell.present ? "--" : tile_cell.muted ? "MUTE" : String(Math.round(root.level_of(tile_cell.modelData) * 100))
+                    unit: tile_cell.present && !tile_cell.muted ? "%" : ""
+                    sub: !tile_cell.present ? "None" : root.row_label(root.rows[tile_cell.modelData])
+                    gauge: tile_cell.present ? root.level_of(tile_cell.modelData) : -1
+                    selected: root.selected === tile_cell.modelData
+                    onClicked: root.picked(tile_cell.modelData)
+                    onMoved: pct => root.moved(tile_cell.modelData, pct)
+                    onWheeled: event => root.wheeled(tile_cell.modelData, event)
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: tile_cell.muted
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Style.pal.error
+                }
+
+                Rectangle {
+                    visible: tile_cell.muted
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: Math.round(Style.px(8))
+                    anchors.rightMargin: Math.round(Style.px(10))
+                    width: chip_text.implicitWidth + Math.round(Style.px(8))
+                    height: chip_text.implicitHeight + Math.round(Style.px(2))
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Style.pal.error
+
+                    Text {
+                        id: chip_text
+                        anchors.centerIn: parent
+                        text: "MUTED"
+                        color: Style.pal.error
+                        font.family: Style.number_font
+                        font.pixelSize: Style.fs(-5)
+                        font.letterSpacing: 1
+                    }
+                }
+            }
+        }
+    }
+
+    PeakSectionLabel {
+        id: devices_label
+        visible: root.device_indices.length > 0
+        label: "Devices"
+    }
+
+    GridLayout {
+        id: cards
+        Layout.fillWidth: true
+        visible: root.device_indices.length > 0
+        columns: 2
+        columnSpacing: root.cell_gap
+        rowSpacing: root.cell_gap
+        uniformCellWidths: true
+
+        Repeater {
+            model: root.device_indices
+
+            Peak.CardSlot {
+                id: card
+                required property int modelData
+                readonly property var row: root.rows[modelData]
+                readonly property bool is_out: row.type === "sink_device"
+                readonly property bool is_default: root.is_default(row)
+
+                Layout.fillWidth: true
+                label: (is_out ? "OUT" : "IN") + (is_default ? " / DEFAULT" : "")
+                name: root.row_label(row)
+                mark: root.row_key(modelData)
+                selected: root.selected === modelData
+                onClicked: {
+                    root.picked(modelData);
+                    root.default_picked(modelData);
+                }
+
+                Rectangle {
+                    parent: card
+                    visible: card.is_default
+                    x: 0
+                    y: 0
+                    width: Math.round(Style.px(3))
+                    height: card.height
+                    color: Style.text_accent
+                }
+            }
+        }
+
+        // An odd count leaves the last cell as the empty slot.
+        Peak.CardSlot {
+            visible: root.device_indices.length % 2 === 1
+            Layout.fillWidth: true
+            dashed: true
+        }
+    }
+
+    PeakSectionLabel {
+        id: apps_label
+        label: "Apps"
+    }
+
+    ListView {
+        id: apps
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, Math.max(3 * root.app_row_height, root.max_height - tiles.implicitHeight - devices_label.implicitHeight - cards.implicitHeight - apps_label.implicitHeight - 5 * root.cell_gap))
+        visible: root.app_indices.length > 0
+        clip: true
+        interactive: contentHeight > height
+        model: root.app_indices
+
+        delegate: Item {
+            id: app
+            required property int modelData
+            readonly property bool is_selected: root.selected === modelData
+            readonly property bool muted: root.muted_of(modelData)
+
+            width: apps.width
+            height: root.app_row_height
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.topMargin: 1
+                anchors.bottomMargin: 1
+                color: app.is_selected ? Style.selection_bg : "transparent"
+                border.width: app.is_selected ? 1 : 0
+                border.color: Style.text_accent
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Math.round(Style.px(8))
+                anchors.rightMargin: Math.round(Style.px(8))
+                spacing: Math.round(Style.px(12))
+
+                Text {
+                    Layout.preferredWidth: Math.round(Style.px(140))
+                    elide: Text.ElideRight
+                    text: root.row_label(root.rows[app.modelData]).toUpperCase()
+                    textFormat: Text.PlainText
+                    color: app.muted ? Style.text_muted : Style.text_fg
+                    font.family: Style.number_font
+                    font.pixelSize: Style.fs(-3)
+                    font.letterSpacing: 1
+                }
+
+                Peak.Gauge {
+                    id: app_gauge
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(Style.px(8))
+                    mode: "blocks"
+                    blocks: 10
+                    value: root.level_of(app.modelData)
+                    // Muted dims the gauge to 35 percent, as SheetOsd does.
+                    opacity: app.muted ? 0.35 : 1
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.topMargin: -Math.round(Style.px(8))
+                        anchors.bottomMargin: -Math.round(Style.px(8))
+                        onPressed: mouse => report(mouse.x)
+                        onPositionChanged: mouse => {
+                            if (pressed) report(mouse.x);
+                        }
+
+                        function report(x) {
+                            root.moved(app.modelData, Math.round(Math.max(0, Math.min(1, x / width)) * 100));
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.preferredWidth: Math.round(Style.px(44))
+                    horizontalAlignment: Text.AlignRight
+                    text: app.muted ? "MUTE" : Math.round(root.level_of(app.modelData) * 100) + "%"
+                    color: app.muted ? Style.pal.error : Style.text_muted
+                    font.family: Style.number_font
+                    font.pixelSize: Style.fs(-4)
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: Math.round(Style.px(18))
+                    Layout.preferredHeight: Math.round(Style.px(18))
+                    color: "transparent"
+                    border.width: 1
+                    border.color: app.muted ? Style.pal.error : Qt.alpha(Style.text_fg, 0.4)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "M"
+                        color: app.muted ? Style.pal.error : Style.text_muted
+                        font.family: Style.number_font
+                        font.pixelSize: Style.fs(-5)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.mute_clicked(app.modelData)
+                    }
+                }
+            }
+
+            // Accepting the wheel here keeps it from scrolling the list.
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    root.wheeled(app.modelData, event);
+                    event.accepted = true;
+                }
+            }
+        }
+    }
+
+    Text {
+        visible: root.app_indices.length === 0
+        text: "No apps playing"
+        color: Style.text_dim
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-2)
+    }
+}

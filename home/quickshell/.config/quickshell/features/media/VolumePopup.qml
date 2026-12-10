@@ -23,8 +23,12 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: 320
+    preferred_width: root.peak_layout ? 520 : 320
     footer_hint: "j/k move · gg/G first/last · 1-9 device · h/l adjust · m mute · M mic · Enter default · q close"
+    footer_override: root.peak_layout ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
+    title_value: root.peak_layout ? root.streams.length + (root.streams.length === 1 ? " APP" : " APPS") : ""
+    title_status: root.peak_layout || root.st.title_status
+    readonly property bool peak_layout: Style.popup_layout === "peak"
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
     body_height: content.implicitHeight + 24
@@ -35,8 +39,17 @@ Popup {
     readonly property var input_devices: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.isSink && n.name !== ThemeAudio.fx_node_name)
 
+    // Peak lists the two level rows first, as its tiles, so j/k walks the sheet top to bottom.
     readonly property var rows: {
         const list = [];
+        if (root.peak_layout) {
+            if (Pipewire.defaultAudioSink) list.push({ type: "sink_slider", node: Pipewire.defaultAudioSink });
+            if (Pipewire.defaultAudioSource) list.push({ type: "source_slider", node: Pipewire.defaultAudioSource });
+            for (const d of output_devices) list.push({ type: "sink_device", node: d });
+            for (const d of input_devices) list.push({ type: "source_device", node: d });
+            for (const s of streams) list.push({ type: "stream", node: s });
+            return list;
+        }
         for (const d of output_devices) list.push({ type: "sink_device", node: d });
         if (Pipewire.defaultAudioSink) list.push({ type: "sink_slider", node: Pipewire.defaultAudioSink });
         for (const d of input_devices) list.push({ type: "source_device", node: d });
@@ -71,6 +84,7 @@ Popup {
     function select_row(index) {
         root.selected = index;
         rows_list.positionViewAtIndex(index, ListView.Contain);
+        if (peak_body.item) peak_body.item.reveal(index);
     }
 
     function section_of(type) {
@@ -153,20 +167,18 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_layout ? peak_body.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
             const before = root.cursor_key();
             const row = root.rows[root.selected];
             if (event.key === Qt.Key_J) {
-                root.selected = root.wrap_index(root.selected, 1, 0, root.rows.length);
-                rows_list.positionViewAtIndex(root.selected, ListView.Contain);
+                root.select_row(root.wrap_index(root.selected, 1, 0, root.rows.length));
                 root.play_if_moved(before);
                 event.accepted = true;
             } else if (event.key === Qt.Key_K) {
-                root.selected = root.wrap_index(root.selected, -1, 0, root.rows.length);
-                rows_list.positionViewAtIndex(root.selected, ListView.Contain);
+                root.select_row(root.wrap_index(root.selected, -1, 0, root.rows.length));
                 root.play_if_moved(before);
                 event.accepted = true;
             } else if (event.key === Qt.Key_L && row && root.is_slider_row(row.type)) {
@@ -191,8 +203,33 @@ Popup {
             }
         }
 
+        Loader {
+            id: peak_body
+            active: root.peak_layout
+            visible: active
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: PeakVolume {
+                rows: root.rows
+                selected: root.selected
+                max_height: root.max_list_height
+                row_label: row => root.row_label(row)
+                row_key: index => root.row_key(index)
+                onPicked: index => root.selected = index
+                onDefault_picked: index => root.set_default(root.rows[index])
+                onMoved: (index, pct) => {
+                    const a = root.rows[index]?.node?.audio;
+                    if (a) a.volume = pct / 100;
+                }
+                onWheeled: (index, event) => root.wheel_adjust(root.rows[index]?.node, event)
+                onMute_clicked: index => root.toggle_mute(root.rows[index]?.node)
+            }
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -261,9 +298,10 @@ Popup {
                 id: rows_list
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, root.max_list_height)
+                visible: !root.peak_layout
                 clip: true
                 spacing: 2
-                model: root.rows
+                model: root.peak_layout ? [] : root.rows
                 currentIndex: root.selected
 
                 delegate: Column {
@@ -455,7 +493,7 @@ Popup {
             }
 
             Text {
-                visible: root.streams.length === 0
+                visible: !root.peak_layout && root.streams.length === 0
                 Layout.topMargin: 6
                 text: "No apps playing"
                 color: root.st.text_dim
