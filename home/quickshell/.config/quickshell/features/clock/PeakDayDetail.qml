@@ -14,7 +14,7 @@ ColumnLayout {
     readonly property var lines: {
         const e = root.event;
         if (!e) return [];
-        const when = e.all_day ? "All day" : TimeFormat.format(Timezones.shift(new Date(e.start_ms))) + " - " + TimeFormat.format(Timezones.shift(new Date(e.end_ms))) + " " + (Timezones.abbrevs[Timezones.index] || "") + (e.status === "tentative" ? " / tentative" : "");
+        const when = (e.all_day ? "All day" : TimeFormat.format(Timezones.shift(new Date(e.start_ms))) + " - " + TimeFormat.format(Timezones.shift(new Date(e.end_ms))) + " " + (Timezones.abbrevs[Timezones.index] || "")) + (e.status === "tentative" ? " / tentative" : "");
         return [
             { label: "When", text: when },
             { label: "Join", text: root.popup.join_label(e) },

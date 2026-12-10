@@ -70,6 +70,7 @@ const cases = [
   ["a list reply with no messages array is refused", () => M.parse_messages("<<<UNTRUSTED mail list nonce=" + NONCE + ">>>\n{}\n<<<END " + NONCE + ">>>\n").ok, false],
   ["short_date gives the time for today", () => M.short_date(new Date(2026, 10, 17, 9, 5).toISOString(), new Date(2026, 10, 17, 18, 0)), "09:05"],
   ["short_date gives the day for an earlier date", () => M.short_date(new Date(2026, 10, 16, 9, 5).toISOString(), new Date(2026, 10, 17, 18, 0)), "Nov 16"],
+  ["short_date uses the given time formatter for today", () => M.short_date(new Date(2026, 10, 17, 9, 5).toISOString(), new Date(2026, 10, 17, 18, 0), () => "9:05am"), "9:05am"],
   ["short_date of nonsense is empty", () => M.short_date("x", new Date()), ""],
 
   ["headers show only with the setting on and a private screen", () => M.preview_allowed(true, false, false, false), true],

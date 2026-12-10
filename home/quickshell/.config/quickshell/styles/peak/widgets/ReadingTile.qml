@@ -55,6 +55,7 @@ Item {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: root.label.toUpperCase()
+            textFormat: Text.PlainText
             color: root.muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
@@ -67,6 +68,7 @@ Item {
 
             Text {
                 text: root.value
+                textFormat: Text.PlainText
                 color: root.hot && !root.inverted ? root.alert : root.ink
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(9)
@@ -77,6 +79,7 @@ Item {
                 Layout.bottomMargin: Math.round(Style.px(5))
                 visible: root.unit !== ""
                 text: root.unit
+                textFormat: Text.PlainText
                 color: root.muted
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-4)
@@ -89,6 +92,7 @@ Item {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: root.sub.toUpperCase()
+            textFormat: Text.PlainText
             color: root.muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)

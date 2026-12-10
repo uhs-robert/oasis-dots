@@ -21,6 +21,7 @@ PeakSystemBody {
     property bool reminders_off: false
     property string status: ""
     property bool status_warn: false
+    property string error: ""
     readonly property int columns: 2
 
     signal sub_picked(int index)
@@ -90,8 +91,12 @@ PeakSystemBody {
         Text {
             anchors.centerIn: parent
             visible: root.items.length === 0
-            text: "Up to date"
-            color: Style.text_dim
+            wrapMode: Text.WordWrap
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            text: root.error !== "" ? root.error : "Up to date"
+            color: root.error !== "" ? Style.pal.warning : Style.text_dim
             font.family: Style.font_family
             font.pixelSize: Style.fs(-1)
         }

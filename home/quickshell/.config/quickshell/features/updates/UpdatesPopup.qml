@@ -165,9 +165,11 @@ Popup {
             reminders_off: UpdatesState.reminders_off
             status: UpdatesState.checking ? "Checking..." : UpdatesState.error ? "Check failed" : UpdatesState.last_checked > 0 ? TimeFormat.format(new Date(UpdatesState.last_checked)) : "Never checked"
             status_warn: UpdatesState.error !== "" && !UpdatesState.checking
+            error: UpdatesState.checking ? "" : UpdatesState.error
             onSub_picked: index => {
                 root.current_sub = index;
                 root.selected = 0;
+                peak_view.reveal(0);
                 ThemeAudio.play("cursor");
             }
             onItem_picked: index => {

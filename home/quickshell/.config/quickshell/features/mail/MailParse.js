@@ -134,10 +134,11 @@ function parse_messages(out) {
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // The time of day for a message from today, else "Nov 17"; empty for a bad date.
-function short_date(iso, now) {
+// `format_time` lets the caller apply the 12h or 24h setting; without it today shows as 24h.
+function short_date(iso, now, format_time) {
     var when = new Date(iso);
     if (isNaN(when.getTime())) return "";
-    if (when.toDateString() === now.toDateString()) return ("0" + when.getHours()).slice(-2) + ":" + ("0" + when.getMinutes()).slice(-2);
+    if (when.toDateString() === now.toDateString()) return format_time ? format_time(when) : ("0" + when.getHours()).slice(-2) + ":" + ("0" + when.getMinutes()).slice(-2);
     return MONTHS[when.getMonth()] + " " + when.getDate();
 }
 

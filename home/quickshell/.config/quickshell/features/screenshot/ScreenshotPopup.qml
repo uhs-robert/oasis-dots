@@ -12,7 +12,7 @@ Popup {
     popup_name: "screenshot"
     title: "Screenshot"
     preferred_width: root.peak_layout ? 460 : 250
-    title_value: root.peak_layout ? "IDLE" : ""
+    title_value: root.peak_layout ? (Screenshot.recording ? "REC" : "IDLE") : ""
     title_status: root.peak_layout || root.st.title_status
     // Hands-off (Screenshot.open_menu): no keyboard focus, no mouse. The Screenshot submap presses the keys.
     footer_hint: "Esc close"

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.features.popups.frames
+import qs.features.clock
 import qs.styles.peak.widgets as Peak
 import "MailParse.js" as Parse
 
@@ -19,6 +20,8 @@ PeakSystemBody {
     property var messages: []
     property string empty_text: ""
     property int hidden: 0
+    property bool truncated: false
+    property bool headers_failed: false
     readonly property int columns: 3
 
     signal folder_picked(int index)
@@ -65,8 +68,8 @@ PeakSystemBody {
 
     Text {
         Layout.fillWidth: true
-        visible: root.hidden > 0
-        text: "and " + root.hidden + " more folders"
+        visible: root.hidden > 0 || root.truncated
+        text: root.hidden > 0 ? "and " + root.hidden + " more folders" : "The list was cut short"
         color: Style.text_dim
         font.family: Style.font_family
         font.pixelSize: Style.fs(-3)
@@ -76,6 +79,17 @@ PeakSystemBody {
     PeakSectionLabel {
         visible: root.preview_allowed && root.messages.length > 0
         label: "Latest"
+    }
+
+    Text {
+        Layout.fillWidth: true
+        visible: root.preview_allowed && root.headers_failed
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        text: "Headers unavailable. Turn on header sharing in DesertBird."
+        color: Style.text_dim
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-3)
     }
 
     Repeater {
@@ -105,7 +119,7 @@ PeakSystemBody {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 wrapMode: Text.NoWrap
-                text: message.modelData.from + " / " + Parse.short_date(message.modelData.date, new Date())
+                text: message.modelData.from + " / " + Parse.short_date(message.modelData.date, new Date(), TimeFormat.format)
                 color: Style.text_muted
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-3)
