@@ -191,13 +191,14 @@ Item {
                     spacing: 0
 
                     Repeater {
-                        model: Detail.axis_labels(TimeFormat.h24)
+                        model: Detail.axis_hours()
 
                         Caption {
-                            required property string modelData
+                            required property int modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 0
-                            text: modelData
+                            // "3am" and "12pm" shortened to "3A" and "12P"; 24-hour mode prints "03".
+                            text: TimeFormat.hour_of(modelData).toUpperCase().replace(/M$/, "")
                             font.pixelSize: Style.fs(-6)
                             color: Style.text_dim
                         }

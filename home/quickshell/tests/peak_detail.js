@@ -8,8 +8,8 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/weather/views/peak/PeakDetail.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { who, share_of, band_of, pollutant_lit, elapsed_share, day_length, minutes_since, up_segments, lit_cells, marker_cell, axis_labels, phase_index };", context);
-const { who, share_of, band_of, pollutant_lit, elapsed_share, day_length, minutes_since, up_segments, lit_cells, marker_cell, axis_labels, phase_index } = context.api;
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { who, share_of, band_of, pollutant_lit, elapsed_share, day_length, minutes_since, up_segments, lit_cells, marker_cell, axis_hours, phase_index };", context);
+const { who, share_of, band_of, pollutant_lit, elapsed_share, day_length, minutes_since, up_segments, lit_cells, marker_cell, axis_hours, phase_index } = context.api;
 
 const lit_run = lit => lit.map(b => (b ? "#" : ".")).join("");
 
@@ -34,8 +34,7 @@ const cases = [
   ["lit cells: wrap lights both ends", () => lit_run(lit_cells([[0, 120], [1320, 1440]], 24)), "##....................##"],
   ["lit cells: all and none", () => [lit_run(lit_cells([[0, 1440]], 8)), lit_run(lit_cells([], 8))], ["########", "........"],],
   ["marker cell: edges and none", () => [marker_cell(0, 48), marker_cell(29, 48), marker_cell(30, 48), marker_cell(1439, 48), marker_cell(1440, 48), marker_cell(null, 48), marker_cell(-1, 48)], [0, 0, 1, 47, -1, -1, -1]],
-  ["axis labels, 12-hour", () => axis_labels(false), ["12A", "3A", "6A", "9A", "12P", "3P", "6P", "9P"]],
-  ["axis labels, 24-hour", () => axis_labels(true), ["00", "03", "06", "09", "12", "15", "18", "21"]],
+  ["axis hours: eight, three apart", () => axis_hours(), [0, 3, 6, 9, 12, 15, 18, 21]],
   ["phase index at the eight boundaries", () => [0, 0.0624, 0.0625, 0.1875, 0.3125, 0.4375, 0.5625, 0.6875, 0.8125, 0.9375, 0.9999].map(phase_index), [0, 0, 1, 2, 3, 4, 5, 6, 7, 0, 0]],
   ["phase index at the eight centers", () => [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].map(phase_index), [0, 1, 2, 3, 4, 5, 6, 7]],
 ];
