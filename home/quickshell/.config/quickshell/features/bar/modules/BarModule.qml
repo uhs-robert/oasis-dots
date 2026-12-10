@@ -51,22 +51,24 @@ Item {
     Component.onDestruction: if (root.has_popup) Popups.unregister(root.module_name, root.screen_name, root)
 
     Rectangle {
-        anchors.fill: parent
-        anchors.margins: -4
+        // Where the chip shows, the wash sits 1px inside it, as it sat inside the chip when the chip followed the content; its height is the chip's, not the content's.
+        anchors.fill: chip_loader.item ? chip_loader : parent
+        anchors.margins: chip_loader.item ? 1 : -4
         radius: Style.bar_radius(4)
         color: Style.bar_hover_bg
         opacity: root.wash && hover_handler.hovered ? 0.5 : 0
     }
 
     Loader {
+        id: chip_loader
         active: Style.bar_module_chip && root.chip
         anchors.fill: root.vertical ? parent : undefined
         anchors.left: root.vertical ? undefined : parent.left
         anchors.right: root.vertical ? undefined : parent.right
         anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
         anchors.margins: -5
-        // On a horizontal bar the chip sets its own height, so no module's content makes it taller or shorter than its neighbours.
-        height: item ? item.implicitHeight : 0
+        // On a top or bottom bar the chip sets its own height, so no module's content makes it taller or shorter than its neighbours. A side bar fills instead, and the fill ignores this.
+        height: !root.vertical && item ? item.implicitHeight : 0
         z: -1
         sourceComponent: Peak.ModuleChip {
             hovered: root.hovered
