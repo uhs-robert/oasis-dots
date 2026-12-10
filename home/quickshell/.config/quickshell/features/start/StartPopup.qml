@@ -16,7 +16,7 @@ Popup {
     id: root
 
     popup_name: "start"
-    // Peak's start-C panel is 380 px wide, wider than the shared island width the other styles and the app picker use.
+    // Peak's start-C panel is 348 px of content plus 16 px side margins, 380 px in all: wider than the shared island width the other styles and the app picker use.
     preferred_width: root.peak_active ? 348 : Pickers.island_min_width
     fit_island: true
     min_width: root.peak_active ? 348 : Pickers.island_min_width
