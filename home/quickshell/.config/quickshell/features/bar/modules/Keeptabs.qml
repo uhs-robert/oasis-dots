@@ -139,8 +139,6 @@ BarModule {
 
                 readonly property bool is_done: modelData.glyph === KeeptabsState.done_glyph
                 readonly property bool is_wait: modelData.glyph === KeeptabsState.wait_glyph
-                // keeptabs' robot glyphs; the lone idle glyph has no peak icon and stays a Nerd Font glyph.
-                readonly property bool is_running: modelData.glyph === String.fromCodePoint(0xF06A9) || modelData.glyph === String.fromCodePoint(0xF16A3)
                 readonly property Item glyph_text: badge.glyph_item
                 readonly property Item count_text: badge.count_item
                 readonly property real content_width: badge.implicitWidth
@@ -210,14 +208,12 @@ BarModule {
 
                 BadgedGlyph {
                     id: badge
-                    icon_name: Style.bar_icon_set === "peak" && (group.is_done || group.is_wait || group.is_running) ? "keeptabs" : ""
-                    icon_variant: group.is_done ? "done" : group.is_wait ? "wait" : "running"
                     glyph: group.modelData.glyph
                     count: group.modelData.count
                     tint: group.modelData.color || Theme.theme_primary
                     // Pango rise is in 1/1024 pt; keeptabs uses +-1024 to bob the running icon.
-                    // The robot's body sits low under its antenna, so the bob is lifted 2px to center the body; a drawn icon is already centred.
-                    glyph_rise: group.modelData.rise ? group.modelData.rise + (badge.glyph_item.drawn ? 0 : 2048) : 0
+                    // The robot's body sits low under its antenna, so the bob is lifted 2px to center the body.
+                    glyph_rise: group.modelData.rise ? group.modelData.rise + 2048 : 0
                     glyph_opacity: (group.is_done && pulse_loader.item && pulse_loader.item.hides_glyph) || (group.is_wait && root.wait_hides_glyph) ? 0 : 1
                 }
             }
