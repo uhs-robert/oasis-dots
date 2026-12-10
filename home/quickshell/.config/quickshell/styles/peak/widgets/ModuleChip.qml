@@ -5,6 +5,9 @@ import qs.theme
 Item {
     id: root
 
+    // The height of the icon chips: BarIcon's 1.1 vector fill of the glyph, plus the 5px margin on each side. A module whose content is shorter or taller keeps this height.
+    implicitHeight: Math.round(Style.bar_glyph_size * 1.1) + 10
+
     property bool hovered: false
     property bool alert: false
 
