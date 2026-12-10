@@ -17,8 +17,13 @@ MenuRow {
     readonly property bool in_column: root.value_x >= 0
     readonly property bool hovered: mouse_area.containsMouse
     // Peak draws an on/off value as an outlined state box.
-    readonly property bool boxed: root.st.toggle_box && (root.value_text === "on" || root.value_text === "off")
-    readonly property bool is_on: root.value_text === "on"
+    // The leading word decides, so "On", "off" and "on (needs the screen frame)" all box; a suffix reads beside the box.
+    readonly property var toggle_parts: /^(on|off)\b\s*(.*)$/i.exec(root.value_text)
+    readonly property bool boxed: root.st.toggle_box && root.toggle_parts !== null
+    readonly property bool is_on: root.boxed && root.toggle_parts[1].toLowerCase() === "on"
+    readonly property string toggle_note: root.boxed ? root.toggle_parts[2].replace(/^\((.*)\)$/, "$1") : ""
+    // A row shows its brackets when selected, or always where the style asks for it.
+    readonly property bool bracketed: root.selected || root.st.choice_brackets
     readonly property int bump: SScale.bump_of(root)
     // Unselected values lean toward the label color so they read on dark panels.
     readonly property color value_fg: {
@@ -45,7 +50,7 @@ MenuRow {
             id: row_label
             Layout.fillWidth: !root.in_column
             // The selected value's leading arrow hangs left of the column, so the value itself does not move.
-            Layout.preferredWidth: root.in_column ? Math.max(0, root.value_x - root.indent * Style.px(14) - row_layout.spacing - (root.selected && !root.st.toggle_brackets && !root.boxed ? arrow_metrics.advanceWidth("‹ ") : 0)) : -1
+            Layout.preferredWidth: root.in_column ? Math.max(0, root.value_x - root.indent * Style.px(14) - row_layout.spacing - (root.bracketed && !root.st.toggle_brackets && !root.boxed ? arrow_metrics.advanceWidth("‹ ") : 0)) : -1
             elide: root.in_column ? Text.ElideRight : Text.ElideNone
             label: root.label
             color: root.fg(root.st.text_fg)
@@ -64,7 +69,7 @@ MenuRow {
             Text {
                 id: box_text
                 anchors.centerIn: parent
-                text: root.value_text.toUpperCase()
+                text: root.toggle_parts ? root.toggle_parts[1].toUpperCase() : ""
                 color: root.is_on ? root.st.toggle_on : root.st.toggle_off
                 font.family: root.st.font_family
                 font.pixelSize: root.st.fs(-4) + root.bump
@@ -72,9 +77,19 @@ MenuRow {
             }
         }
 
+        Text {
+            visible: root.boxed && root.toggle_note !== ""
+            Layout.fillWidth: root.in_column
+            elide: Text.ElideRight
+            text: root.toggle_note
+            color: root.st.text_dim
+            font.family: root.st.font_family
+            font.pixelSize: root.st.fs(-2) + root.bump
+        }
+
         // Keeps the box at its own width when the value column fills the rest of the row.
         Item {
-            visible: root.boxed && root.in_column
+            visible: root.boxed && root.in_column && root.toggle_note === ""
             Layout.fillWidth: true
         }
 
@@ -85,7 +100,7 @@ MenuRow {
             // A long value (a path, a borrowed skin shared by several styles) shortens in the middle instead of running into the label.
             Layout.maximumWidth: root.in_column ? Number.POSITIVE_INFINITY : Math.max(0, Math.min(root.width * 0.65, row_layout.width - row_label.implicitWidth - row_layout.spacing))
             elide: Text.ElideMiddle
-            text: root.st.toggle_brackets ? "[" + root.value_text.toUpperCase() + "]" : root.selected ? "‹ " + root.value_text + " ›" : root.value_text
+            text: root.st.toggle_brackets ? "[" + root.value_text.toUpperCase() + "]" : root.bracketed ? "‹ " + root.value_text + " ›" : root.value_text
             color: root.fg(root.selected ? root.st.toggle_on : root.value_fg)
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-2) + root.bump

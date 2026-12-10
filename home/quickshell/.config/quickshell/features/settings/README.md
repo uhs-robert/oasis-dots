@@ -1,6 +1,6 @@
 # Settings panel
 
-`settings/` holds the Settings panel (`SettingsPopup`, its row and picker widgets, `Sections.js`, `WallpaperHero` with its `WallpaperStrip.js` cursor math, and the `sections/`), `SettingsNav` and its IPC handler, `SettingsSkins` (the skin list) and `skins/Default.qml` and `skins/Peak.qml` (the look of the section rows, the backdrop and the panel art), and the settings services `DefaultAppsSettings`, `WallpaperSettings`, `HotCornersSettings`, `HyprInputSettings` and `WorkspaceSettings`.
+`settings/` is the Settings panel: a section list, the selected section and a help card, with its own look per style.
 
 Settings takes 80% of the screen each way: with the screen frame on it grows out of the frame as a drawer, otherwise it drops from the centre of the bar like the other popups. It holds the section list on the left, sized to its labels, the selected section in the middle and a docked panel on the right (about 1.25 times the list's width; under the rows on a portrait or small screen) that explains the selected setting in full; the section gets the rest. Open it with `SUPER + SPACE` then `S`, `SUPER + B` then `SHIFT + S`, from the Start menu, or with `qs ipc call settings open <section>` (section ids are in `features/settings/Sections.js`).
 
@@ -102,3 +102,7 @@ What you set here is saved as state under `~/.local/state` (or `$XDG_STATE_HOME`
 | `hypr/sessions.json`                      | Saved sessions for the launcher picker, written by Settings > Sessions |
 | `hypr/input.json`                         | Keyboard, mouse, touchpad, which-key delay and pointer keys, read by Hyprland |
 | `hypr/workspaces.json`                    | Workspaces with one monitor and per monitor with several, read by Hyprland |
+
+## Code
+
+`SettingsPopup` is the panel, with its row and picker widgets (`ChoiceRow`, `PickerList`), `Sections.js`, `WallpaperHero` with its `WallpaperStrip.js` cursor math, and the `sections/`. `SettingsNav` and its IPC handler open it. `SettingsSkins` lists the skins, and `skins/Default.qml` and `skins/Peak.qml` draw the section rows, the backdrop and the panel art. The settings services are `DefaultAppsSettings`, `WallpaperSettings`, `HotCornersSettings`, `HyprInputSettings` and `WorkspaceSettings`.
