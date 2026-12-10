@@ -59,7 +59,7 @@ ColumnLayout {
         font.pixelSize: Math.max(8, root.font_size - 2)
     }
 
-    // A badged tab is wider by its count box and the gap before it, as MenuTab draws them.
+    // A badged tab is wider by its count box and the gap before it, as MenuTab draws them (and drops its key's room).
     function badge_room(index) {
         const badge = root.tab_badges[index];
         if (!badge) return 0;
@@ -70,7 +70,7 @@ ColumnLayout {
         // Reading .font re-runs dependent bindings when the style changes the font.
         const f = label_metrics.font;
         const hand = root.st.hand_cursor ? 20 : 0;
-        return list.map((l, i) => root.badge_room(i) + (root.pills ? label_metrics.advanceWidth(root.st.chip_brackets ? "[" + l + "]" : l) + 20 + hand : label_metrics.advanceWidth(l) + 12 + root.key_space + root.bracket_space + hand));
+        return list.map((l, i) => root.badge_room(i) + (root.pills ? label_metrics.advanceWidth(root.st.chip_brackets ? "[" + l + "]" : l) + 20 + hand : label_metrics.advanceWidth(l) + 12 + (root.tab_badges[i] && root.tab_badges[i].count > 0 ? 0 : root.key_space) + root.bracket_space + hand));
     }
 
     // Fewest balanced rows of consecutive indices whose widths fit `avail`.
