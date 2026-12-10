@@ -16,8 +16,8 @@ Popup {
 
     popup_name: "clock"
     title: root.card ? "Clock" : root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
-    preferred_width: root.peak_cal ? (CalendarState.peak_variant === "b" ? 780 : 420) : root.card ? 420 : 320 // TEMP(calendar-compare)
-    footer_override: root.peak_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · v layout B/C · q close" : "h/l day · j/k week · H/L month · Enter day · o view · c create · Tab zone · v layout B/C · q close") : "" // TEMP(calendar-compare)
+    preferred_width: root.peak_cal ? 780 : root.card ? 420 : 320
+    footer_override: root.peak_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · q close" : "h/l day · j/k week · H/L month · Enter day · o view · c create · Tab zone · q close") : ""
     footer_hint: root.card && !root.day_level && root.agenda_on ? "Enter day / n next event" : root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     // The ? view describes both levels, whichever one is showing.
     key_help: root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter open the day · o day view · c create · t/gg today · Tab/[ ] zone · q close · j/k event (in a day) · Enter join (in a day) · o view event (in a day) · e edit event (in a day) · h/Esc back to the grid" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
@@ -405,11 +405,6 @@ exit 0
                 else root.edit_in_calendar();
                 return accept_only();
             }
-            // TEMP(calendar-compare): v flips between the two peak layouts.
-            if (root.peak_cal && key === Qt.Key_V && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) { // TEMP(calendar-compare)
-                CalendarState.peak_variant = CalendarState.peak_variant === "b" ? "c" : "b"; // TEMP(calendar-compare)
-                return accept_only(); // TEMP(calendar-compare)
-            } // TEMP(calendar-compare)
             if (key === Qt.Key_C) {
                 ThemeAudio.play("confirm");
                 root.new_event();
@@ -473,7 +468,6 @@ exit 0
             sourceComponent: SnesParts.SnesWindow {}
         }
 
-        // TEMP(calendar-compare): the loser of B and C is deleted with this loader and the switch.
         Loader {
             id: peak_view
             active: root.peak_cal
@@ -481,19 +475,7 @@ exit 0
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            sourceComponent: CalendarState.peak_variant === "b" ? peak_calendar_b : peak_calendar_c // TEMP(calendar-compare)
-        }
-
-        Component {
-            id: peak_calendar_b // TEMP(calendar-compare)
-            PeakCalendarB {
-                popup: root
-            }
-        }
-
-        Component {
-            id: peak_calendar_c // TEMP(calendar-compare)
-            PeakCalendarC {
+            sourceComponent: PeakCalendarB {
                 popup: root
             }
         }

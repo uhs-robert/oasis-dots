@@ -16,11 +16,4 @@ IpcHandler {
         Popups.open("clock", undefined);
         return "ok";
     }
-
-    // TEMP(calendar-compare): `calendar layout b|c` picks the peak calendar layout, for the owner test and shadow shots.
-    function layout(name: string): string { // TEMP(calendar-compare)
-        if (name !== "b" && name !== "c") return "bad layout, expected b or c"; // TEMP(calendar-compare)
-        CalendarState.peak_variant = name; // TEMP(calendar-compare)
-        return "ok"; // TEMP(calendar-compare)
-    } // TEMP(calendar-compare)
 }

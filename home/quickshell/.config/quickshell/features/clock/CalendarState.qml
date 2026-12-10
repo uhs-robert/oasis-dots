@@ -34,8 +34,6 @@ Singleton {
 
     // A day asked for over IPC or by a voice command; the clock popup takes it when it opens and clears it.
     property string requested_day: ""
-    // TEMP(calendar-compare): which peak calendar layout shows, "b" or "c". In memory only, so a bar restart resets it to C.
-    property string peak_variant: "c" // TEMP(calendar-compare)
 
     property double now_ms: Date.now()
 

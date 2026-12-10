@@ -6,7 +6,7 @@ import qs.features.audio
 import qs.features.popups.frames
 import "PeakCalendar.js" as Pc
 
-// TEMP(calendar-compare): calendar B, the wide layout. The left column holds the clock head and the agenda rows, the
+// The peak calendar, a wide layout. The left column holds the clock head and the agenda rows, the
 // right column a boxed month grid with one small block per event in each cell. At day level the right column swaps to
 // the detail box and the action buttons, so the popup keeps its size. A view over ClockPopup's state (`popup`); the title
 // strip is the frame's, and there are no ticks.
