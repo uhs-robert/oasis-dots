@@ -44,3 +44,8 @@ Links open with `firefox --new-tab`, or `xdg-open` when Firefox is not installed
 ## Time zones
 
 The calendar clock cycles through the local zone plus any listed in `quickshell/timezones.json`, for example `["America/Los_Angeles", "America/Denver"]`; there is no Settings page for it.
+
+## Code
+
+- `ClockPopup.qml`: the popup. Style tokens switch its look: `console_views` picks a console clock, `clock_layout: "card"` (peak) draws the seconds time row and the countdown card (`styles/peak/widgets/CountdownCard.qml`) in that slot, with chip zones, a month heading and outlined agenda rows. The card always shows while the agenda is on: the live meeting as NOW, else the one inside the 15-minute lead-in, else today's next, else "NO MEETING TODAY".
+- `markers/MeetingMarker.qml`: maps the `bar_meeting_marker` token to one file per token in `markers/`. `BlockCountMarker.qml` (token `block_count`, peak) is the minutes and a 5-block gauge, one block per 3 minutes. Labels for Settings are in `theme/MarkerTokens.js`.

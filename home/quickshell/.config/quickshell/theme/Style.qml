@@ -420,6 +420,7 @@ Singleton {
     readonly property string card_layout: root.active.card_layout
     readonly property string weather_header: root.active.weather_header
     readonly property string keeptabs_layout: root.active.keeptabs_layout
+    readonly property string clock_layout: root.active.clock_layout
     readonly property string picker_skin: root.active.picker_skin
     readonly property color picker_hud: root.active.picker_hud
     readonly property string picker_hint_keys: ["nvimfloat", "tmux", "tvosd"].indexOf(root.active.picker_skin) >= 0 ? (root.active.picker_hint_keys || "123456789") : ""

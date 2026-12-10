@@ -34,6 +34,7 @@ MarkerBase {
     Component { id: ring_gauge_marker; RingGaugeMarker {} }
     Component { id: lcd_subdial_marker; LcdSubdialMarker {} }
     Component { id: twinkle_star_marker; TwinkleStarMarker {} }
+    Component { id: block_count_marker; BlockCountMarker {} }
 
     readonly property var by_token: ({
         "": default_marker,
@@ -52,7 +53,8 @@ MarkerBase {
         "energy_tanks": energy_tanks_marker,
         "ring_gauge": ring_gauge_marker,
         "lcd_subdial": lcd_subdial_marker,
-        "twinkle_star": twinkle_star_marker
+        "twinkle_star": twinkle_star_marker,
+        "block_count": block_count_marker
     })
 
     Row {

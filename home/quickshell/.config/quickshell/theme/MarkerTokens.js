@@ -18,7 +18,8 @@ var labels = {
     "energy_tanks": "Energy tanks",
     "ring_gauge": "Ring gauge",
     "lcd_subdial": "LCD subdial",
-    "twinkle_star": "Twinkle star"
+    "twinkle_star": "Twinkle star",
+    "block_count": "Block count"
 };
 
 var tokens = Object.keys(labels);
