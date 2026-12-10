@@ -6,11 +6,13 @@ import qs.theme
 import "PeakTray.js" as Pt
 
 // Peak's tray grid: boxed icon cells in three columns, the way a phone dock reads, with the app name and its status
-// under the icon. A view over TrayPopup: `cells` is its list of { icon, name, status }, and the popup keeps the
-// cursor and the keys. A left click calls `activated`, a right click `menu_requested`, a middle click `secondary`.
+// under the icon. A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a
+// changing icon or tooltip updates its cell instead of rebuilding them all, and the popup keeps the cursor and the
+// keys. Cells keep a third of the width, so one app does not stretch across the popup. A left click calls `activated`, a right click `menu_requested`, a middle click `secondary`.
 GridLayout {
     id: root
 
+    property var popup: null
     property var cells: []
     property int selected: 0
     // The cursor shows only while the popup is on the grid, so an open menu is the one lit thing.
@@ -35,8 +37,7 @@ GridLayout {
             readonly property bool picked: root.cursor_shown && cell.index === root.selected
             readonly property bool inverted: cell.picked && Style.selection_inverse
 
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
+            Layout.preferredWidth: (root.width - (Pt.columns - 1) * root.columnSpacing) / Pt.columns
             implicitHeight: Math.round(Style.px(84))
 
             Rectangle {
@@ -67,7 +68,7 @@ GridLayout {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: cell.modelData.name
+                    text: root.popup.app_name(cell.modelData)
                     color: cell.inverted ? Style.selection_fg : Style.text_fg
                     font.family: Style.font_family
                     font.pixelSize: Style.fs(-2)
@@ -78,7 +79,7 @@ GridLayout {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    text: cell.modelData.status
+                    text: root.popup.detail(cell.modelData)
                     color: cell.inverted ? Style.selection_fg : Style.text_muted
                     font.family: Style.number_font
                     font.pixelSize: Style.fs(-4)

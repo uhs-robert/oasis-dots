@@ -31,21 +31,26 @@ Popup {
     readonly property var items: SystemTray.items.values
 
     property int selected: 0
+    // An open inline menu stays on the app it was opened for. When the list changes, the cursor follows that app to its
+    // new index, and the menu closes if the app left or lost its menu.
     onItemsChanged: {
+        const at = root.items.indexOf(root.menu_item);
+        if (root.menu_inline) {
+            if (at < 0 || !root.menu_item.hasMenu) root.menu_inline = false;
+            else root.selected = at;
+        }
         if (selected >= items.length) selected = Math.max(0, items.length - 1);
-        if (root.menu_inline && !(root.menu_item && root.menu_item.hasMenu)) root.menu_inline = false;
     }
-    onSelectedChanged: root.menu_inline = false
+    onSelectedChanged: if (root.items[root.selected] !== root.menu_item) root.menu_inline = false
 
     readonly property bool peak_layout: Style.popup_layout === "peak"
-    readonly property var peak_cells: root.items.map(i => ({ icon: i.icon, name: root.app_name(i), status: root.detail(i) }))
 
     // Peak lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
     // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
     // holding a destroyed entry, so a row that opens a submenu hands over to the native flyout.
     property bool menu_inline: false
     property int menu_selected: -1
-    readonly property var menu_item: root.items[root.selected] || null
+    property var menu_item: null
     readonly property var menu_handle: root.menu_inline && root.menu_item ? root.menu_item.menu : null
     readonly property var menu_rows: !root.menu_inline || !menu_opener.children ? [] : menu_opener.children.values.map(e => ({
         entry: e,
@@ -176,6 +181,7 @@ Popup {
     function open_menu_inline(index) {
         const item_data = root.items[index];
         if (!item_data || !item_data.hasMenu) return;
+        root.menu_item = item_data;
         root.selected = index;
         root.menu_inline = true;
     }
@@ -298,7 +304,8 @@ Popup {
             PeakTrayGrid {
                 Layout.fillWidth: true
                 visible: root.items.length > 0
-                cells: root.peak_cells
+                popup: root
+                cells: root.items
                 selected: root.selected
                 cursor_shown: !root.menu_inline
                 onActivated: index => {
