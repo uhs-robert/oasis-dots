@@ -113,7 +113,15 @@ function overrides(t, ctx) {
         small: {
             frame_pad: 8
         }
-    }, frame_overrides(ink, accent, accent_tint));
+    }, frame_overrides(ink, accent, accent_tint), workspace_overrides());
+}
+
+// The bar's workspaces: boxed app-icon cells, drawn by styles/peak/widgets/WorkspaceCells.qml in the
+// bar_workspace_* colours above and the hairline and accent tokens.
+function workspace_overrides() {
+    return {
+        workspace_art: "cells"
+    };
 }
 
 // The popup frame, F1 of the reticle-frame board: 11px corner brackets on the faint hairline, a tinted

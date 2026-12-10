@@ -14,6 +14,7 @@ import qs.features.bar.neovim as Neovim
 import qs.styles.nes.widgets as Nes
 import qs.styles.oasis.widgets as Oasis
 import qs.styles.ps1.widgets as Ps1
+import qs.styles.peak.widgets as Peak
 import qs.styles.ps2.widgets as Ps2
 import qs.styles.snes.widgets as Snes
 import qs.features.windows
@@ -43,6 +44,8 @@ Item {
     readonly property bool stars: !root.vertical && Style.workspace_art === "constellation"
     // Dragon Quest slime party: a slime leads each workspace's apps, a crowned king on the focused one.
     readonly property bool slimes: !root.vertical && Style.workspace_art === "slimes"
+    // Peak boxed cells: an outlined 26px box per workspace holding its apps, edge and tint by state.
+    readonly property bool cells: !root.vertical && Style.workspace_art === "cells"
     // Pixel art drops to 1x on a bar too short for the 2x pill, e.g. Neovim's fixed 24px bar borrowing it.
     readonly property bool small_art: compact || (Style.bar_height > 0 && Style.bar_height < 32)
     readonly property int slime_pixel: small_art ? 1 : 2
@@ -64,8 +67,8 @@ Item {
     readonly property bool doors: !root.vertical && Style.workspace_art === "doors"
     // Lualine buffers: numbered tabs with their apps, full bar height.
     readonly property bool buffers: !root.vertical && Style.workspace_art === "buffers"
-    readonly property int icon_size: materia ? (compact ? 10 : 12) : doors ? (compact ? 12 : 14) : party ? (compact ? 14 : 16) : slimes ? (small_art ? 14 : 16) : slots ? (compact ? 15 : 17) : compact ? 16 : 19
-    readonly property int pill_height: materia ? slot_size : doors ? (compact ? 26 : 30) : map ? 34 : slots ? (compact ? 26 : 30) : party ? (compact ? 22 : 26) : slimes ? (small_art ? 22 : 30) : root.pill_tokens.bar_pill_height > 0 ? root.pill_tokens.bar_pill_height - (compact ? 4 : 0) : compact ? 20 : 22
+    readonly property int icon_size: materia ? (compact ? 10 : 12) : doors ? (compact ? 12 : 14) : party ? (compact ? 14 : 16) : slimes ? (small_art ? 14 : 16) : cells ? 16 : slots ? (compact ? 15 : 17) : compact ? 16 : 19
+    readonly property int pill_height: materia ? slot_size : doors ? (compact ? 26 : 30) : map ? 34 : slots ? (compact ? 26 : 30) : party ? (compact ? 22 : 26) : cells ? 26 : slimes ? (small_art ? 22 : 30) : root.pill_tokens.bar_pill_height > 0 ? root.pill_tokens.bar_pill_height - (compact ? 4 : 0) : compact ? 20 : 22
     readonly property int tile_face: compact ? 8 : 10
     readonly property int tile_depth: compact ? 2 : 3
 
@@ -202,7 +205,7 @@ Item {
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
         x: root.materia ? 6 : 0
-        spacing: root.materia ? (root.compact ? 10 : 12) : root.doors ? 2 : root.map ? 8 : root.slots || root.party ? 6 : root.pill_tokens.bar_workspace_gap > 0 ? root.pill_tokens.bar_workspace_gap - (root.compact ? 2 : 0) : root.compact ? 6 : 8
+        spacing: root.materia ? (root.compact ? 10 : 12) : root.doors ? 2 : root.map ? 8 : root.slots || root.party || root.cells ? 6 : root.pill_tokens.bar_workspace_gap > 0 ? root.pill_tokens.bar_workspace_gap - (root.compact ? 2 : 0) : root.compact ? 6 : 8
 
         Loader {
             active: root.dial
@@ -252,7 +255,7 @@ Item {
 
                 readonly property bool is_empty: pill.toplevels.length === 0
                 // Pill art that draws its own shape; the style's pill geometry and overlays (diamond, square, ring, materia orb) would distort it when borrowed.
-                readonly property bool art: root.materia || root.doors || root.party || root.map || root.slots || pill.qblock || pill.ps2 || root.slimes
+                readonly property bool art: root.materia || root.doors || root.party || root.map || root.slots || pill.qblock || pill.ps2 || root.slimes || root.cells
                 readonly property bool diamond: root.pill_tokens.bar_workspace_diamond && is_empty && !pill.art
                 readonly property bool map: root.map
                 readonly property int glyph: map ? 15 : root.icon_size
@@ -266,7 +269,7 @@ Item {
                 readonly property bool ball: root.party && (is_empty || !modelData.active)
                 property bool hop: false
                 // Plain pills: the style's own art is drawn by none of the branches above.
-                readonly property bool plain: !root.materia && !root.doors && !pill.qblock && !pill.ps2 && !root.slots && !pill.map && !root.party && !root.slimes && !pill.diamond
+                readonly property bool plain: !root.materia && !root.doors && !pill.qblock && !pill.ps2 && !root.slots && !pill.map && !root.party && !root.slimes && !root.cells && !pill.diamond
                 readonly property bool dot: pill.plain && pill.is_empty && !pill.modelData.active && root.pill_tokens.bar_workspace_dot.a > 0
 
                 // Hovered dots grow and light a core, the only hint they can be clicked.
@@ -279,12 +282,12 @@ Item {
                 // Vertical pills are as wide as a round pill is tall and grow along the bar with their icons.
                 readonly property int along_padding: (modelData.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
                 height: root.vertical ? (pill.dot ? 11 : is_empty ? root.pill_height : icons.implicitHeight + pill.along_padding) : pill.dot ? 11 : root.pill_height
-                width: root.vertical ? (pill.dot ? 11 : root.pill_height) : root.materia ? (is_empty ? root.slot_size : icons.implicitWidth) : root.doors ? (modelData.active && !is_empty ? icons.implicitWidth + height - 4 : height) : root.party ? cursor_gap + (pill.ball ? 16 : icons.implicitWidth + 10) : pill.map ? Math.max(22, icons.implicitWidth + 8) : root.slimes ? pill.icon_lead + (is_empty ? 2 : icons.implicitWidth + 4) : root.slots ? (is_empty ? root.tile_face * 2 + 4 : icons.implicitWidth + root.tile_face + 6) : is_empty ? height : icons.implicitWidth + (modelData.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
-                radius: pill.map || root.party || root.slots || root.slimes ? 0 : (root.pill_tokens.bar_pill_square && !pill.art) || pill.qblock ? 0 : height / 2
+                width: root.vertical ? (pill.dot ? 11 : root.pill_height) : root.materia ? (is_empty ? root.slot_size : icons.implicitWidth) : root.doors ? (modelData.active && !is_empty ? icons.implicitWidth + height - 4 : height) : root.party ? cursor_gap + (pill.ball ? 16 : icons.implicitWidth + 10) : root.cells ? (is_empty ? height : icons.implicitWidth + 12) : pill.map ? Math.max(22, icons.implicitWidth + 8) : root.slimes ? pill.icon_lead + (is_empty ? 2 : icons.implicitWidth + 4) : root.slots ? (is_empty ? root.tile_face * 2 + 4 : icons.implicitWidth + root.tile_face + 6) : is_empty ? height : icons.implicitWidth + (modelData.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
+                radius: pill.map || root.party || root.slots || root.slimes || root.cells ? 0 : (root.pill_tokens.bar_pill_square && !pill.art) || pill.qblock ? 0 : height / 2
                 rotation: pill.diamond ? 45 : 0
                 scale: pill.diamond ? 0.75 : 1
                 antialiasing: pill.diamond || radius > 0
-                color: root.materia || root.doors || pill.qblock || pill.ps2 || root.slots || pill.map || root.party || root.slimes ? "transparent" : pill.dot ? "transparent" : modelData.focused ? root.pill_tokens.bar_workspace_focused : modelData.active ? root.pill_tokens.bar_workspace_active : root.pill_tokens.bar_workspace_idle
+                color: root.materia || root.doors || pill.qblock || pill.ps2 || root.slots || pill.map || root.party || root.slimes || root.cells ? "transparent" : pill.dot ? "transparent" : modelData.focused ? root.pill_tokens.bar_workspace_focused : modelData.active ? root.pill_tokens.bar_workspace_active : root.pill_tokens.bar_workspace_idle
                 border.width: !pill.art && root.pill_tokens.bar_workspace_ring.a > 0 && !(root.pill_tokens.bar_workspace_diamond && !is_empty && modelData.focused) ? 1 : 0
                 border.color: root.pill_tokens.bar_workspace_ring
 
@@ -314,7 +317,7 @@ Item {
                         }
                     }
 
-                    sourceComponent: root.materia ? ff7_slots : root.doors ? metroid_door : pill.qblock ? nes_qblock : root.slimes ? nes_slime : root.slots ? ps1_card : pill.ps2 ? (pill.is_empty ? ps2_cube : ps2_block) : pill.map ? snes_dot : root.party ? gb_party : null
+                    sourceComponent: root.cells ? peak_cell : root.materia ? ff7_slots : root.doors ? metroid_door : pill.qblock ? nes_qblock : root.slimes ? nes_slime : root.slots ? ps1_card : pill.ps2 ? (pill.is_empty ? ps2_cube : ps2_block) : pill.map ? snes_dot : root.party ? gb_party : null
 
                     Component {
                         id: ff7_slots
@@ -408,6 +411,16 @@ Item {
                     }
 
                     Component {
+                        id: peak_cell
+                        Peak.WorkspaceCells {
+                            empty: pill.is_empty
+                            focused: pill.modelData.focused
+                            urgent: pill.modelData.urgent === true
+                            hovered: pill_hover.hovered
+                        }
+                    }
+
+                    Component {
                         id: nes_slime
                         Nes.SlimePill {
                             pixel: root.slime_pixel
@@ -492,7 +505,7 @@ Item {
                     anchors.leftMargin: pill.cursor_gap
                     radius: parent.radius
                     color: root.party ? Style.pixel_shades[3] : Theme.fg_core
-                    opacity: !root.slots && !root.materia && !pill.dot && !pill.modelData.active && pill_hover.hovered ? 0.1 : 0
+                    opacity: !root.slots && !root.materia && !root.cells && !pill.dot && !pill.modelData.active && pill_hover.hovered ? 0.1 : 0
 
                     Behavior on opacity {
                         NumberAnimation { duration: 150 }
@@ -558,7 +571,7 @@ Item {
                     anchors.horizontalCenterOffset: pill.icon_lead / 2
                     // Level with the slime's eyes, which sit low in the pill above its underline.
                     anchors.verticalCenterOffset: root.slimes ? 2 : 0
-                    spacing: root.materia ? 6 : pill.map ? 1 : 2
+                    spacing: root.materia || root.cells ? 6 : pill.map ? 1 : 2
 
                     Repeater {
                         model: pill.toplevels
@@ -571,7 +584,7 @@ Item {
                             workspace_id: pill.modelData.id
                             glyph: pill.glyph
                             icon_opacity: pill.map && !pill.modelData.focused ? 0.6 : 1
-                            width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes ? 0 : 4)
+                            width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes || root.cells ? 0 : 4)
                             height: width
                             transform: Translate { y: pill.hop && Hyprland.activeToplevel === icon_item.modelData ? -2 : 0 }
 
