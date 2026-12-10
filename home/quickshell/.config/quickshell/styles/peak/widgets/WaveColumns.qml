@@ -8,21 +8,17 @@ Item {
 
     // Calls sample only while true.
     property bool running: false
-    // Draws the last recording in the warning tint.
-    property bool frozen: false
     // Where the levels come from (n buckets, each 0..1) and their gain, supplied by the host so this widget stays out of features/voice.
     required property var sample
     required property real gain
-    property color tint: root.frozen ? Theme.warning : Style.text_accent
+    property color tint: Style.text_accent
 
     readonly property int column_count: 40
     readonly property real pitch: root.width / root.column_count
     property var wave_levels: []
     property double last_tick: 0
 
-    implicitWidth: 268
-    implicitHeight: Style.px(34)
-
+    // Like ui/gauges/Waveform.qml, the sampling is not gated on battery: the recording card needs a live wave to be of use.
     // After voxtype's own renderer, as Waveform does: levels rise fast and fall slowly.
     function approach(current, target, stiffness, dt) {
         return current + (target - current) * (1 - Math.exp(-stiffness * dt));

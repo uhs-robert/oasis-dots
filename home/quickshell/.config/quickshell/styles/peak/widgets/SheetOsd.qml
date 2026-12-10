@@ -134,7 +134,6 @@ ColumnLayout {
         WaveColumns {
             visible: root.wave
             anchors.fill: parent
-            width: root.sheet_width
             running: root.wave_running && root.wave
             sample: root.sample
             gain: root.gain
