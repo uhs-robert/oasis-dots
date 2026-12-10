@@ -12,7 +12,7 @@ Popup {
     id: root
 
     popup_name: "keeptabs"
-    preferred_width: 340
+    preferred_width: root.peak_layout ? 440 : 340
     body_height: content.implicitHeight + 24
     key_help: root.current_tab === 0
         ? "Tab tabs · 1-2 select · " + (root.view_moves_across ? "h/j/k/l move" : "j/k move") + " · gg/G first/last · Enter/click focus"
@@ -22,7 +22,9 @@ Popup {
     property int selected: 0
     property bool stale: false
     property int pick_exit: 0
-    readonly property int content_height: Style.px(300)
+    readonly property bool peak_layout: Style.keeptabs_layout === "peak"
+    // Peak's save rows are taller and the board shows six, so its content area is too.
+    readonly property int content_height: Style.px(root.peak_layout ? 392 : 300)
 
     tabs: ["Agents", "Usage"]
     jumps_enabled: root.current_tab === 0
@@ -63,6 +65,8 @@ Popup {
         mode7: { prefix: "Ff6", views: ["Agents", "Usage"] },
 
         oasis: { prefix: "Caravan", views: ["Agents", "Usage"] },
+
+        peak: { prefix: "Peak", views: ["Agents", "Usage"] },
 
         pokedex: { prefix: "Pkmn", views: ["Agents", "Usage"] },
 
