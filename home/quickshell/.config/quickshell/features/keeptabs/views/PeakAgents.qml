@@ -54,7 +54,7 @@ Item {
             readonly property bool has_context: save.modelData.context_pct !== null && save.modelData.context_pct !== undefined
             readonly property bool standby: !root.state_icons[save.modelData.state]
             readonly property bool waiting: save.modelData.state === "waiting"
-            readonly property color gauge_color: save.has_context ? Fmt.context_bar_color(save.modelData.context_pct, root.colors) : root.st.text_dim
+            readonly property color gauge_color: save.waiting ? Style.pal.warning : save.has_context ? Fmt.context_bar_color(save.modelData.context_pct, root.colors) : root.st.text_dim
             readonly property color state_tint: save.standby ? root.st.text_dim : save.waiting ? Style.pal.warning : save.modelData.state === "done" ? Style.pal.ok : root.st.text_primary
 
             width: session_list.width
