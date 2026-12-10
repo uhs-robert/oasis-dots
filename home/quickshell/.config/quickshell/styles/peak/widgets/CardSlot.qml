@@ -104,7 +104,8 @@ Item {
             id: content_area
             Layout.fillWidth: true
             Layout.fillHeight: true
-            implicitHeight: childrenRect.height
+            // Not childrenRect: a child centered in this area would feed its own position back into the slot height.
+            implicitHeight: content_area.children.reduce((tallest, child) => Math.max(tallest, child.implicitHeight), 0)
         }
     }
 

@@ -389,6 +389,7 @@ Popup {
                 paired_count: root.devices.length
                 nearby_count: root.nearby.length
                 selected: root.selected
+                columns: root.peak_columns
                 scanning: root.scanning
                 pair_target: root.pair_target
                 pair_phase: root.pair_phase
