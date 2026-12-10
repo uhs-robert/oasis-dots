@@ -60,17 +60,18 @@ Popup {
 
         Keys.onPressed: event => {
             const before = root.cursor_key();
-            if (event.key === Qt.Key_J) {
-                root.selected = root.wrap_index(root.selected, 1, 0, root.rows.length);
+            const dy = event.key === Qt.Key_J ? 1 : event.key === Qt.Key_K ? -1 : 0;
+            const dx = root.peak_layout ? (event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0) : 0;
+            if (dy !== 0 && root.peak_layout) {
+                root.selected = root.grid_index(root.selected, 0, dy, root.rows.length, 3, 0);
                 root.play_if_moved(before);
                 event.accepted = true;
-            } else if (event.key === Qt.Key_K) {
-                root.selected = root.wrap_index(root.selected, -1, 0, root.rows.length);
+            } else if (dy !== 0) {
+                root.selected = root.wrap_index(root.selected, dy, 0, root.rows.length);
                 root.play_if_moved(before);
                 event.accepted = true;
-            } else if (root.peak_layout && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
-                // Along the tile row; j/k above keep walking the folders one by one.
-                root.selected = root.grid_index(root.selected, event.key === Qt.Key_L ? 1 : -1, 0, root.rows.length, 3, 0);
+            } else if (dx !== 0) {
+                root.selected = root.grid_index(root.selected, dx, 0, root.rows.length, 3, 0);
                 root.play_if_moved(before);
                 event.accepted = true;
             } else if (event.key === Qt.Key_I) {
