@@ -58,3 +58,9 @@ function step(count, index, delta) {
     if (count <= 0) return 0;
     return Math.max(0, Math.min(count - 1, index + delta));
 }
+
+// How many history entries are unread: those not yet read, or read only by opening the center (their id was unread on
+// open). Counting history entries, not the ids, drops a dismissed entry and counts a replacement that reuses an id once.
+function unread_count(history, unread_ids) {
+    return history.filter(e => !e.read || unread_ids.indexOf(e.id) >= 0).length;
+}

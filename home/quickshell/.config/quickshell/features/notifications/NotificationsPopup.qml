@@ -248,7 +248,7 @@ Popup {
     property string peak_expanded: ""
     property int peak_cursor: 0
     readonly property bool clearing: clear_sequence.running
-    readonly property int unread_count: root.unread_ids.length + NotificationState.unread
+    readonly property int unread_count: NotificationRows.unread_count(NotificationState.history, root.unread_ids)
     readonly property string counts_text: root.unread_count + " UNREAD / " + NotificationState.history.length + " TOTAL"
     readonly property var peak_rows: root.peak_layout ? NotificationRows.visible_rows(root.rows, root.current_tab === 1, root.peak_expanded, root.is_critical, root.is_unread) : []
     readonly property var peak_row: root.peak_rows[root.peak_cursor] || null
