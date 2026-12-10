@@ -25,7 +25,7 @@ Popup {
     }
     preferred_width: root.peak_active ? 440 : 260
     title_value: root.peak_active ? root.state_label.toUpperCase() : ""
-    title_status: root.peak_layout || root.st.title_status
+    title_status: root.peak_active || root.st.title_status
     footer_override: root.peak_active ? "j/k move · h/l adjust · s/b/p profile · q close" : ""
     footer_hint: "j/k move · gg/G first/last · h/l adjust · Enter profile · s/b/p profile · q close"
     body_height: content.implicitHeight + 24

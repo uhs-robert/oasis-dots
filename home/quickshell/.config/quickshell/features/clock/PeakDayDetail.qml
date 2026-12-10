@@ -79,23 +79,23 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "↵"
             label: "Join"
-            on: true
-            onClicked: root.popup.open_event()
+            active: true
+            onActivated: root.popup.open_event()
         }
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "o"
             label: "View"
-            onClicked: root.popup.view_in_calendar()
+            onActivated: root.popup.view_in_calendar()
         }
 
-        Peak.OutlineButton {
+        Peak.KeyedButton {
             key: "e"
             label: "Edit"
-            onClicked: root.popup.edit_in_calendar()
+            onActivated: root.popup.edit_in_calendar()
         }
 
         Item { Layout.fillWidth: true }

@@ -146,7 +146,7 @@ var tokens = [
     tok("level_layout", "string", "", 'Level rows: "capsule" draws them as tall capsule sliders with live peaks, "slant" and "visor" the same with slanted ends or visor glass (Volume popup and OSD only); "" keeps the shared slider.'),
     tok("card_layout", "string", "", 'The toast card art, one of "", "rule", "dq", "oasis", "tile", "notify", "pixel", "dialog", "dialogue" or "peak" (a mini bracket popup with keyed buttons, ruled cards inside the drawer).'),
     tok("weather_header", "string", "", ""),
-    tok("popup_layout", "string", "", 'Media, network, Bluetooth and notification center popups, one of Style.popup_layouts: "" keeps the plain lists, "peak" draws the memory-card player, the connected-network header, the card slots and the center grouped by app.'),
+    tok("popup_layout", "string", "", 'Media, network, Bluetooth, notification center, system, battery, power, start, tray, updates, mail, screenshot and calendar popups, one of Style.popup_layouts: "" keeps the plain lists, "peak" draws the memory-card player, the connected-network header, the card slots, the center grouped by app and the tiled system, battery, start, tray, updates, mail, screenshot and calendar views.'),
     tok("keeptabs_layout", "string", "", 'KeepTabs popup layout, one of Style.keeptabs_layouts: "" keeps the plain Agents and Usage lists.'),
     tok("clock_layout", "string", "", 'Clock popup layout: "" keeps the console clock slot; "card" (peak) draws the time row and the countdown card.'),
     tok("picker_skin", "string", "", 'Picker and region cursor/loupe/target treatment, one of Style.picker_skins: "" keeps the shared look, "scope" swaps in the MGS binocular skin.'),

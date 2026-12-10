@@ -108,7 +108,7 @@ PeakSystemBody {
         Repeater {
             model: root.ppd_available ? root.profiles : []
 
-            Peak.OutlineButton {
+            Peak.KeyedButton {
                 id: button
                 required property var modelData
                 required property int index
@@ -119,9 +119,9 @@ PeakSystemBody {
                 implicitHeight: Math.round(Style.px(52))
                 key: button.modelData.key
                 label: button.modelData.label
-                selected: root.selected_profile === button.index
-                on: root.active_profile === button.modelData.value
-                onClicked: root.profile_picked(button.index)
+                focused: root.selected_profile === button.index
+                active: root.active_profile === button.modelData.value
+                onActivated: root.profile_picked(button.index)
             }
         }
     }

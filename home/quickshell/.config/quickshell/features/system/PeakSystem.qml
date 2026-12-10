@@ -41,11 +41,11 @@ PeakSystemBody {
         label: "Actions"
     }
 
-    Peak.OutlineButton {
+    Peak.KeyedButton {
         // The popup's one action, so it is always the selected one.
-        selected: true
+        focused: true
         key: "b"
         label: "Open btop"
-        onClicked: root.btop_requested()
+        onActivated: root.btop_requested()
     }
 }

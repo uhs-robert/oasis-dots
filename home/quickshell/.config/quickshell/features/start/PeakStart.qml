@@ -14,7 +14,6 @@ PeakSystemBody {
     property var labels: []
     property var keys: []
     property var glyphs: []
-    property var colors: []
     property int selected: 0
     readonly property var hints: ["Search and launch", ""]
 
@@ -122,7 +121,7 @@ PeakSystemBody {
         Repeater {
             model: Math.max(0, root.labels.length - 2)
 
-            Peak.OutlineButton {
+            Peak.KeyedButton {
                 id: session
                 required property int index
 
@@ -134,10 +133,10 @@ PeakSystemBody {
                 key: root.keys[session.slot] || ""
                 glyph: root.glyphs[session.slot] || ""
                 label: root.labels[session.slot] || ""
-                selected: session.slot === root.selected
+                focused: session.slot === root.selected
                 // Power Off is the last action, the one that ends the session.
                 edge: session.slot === root.labels.length - 1 ? Style.pal.error : "transparent"
-                onClicked: root.picked(session.slot)
+                onActivated: root.picked(session.slot)
             }
         }
     }

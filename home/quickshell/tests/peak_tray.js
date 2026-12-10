@@ -8,7 +8,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/tray/PeakTray.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, row_count, cell_pos, selectable, step_row, first_row, pick_row, row_number };", context);
+vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, selectable, step_row, first_row, pick_row, row_number };", context);
 const api = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -17,8 +17,6 @@ const menu = [row(), row(true, true), row(), row(false), row(), row()];
 
 const cases = [
   ["three columns", () => api.columns, 3],
-  ["rows of a grid", () => [0, 1, 3, 4, 6, 7].map(n => api.row_count(n, 3)), [0, 1, 1, 2, 2, 3]],
-  ["cell position", () => [0, 2, 3, 7].map(i => plain(api.cell_pos(i, 3))), [{ row: 0, col: 0 }, { row: 0, col: 2 }, { row: 1, col: 0 }, { row: 2, col: 1 }]],
   ["a separator and a disabled row are not selectable", () => menu.map(api.selectable), [true, false, true, false, true, true]],
   ["step down skips a separator", () => api.step_row(menu, 0, 1), 2],
   ["step down skips a disabled row", () => api.step_row(menu, 2, 1), 4],
