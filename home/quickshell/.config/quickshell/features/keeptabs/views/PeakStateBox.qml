@@ -37,7 +37,7 @@ Item {
         ShapePath {
             fillColor: root.tint
             strokeColor: "transparent"
-            fillRule: ShapePath.OddEvenFill
+            fillRule: ShapePath.WindingFill
             scale: Qt.size(root.unit, root.unit)
             PathSvg { path: root.vector && root.vector.accent ? root.vector.accent : "" }
         }

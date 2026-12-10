@@ -87,7 +87,7 @@ Item {
 
                     Text {
                         text: root.state_words[save.modelData.state] || "STANDBY"
-                        color: save.fg(save.state_tint)
+                        color: save.waiting ? save.state_tint : save.fg(save.state_tint)
                         font.family: root.st.font_family
                         font.pixelSize: root.st.fs(-4)
                         font.bold: true
@@ -106,7 +106,7 @@ Item {
 
                     Text {
                         text: save.has_context ? save.modelData.context_pct + "%" : "--"
-                        color: save.fg(save.gauge_color)
+                        color: save.waiting ? save.gauge_color : save.fg(save.gauge_color)
                         font.family: root.st.number_font
                         font.pixelSize: root.st.fs(3)
                     }
