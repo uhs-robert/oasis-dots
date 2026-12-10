@@ -71,7 +71,7 @@ Popup {
         root.forget_confirm = false;
         root.forget_target = null;
         if (is_open) {
-            root.selected = 0;
+            root.selected = root.slots_hidden && root.has_adapter ? -1 : 0;
         } else {
             if (root.scan_started_here && root.scanning) root.adapter.discovering = false;
             root.scan_started_here = false;
