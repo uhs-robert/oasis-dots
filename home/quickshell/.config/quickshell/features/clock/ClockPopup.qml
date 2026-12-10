@@ -16,7 +16,8 @@ Popup {
 
     popup_name: "clock"
     title: root.card ? "Clock" : root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
-    preferred_width: root.card ? 420 : 320
+    preferred_width: root.peak_cal ? (CalendarState.peak_variant === "b" ? 780 : 420) : root.card ? 420 : 320 // TEMP(calendar-compare)
+    footer_override: root.peak_cal ? (root.day_level ? "j/k event · Enter join · h back · v layout B/C · q close" : "h/l day · j/k week · Enter day · v layout B/C · q close") : "" // TEMP(calendar-compare)
     footer_hint: root.card && !root.day_level && root.agenda_on ? "Enter day / n next event" : root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     // The ? view describes both levels, whichever one is showing.
     key_help: root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter open the day · o day view · c create · t/gg today · Tab/[ ] zone · q close · j/k event (in a day) · Enter join (in a day) · o view event (in a day) · e edit event (in a day) · h/Esc back to the grid" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
@@ -30,6 +31,8 @@ Popup {
 
     // peak: the time row and the countdown card above the zones, outlined chips and agenda rows below.
     readonly property bool card: root.st.clock_layout === "card"
+    // Peak's own calendar body, in place of the card's grid. The other card styles keep the body below.
+    readonly property bool peak_cal: root.card && Style.popup_layout === "peak"
     readonly property bool bios: root.st.console_views === "ps1"
     readonly property bool is_open: Popups.open_name === "clock"
     // A Dragon Quest adventure-log title, the day of the year ("DAY 284"), with the time at the right; the viewed month moves into the body.
@@ -383,7 +386,7 @@ exit 0
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_cal ? peak_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -402,6 +405,11 @@ exit 0
                 else root.edit_in_calendar();
                 return accept_only();
             }
+            // TEMP(calendar-compare): v flips between the two peak layouts.
+            if (root.peak_cal && key === Qt.Key_V && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) { // TEMP(calendar-compare)
+                CalendarState.peak_variant = CalendarState.peak_variant === "b" ? "c" : "b"; // TEMP(calendar-compare)
+                return accept_only(); // TEMP(calendar-compare)
+            } // TEMP(calendar-compare)
             if (key === Qt.Key_C) {
                 ThemeAudio.play("confirm");
                 root.new_event();
@@ -465,8 +473,34 @@ exit 0
             sourceComponent: SnesParts.SnesWindow {}
         }
 
+        // TEMP(calendar-compare): the loser of B and C is deleted with this loader and the switch.
+        Loader {
+            id: peak_view
+            active: root.peak_cal
+            visible: active
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: CalendarState.peak_variant === "b" ? peak_calendar_b : peak_calendar_c // TEMP(calendar-compare)
+        }
+
+        Component {
+            id: peak_calendar_b // TEMP(calendar-compare)
+            PeakCalendarB {
+                popup: root
+            }
+        }
+
+        Component {
+            id: peak_calendar_c // TEMP(calendar-compare)
+            PeakCalendarC {
+                popup: root
+            }
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_cal
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

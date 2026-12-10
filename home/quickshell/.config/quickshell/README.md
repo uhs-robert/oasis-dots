@@ -83,6 +83,7 @@ Every function the shell exposes, with its typed signature and, where an action 
 | `brightness` | `refresh(): void` |  |
 | `calendar` | `refresh(): void` |  |
 | `calendar` | `open_day(date: string): string` |  |
+| `calendar` | `layout(name: string): string` |  |
 | `clickhints` | `open(spec_path: string): string` |  |
 | `clickhints` | `dismiss(result_path: string): void` |  |
 | `clickhints` | `state(): string` |  |
