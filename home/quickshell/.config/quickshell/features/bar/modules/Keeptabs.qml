@@ -32,7 +32,7 @@ BarModule {
     readonly property bool strip_on: (Style.wait_anim === "sweep" || Style.done_anim === "sweep") && !root.vertical
     readonly property real strip_gap: 1
     readonly property real strip_height: 2
-    readonly property real strip_room: 3
+    readonly property real strip_room: -3
 
     function play_wait(nudge) {
         if (!root.groups.some(g => g.glyph === KeeptabsState.wait_glyph)) return;
