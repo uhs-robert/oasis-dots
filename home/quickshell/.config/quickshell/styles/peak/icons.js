@@ -1,6 +1,6 @@
 .pragma library
 
-// The Peak icon set, redrawn from the reticle-bar-modules board (variant C): every icon sits on a 24 unit box. Strokes were converted to filled outlines.
+// The Peak icon set, redrawn from the reticle-bar-modules board (variant C): every icon sits on a 24 unit box. The paths are the SPEC table in reticle-bar-workspaces' board.html (logs/reticle/archive/reticle-bar-workspaces-2026-12-09/board/), with each stroke turned into a filled outline by Inkscape's stroke-to-path.
 // "body" is the outline in the bar ink, "accent" the lit part (solid blocks and lines) in the module tint, "dim" the unlit blocks at a faint ink and "alert" a slash in the alert colour. Entries fill nonzero.
 // The keeptabs entries are all accent so a KeepTabs state colour (running, waiting, done) tints the whole icon.
 var vectors = {
@@ -58,7 +58,6 @@ var vectors = {
         "stopped": {"w": 24, "h": 24, "dim": "M 12 0.3 C 11.09 0.3 10.18 0.6 9.47 1.23 C 8.77 1.85 8.3 2.83 8.3 4 L 8.3 10 C 8.3 11.18 8.77 12.15 9.47 12.77 C 10.18 13.4 11.09 13.7 12 13.7 C 12.91 13.7 13.82 13.4 14.53 12.77 C 15.23 12.15 15.7 11.18 15.7 10 L 15.7 4 C 15.7 2.83 15.23 1.85 14.53 1.23 C 13.82 0.6 12.91 0.3 12 0.3 z M 12 1.7 C 12.59 1.7 13.18 1.9 13.6 2.27 C 14.02 2.65 14.3 3.18 14.3 4 L 14.3 10 C 14.3 10.82 14.02 11.35 13.6 11.73 C 13.18 12.1 12.59 12.3 12 12.3 C 11.41 12.3 10.82 12.1 10.4 11.73 C 9.98 11.35 9.7 10.82 9.7 10 L 9.7 4 C 9.7 3.18 9.98 2.65 10.4 2.27 C 10.82 1.9 11.41 1.7 12 1.7 z M 4.3 10.3 L 4.3 11 C 4.3 15 7.4 18.19 11.3 18.56 L 11.3 21 L 11.3 21.7 L 12.7 21.7 L 12.7 21 L 12.7 18.56 C 16.6 18.19 19.7 15 19.7 11 L 19.7 10.3 L 18.3 10.3 L 18.3 11 C 18.3 14.49 15.49 17.3 12 17.3 C 8.51 17.3 5.7 14.49 5.7 11 L 5.7 10.3 L 4.3 10.3 z ", "alert": "M 4 3.01 L 3.01 4 L 3.51 4.49 L 19.51 20.49 L 20 20.99 L 20.99 20 L 20.49 19.51 L 4.49 3.51 L 4 3.01 z "}
     },
     "mail": {
-        "mail": {"w": 24, "h": 24, "body": "M 2.3 4.3 L 2.3 19.7 L 21.7 19.7 L 21.7 4.3 L 2.3 4.3 z M 3.7 5.7 L 20.3 5.7 L 20.3 18.3 L 3.7 18.3 L 3.7 5.7 z ", "accent": "M 2.81 6.03 L 2.03 7.19 L 2.61 7.58 L 12 13.84 L 21.39 7.58 L 21.97 7.19 L 21.19 6.03 L 20.61 6.42 L 12 12.16 L 3.39 6.42 L 2.81 6.03 z "},
         "": {"w": 24, "h": 24, "body": "M 2.3 4.3 L 2.3 19.7 L 21.7 19.7 L 21.7 4.3 L 2.3 4.3 z M 3.7 5.7 L 20.3 5.7 L 20.3 18.3 L 3.7 18.3 L 3.7 5.7 z ", "accent": "M 2.81 6.03 L 2.03 7.19 L 2.61 7.58 L 12 13.84 L 21.39 7.58 L 21.97 7.19 L 21.19 6.03 L 20.61 6.42 L 12 12.16 L 3.39 6.42 L 2.81 6.03 z "}
     },
     "tray": {
