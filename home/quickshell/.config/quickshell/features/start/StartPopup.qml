@@ -16,12 +16,13 @@ Popup {
     id: root
 
     popup_name: "start"
-    preferred_width: Pickers.island_min_width
+    // Peak's start-C panel is 380 px wide, wider than the shared island width the other styles and the app picker use.
+    preferred_width: root.peak_active ? 348 : Pickers.island_min_width
     fit_island: true
-    min_width: Pickers.island_min_width
+    min_width: root.peak_active ? 348 : Pickers.island_min_width
     title_value: root.peak_active ? (root.confirm ? "CONFIRM" : root.actions.length + " ACTIONS") : ""
     title_status: root.peak_active || root.st.title_status
-    footer_override: root.peak_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k move · h/l session · Enter run · 1-" + root.actions.length + " pick · q close") : ""
+    footer_override: root.peak_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k h/l move · Enter run · 1-" + root.actions.length + " pick · q close") : ""
     footer_hint: root.confirm ? "y/Enter confirm · n/Esc back" : "j/k move · gg/G first/last · Enter run · 1-" + root.actions.length + " pick · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: !root.confirm

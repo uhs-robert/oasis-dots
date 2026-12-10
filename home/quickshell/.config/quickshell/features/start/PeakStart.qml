@@ -28,9 +28,11 @@ PeakSystemBody {
 
             readonly property bool chosen: launch.index === root.selected
             readonly property bool inverted: launch.chosen && Style.selection_inverse
+            // Apps is the main action, so its row is the bigger one (start-C: 72 and 62 px rows, 44 and 36 px glyph boxes).
+            readonly property bool main_row: launch.index === 0
 
             Layout.fillWidth: true
-            implicitHeight: Math.round(Style.px(62))
+            implicitHeight: Math.round(Style.px(launch.main_row ? 72 : 62))
 
             Rectangle {
                 anchors.fill: parent
@@ -46,8 +48,8 @@ PeakSystemBody {
                 spacing: Math.round(Style.px(12))
 
                 Rectangle {
-                    Layout.preferredWidth: Math.round(Style.px(42))
-                    Layout.preferredHeight: Math.round(Style.px(42))
+                    Layout.preferredWidth: Math.round(Style.px(launch.main_row ? 44 : 36))
+                    Layout.preferredHeight: Math.round(Style.px(launch.main_row ? 44 : 36))
                     color: "transparent"
                     border.width: 1
                     border.color: launch.inverted ? Style.selection_fg : Qt.alpha(Style.text_fg, 0.4)
@@ -66,11 +68,13 @@ PeakSystemBody {
                     spacing: Math.round(Style.px(2))
 
                     Text {
-                        Layout.alignment: Qt.AlignLeft
+                        // fillWidth with a left alignment: a lone label (Settings, no hint) otherwise centres in the column.
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignLeft
                         text: root.labels[launch.index] || ""
                         color: launch.inverted ? Style.selection_fg : Style.text_fg
                         font.family: Style.title_font_family
-                        font.pixelSize: Style.fs(1)
+                        font.pixelSize: Style.fs(launch.main_row ? 2 : 1)
                     }
 
                     Text {
