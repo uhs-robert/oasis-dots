@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import qs.core
 import qs.theme
 import qs.features.clock
 import qs.features.weather
@@ -52,7 +53,7 @@ Item {
 
     Timer {
         interval: 60000
-        running: root.is_today
+        running: PowerSource.on_ac && root.visible && root.is_today
         repeat: true
         onTriggered: root.now_ms = Date.now()
     }
