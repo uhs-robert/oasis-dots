@@ -18,6 +18,10 @@ Item {
     implicitHeight: root.implicitWidth
     opacity: root.key_enabled ? 1 : 0.35
 
+    // Inverse-selection styles paint the filled key's glyph in one color, as CardSlot does, because their fill matches
+    // the text and accent colors.
+    readonly property bool inverted: (root.main || root.active) && Style.selection_inverse
+
     Rectangle {
         anchors.fill: parent
         color: root.active || root.main ? Style.selection_bg : "transparent"
@@ -28,7 +32,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.icon
-        color: root.active ? Style.text_accent : Style.text_fg
+        color: root.inverted ? Style.selection_fg : root.active ? Style.text_accent : Style.text_fg
         font.family: Style.font_family
         font.pixelSize: Math.round(root.width * 0.42)
     }
@@ -40,7 +44,7 @@ Item {
         anchors.rightMargin: 3
         anchors.bottomMargin: 1
         text: root.badge
-        color: Style.text_accent
+        color: root.inverted ? Style.selection_fg : Style.text_accent
         font.family: Style.number_font
         font.pixelSize: Style.fs(-4)
         font.bold: true
