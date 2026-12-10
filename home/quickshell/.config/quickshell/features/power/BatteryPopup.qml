@@ -198,6 +198,8 @@ Popup {
             selected_kind: root.row_kind(root.selected)
             selected_profile: root.row_kind(root.selected) === "profile" ? root.nav_rows[root.selected].index : -1
             onPicked: kind => root.selected = root.nav_rows.findIndex(r => r.kind === kind)
+            onMoved: (kind, pct) => kind === "brightness" ? Backlight.set_percent(pct) : Backlight.kbd_set_percent(pct)
+            onWheeled: (kind, event) => root.wheel_adjust(kind, event)
             onProfile_picked: index => {
                 root.selected = root.nav_rows.findIndex(r => r.kind === "profile" && r.index === index);
                 PowerProfiles.profile = root.profiles[index].value;

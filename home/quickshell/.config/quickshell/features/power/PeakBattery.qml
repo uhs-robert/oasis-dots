@@ -28,6 +28,8 @@ PeakSystemBody {
     property int selected_profile: -1
 
     signal picked(string kind)
+    signal moved(string kind, int pct)
+    signal wheeled(string kind, var event)
     signal profile_picked(int index)
 
     RowLayout {
@@ -74,12 +76,16 @@ PeakSystemBody {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             clickable: true
+            adjustable: true
+            floor_pct: 1
             label: "Brightness"
             value: String(root.brightness)
             unit: "%"
             gauge: root.brightness / 100
             selected: root.selected_kind === "brightness"
             onClicked: root.picked("brightness")
+            onMoved: pct => root.moved("brightness", pct)
+            onWheeled: event => root.wheeled("brightness", event)
         }
 
         Peak.ReadingTile {
@@ -87,12 +93,15 @@ PeakSystemBody {
             Layout.preferredWidth: 1
             visible: root.has_kbd
             clickable: true
+            adjustable: true
             label: "Keyboard"
             value: String(root.kbd)
             unit: "%"
             gauge: root.kbd / 100
             selected: root.selected_kind === "kbd"
             onClicked: root.picked("kbd")
+            onMoved: pct => root.moved("kbd", pct)
+            onWheeled: event => root.wheeled("kbd", event)
         }
     }
 

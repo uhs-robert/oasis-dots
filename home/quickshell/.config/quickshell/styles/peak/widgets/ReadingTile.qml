@@ -20,12 +20,17 @@ Item {
     property color alert: Style.pal.error
     // Selecting by pointer is the popup's call; the tile only reports the click.
     property bool clickable: false
+    // A level tile (brightness): a press or drag across the tile reports a percent, the wheel reports its event.
+    property bool adjustable: false
+    property int floor_pct: 0
 
     readonly property bool inverted: root.selected && Style.selection_inverse
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
     readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
 
     signal clicked()
+    signal moved(int pct)
+    signal wheeled(var event)
 
     implicitHeight: body.implicitHeight + Math.round(Style.px(18))
     implicitWidth: Math.round(Style.px(100))
@@ -110,5 +115,22 @@ Item {
         hoverEnabled: root.clickable
         enabled: root.clickable
         onClicked: root.clicked()
+        onPressed: mouse => area.report(mouse.x)
+        onPositionChanged: mouse => {
+            if (area.pressed) area.report(mouse.x);
+        }
+
+        function report(x) {
+            if (root.adjustable) root.moved(Math.max(root.floor_pct, Math.round(Math.max(0, Math.min(1, x / root.width)) * 100)));
+        }
+    }
+
+    WheelHandler {
+        enabled: root.adjustable
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            root.wheeled(event);
+            event.accepted = true;
+        }
     }
 }
