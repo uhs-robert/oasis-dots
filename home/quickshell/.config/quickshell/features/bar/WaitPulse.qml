@@ -615,7 +615,7 @@ Item {
 
             Rectangle {
                 visible: !!parent.strip
-                x: parent.strip ? parent.strip.x + Math.min(parent.cell_count - 1, root.step(130)) * (parent.cell_width + parent.strip.gap) : 0
+                x: parent.strip ? parent.strip.x + Math.min(parent.cell_count - 1, root.step(root.duration / parent.cell_count)) * (parent.cell_width + parent.strip.gap) : 0
                 y: parent.strip ? parent.strip.y : 0
                 width: parent.cell_width
                 height: parent.strip ? parent.strip.h : 0
