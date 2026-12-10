@@ -78,6 +78,7 @@ function overrides(t, ctx) {
         card_layout: "peak",
         toggle_brackets: false,
         toggle_box: true,
+        choice_brackets: true,
         row_rule: ink_22,
         toggle_on: accent,
         toggle_off: ink_40,
