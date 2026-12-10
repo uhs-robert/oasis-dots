@@ -87,10 +87,12 @@ Item {
 
         Text {
             Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: root.width - Math.round(Style.px(8))
+            elide: Text.ElideRight
             text: root.label
             color: root.ink
             font.family: Style.font_family
-            font.pixelSize: Style.fs(-1)
+            font.pixelSize: Style.fs(-3)
         }
 
         Text {

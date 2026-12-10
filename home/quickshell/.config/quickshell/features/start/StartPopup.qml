@@ -11,6 +11,7 @@ import qs.styles.ps2.widgets as Ps2
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
+import qs.styles.peak.widgets as Peak
 
 Popup {
     id: root
@@ -19,6 +20,9 @@ Popup {
     preferred_width: Pickers.island_min_width
     fit_island: true
     min_width: Pickers.island_min_width
+    title_value: root.peak_active ? (root.confirm ? "CONFIRM" : root.actions.length + " ACTIONS") : ""
+    title_status: root.peak_active || root.st.title_status
+    footer_override: root.peak_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k move · h/l session · Enter run · 1-" + root.actions.length + " pick · q close") : ""
     footer_hint: root.confirm ? "y/Enter confirm · n/Esc back" : "j/k move · gg/G first/last · Enter run · 1-" + root.actions.length + " pick · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: !root.confirm
@@ -38,6 +42,9 @@ Popup {
     readonly property real content_margin: 12
     readonly property real row_height: Style.px(28)
     readonly property real row_gap: 4
+
+    // The console styles keep their own menus; Peak's rows and session buttons show only where none is set.
+    readonly property bool peak_active: Style.popup_layout === "peak" && root.st.console_views === ""
 
     property int selected: 0
     property bool confirm: false
@@ -73,7 +80,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.content_margin
-        implicitHeight: root.confirm ? confirm_row.implicitHeight : (menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
+        implicitHeight: root.confirm ? confirm_row.implicitHeight + (root.peak_active ? confirm_ruler.height + Style.px(10) : 0) : (root.peak_active ? peak_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
         focus: true
 
         Loader {
@@ -102,6 +109,11 @@ Popup {
                 root.selected = root.wrap_index(root.selected, -1, 0, root.actions.length);
                 root.play_if_moved(before);
                 event.accepted = true;
+            } else if (root.peak_active && root.selected >= 2 && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+                // Along the session row only; the two launch rows have nothing beside them.
+                root.selected = Math.max(2, Math.min(root.actions.length - 1, root.selected + (event.key === Qt.Key_L ? 1 : -1)));
+                root.play_if_moved(before);
+                event.accepted = true;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 root.choose(root.selected);
                 event.accepted = true;
@@ -111,13 +123,34 @@ Popup {
             }
         }
 
+        PeakStart {
+            id: peak_view
+            visible: root.peak_active && !root.confirm
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            labels: root.actions
+            keys: root.keys
+            glyphs: root.glyphs
+            selected: root.selected
+            onPicked: index => root.choose(index)
+        }
+
+        Peak.TickRuler {
+            id: confirm_ruler
+            visible: root.peak_active && root.confirm
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+        }
+
         ColumnLayout {
             id: actions_col
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             spacing: root.row_gap
-            visible: !root.confirm && !menu_view.active
+            visible: !root.confirm && !menu_view.active && !root.peak_active
 
             Repeater {
                 model: root.actions
@@ -206,8 +239,11 @@ Popup {
 
         PowerConfirm {
             id: confirm_row
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
+            anchors.horizontalCenter: root.peak_active ? undefined : parent.horizontalCenter
+            anchors.left: root.peak_active ? parent.left : undefined
+            anchors.right: root.peak_active ? parent.right : undefined
+            anchors.top: root.peak_active ? confirm_ruler.bottom : parent.top
+            anchors.topMargin: root.peak_active ? Style.px(10) : 0
             visible: root.confirm
             st: root.st
             action: root.selected >= 2 ? Power.actions[root.selected - 2] : ""
