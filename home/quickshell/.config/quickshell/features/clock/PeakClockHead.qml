@@ -4,7 +4,7 @@ import qs.core
 import qs.theme
 import qs.features.audio
 
-// The head both Peak calendar layouts share: the time row, the countdown card and the zone chips. A view over
+// The head of the peak calendar: the time row, the countdown card and the zone chips. A view over
 // ClockPopup's state (`popup`), which keeps the clock, the countdown words and the zone choice.
 ColumnLayout {
     id: root

@@ -71,7 +71,6 @@ ipc brightness refresh                  # the bar's brightness module refreshes 
 ipc cmdstatus refresh                   # a refresh hook nothing calls yet (see qml-ipc.allow)
 ipc dir refresh                         # called by the tmux hooks in home/tmux/.tmux.conf, not a key
 ipc calendar open_day refresh           # called by the calendar sync and by voxcmd's calendar integration, not by a person
-ipc calendar layout                     # TEMP(calendar-compare): the owner test and shadow shots pick the peak layout; deleted with the switch
 ipc clickhints dismiss open state       # the Quick Click overlay, driven by the Quick Click submap and the shadow tests
 ipc confirm ask dismiss                 # the confirmation prompt other surfaces raise
 ipc demo card clear keys mask           # the demo overlay for README captures
