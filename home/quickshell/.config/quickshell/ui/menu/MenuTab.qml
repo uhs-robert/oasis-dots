@@ -16,6 +16,9 @@ Rectangle {
     property real base_radius: 4
     // The tab's 1-9 jump key, drawn as a badge by styles that show keys.
     property string key: ""
+    // A count box beside the label, drawn with its own color (an alert count); 0 draws nothing.
+    property int badge_count: 0
+    property color badge_color: "transparent"
 
     readonly property bool is_chip: !root.Layout.fillWidth
     readonly property bool show_key: root.st.tab_keys && !root.is_chip && root.key !== ""
@@ -23,6 +26,7 @@ Rectangle {
     readonly property bool bracketed: root.active && !root.is_chip && root.st.tab_brackets.a > 0
     readonly property real bracket_space: root.bracketed ? open_bracket.implicitWidth * 2 + 4 : 0
     readonly property real hand_space: root.active && root.st.hand_cursor ? 20 : 0
+    readonly property real badge_space: root.badge_count > 0 ? badge_box.width + 6 : 0
     signal clicked()
 
     // Filling tabs share their row evenly, so they must not ask for the label's width.
@@ -31,7 +35,7 @@ Rectangle {
     radius: root.is_chip && root.st.pill_chips ? height / 2 : Style.radius(root.base_radius)
     readonly property bool outlined: root.st.tab_outline.a > 0
     border.width: root.is_chip && (root.st.pill_chips || root.outlined) ? 1 : !root.is_chip && root.outlined ? 1 : 0
-    border.color: root.is_chip ? (root.active ? (root.st.chip_active_border.a > 0 ? root.st.chip_active_border : root.st.chip_active_bg) : root.st.chip_border) : root.active && root.st.selection_border.a > 0 ? root.st.selection_border : root.st.tab_outline
+    border.color: root.badge_count > 0 ? root.badge_color : root.is_chip ? (root.active ? (root.st.chip_active_border.a > 0 ? root.st.chip_active_border : root.st.chip_active_bg) : root.st.chip_border) : root.active && root.st.selection_border.a > 0 ? root.st.selection_border : root.st.tab_outline
     readonly property color fill: !root.active ? (root.is_chip ? root.st.chip_bg : root.st.tab_bg) : root.is_chip ? root.st.chip_active_bg : root.st.tab_active_bg
     color: root.fill
 
@@ -64,17 +68,39 @@ Rectangle {
     Text {
         id: label_text
         anchors.centerIn: parent
-        anchors.horizontalCenterOffset: (root.key_space + root.hand_space) / 2
-        width: Math.min(implicitWidth, parent.width - 8 - root.key_space - root.bracket_space - root.hand_space)
+        anchors.horizontalCenterOffset: (root.key_space + root.hand_space - root.badge_space) / 2
+        width: Math.min(implicitWidth, parent.width - 8 - root.key_space - root.bracket_space - root.hand_space - root.badge_space)
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: root.st.chip_brackets && root.is_chip ? (root.active ? "[" + root.label + "]" : " " + root.label + " ") : root.label
-        color: !root.active ? root.st.tab_fg : root.is_chip ? root.st.chip_active_fg : root.st.tab_active_fg
+        color: root.badge_count > 0 ? root.badge_color : !root.active ? root.st.tab_fg : root.is_chip ? root.st.chip_active_fg : root.st.tab_active_fg
         font.bold: root.active
         font.family: root.st.label_font_family
         font.pixelSize: root.font_size
         font.capitalization: root.st.tab_caps || root.st.caps_tracking > 0 ? Font.AllUppercase : Font.MixedCase
         font.letterSpacing: root.st.caps_tracking > 0 ? root.st.caps_tracking * (root.is_chip ? 0.3 : 1) : root.st.tab_caps ? root.st.label_spacing : 0
+    }
+
+    Rectangle {
+        id: badge_box
+        visible: root.badge_count > 0
+        anchors.left: label_text.right
+        anchors.leftMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(height, badge_text.implicitWidth + 6)
+        height: badge_text.implicitHeight + 2
+        color: "transparent"
+        border.width: 1
+        border.color: root.badge_color
+
+        Text {
+            id: badge_text
+            anchors.centerIn: parent
+            text: root.badge_count
+            color: root.badge_color
+            font.family: root.st.label_font_family
+            font.pixelSize: Math.max(8, root.font_size - 2)
+        }
     }
 
     HandCursor {
