@@ -26,6 +26,15 @@ function hours_of(date) {
     return date.getHours() + date.getMinutes() / 60;
 }
 
+// Hours from the midnight that starts `day` to the wall time of `date`, clamped to 0-24. Both are shifted dates (their
+// local getters read the shown zone). Counting in UTC calendar fields keeps a daylight-saving day from skewing it.
+// An event that began on an earlier day clamps to 0 and one that ends on a later day to 24.
+function hours_on_day(date, day) {
+    const wall = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes());
+    const midnight = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+    return Math.max(0, Math.min(24, (wall - midnight) / 3600000));
+}
+
 // First hour of the timeline. It starts at 9 and moves to keep the NOW line an hour short of the end, so the next
 // meeting shows, and then to include the day's first event when the NOW line still fits. Either may be -1 for none.
 // At day level the chosen event (`chosen_start` to `chosen_end`, -1 for none) wins over both, so the lit block is

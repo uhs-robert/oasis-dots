@@ -22,8 +22,8 @@ Item {
     readonly property var timed: root.events.map((e, i) => ({ event: e, index: i })).filter(item => !item.event.all_day).map(item => ({
         event: item.event,
         index: item.index,
-        start: Pc.hours_of(Timezones.shift(new Date(item.event.start_ms))),
-        end: Pc.hours_of(Timezones.shift(new Date(item.event.end_ms))) + (item.event.end_ms - item.event.start_ms >= 86400000 ? 24 : 0)
+        start: Pc.hours_on_day(Timezones.shift(new Date(item.event.start_ms)), root.popup.selected),
+        end: Pc.hours_on_day(Timezones.shift(new Date(item.event.end_ms)), root.popup.selected)
     }))
     readonly property var lane_of: Pc.lanes(root.timed.map(item => ({ start: item.start, end: item.end })))
     readonly property bool is_today: root.popup ? root.popup.is_same_day(root.popup.selected, root.popup.today) : false

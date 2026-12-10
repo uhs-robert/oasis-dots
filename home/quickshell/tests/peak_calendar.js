@@ -8,7 +8,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/clock/PeakCalendar.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { month_progress, week_of, hours_of, span_start, block_rect, now_y, lanes, window_start, hour_label };", context);
+vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { month_progress, week_of, hours_of, hours_on_day, span_start, block_rect, now_y, lanes, window_start, hour_label };", context);
 const api = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -20,6 +20,15 @@ const cases = [
   ["week of a Sunday, monday first, reaches back", () => plain(api.week_of(new Date(2026, 11, 6), 1).map(d => d.getDate())), [30, 1, 2, 3, 4, 5, 6]],
   ["week crosses a month end", () => plain(api.week_of(new Date(2026, 11, 30), 0).map(d => d.getMonth())), [11, 11, 11, 11, 11, 0, 0]],
   ["hours of 13:30", () => api.hours_of(new Date(2026, 0, 1, 13, 30)), 13.5],
+  ["overnight event on its first day runs to midnight", () => [api.hours_on_day(new Date(2026, 11, 9, 22, 0), new Date(2026, 11, 9)), api.hours_on_day(new Date(2026, 11, 10, 1, 0), new Date(2026, 11, 9))], [22, 24]],
+  ["overnight event on its second day starts at midnight", () => [api.hours_on_day(new Date(2026, 11, 9, 22, 0), new Date(2026, 11, 10)), api.hours_on_day(new Date(2026, 11, 10, 1, 0), new Date(2026, 11, 10))], [0, 1]],
+  ["multi-day event fills the middle day", () => [api.hours_on_day(new Date(2026, 11, 8, 10, 0), new Date(2026, 11, 9)), api.hours_on_day(new Date(2026, 11, 10, 10, 0), new Date(2026, 11, 9))], [0, 24]],
+  ["overnight event is not outside a late span and NOW sits inside it", () => {
+    const start = api.hours_on_day(new Date(2026, 11, 9, 22, 0), new Date(2026, 11, 9));
+    const end = api.hours_on_day(new Date(2026, 11, 10, 1, 0), new Date(2026, 11, 9));
+    const first = api.span_start(start, 23, 6, -1, -1);
+    return [first, api.block_rect(start, end, first, 6, 600, 0) !== null, api.now_y(23, first, 6, 600)];
+  }, [18, true, 500]],
   ["span defaults to 9", () => api.span_start(-1, -1), 9],
   ["span keeps 9 for events inside it", () => api.span_start(10, 13), 9],
   ["span moves earlier for an early event", () => api.span_start(7.5, -1), 7],
