@@ -18,7 +18,7 @@ Popup {
     preferred_width: root.peak_layout ? 400 : 300
     title_value: root.peak_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : ""
     title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? (root.menu_inline ? "j/k move · Enter trigger · 1-9 pick · l submenu · h back · q close" : "h/j/k/l move · Enter activate · m menu · q close") : ""
+    footer_override: root.peak_layout ? (root.menu_inline ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : "h/j/k/l move · Enter activate · m menu · q close") : ""
     footer_hint: "j/k move · gg/G first/last · Enter open · m/l menu · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
@@ -40,15 +40,13 @@ Popup {
     readonly property bool peak_layout: Style.popup_layout === "peak"
     readonly property var peak_cells: root.items.map(i => ({ icon: i.icon, name: root.app_name(i), status: root.detail(i) }))
 
-    // Peak lists an app's menu under the grid in place of the native flyout, which stays for the other styles.
-    // `menu_path` holds the submenu entries entered so far; the opener reads the innermost one.
+    // Peak lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
+    // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
+    // holding a destroyed entry, so a row that opens a submenu hands over to the native flyout.
     property bool menu_inline: false
-    property var menu_path: []
     property int menu_selected: -1
-    // The entry the cursor returns to when a submenu closes.
-    property var menu_return: null
     readonly property var menu_item: root.items[root.selected] || null
-    readonly property var menu_handle: !root.menu_inline ? null : root.menu_path.length > 0 ? root.menu_path[root.menu_path.length - 1] : root.menu_item ? root.menu_item.menu : null
+    readonly property var menu_handle: root.menu_inline && root.menu_item ? root.menu_item.menu : null
     readonly property var menu_rows: !root.menu_inline || !menu_opener.children ? [] : menu_opener.children.values.map(e => ({
         entry: e,
         text: e.text,
@@ -58,18 +56,12 @@ Popup {
         checked: e.checkState === Qt.Checked,
         submenu: e.hasChildren
     }))
-    readonly property string menu_title: (root.menu_path.length > 0 ? root.menu_path[root.menu_path.length - 1].text : root.menu_item ? root.app_name(root.menu_item) : "") + " menu"
+    readonly property string menu_title: (root.menu_item ? root.app_name(root.menu_item) : "") + " menu"
 
     // The entries load after the menu is set, so the cursor settles whenever the rows change.
     onMenu_rowsChanged: {
         if (!root.menu_inline) return;
-        const back = root.menu_return ? root.menu_rows.findIndex(r => r.entry === root.menu_return) : -1;
-        if (back >= 0) {
-            root.menu_selected = back;
-            root.menu_return = null;
-        } else if (root.menu_selected < 0 || root.menu_selected >= root.menu_rows.length || !Pt.selectable(root.menu_rows[root.menu_selected])) {
-            root.menu_selected = Pt.first_row(root.menu_rows);
-        }
+        if (root.menu_selected < 0 || root.menu_selected >= root.menu_rows.length || !Pt.selectable(root.menu_rows[root.menu_selected])) root.menu_selected = Pt.first_row(root.menu_rows);
     }
 
     QsMenuOpener {
@@ -82,11 +74,7 @@ Popup {
         root.selected = 0;
         root.menu_inline = false;
     }
-    onMenu_inlineChanged: {
-        root.menu_path = [];
-        root.menu_selected = -1;
-        root.menu_return = null;
-    }
+    onMenu_inlineChanged: root.menu_selected = -1
     search_enabled: true
     search_rows: root.items.map(i => root.app_name(i) + " " + root.detail(i))
     search_cursor: root.selected
@@ -171,6 +159,10 @@ Popup {
             root.open_menu_inline(root.items.indexOf(item_data));
             return;
         }
+        root.open_native_menu(item_data, source_item);
+    }
+
+    function open_native_menu(item_data, source_item) {
         if (!item_data || !item_data.hasMenu || !source_item) return;
         if (menu_anchor.visible) menu_anchor.close();
         root.suspend_grab = true;
@@ -188,29 +180,23 @@ Popup {
         root.menu_inline = true;
     }
 
-    // Enter on a menu row: a submenu opens in place, anything else runs and closes the popup, as the flyout did.
+    // Enter on a menu row: a submenu opens in the native flyout, anything else runs and closes the popup, as the flyout did.
     function menu_activate(index) {
         const row = root.menu_rows[index];
         if (!row || !Pt.selectable(row)) return;
         ThemeAudio.play("confirm");
         if (row.submenu) {
-            root.menu_path = root.menu_path.concat([row.entry]);
-            root.menu_selected = -1;
+            root.open_native_menu(root.menu_item, peak_menu_view);
             return;
         }
         row.entry.triggered();
         Popups.close();
     }
 
-    // h or Esc: one submenu out, then back to the grid.
+    // h or Esc: back to the grid.
     function menu_back() {
         ThemeAudio.play("cancel");
-        if (root.menu_path.length > 0) {
-            root.menu_return = root.menu_path[root.menu_path.length - 1];
-            root.menu_path = root.menu_path.slice(0, -1);
-        } else {
-            root.menu_inline = false;
-        }
+        root.menu_inline = false;
     }
 
     // Peak's keys: the grid takes h/j/k/l and m, the open menu takes j/k, Enter, digits, l and h. Returns whether it took the key.
@@ -331,6 +317,7 @@ Popup {
             }
 
             PeakTrayMenu {
+                id: peak_menu_view
                 Layout.fillWidth: true
                 visible: root.menu_inline
                 title: root.menu_title
