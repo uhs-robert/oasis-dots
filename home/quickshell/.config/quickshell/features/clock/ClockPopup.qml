@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import qs.core
 import qs.theme
 import qs.styles.ps1.widgets as Ps1
-import qs.styles.peak.widgets as Peak
 import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.snes.widgets as SnesParts
 import qs.features.clock.views
@@ -44,11 +44,11 @@ Popup {
     title_status: root.nes || root.card || root.st.title_status
     title_value: root.nes ? TimeFormat.format(root.title_now) : root.card ? "WEEK " + root.week_number(root.title_now) : ""
 
-    // The card's time row shows seconds, so it ticks only while the popup is open.
+    // The card's time row shows seconds, so it ticks only while the popup is open and on AC (as the bar clock does).
     SystemClock {
         id: title_clock
         enabled: (root.nes || root.card) && root.is_open
-        precision: root.card ? SystemClock.Seconds : SystemClock.Minutes
+        precision: root.card && PowerSource.on_ac ? SystemClock.Seconds : SystemClock.Minutes
     }
     onIs_openChanged: if (is_open) {
         go_today();
@@ -483,7 +483,7 @@ exit 0
                     spacing: 12
 
                     Text {
-                        text: TimeFormat.digits(root.title_now, true)
+                        text: TimeFormat.digits(root.title_now, PowerSource.on_ac)
                         color: root.st.text_fg
                         font.family: root.st.number_font
                         font.pixelSize: root.st.fs(18)
@@ -502,18 +502,17 @@ exit 0
                     }
                 }
 
-                Peak.CountdownCard {
+                CountdownCard {
                     id: countdown
-                    visible: root.agenda_on
                     Layout.fillWidth: true
                     time_text: root.card_event ? root.clock_text(root.card_event.start_ms) : ""
-                    title_text: root.card_event ? root.card_event.title : "NO MEETING TODAY"
+                    title_text: root.card_event ? root.card_event.title : root.agenda_on ? "NO MEETING TODAY" : "NO CALENDAR"
                     tag_text: root.card_live ? "NOW" : root.card_event ? "IN" : ""
                     value_text: root.card_live ? "ENDS " + root.clock_text(root.card_event.end_ms) : root.card_event ? countdown.minutes_text(root.card_minutes) : ""
                     progress: root.card_progress
                     mark_last: root.card_live || (root.card_counting && root.card_progress > 0.9)
                     dim: !root.card_live && !root.card_counting
-                    foot_text: root.card_live ? "STARTED " + root.clock_text(root.card_event.start_ms) : root.card_counting ? "" : !root.card_event ? "NO COUNTDOWN" : "COUNTS DOWN FROM " + root.clock_text(root.card_event.start_ms - CalendarState.chip_window_minutes * 60000)
+                    foot_text: root.card_live ? "STARTED " + root.clock_text(root.card_event.start_ms) : root.card_counting ? "" : !root.card_event ? (root.agenda_on ? "NO COUNTDOWN" : "CALENDAR NOT SET UP") : "COUNTS DOWN FROM " + root.clock_text(root.card_event.start_ms - CalendarState.chip_window_minutes * 60000)
                 }
             }
 
@@ -746,13 +745,15 @@ exit 0
 
             Item {
                 id: agenda_region
-                visible: root.agenda_on
+                // The card layout keeps the region's height with no calendar, so the popup never changes height.
+                visible: root.agenda_on || root.card
                 clip: true
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.agenda_lines * line_probe.implicitHeight + (root.agenda_lines - 1) * 2 + 6
 
                 ColumnLayout {
                     id: agenda
+                    visible: root.agenda_on
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
