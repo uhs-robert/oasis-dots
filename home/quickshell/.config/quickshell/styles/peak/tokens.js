@@ -80,7 +80,7 @@ function overrides(t, ctx) {
         toggle_off: ink_40,
         marker_fill: false,
         osd_layout: "peak",
-        weather_header: "ring",
+        weather_header: "peak",
         clock_layout: "card",
         keeptabs_layout: "ring",
         range_line: true,

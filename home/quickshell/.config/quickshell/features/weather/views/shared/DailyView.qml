@@ -9,6 +9,7 @@ import qs.features.weather.views.lsp
 import qs.features.weather.views.hero
 import qs.features.weather.views.oasis
 import qs.features.weather.views.memcard
+import qs.features.weather.views.peak
 import qs.features.weather.views.mode7
 import qs.features.weather.views.pokedex
 import qs.features.weather.views.ring
@@ -71,9 +72,11 @@ Item {
 
     readonly property bool ring_columns: Style.weather_header === "ring"
 
+    readonly property bool peak_columns: Style.weather_header === "peak"
+
     readonly property bool custom_column: root.ws_panels || root.tower_columns || root.camera || root.dunes || root.pill_columns
         || root.watch_columns || root.lsp_columns || root.scan_columns || root.battle_columns || root.memcard_columns || root.mode7_columns
-        || root.ring_columns
+        || root.ring_columns || root.peak_columns
     // NES: each column in a Dragon Quest window with a cursor on the selected day.
     readonly property bool dq: Style.weather_header === "battle"
     // SNES: columns standing on a Mode 7 floor.
@@ -477,6 +480,22 @@ Item {
                         active: root.mode7_columns
                         anchors.fill: parent
                         sourceComponent: Mode7DayColumn {
+                            sub: root.sub
+                            wind_max: root.wind_max
+                            day: day_col.modelData
+                            day_index: day_col.day_index
+                            label: root.day_label(day_col.modelData, day_col.day_index)
+                            selected: day_col.day_index === root.day_cursor
+                            col_w: day_col.width
+                            scale_min: root.week_temp_range.min
+                            scale_max: root.week_temp_range.max
+                        }
+                    }
+
+                    Loader {
+                        active: root.peak_columns
+                        anchors.fill: parent
+                        sourceComponent: PeakDayColumn {
                             sub: root.sub
                             wind_max: root.wind_max
                             day: day_col.modelData
