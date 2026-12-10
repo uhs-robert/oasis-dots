@@ -100,6 +100,8 @@ var tokens = [
     tok("chip_border", "color", "transparent", ""),
     tok("card_edge", "color", "transparent", ""),
     tok("toggle_brackets", "bool", true, ""),
+    tok("toggle_box", "bool", false, "A settings on/off value draws as a small outlined ON or OFF box instead of plain text."),
+    tok("row_rule", "color", "transparent", "A hairline under each settings row; transparent draws none."),
     tok("toggle_on", "color", t => t.ok, ""),
     tok("toggle_off", "color", t => t.fg_muted, ""),
     tok("marker_fill", "bool", true, ""),
