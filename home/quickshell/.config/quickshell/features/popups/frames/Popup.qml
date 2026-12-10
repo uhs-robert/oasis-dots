@@ -50,7 +50,8 @@ PanelWindow {
     // The full key list behind `?`; while set, the footer shows only help_hint.
     property string key_help: footer_hint
     readonly property string help_hint: "? help · q close"
-    // Overrides help_hint/footer_hint outright when non-empty, for popups whose ? and q are typed rather than pressed.
+    // Overrides help_hint/footer_hint outright when non-empty: for popups whose ? and q are typed rather than pressed, and for
+    // peak popups that show their key line in the footer instead of "? help".
     property string footer_override: ""
     property bool help_open: false
     // Styles with a `small` block draw "small" popups apart from "large" ones (notifications, weather, media).

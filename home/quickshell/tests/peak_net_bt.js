@@ -48,7 +48,7 @@ const cases = [
     bt.slot_label(device(false, false), "failed"),
   ], ["CONNECTED", "PAIRED", "CONNECTING", "DISCONNECTING", "NEARBY", "PAIRING", "CONNECTING", "FAILED"]],
   ["empty slot text", () => [bt.empty_text(false), bt.empty_text(true)], ["Press s to scan", "Scanning..."]],
-  ["five paired devices end in an empty slot, six do not", () => [5, 6].map(n => bt.slot_cells(n, 1, false).paired.length), [6, 6]],
+  ["five paired devices end in an empty slot, six do not", () => [5, 6].map(n => bt.slot_cells(n, 1, false).paired.some(c => c.kind === "empty")), [true, false]],
   ["an odd paired count ends in the empty slot", () => bt.slot_cells(5, 2, true).paired[5], { kind: "empty", text: "Scanning..." }],
   ["an even paired count with nearby devices has no empty slot", () => bt.slot_cells(4, 2, true).paired.some(c => c.kind === "empty"), false],
   ["an even paired count with nothing nearby gets an empty slot", () => bt.slot_cells(4, 0, false).paired[4], { kind: "empty", text: "Press s to scan" }],

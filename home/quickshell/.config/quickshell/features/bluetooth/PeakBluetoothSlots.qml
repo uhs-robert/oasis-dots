@@ -64,7 +64,7 @@ ColumnLayout {
                 name: slot.device ? slot.device.name : slot.modelData.text
                 mark: slot.device && slot.device.paired && slot.device.trusted ? "\u{f0565}" : ""
                 selected: !!slot.device && slot.modelData.row === root.selected
-                onClicked: root.activated(slot.device)
+                onClicked: if (slot.device) root.activated(slot.device)
 
                 RowLayout {
                     visible: !!slot.device && slot.device.paired
@@ -86,7 +86,7 @@ ColumnLayout {
 
                     Text {
                         text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : "NO BATTERY"
-                        color: Style.text_muted
+                        color: slot.muted
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-4)
                         font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : 1.5

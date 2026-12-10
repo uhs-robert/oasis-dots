@@ -39,7 +39,8 @@ MenuRow {
             visible: !root.is_advanced
             implicitHeight: Style.px(13)
             level: Pn.stair_steps(root.strength)
-            lit: root.modelData.connected ? Style.text_accent : Style.text_fg
+            lit: root.fg(root.modelData.connected ? Style.text_accent : Style.text_fg)
+            dim: root.fg(Style.text_dim)
         }
 
         RowLabel {
@@ -47,7 +48,7 @@ MenuRow {
             Layout.leftMargin: root.is_advanced ? Style.px(32) : 0
             elide: Text.ElideRight
             label: root.is_advanced ? "Advanced…" : root.modelData.name
-            color: root.is_advanced ? Style.text_muted : root.modelData.connected ? Style.text_accent : Style.text_fg
+            color: root.fg(root.is_advanced ? Style.text_muted : root.modelData.connected ? Style.text_accent : Style.text_fg)
             font.family: Style.font_family
             font.pixelSize: Style.fs(-1)
         }
@@ -55,7 +56,7 @@ MenuRow {
         Text {
             visible: !root.is_advanced
             text: Pn.percent_text(root.strength)
-            color: Style.text_muted
+            color: root.fg(Style.text_muted)
             font.family: Style.number_font
             font.pixelSize: Style.fs(-3)
         }
@@ -66,7 +67,7 @@ MenuRow {
             Layout.preferredWidth: Style.px(14)
             horizontalAlignment: Text.AlignHCenter
             text: root.modelData.security !== WifiSecurityType.Open ? "" : ""
-            color: Style.text_muted
+            color: root.fg(Style.text_muted)
             font.family: Style.font_family
             font.pixelSize: Style.fs(-2)
         }
@@ -76,7 +77,7 @@ MenuRow {
             Layout.preferredWidth: Style.px(14)
             horizontalAlignment: Text.AlignHCenter
             text: root.modelData.known ? "" : ""
-            color: Style.text_muted
+            color: root.fg(Style.text_muted)
             font.family: Style.font_family
             font.pixelSize: Style.fs(-2)
         }
