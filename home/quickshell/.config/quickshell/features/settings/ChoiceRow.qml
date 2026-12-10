@@ -16,6 +16,9 @@ MenuRow {
     property real value_x: -1
     readonly property bool in_column: root.value_x >= 0
     readonly property bool hovered: mouse_area.containsMouse
+    // Peak draws an on/off value as an outlined state box.
+    readonly property bool boxed: root.st.toggle_box && (root.value_text === "on" || root.value_text === "off")
+    readonly property bool is_on: root.value_text === "on"
     readonly property int bump: SScale.bump_of(root)
     // Unselected values lean toward the label color so they read on dark panels.
     readonly property color value_fg: {
@@ -42,7 +45,7 @@ MenuRow {
             id: row_label
             Layout.fillWidth: !root.in_column
             // The selected value's leading arrow hangs left of the column, so the value itself does not move.
-            Layout.preferredWidth: root.in_column ? Math.max(0, root.value_x - root.indent * Style.px(14) - row_layout.spacing - (root.selected && !root.st.toggle_brackets ? arrow_metrics.advanceWidth("‹ ") : 0)) : -1
+            Layout.preferredWidth: root.in_column ? Math.max(0, root.value_x - root.indent * Style.px(14) - row_layout.spacing - (root.selected && !root.st.toggle_brackets && !root.boxed ? arrow_metrics.advanceWidth("‹ ") : 0)) : -1
             elide: root.in_column ? Text.ElideRight : Text.ElideNone
             label: root.label
             color: root.fg(root.st.text_fg)
@@ -50,8 +53,34 @@ MenuRow {
             font.pixelSize: root.st.font_size + root.bump
         }
 
+        Rectangle {
+            visible: root.boxed
+            Layout.preferredWidth: box_text.implicitWidth + Style.px(10)
+            Layout.preferredHeight: box_text.implicitHeight + Style.px(4)
+            color: root.is_on ? Qt.alpha(root.st.toggle_on, 0.14) : "transparent"
+            border.width: 1
+            border.color: root.is_on ? root.st.toggle_on : root.st.toggle_off
+
+            Text {
+                id: box_text
+                anchors.centerIn: parent
+                text: root.value_text.toUpperCase()
+                color: root.is_on ? root.st.toggle_on : root.st.toggle_off
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-4) + root.bump
+                font.letterSpacing: 1
+            }
+        }
+
+        // Keeps the box at its own width when the value column fills the rest of the row.
+        Item {
+            visible: root.boxed && root.in_column
+            Layout.fillWidth: true
+        }
+
         Text {
             id: value_label
+            visible: !root.boxed
             Layout.fillWidth: root.in_column
             // A long value (a path, a borrowed skin shared by several styles) shortens in the middle instead of running into the label.
             Layout.maximumWidth: root.in_column ? Number.POSITIVE_INFINITY : Math.max(0, Math.min(root.width * 0.65, row_layout.width - row_label.implicitWidth - row_layout.spacing))
@@ -61,6 +90,14 @@ MenuRow {
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-2) + root.bump
         }
+    }
+
+    Rectangle {
+        visible: root.st.row_rule.a > 0
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: 1
+        color: root.st.row_rule
     }
 
     FontMetrics {

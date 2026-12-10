@@ -157,7 +157,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: Style.px(28)
-        radius: 6
+        radius: Style.radius(6)
         color: "transparent"
         border.width: 1
         border.color: root.insert ? root.st.text_accent : Qt.alpha(root.st.text_muted, 0.4)

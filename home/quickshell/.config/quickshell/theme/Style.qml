@@ -377,6 +377,8 @@ Singleton {
     readonly property color chip_border: root.active.chip_border
     readonly property color card_edge: root.active.card_edge
     readonly property bool toggle_brackets: root.active.toggle_brackets
+    readonly property bool toggle_box: root.active.toggle_box
+    readonly property color row_rule: root.active.row_rule
     readonly property color toggle_on: root.active.toggle_on
     readonly property color toggle_off: root.active.toggle_off
     readonly property bool marker_fill: root.active.marker_fill
