@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.features.audio
 import qs.features.popups.frames
 import qs.styles.peak.widgets as Peak
 import "PeakCalendar.js" as Pc
