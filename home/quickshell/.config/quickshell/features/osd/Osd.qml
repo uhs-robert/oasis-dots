@@ -16,6 +16,7 @@ import qs.styles.oasis.widgets as Oasis
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
 import qs.styles.goldeneye.widgets as Goldeneye
+import qs.styles.peak.widgets as Peak
 import qs.ui.effects
 import qs.ui.frames
 import qs.ui.gauges
@@ -63,15 +64,17 @@ PanelWindow {
     readonly property bool visor_wave: Style.level_layout === "visor" && !root.showing_vox && root.kind === "volume"
     readonly property bool vox_recording: root.showing_vox && root.vox_phase === "recording"
     readonly property bool ring_layout: Style.osd_layout === "ring" && !root.showing_vox
+    readonly property bool peak_layout: Style.osd_layout === "peak"
     readonly property bool banded: Style.show_title && Style.title_strip.a > 0
     readonly property bool hud_layout: Style.osd_layout === "hud" && !root.showing_vox
     // Console OSD art picked by osd_layout, with the default parts it replaces.
-    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : null) : ({
+    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.peak_layout ? { art: peak_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : null) : ({
             rpg: { art: rpg_osd, hides: ["glyph", "meter", "percent"] },
             alert: { art: alert_osd, hides: ["glyph"] },
             glow: { art: glow_osd, hides: ["meter", "percent"], size: Style.px(84) },
             horizon: { art: horizon_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
             tile: { art: tile_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
+            peak: { art: peak_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false },
             watch: { art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true }
         })[Style.osd_layout] || null
 
@@ -79,7 +82,15 @@ PanelWindow {
         return !!root.console_osd && root.console_osd.hides.indexOf(part) >= 0;
     }
 
-    readonly property string title: root.showing_vox ? root.vox_phase.toUpperCase() + (VoxSessionState.active ? " - " + VoxSessionState.label.toUpperCase() : "") : root.kind.toUpperCase()
+    readonly property string title: root.showing_vox ? root.vox_phase.toUpperCase() + (VoxSessionState.active ? (root.peak_layout ? " / " : " - ") + VoxSessionState.label.toUpperCase() : "") : root.peak_layout && root.kind === "volume" && root.muted ? "VOLUME / MUTED" : root.kind.toUpperCase()
+
+    // Peak's strip text at the right end: the voice phase, or the last volume change. Empty for every other layout.
+    readonly property string readout: {
+        if (!root.peak_layout) return "";
+        if (root.showing_vox) return root.vox_recording ? "LIVE" : "FROZEN";
+        if (root.kind !== "volume" || root.delta === 0) return "";
+        return (root.delta > 0 ? "+" : "") + root.delta + "%";
+    }
 
     readonly property string elapsed: {
         const secs = Math.max(0, Math.floor((root.now_ms - root.vox_started_ms) / 1000));
@@ -400,6 +411,7 @@ PanelWindow {
                 height: frame.band_height
                 sourceComponent: TitleStrip {
                     title: root.title
+                    readout_value: root.readout
                     closable: false
                 }
             }
@@ -612,6 +624,54 @@ PanelWindow {
                     running: root.showing_vox && root.visible
                     sample: n => VoxtypeAudioState.averages(n)
                     gain: VoxtypeAudioState.gain
+                }
+            }
+
+            Component {
+                id: peak_osd
+                Peak.SheetOsd {
+                    level: root.level
+                    muted: root.muted
+                    number: root.muted && root.kind === "volume" ? "MUTE" : root.percent + "%"
+                    label: root.kind === "brightness" ? "Backlight" : root.sink ? root.sink.description || root.sink.name : ""
+                    centre_label: root.kind === "volume" && root.sink ? root.sink.nickname : ""
+                    chip: root.muted && root.kind === "volume" ? "MUTED" : root.level >= 1 ? "MAX" : ""
+                    icon: Component {
+                        BarIcon {
+                            name: root.kind === "volume" ? "volume" : ""
+                            variant: root.muted ? "muted" : root.level <= 0.33 ? "low" : root.level <= 0.66 ? "mid" : "high"
+                            glyph: root.glyph
+                            font_family: Theme.font_family
+                            glyph_size: Style.px(26)
+                            tint: root.muted ? Theme.theme_label : Style.text_accent
+                        }
+                    }
+                }
+            }
+
+            Component {
+                id: peak_vox_osd
+                Peak.SheetOsd {
+                    level: 0
+                    warm: !root.vox_recording
+                    number: root.elapsed
+                    label: root.vox_recording ? "Mic level" : "Last recording"
+                    centre_label: "Working"
+                    icon: Component {
+                        BarIcon {
+                            name: root.vox_recording ? "voxtype" : "keeptabs"
+                            variant: root.vox_recording ? "idle" : "wait"
+                            glyph: root.glyph
+                            font_family: Theme.font_family
+                            glyph_size: Style.px(26)
+                            tint: root.vox_recording ? Style.text_accent : Theme.warning
+                        }
+                    }
+                    wave: root.vox_recording
+                    sample: n => VoxtypeAudioState.averages(n)
+                    gain: VoxtypeAudioState.gain
+                    wave_running: root.showing_vox && root.visible
+                    sweep: root.showing_vox && !root.vox_recording && root.visible
                 }
             }
 
