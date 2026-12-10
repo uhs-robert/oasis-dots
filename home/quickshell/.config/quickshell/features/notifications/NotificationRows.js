@@ -12,8 +12,8 @@ function action_for_digit(actions, digit) {
 
 // The rows the peak center shows, from the popup's typed rows (day headers, app headers and entries, in order). The
 // Apps tab keeps one row per app, with its entries only under the expanded app; the other tabs are the entries alone.
-// An app row carries the unread count and whether one of its entries is critical, taken from all of its entries.
-function visible_rows(rows, grouped, expanded, is_critical) {
+// An app row carries the unread count and whether one of its unread entries is critical, taken from all of its entries.
+function visible_rows(rows, grouped, expanded, is_critical, is_unread) {
     const out = [];
     let group = null;
     for (const row of rows) {
@@ -26,8 +26,10 @@ function visible_rows(rows, grouped, expanded, is_critical) {
                 out.push(row);
                 continue;
             }
-            if (!row.entry.read) group.unread += 1;
-            if (is_critical(row.entry)) group.critical = true;
+            if (is_unread(row.entry)) {
+                group.unread += 1;
+                if (is_critical(row.entry)) group.critical = true;
+            }
             if (group.expanded) out.push(row);
         }
     }

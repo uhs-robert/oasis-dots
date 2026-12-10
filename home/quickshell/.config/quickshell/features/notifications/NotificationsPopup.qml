@@ -7,29 +7,39 @@ import qs.theme
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
+import "NotificationRows.js" as NotificationRows
 
 Popup {
     id: root
 
     popup_name: "notifications"
     size_class: "large"
-    preferred_width: 420
+    preferred_width: root.peak_layout ? 480 : 420
     fit_island: true
-    min_width: 360
-    title_value: String(NotificationState.unread).padStart(2, "0") + "/" + String(NotificationState.history.length).padStart(2, "0")
+    min_width: root.peak_layout ? 460 : 360
+    title_value: root.peak_layout ? root.counts_text : String(NotificationState.unread).padStart(2, "0") + "/" + String(NotificationState.history.length).padStart(2, "0")
+    title_status: root.peak_layout || root.st.title_status
+    footer_hint: root.peak_layout ? root.peak_footer : ""
+    footer_override: root.peak_layout ? root.peak_footer : ""
     body_height: content.implicitHeight + 24
     key_help: "Tab tabs · 1-3 select · [ ] order · j/k move · gg/G first/last · h/l action · H/L or 0/$ body/last · Enter open · d/x dismiss · C clear all · t dnd"
 
     readonly property int content_height: Style.px(460)
+    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property string peak_footer: "J K MOVE / ENTER OPEN / D DISMISS / Q CLOSE"
     tabs: ["All", "Apps", "Critical"]
     // The sub-view is the tab's sort order; Popup keeps each tab's choice across tab switches.
     readonly property var app_sort_names: ["Latest activity", "By name"]
     readonly property var time_sort_names: ["Newest first", "Oldest first"]
     sub_views: root.current_tab === 1 ? root.app_sort_names : root.time_sort_names
     jumps_enabled: true
-    cursor_state: [root.selected, root.action_index]
+    cursor_state: [root.selected, root.action_index, root.peak_cursor]
     wheel_steps: true
     onWheel_stepped: (dir, horizontal) => {
+        if (root.peak_layout) {
+            if (!horizontal) root.peak_move(dir);
+            return;
+        }
         if (horizontal || root.entry_rows.length === 0) return;
         root.selected = root.clamp_index(root.selected, dir, 0, root.entry_rows.length);
         root.scroll_to_selected();
@@ -43,17 +53,27 @@ Popup {
     onIs_openChanged: if (is_open) {
         root.selected = 0;
         root.action_index = -1;
+        root.unread_ids = NotificationState.history.filter(e => !e.read).map(e => e.id);
         NotificationState.mark_read();
+        if (root.peak_layout) root.peak_open();
     } else {
         // Leaving mid-clear still finishes the clear, so no stale close lands on a later open.
         clear_sequence.complete();
     }
-    onCurrent_tabChanged: root.selected = 0
+    onCurrent_tabChanged: {
+        root.selected = 0;
+        root.peak_cursor = 0;
+    }
     onSelectedChanged: root.action_index = -1
     search_enabled: true
-    search_rows: root.entry_rows.map(r => r.entry.notification ? r.entry.notification.summary + " " + r.entry.notification.appName : "")
-    search_cursor: root.selected
+    search_rows: root.peak_layout ? root.peak_rows.map(r => r.type === "app" ? r.name : r.entry.notification ? r.entry.notification.summary + " " + r.entry.notification.appName : "") : root.entry_rows.map(r => r.entry.notification ? r.entry.notification.summary + " " + r.entry.notification.appName : "")
+    search_cursor: root.peak_layout ? root.peak_cursor : root.selected
     onSearch_select: index => {
+        if (root.peak_layout) {
+            root.peak_cursor = index;
+            root.peak_scroll();
+            return;
+        }
         root.selected = index;
         root.scroll_to_selected();
     }
@@ -137,11 +157,21 @@ Popup {
     }
 
     function go_first() {
+        if (root.peak_layout) {
+            root.peak_cursor = 0;
+            root.peak_scroll();
+            return;
+        }
         root.selected = 0;
         root.scroll_to_selected();
     }
 
     function go_last() {
+        if (root.peak_layout) {
+            root.peak_cursor = Math.max(0, root.peak_rows.length - 1);
+            root.peak_scroll();
+            return;
+        }
         root.selected = Math.max(0, root.entry_rows.length - 1);
         root.scroll_to_selected();
     }
@@ -186,28 +216,140 @@ Popup {
     }
 
     function move_action(delta) {
-        const sel = root.entry_rows[root.selected];
+        const sel = root.peak_layout ? root.peak_row : root.entry_rows[root.selected];
         const count = sel ? root.actions_of(sel.entry).length : 0;
         root.action_index = Math.max(-1, Math.min(count - 1, root.action_index + delta));
     }
 
     function invoke_selected() {
+        const sel = root.entry_rows[root.selected];
+        if (sel) root.invoke_entry(sel.entry);
+    }
+
+    // The focused action button, else the notification's default action; a default closes the popup.
+    function invoke_entry(entry) {
         if (clear_sequence.running) return;
         ThemeAudio.play("confirm");
-        const sel = root.entry_rows[root.selected];
-        if (!sel) return;
-        const actions = root.actions_of(sel.entry);
+        const actions = root.actions_of(entry);
         if (root.action_index >= 0 && root.action_index < actions.length) {
-            NotificationState.invoke_action(sel.entry, actions[root.action_index]);
+            NotificationState.invoke_action(entry, actions[root.action_index]);
             root.action_index = -1;
             NotificationState.close_popup_if_empty();
         } else {
-            NotificationState.invoke_default(sel.entry);
+            NotificationState.invoke_default(entry);
             Popups.close();
         }
     }
 
+    // --- Peak layout: the Apps tab is one row per app (NotificationRows.visible_rows), the chosen app open in place ---
+
+    // The ids of what was unread when the popup opened, which mark_read then clears; the counts and markers use them.
+    property var unread_ids: []
+    property string peak_expanded: ""
+    property int peak_cursor: 0
+    readonly property bool clearing: clear_sequence.running
+    readonly property int unread_count: root.unread_ids.length + NotificationState.unread
+    readonly property string counts_text: root.unread_count + " UNREAD / " + NotificationState.history.length + " TOTAL"
+    readonly property var peak_rows: root.peak_layout ? NotificationRows.visible_rows(root.rows, root.current_tab === 1, root.peak_expanded, root.is_critical, root.is_unread) : []
+    readonly property var peak_row: root.peak_rows[root.peak_cursor] || null
+    onPeak_rowsChanged: root.peak_cursor = NotificationRows.step(root.peak_rows.length, root.peak_cursor, 0)
+    onPeak_cursorChanged: root.action_index = -1
+
+    function is_critical(entry) {
+        return !!entry.notification && entry.notification.urgency === NotificationUrgency.Critical;
+    }
+
+    function is_unread(entry) {
+        return !entry.read || root.unread_ids.indexOf(entry.id) >= 0;
+    }
+
+    // Opens on the Apps tab with the app of the latest activity expanded, as board variant C shows it.
+    function peak_open() {
+        root.set_tab(1);
+        const first = root.rows.find(r => r.type === "app_header");
+        root.peak_expanded = first ? first.name : "";
+        root.peak_cursor = 0;
+    }
+
+    function peak_scroll() {
+        if (peak_body.item) peak_body.item.scroll_to_cursor();
+    }
+
+    function peak_move(delta) {
+        root.peak_cursor = NotificationRows.step(root.peak_rows.length, root.peak_cursor, delta);
+        root.peak_scroll();
+    }
+
+    // One app is open at a time. Opening one folds another above it, so the cursor follows the app by name.
+    function peak_toggle(name, open) {
+        root.peak_expanded = open ? name : "";
+        const at = root.peak_rows.findIndex(r => r.type === "app" && r.name === name);
+        if (at >= 0) root.peak_cursor = at;
+        root.peak_scroll();
+    }
+
+    function peak_click(index) {
+        root.peak_cursor = index;
+        const row = root.peak_rows[index];
+        if (row && row.type === "app") root.peak_toggle(row.name, !row.expanded);
+    }
+
+    function peak_invoke_action(entry, action) {
+        if (!action) return;
+        ThemeAudio.play("confirm");
+        NotificationState.invoke_action(entry, action);
+        NotificationState.close_popup_if_empty();
+    }
+
+    function peak_dismiss() {
+        if (clear_sequence.running || !root.peak_row) return;
+        ThemeAudio.play("confirm");
+        const targets = root.peak_row.type === "app" ? NotificationRows.group_entries(root.rows, root.peak_row.name) : [root.peak_row.entry];
+        for (const entry of targets) NotificationState.dismiss(entry);
+    }
+
+    // True when the key was a peak center key; the rest (t, Shift+C, Shift+D) go to the shared handler.
+    function peak_key(event) {
+        const shift = event.modifiers & Qt.ShiftModifier;
+        const row = root.peak_row;
+        const before = root.cursor_key();
+        if (event.key === Qt.Key_J || event.key === Qt.Key_K) {
+            root.peak_move(event.key === Qt.Key_J ? 1 : -1);
+        } else if (event.key === Qt.Key_L && !shift) {
+            if (!row) return true;
+            if (row.type === "entry") root.move_action(1);
+            else if (!row.expanded) root.peak_toggle(row.name, true);
+            else root.peak_move(1);
+        } else if (event.key === Qt.Key_H && !shift) {
+            if (!row) return true;
+            if (row.type === "entry" && root.action_index >= 0) {
+                root.move_action(-1);
+            } else if (root.current_tab === 1) {
+                const app = NotificationRows.owning_app(root.peak_rows, root.peak_cursor);
+                if (app >= 0 && (row.type === "entry" || row.expanded)) {
+                    root.peak_cursor = app;
+                    root.peak_toggle(root.peak_rows[app].name, false);
+                    root.peak_scroll();
+                }
+            }
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (!row) return true;
+            if (row.type === "app") root.peak_toggle(row.name, !row.expanded);
+            else root.invoke_entry(row.entry);
+        } else if ((event.key === Qt.Key_D && !shift) || event.key === Qt.Key_X) {
+            root.peak_dismiss();
+        } else {
+            return false;
+        }
+        root.play_if_moved(before);
+        return true;
+    }
+
     function handle_key(event) {
+        if (root.peak_layout && root.peak_key(event)) {
+            event.accepted = true;
+            return;
+        }
         const before = root.cursor_key();
         if (event.key === Qt.Key_J) {
             root.move_selected(1);
@@ -241,10 +383,13 @@ Popup {
         }
     }
 
+    // The list the clear fades: peak's own, else the default one.
+    readonly property Item fade_list: root.peak_layout && peak_body.item ? peak_body.item.list : row_list
+
     SequentialAnimation {
         id: clear_sequence
         NumberAnimation {
-            target: row_list
+            target: root.fade_list
             property: "opacity"
             to: 0
             duration: root.clear_fade_ms
@@ -254,7 +399,7 @@ Popup {
             script: {
                 for (const entry of root.clear_targets) if (NotificationState.resolve(entry) === entry) NotificationState.dismiss(entry);
                 root.clear_targets = [];
-                row_list.opacity = 1;
+                root.fade_list.opacity = 1;
             }
         }
         PauseAnimation { duration: root.clear_close_delay_ms }
@@ -267,14 +412,27 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 14
-        implicitHeight: main_column.implicitHeight
+        implicitHeight: root.peak_layout ? peak_body.implicitHeight : main_column.implicitHeight
         clip: true
         focus: true
 
         Keys.onPressed: event => root.handle_key(event)
 
+        Loader {
+            id: peak_body
+            active: root.peak_layout
+            visible: active
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: NotificationsPeak {
+                popup: root
+            }
+        }
+
         ColumnLayout {
             id: main_column
+            visible: !root.peak_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
