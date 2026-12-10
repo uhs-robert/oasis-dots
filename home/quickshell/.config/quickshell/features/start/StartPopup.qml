@@ -11,7 +11,6 @@ import qs.styles.ps2.widgets as Ps2
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
-import qs.styles.peak.widgets as Peak
 
 Popup {
     id: root
@@ -80,7 +79,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.content_margin
-        implicitHeight: root.confirm ? confirm_row.implicitHeight + (root.peak_active ? confirm_ruler.height + Style.px(10) : 0) : (root.peak_active ? peak_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
+        implicitHeight: root.confirm ? confirm_row.implicitHeight : (root.peak_active ? peak_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
         focus: true
 
         Loader {
@@ -134,14 +133,6 @@ Popup {
             glyphs: root.glyphs
             selected: root.selected
             onPicked: index => root.choose(index)
-        }
-
-        Peak.TickRuler {
-            id: confirm_ruler
-            visible: root.peak_active && root.confirm
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
         }
 
         ColumnLayout {
@@ -242,8 +233,7 @@ Popup {
             anchors.horizontalCenter: root.peak_active ? undefined : parent.horizontalCenter
             anchors.left: root.peak_active ? parent.left : undefined
             anchors.right: root.peak_active ? parent.right : undefined
-            anchors.top: root.peak_active ? confirm_ruler.bottom : parent.top
-            anchors.topMargin: root.peak_active ? Style.px(10) : 0
+            anchors.top: parent.top
             visible: root.confirm
             st: root.st
             action: root.selected >= 2 ? Power.actions[root.selected - 2] : ""
