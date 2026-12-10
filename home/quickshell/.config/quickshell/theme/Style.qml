@@ -345,6 +345,7 @@ Singleton {
     readonly property bool section_rule: root.active.section_rule
     readonly property bool label_caps: root.active.label_caps
     readonly property real label_spacing: root.active.label_spacing
+    readonly property color section_line: root.active.section_line
     readonly property color section_fade: root.active.section_fade
     readonly property color footer_fg: root.active.footer_fg
     readonly property color footer_key_fg: root.active.footer_key_fg

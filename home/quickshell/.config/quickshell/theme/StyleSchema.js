@@ -68,6 +68,7 @@ var tokens = [
     tok("section_rule", "bool", true, ""),
     tok("label_caps", "bool", false, "Section headers and footer descriptions in tracked caps."),
     tok("label_spacing", "real", 0, ""),
+    tok("section_line", "color", "transparent", "A solid 1px rule after section labels, in place of the text rule; set it with section_rule off."),
     tok("section_fade", "color", "transparent", "A rule after section labels that fades out to the right."),
     tok("footer_fg", "color", t => t.fg_muted, ""),
     tok("footer_key_fg", "color", t => t.theme_secondary, ""),
