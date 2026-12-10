@@ -14,7 +14,7 @@ Popup {
     preferred_width: root.peak_layout ? 480 : 320
     title_value: root.peak_layout ? MailState.total + " UNREAD" : ""
     title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? "j/k move · i inbox · u next unread · r refresh · q close" : ""
+    footer_override: root.peak_layout ? "j/k h/l move · i inbox · u next unread · r refresh · q close" : ""
     footer_hint: "j/k move · gg/G first/last · i inbox · u next unread · r refresh · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
