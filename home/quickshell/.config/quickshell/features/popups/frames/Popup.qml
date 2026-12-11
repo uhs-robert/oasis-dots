@@ -714,7 +714,8 @@ PanelWindow {
         if (!root.lockon_on) return;
         lockon_anim.stop();
         root.lockon = 0;
-        root.lockon_content = 0;
+        // Content already on screen (a reopen during the closing fold, drop_progress above 0) stays; only the brackets replay.
+        if (root.drop_progress === 0) root.lockon_content = 0;
         lockon_anim.restart();
     }
 
@@ -724,12 +725,9 @@ PanelWindow {
         root.lockon_content = 1;
     }
 
-    // Losing AC mid lock-on ends it at the settled frame at once.
-    Connections {
-        target: PowerSource
-        function onOn_acChanged() {
-            if (!PowerSource.on_ac) root.finish_lockon();
-        }
+    // Losing the gate mid lock-on (AC lost, a drawer appearing) ends it at the settled frame; regaining it never restarts it.
+    onLockon_onChanged: {
+        if (!root.lockon_on) root.finish_lockon();
     }
 
     // Started from open_anim once the accent line is done: the bracket corners are clipped until the body drops, and

@@ -1030,7 +1030,10 @@ t("the bracket lock-on is gated, skipped on a swap and always ends at the settle
   assert.match(gate, /PowerSource\.on_ac/, "no lock-on on battery");
   assert.match(gate, /!root\.passive/);
   assert.match(gate, /!root\.drawer/);
-  assert.match(popup, /function onOn_acChanged\(\) \{\s*if \(!PowerSource\.on_ac\) root\.finish_lockon\(\);/);
+  assert.match(popup, /onLockon_onChanged: \{\s*if \(!root\.lockon_on\) root\.finish_lockon\(\);\s*\}/, "losing the gate ends it, regaining never restarts");
+  const start = popup.match(/function start_lockon\(\) \{[\s\S]*?\n    \}\n/)[0];
+  assert.match(start, /if \(root\.drop_progress === 0\) root\.lockon_content = 0;/, "content already drawn on a reopen mid-fold is kept");
+  assert.doesNotMatch(start.replace(/if \(root\.drop_progress === 0\) root\.lockon_content = 0;/, ""), /lockon_content = 0/);
   assert.match(popup.match(/readonly property bool settled: ([^\n]*)/)[1], /!lockon_anim\.running/);
   const wanted = popup.match(/onWantedChanged: \{[\s\S]*?\n    \}\n/)[0];
   assert.strictEqual((wanted.match(/finish_lockon\(\)/g) || []).length, 3, "passive hide, swap-out and close each end it");
