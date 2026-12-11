@@ -170,6 +170,7 @@ Item {
                     anchors.fill: parent
                     label: win.modelData.label || ""
                     selected: win.is_selected
+                    workspace_selected: root.selected
                     picked: win.is_picked
                     swap: win.is_swap
                     dimmed: win.dimmed

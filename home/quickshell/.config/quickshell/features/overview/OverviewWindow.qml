@@ -19,14 +19,19 @@ Item {
     property bool show_numbers: false
     // A ghost drawn where a carried window would land: dashed and lit, with no badges.
     property bool ghost: false
+    // The workspace tile is selected: under an inverse-selection style its fill is the accent, so every window in it
+    // draws its ink in the selection ink, lit or not.
+    property bool workspace_selected: false
 
     readonly property bool lit: root.selected || root.swap || root.ghost
     // Inverse-selection styles make the selection fill the accent color, so a lit window draws its edge and ink in the
     // style's selection ink, as CardSlot does.
-    readonly property bool inverted: root.lit && Style.selection_inverse
+    readonly property bool inverted: (root.lit || root.workspace_selected) && Style.selection_inverse
     readonly property color accent: root.inverted ? Style.selection_fg : Style.text_accent
-    // Shrinks with the window so a small window or the filmstrip still shows its badges.
-    readonly property real badge_px: Math.max(6, Math.min(Style.fs(-5), root.height * 0.35))
+    // Shrinks with the window so a small window or the filmstrip still shows its badges. The width term keeps a
+    // multi-digit voice number inside a narrow window (about 0.6 em per digit, with room for the badge padding).
+    readonly property real badge_px: Math.max(6, Math.min(Style.fs(-5), root.height * 0.35,
+        (root.width - Style.px(6) - 2 * root.badge_gap) / (0.6 * Math.max(1, String(root.voice_n).length))))
     readonly property real badge_gap: root.height >= Style.px(22) ? Style.px(4) : 1
 
     opacity: root.picked ? 0.45 : root.dimmed ? 0.2 : 1
@@ -122,6 +127,7 @@ Item {
 
     Rectangle {
         visible: !root.ghost && root.show_numbers && root.voice_n > 0 && root.height >= 10 && root.width >= 12
+                 && width + 2 * root.badge_gap <= root.width
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: root.badge_gap
