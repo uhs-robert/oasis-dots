@@ -149,7 +149,10 @@ Item {
             ScanLine {
                 anchors.fill: parent
                 edge: "left"
-                active: save.modelData.state === "running"
+                // The ListView keeps scrolled-out rows visible, so the viewport test is what stops an offscreen loop.
+                active: save.modelData.state === "running" && save.y + save.height > session_list.contentY && save.y < session_list.contentY + session_list.height
+                // The selected row's left edge is already accent, so its line takes the strong text color.
+                color: save.selected ? root.st.text_strong : Style.scan_color
             }
 
             MouseArea {
