@@ -30,7 +30,7 @@ Scope {
 
     function start() {
         root.runs += 1;
-        // The marker goes into the log before the process starts, so `-t 50` prints it and every line after it is new.
+        // The marker goes into the log before the process starts, so the tail prints it and every line after it is new.
         const marker = "SkinWatch " + root.owner + " start " + Quickshell.processId + "-" + root.runs + "-" + Date.now();
         root.scan_state = SkinRules.new_state(marker);
         console.info(marker);
@@ -59,7 +59,9 @@ Scope {
 
     Process {
         id: watch_process
-        command: ["qs", "log", "--pid", String(Quickshell.processId), "-f", "-t", "50", "--no-color"]
+        // `qs log` takes about 70 ms to start, and the skin loads meanwhile. A noisy broken skin can log hundreds of lines
+        // in that time, so the tail is big enough that the marker stays in it. The marker, not the tail, decides what counts.
+        command: ["qs", "log", "--pid", String(Quickshell.processId), "-f", "-t", "5000", "--no-color"]
 
         stdout: SplitParser {
             onRead: line => {
