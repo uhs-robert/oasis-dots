@@ -231,6 +231,11 @@ Singleton {
         }
     }
 
+    // A held Enter, F11 or F12 would confirm the power or firmware item it just armed after the repeat delay, so their repeats are dropped.
+    function held_confirm_key(event) {
+        return event.isAutoRepeat && [Qt.Key_Return, Qt.Key_Enter, Qt.Key_F11, Qt.Key_F12].indexOf(event.key) >= 0;
+    }
+
     // NORMAL mode (not insert) offers keys to `skin` while the buffer is empty and PAM waits on nothing; `i` or any typed key enters INSERT, Esc on an empty buffer leaves it.
     function key(event, skin) {
         root.wake();
@@ -242,6 +247,10 @@ Singleton {
                 unlock_timer.stop();
                 root.finish_unlock();
             }
+            event.accepted = true;
+            return;
+        }
+        if (root.held_confirm_key(event)) {
             event.accepted = true;
             return;
         }

@@ -151,12 +151,13 @@ Scope {
             anchors.fill: parent
             focus: true
 
-            // Esc or q closes; 1-5 pick idle, typing, wrong, unlock, saver; the skin's handle_key goes next; other keys type, Enter fails, Shift+Enter unlocks.
+            // Esc or q closes; 1-5 pick idle, typing, wrong, unlock, saver; a held Enter, F11 or F12 does nothing, as on the lock; the skin's handle_key goes next; other keys type, Enter fails, Shift+Enter unlocks.
             Keys.onPressed: event => {
                 const phases = { "1": "idle", "2": "typing", "3": "wrong", "4": "unlock", "5": "saver" };
                 if (event.key === Qt.Key_Escape || event.text === "q") root.close();
                 else if (event.text in phases) root.phase(phases[event.text]);
-                else if (!fake.granted && !fake.insert && fake.buffer_length === 0 && Lock.skin_takes(event, loader.item)) {
+                else if (Lock.held_confirm_key(event)) {
+                } else if (!fake.granted && !fake.insert && fake.buffer_length === 0 && Lock.skin_takes(event, loader.item)) {
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     if (event.modifiers & Qt.ShiftModifier) root.fake_unlock();
                     else root.fake_fail();
