@@ -1,5 +1,6 @@
 import QtQuick
 import qs.theme
+import qs.styles.peak.widgets as Peak
 
 // Monitor select's map: the screens that have a bar, as they sit, the picked one lit. Reads BarEditor, so it takes no
 // inputs but a height cap for a caller whose room is short.
@@ -21,11 +22,37 @@ Item {
     readonly property real map_height: Math.min(root.max_height, BarEditor.map_height(root.bounds.w, root.bounds.h))
     readonly property real tile_scale: Math.min(520 / root.bounds.w, root.map_height / root.bounds.h)
 
+    readonly property bool peak: Style.popup_layout === "peak"
+
     implicitWidth: 520
     implicitHeight: root.map_height
 
+    // Peak: each screen is a memory-card slot, a state label over the name and the bar tag under it, the pick in the accent.
     Repeater {
-        model: BarEditor.monitors
+        model: root.peak ? BarEditor.monitors : []
+        Peak.CardSlot {
+            id: slot
+            required property var modelData
+            readonly property bool picked: modelData.name === BarEditor.focus_screen
+            x: (modelData.x - root.bounds.x) * root.tile_scale
+            y: (modelData.y - root.bounds.y) * root.tile_scale
+            width: modelData.w * root.tile_scale - 4
+            height: modelData.h * root.tile_scale - 4
+            label: slot.picked ? "PICKED" : "SCREEN"
+            name: slot.modelData.name
+            selected: slot.picked
+            Text {
+                text: BarEditor.tag_of(slot.modelData.name)
+                color: slot.muted
+                elide: Text.ElideRight
+                font.family: Style.font_family
+                font.pixelSize: Style.fs(-3)
+            }
+        }
+    }
+
+    Repeater {
+        model: root.peak ? [] : BarEditor.monitors
         Rectangle {
             id: tile
             required property var modelData
