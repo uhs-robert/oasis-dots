@@ -194,7 +194,7 @@ Styles influence every popup. Each card below shows a different popup and a diff
 
 ## 🔒 Lock screens
 
-Each style can bring its own lock screen, and the login screen reuses it. The skins are Oasis Gear Solid 2, The Legend of Oasis, Final Fantasy VII, GoldenEye 007 (the pause watch), CRT terminal and TIE Fighter.
+Each style can bring its own lock screen, and the login screen reuses it. The skins are Oasis Gear Solid 2, The Legend of Oasis, Final Fantasy VII, GoldenEye 007 (the pause watch), CRT terminal, TIE Fighter and Peak.
 
 Password entry works like Vim. While nothing is typed you are in NORMAL mode, where `h`/`j`/`k`/`l` move through a skin's menus. `i` or any other printable key starts typing and shows `-- INSERT --` bottom-left; `Esc` on an empty password goes back to NORMAL.
 

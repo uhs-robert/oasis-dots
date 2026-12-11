@@ -12,11 +12,11 @@ Open Settings with `SUPER + SPACE` then `S`, then System > Lock & login. Under L
 | Simple | A plain card over your desktop |
 | A skin name | That skin, whatever the style |
 
-The skins are `Crt`, `Ff7`, `Goldeneye`, `Mgs2`, `Ocarina` and `Tie`. `Ocarina` and `Mgs2` exist only as lock skins, with no bar style.
+The skins are `Crt`, `Ff7`, `Goldeneye`, `Mgs2`, `Ocarina`, `Peak` and `Tie`. `Ocarina` and `Mgs2` exist only as lock skins, with no bar style.
 
 Other rows under Lock:
 
-- Tint recolors the skin: primary, secondary, a terminal color, white or classic. Classic keeps each skin's original palette. `Ocarina` ignores the tint.
+- Tint recolors the skin: primary, secondary, a terminal color, white or classic. Classic keeps each skin's original palette. `Ocarina` and `Peak` ignore the tint.
 - Simple backdrop sets what the simple screen shows behind its card: a pixelated or blurred desktop, or nothing.
 - Music and Music volume are covered in [Custom sounds and music](sounds.md).
 
@@ -28,7 +28,7 @@ qs ipc call style set_lock_tint red
 qs ipc call style set_lock_backdrop blur
 ```
 
-Skins with a game menu (`Ff7`, `Goldeneye`, `Mgs2`, `Ocarina`) offer Reboot and Shut down on the locked screen. Each needs a second press to confirm.
+Skins with a game menu (`Ff7`, `Goldeneye`, `Mgs2`, `Ocarina`) offer Reboot and Shut down on the locked screen. Each needs a second press to confirm. `Peak` offers them as F11 and F12 while nothing is typed.
 
 ## Typing the password
 
