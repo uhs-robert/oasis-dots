@@ -28,7 +28,7 @@ qs ipc call style set_lock_tint red
 qs ipc call style set_lock_backdrop blur
 ```
 
-Skins with a game menu (`Ff7`, `Goldeneye`, `Mgs2`, `Ocarina`) offer Reboot and Shut down on the locked screen. Each needs a second press to confirm. `Peak` offers them as F11 and F12 while nothing is typed.
+Skins with a game menu (`Ff7`, `Goldeneye`, `Mgs2`, `Ocarina`) offer Reboot and Shut down on the locked screen. Each needs a second press to confirm. `Peak` offers them as F11 and F12. On the lock they work only while nothing is typed. The first press clears itself after 4 seconds, on typing, on a wrong password and on the screensaver. On the login screen the greeter takes the keys in every mode.
 
 ## Typing the password
 
