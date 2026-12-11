@@ -124,12 +124,12 @@ PanelWindow {
                 border.color: hint.picked ? Style.text_accent : Qt.alpha(Style.text_fg, 0.22)
             }
 
-            // Centered on the candidate but kept on screen, so a box at the edge still shows its digit.
+            // Where the shared keycap goes: above the candidate's top-left corner, below it when that is off screen. Candidates with different corners keep their numbers apart, unlike a shared center.
             Rectangle {
                 id: peak_box
                 visible: hint.peak
-                x: Math.max(0, Math.min(root.width - width, hint.box_x + (hint.width - width) / 2)) - hint.box_x
-                y: Math.max(0, Math.min(root.height - height, hint.box_y + (hint.height - height) / 2)) - hint.box_y
+                x: Math.max(0, -hint.x)
+                y: hint.box_y - height - root.keycap_gap >= 0 ? -height - root.keycap_gap : hint.height + root.keycap_gap
                 width: Math.round(Style.px(52))
                 height: Math.round(Style.px(32))
                 color: Style.frame_color

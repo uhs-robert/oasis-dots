@@ -26,7 +26,8 @@ Item {
     readonly property bool tag_below: root.cy - root.box - 4 < 0
 
     function pad4(v) {
-        return String(Math.max(0, Math.round(v))).padStart(4, "0");
+        const n = Math.round(v);
+        return (n < 0 ? "-" : "") + String(Math.abs(n)).padStart(4, "0");
     }
 
     visible: Style.picker_skin === "peak" && root.shown && !root.target_mode
