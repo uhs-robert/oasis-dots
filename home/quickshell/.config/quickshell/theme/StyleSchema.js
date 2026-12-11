@@ -41,7 +41,7 @@ var tokens = [
     tok("frame_engraving", "string", "", "Lettering on the frame under the panel."),
     tok("frame_watch", "bool", false, "Draws the popup panel as the watch's green octagon."),
     tok("link_style", "string", "", '"watch" words the network and bluetooth popups in the mission language, with dial headers and segment bars.'),
-    tok("overview_skin", "string", "", 'Overview treatment: "" keeps the shared look, "goldeneye" adds the `N | M` window counter, a monochrome tint on unselected windows and the lock-on crosshair, "scope" the MGS aiming reticle.'),
+    tok("overview_skin", "string", "", 'Overview treatment: "" keeps the shared look, "goldeneye" adds the `N | M` window counter, a monochrome tint on unselected windows and the lock-on crosshair, "scope" the MGS aiming reticle, "peak" memory-card workspace slots with outlined windows and bracketed monitor panels.'),
     tok("toast_mission", "bool", false, "Toasts carry the mission wording (INCOMING, MISSION CRITICAL) in their header."),
     tok("track_bars", "bool", false, "Track progress as the lock face's row of green bars."),
     tok("open_fx", "string", "", "\"static\" plays the watch's static over a popup as it opens."),

@@ -52,7 +52,7 @@ RowsSection {
             snes_edition: "Super Famicom or SNES US colours for the buttons.",
             watch_colors: "Theme tints the watch from your palette. Classic is the fixed lock-skin green.",
             picker_skin: "Screenshot picker cursor, loupe and targets, from any style, in your palette.",
-            overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, or MGS1 Scope's reticle.",
+            overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, MGS1 Scope's reticle, or Peak's memory-card slots.",
             osd_layout: "Volume and brightness OSD. Watch Dial also adds dials to Volume and Battery.",
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
             popup_layout: "Media, network, Bluetooth, system, battery, start, tray, updates, mail and screenshot popups, from any style, drawn in your palette. Console styles keep their own battery, start and updates views. The calendar popup needs the Peak clock layout (card).",

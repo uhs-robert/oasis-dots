@@ -88,6 +88,7 @@ function overrides(t, ctx) {
         weather_header: "peak",
         clock_layout: "card",
         keeptabs_layout: "peak",
+        overview_skin: "peak",
         popup_layout: "peak",
         range_line: true,
         weather_icon_tint: accent,

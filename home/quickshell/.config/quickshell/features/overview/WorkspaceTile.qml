@@ -6,6 +6,7 @@ import qs.ui.effects
 import qs.ui.frames
 import qs.theme
 import qs.features.windows
+import qs.styles.peak.widgets
 import "Layout.js" as Layout
 
 // One workspace as a small monitor: its windows at their real places, scaled into the tile.
@@ -63,12 +64,17 @@ Item {
     readonly property bool chip_low_contrast: Math.abs(Style.caret_color.hslLightness - Theme.bg_crust.hslLightness) < 0.3
     readonly property color chip_fill: root.chip_low_contrast ? Style.selection_bg : Style.caret_color
     readonly property color chip_text: root.chip_low_contrast ? Style.selection_fg : Theme.bg_crust
+    // The peak skin draws the tile as a memory-card slot with outlined windows; every gate below keeps today's look otherwise.
+    readonly property bool peak: Style.overview_skin === "peak"
+    // A workspace given a real name; plain numbers and special workspaces already read in the label row.
+    readonly property bool named: !!root.entry && !root.is_new && !/^\d+$/.test(root.entry.name) && !String(root.entry.key || "").startsWith("sp:")
     readonly property real label_px: Math.max(9, Math.min(Style.fs(-3), root.height * 0.16))
 
     signal window_clicked(string address)
     signal tile_clicked()
 
     Rectangle {
+        visible: !root.peak
         anchors.fill: parent
         radius: Style.radius(6)
         color: root.is_new ? "transparent" : root.selected ? Qt.tint(Theme.bg_crust, Qt.alpha(Style.caret_color, 0.08)) : Theme.bg_crust
@@ -77,7 +83,7 @@ Item {
     }
 
     Dither {
-        visible: !root.is_new && color.a > 0
+        visible: !root.peak && !root.is_new && color.a > 0
         anchors.fill: parent
         anchors.margins: 1
         color: Style.dither
@@ -86,9 +92,30 @@ Item {
     }
 
     DashedOutline {
-        visible: root.is_new
+        visible: !root.peak && root.is_new
         anchors.fill: parent
         color: root.drop_target ? Style.text_accent : root.selected ? Style.caret_color : Theme.ui_border
+    }
+
+    // Below these tile heights the name row, then the label row, make way for the windows.
+    CardSlot {
+        id: card
+        visible: root.peak
+        anchors.fill: parent
+        label: root.height < Style.px(64) || !root.entry ? "" : root.is_new ? root.label : root.label + " \u00b7 " + root.windows.length + " WIN"
+        mark: root.height < Style.px(64) || root.is_new ? "" : root.entry && root.entry.shown_on_monitor ? "\u25a0" : "\u25a1"
+        name: root.is_new ? "NEW" : root.named && root.height >= Style.px(120) ? root.entry.name : ""
+        selected: root.selected && !root.is_new
+        dashed: root.is_new
+    }
+
+    // CardSlot's dashed edge carries no selection cue, so the empty slot gets the accent edge here.
+    Rectangle {
+        visible: root.peak && root.is_new && (root.selected || root.drop_target)
+        anchors.fill: parent
+        color: Style.selection_bg
+        border.width: 1
+        border.color: Style.text_accent
     }
 
     MouseArea {
@@ -98,8 +125,13 @@ Item {
 
     Item {
         id: canvas
-        anchors.fill: parent
-        anchors.margins: 2
+        // The windows are not CardSlot content: its own MouseArea would sit over them. The canvas follows the card's
+        // content box by position instead. The extra reads re-run the binding when the card lays out.
+        readonly property point content_at: root.peak ? (card.content_box.x + card.content_box.y + card.width + card.height, card.content_box.mapToItem(root, 0, 0)) : Qt.point(2, 2)
+        x: canvas.content_at.x
+        y: canvas.content_at.y
+        width: root.peak ? card.content_box.width : root.width - 4
+        height: root.peak ? card.content_box.height : root.height - 4
         clip: true
 
         Repeater {
@@ -123,14 +155,28 @@ Item {
                 width: Math.max(4, win.modelData.rw * canvas.width)
                 height: Math.max(4, win.modelData.rh * canvas.height)
                 z: win.is_selected ? 100 : win.modelData.floating ? 50 + win.index : win.index
-                color: Theme.bg_surface
-                radius: Style.radius(3)
-                border.width: win.is_selected || win.mark > 0 || win.is_swap ? 2 : 1
+                color: root.peak ? "transparent" : Theme.bg_surface
+                radius: root.peak ? 0 : Style.radius(3)
+                border.width: root.peak ? 0 : win.is_selected || win.mark > 0 || win.is_swap ? 2 : 1
                 border.color: win.is_picked || win.is_swap || (win.mark > 0 && !win.is_selected) ? Style.text_accent : win.is_selected ? Style.caret_color : Qt.alpha(Theme.ui_border, 0.8)
-                opacity: win.is_picked ? 0.45 : win.dimmed ? 0.2 : 1
+                opacity: root.peak ? 1 : win.is_picked ? 0.45 : win.dimmed ? 0.2 : 1
                 clip: true
 
+                OverviewWindow {
+                    visible: root.peak
+                    anchors.fill: parent
+                    label: win.modelData.label || ""
+                    selected: win.is_selected
+                    picked: win.is_picked
+                    swap: win.is_swap
+                    dimmed: win.dimmed
+                    mark: win.mark
+                    voice_n: win.voice_n
+                    show_numbers: root.show_numbers
+                }
+
                 WindowThumbnail {
+                    visible: !root.peak
                     anchors.fill: parent
                     anchors.margins: win.border.width
                     toplevel: win.modelData.toplevel
@@ -143,7 +189,7 @@ Item {
 
                 CornerBrackets {
                     anchors.fill: parent
-                    visible: win.is_selected && color.a > 0
+                    visible: !root.peak && win.is_selected && color.a > 0
                     color: Style.selection_brackets
                     inset: 2
                     arm: Math.min(10, win.width / 4)
@@ -151,14 +197,14 @@ Item {
                 }
 
                 DashedOutline {
-                    visible: win.is_swap
+                    visible: !root.peak && win.is_swap
                     anchors.fill: parent
                     anchors.margins: 4
                     color: Style.text_accent
                 }
 
                 Rectangle {
-                    visible: win.is_swap && win.height >= 20
+                    visible: !root.peak && win.is_swap && win.height >= 20
                     anchors.centerIn: parent
                     width: swap_text.implicitWidth + 10
                     height: swap_text.implicitHeight + 2
@@ -181,7 +227,7 @@ Item {
                 Rectangle {
                     // Glyph and digits are laid out as one run of characters, the glyph counted as one wide character.
                     readonly property real number_px: Math.max(7, Math.min(root.label_px, win.height * 0.28, (win.width - 10) / (0.75 * (number_text.text.length + 1.5))))
-                    visible: root.show_numbers && win.voice_n > 0 && win.height >= 10 && win.width >= 12
+                    visible: !root.peak && root.show_numbers && win.voice_n > 0 && win.height >= 10 && win.width >= 12
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
                     anchors.margins: 3
@@ -219,7 +265,7 @@ Item {
 
                 // While voice numbers show, the check stands alone: the mark order would be a second number on the window.
                 Rectangle {
-                    visible: win.mark > 0 && win.height >= 16
+                    visible: !root.peak && win.mark > 0 && win.height >= 16
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: 3
@@ -254,7 +300,7 @@ Item {
         width: label_text.implicitWidth + 10
         height: label_text.implicitHeight + 2
         radius: Style.radius(3)
-        visible: root.height >= 28
+        visible: !root.peak && root.height >= 28
         color: root.selected ? root.chip_fill : Qt.alpha(Theme.bg_crust, 0.85)
 
         Text {
@@ -271,8 +317,38 @@ Item {
     }
 
     // The window being carried, shown where it would land.
+    OverviewWindow {
+        visible: root.peak && root.drop_target && !!root.picked_toplevel
+        anchors.centerIn: parent
+        width: Math.min(canvas.width * 0.5, Style.px(120))
+        height: Math.min(canvas.height * 0.5, Style.px(80))
+        ghost: true
+        label: root.picked_toplevel ? WindowState.short_class(root.picked_toplevel) : ""
+
+        Rectangle {
+            visible: root.picked_count > 1
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Style.px(4)
+            width: Math.max(height, ghost_count.implicitWidth + Style.px(6))
+            height: ghost_count.implicitHeight + Style.px(2)
+            color: Style.pal.bg_crust
+            border.width: 1
+            border.color: Style.text_accent
+
+            Text {
+                id: ghost_count
+                anchors.centerIn: parent
+                text: String(root.picked_count)
+                color: Style.text_accent
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-5)
+            }
+        }
+    }
+
     IconImage {
-        visible: root.drop_target && !!root.picked_toplevel
+        visible: !root.peak && root.drop_target && !!root.picked_toplevel
         anchors.centerIn: parent
         implicitSize: Math.min(root.width, root.height) * 0.35
         opacity: 0.8

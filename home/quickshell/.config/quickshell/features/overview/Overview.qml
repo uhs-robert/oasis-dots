@@ -23,6 +23,7 @@ import "../../core/WindowEntries.js" as WindowEntries
 import qs.features.voice
 import qs.features.audio
 import qs.features.windows
+import qs.styles.peak.widgets
 
 // Every monitor's workspaces in one full-screen view on the focused monitor: pick, focus and move windows by key.
 PanelWindow {
@@ -104,6 +105,7 @@ PanelWindow {
     }
     readonly property var nav_order: Layout.flat(Layout.flat(Layout.bands(root.groups)).map(g => root.groups[g].tiles))
 
+    readonly property bool peak_skin: Style.overview_skin === "peak"
     readonly property var metrics: ({
         gap: Style.px(10),
         pad: Style.px(10),
@@ -1410,8 +1412,19 @@ PanelWindow {
                         NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                     }
 
+                    MonitorGroup {
+                        visible: root.peak_skin
+                        anchors.fill: parent
+                        name: group.modelData.name + (group.modelData.focused ? " \u00b7 FOCUSED" : "")
+                        meta: Math.round(group.modelData.w) + "X" + Math.round(group.modelData.h) + (group.modelData.w >= group.modelData.h ? " LANDSCAPE" : " PORTRAIT")
+                        holds_selection: group.holds_selection
+                        screen_pick_hit: root.screen_pick && group.holds_selection
+                        filmstrip: root.filmstrip
+                        label_height: root.metrics.label
+                    }
+
                     Rectangle {
-                        visible: !root.filmstrip
+                        visible: !root.peak_skin && !root.filmstrip
                         anchors.fill: parent
                         radius: Style.radius(8)
                         color: Qt.alpha(Theme.bg_mantle, 0.5)
@@ -1420,7 +1433,7 @@ PanelWindow {
                     }
 
                     Dither {
-                        visible: !root.filmstrip && color.a > 0
+                        visible: !root.peak_skin && !root.filmstrip && color.a > 0
                         anchors.fill: parent
                         anchors.margins: 1
                         color: Style.dither
@@ -1429,7 +1442,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        visible: root.filmstrip
+                        visible: !root.peak_skin && root.filmstrip
                         y: root.metrics.label - Style.px(4)
                         width: parent.width
                         height: 1
@@ -1437,6 +1450,7 @@ PanelWindow {
                     }
 
                     Item {
+                        visible: !root.peak_skin
                         x: root.metrics.pad
                         y: root.filmstrip ? 0 : Style.px(6)
                         width: parent.width - root.metrics.pad * 2
@@ -1451,7 +1465,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        visible: root.screen_pick && group.holds_selection
+                        visible: !root.peak_skin && root.screen_pick && group.holds_selection
                         anchors.fill: parent
                         radius: Style.radius(8)
                         color: Qt.alpha(Style.caret_color, 0.08)
