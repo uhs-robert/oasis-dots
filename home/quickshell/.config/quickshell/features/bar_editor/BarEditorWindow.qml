@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
+import qs.styles.peak.widgets as Peak
 import qs.features.bar
 import qs.ui.menu
 import qs.features.popups.frames
@@ -258,16 +259,44 @@ PanelWindow {
 
     // HIDDEN: the hidden modules and the argument variants not on the bar, away from the hint bar.
     Rectangle {
+        id: tray
+        readonly property bool peak: Style.popup_layout === "peak"
+        // Peak's header line over the chips.
+        readonly property real header_height: tray.peak ? tray_title.implicitHeight + 12 : 0
         visible: root.keyboard_owner && BarEditor.mode === "hidden" && BarEditor.picked === ""
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.hints_on_top ? hint_box.y + hint_box.height + 10 : hint_box.y - height - 10
-        width: Math.min(parent.width - 64, tray_row.implicitWidth + 24)
-        height: tray_row.implicitHeight + 16
-        radius: Style.frame_radius
+        // Peak keeps room for the header line on a short row of chips.
+        width: Math.min(parent.width - 64, Math.max(tray_row.implicitWidth, tray.peak ? 260 : 0) + 24)
+        height: tray_row.implicitHeight + 16 + tray.header_height
+        radius: tray.peak ? 0 : Style.frame_radius
         color: Style.frame_color
-        border.width: Style.frame_border_width
-        border.color: Style.frame_border_color
+        border.width: tray.peak ? 1 : Style.frame_border_width
+        border.color: tray.peak ? Qt.alpha(Style.text_fg, 0.4) : Style.frame_border_color
         clip: true
+        Item {
+            visible: tray.peak
+            x: 12
+            y: 6
+            width: parent.width - 24
+            height: tray.header_height
+            Text {
+                id: tray_title
+                text: "HIDDEN " + BarEditor.hidden_list.length
+                color: Style.text_muted
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-5)
+                font.letterSpacing: 2
+            }
+            Text {
+                anchors.right: parent.right
+                text: "TAB TO LEAVE"
+                color: Style.text_muted
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-5)
+                font.letterSpacing: 2
+            }
+        }
         Row {
             id: tray_row
             // Centered when it fits; wider than the tray it slides so the selected chip stays in view.
@@ -275,6 +304,7 @@ PanelWindow {
             property real selected_center: 0
             x: tray_row.implicitWidth <= tray_row.room ? 12 + (tray_row.room - tray_row.implicitWidth) / 2 : 12 - Math.max(0, Math.min(tray_row.implicitWidth - tray_row.room, tray_row.selected_center - tray_row.room / 2))
             anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: tray.header_height / 2
             spacing: 8
             Text {
                 visible: BarEditor.hidden_list.length === 0
@@ -283,8 +313,36 @@ PanelWindow {
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-1)
             }
+            // Peak: each module is a module chip, the current one with the hover look (accent edge and corner ticks).
             Repeater {
-                model: BarEditor.hidden_list
+                model: tray.peak ? BarEditor.hidden_list : []
+                Peak.ModuleChip {
+                    id: peak_chip
+                    required property string modelData
+                    readonly property bool current: modelData === BarEditor.hidden_selected
+                    hovered: peak_chip.current
+                    width: peak_chip_text.implicitWidth + 24
+                    height: peak_chip_text.implicitHeight + 12
+                    Binding {
+                        target: tray_row
+                        property: "selected_center"
+                        value: peak_chip.x + peak_chip.width / 2
+                        when: peak_chip.current
+                    }
+                    Text {
+                        id: peak_chip_text
+                        anchors.centerIn: parent
+                        text: peak_chip.modelData
+                        color: Style.text_fg
+                        font.family: Style.number_font
+                        font.pixelSize: Style.fs(-3)
+                        font.letterSpacing: 1.5
+                        font.capitalization: Font.AllUppercase
+                    }
+                }
+            }
+            Repeater {
+                model: tray.peak ? [] : BarEditor.hidden_list
                 Rectangle {
                     id: chip
                     required property string modelData
@@ -329,7 +387,8 @@ PanelWindow {
         id: monitor_box
         visible: root.keyboard_owner && BarEditor.mode === "monitor" && !root.hints_in_drawer && !SubmapState.hints_hidden
         anchors.centerIn: parent
-        width: 560
+        // Peak's hint bar has its footer keys beside the pick keys, so the box is wider.
+        width: monitor_hints.peak ? 720 : 560
         height: monitor_map.map_height + 130
         Rectangle {
             anchors.fill: parent
@@ -353,9 +412,11 @@ PanelWindow {
             y: 44
         }
         HintContent {
+            id: monitor_hints
             x: 10
             y: monitor_map.map_height + 62
-            width: 540
+            width: parent.width - 20
+            room: parent.width - 20
             box_titled: true
         }
     }
