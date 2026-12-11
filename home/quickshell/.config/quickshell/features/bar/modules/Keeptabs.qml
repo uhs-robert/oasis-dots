@@ -5,6 +5,7 @@ import qs.core
 import qs.theme
 import qs.features.keeptabs
 import qs.features.bar
+import qs.ui.frames
 
 BarModule {
     id: root
@@ -234,6 +235,11 @@ BarModule {
             nudge: wait_loader.nudge
             onFinished: wait_loader.active = false
         }
+    }
+
+    ScanLine {
+        anchors.fill: root.chip_box
+        active: root.shown && KeeptabsState.running_count > 0
     }
 
     MouseArea {

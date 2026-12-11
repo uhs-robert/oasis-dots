@@ -59,6 +59,9 @@ Item {
         opacity: root.wash && hover_handler.hovered ? 0.5 : 0
     }
 
+    // The chip's box, for an effect that marks its edge; it has no size where the style draws no chip.
+    readonly property Item chip_box: chip_loader
+
     Loader {
         id: chip_loader
         active: Style.bar_module_chip && root.chip

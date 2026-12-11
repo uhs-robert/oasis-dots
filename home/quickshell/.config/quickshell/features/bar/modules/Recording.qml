@@ -5,6 +5,7 @@ import qs.theme
 import qs.features.bar
 import qs.features.screenshot
 import qs.features.popups
+import qs.ui.frames
 
 BarModule {
     id: root
@@ -72,6 +73,12 @@ BarModule {
             full_template: "00"
             color: Style.bar_fg
         }
+    }
+
+    // The dot keeps its pulse; the scan marks the chip while a capture runs, not during the countdown.
+    ScanLine {
+        anchors.fill: root.chip_box
+        active: root.shown && !root.counting
     }
 
     MouseArea {
