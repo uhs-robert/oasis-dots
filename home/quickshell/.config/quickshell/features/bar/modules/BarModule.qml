@@ -28,7 +28,7 @@ Item {
     // What the full form adds that compact hides, where that can change while hidden (a media title). Auto compact reads it.
     property real compact_hidden: 0
     property bool wash: true
-    // A module in alert (battery low, cpu hot) turns the chip's edge to the alert colour, where Style.bar_module_chip draws one.
+    // A module in alert (battery low, cpu hot) turns the chip's edge to the alert colour, where Style.bar_module_chip draws one, even when Style.bar_module_outline hides the rest edge.
     property bool chip_alert: false
     // A wide text module (directory, media title) opts out of the chip.
     property bool chip: true
@@ -73,6 +73,7 @@ Item {
         sourceComponent: Peak.ModuleChip {
             hovered: root.hovered
             alert: root.chip_alert
+            outline: Style.bar_module_outline
         }
     }
 

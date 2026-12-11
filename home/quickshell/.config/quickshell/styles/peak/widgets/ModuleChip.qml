@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 
-// A bar module's outlined chip (Peak): a 1px edge, 11px corner ticks that appear on hover, and an alert edge. On a top or bottom bar the parent sets the width and the margins and the chip sets its own height; on a side bar it fills its parent.
+// A bar module's outlined chip (Peak): a 1px edge (optional at rest), 11px corner ticks that appear on hover, and an alert edge. On a top or bottom bar the parent sets the width and the margins and the chip sets its own height; on a side bar it fills its parent.
 Item {
     id: root
 
@@ -10,6 +10,8 @@ Item {
 
     property bool hovered: false
     property bool alert: false
+    // False draws no edge at rest; hover and alert still draw one.
+    property bool outline: true
 
     readonly property color edge: root.alert ? Theme.theme_label : Style.bar_border_color
     readonly property color tick: root.alert ? Theme.theme_label : Theme.theme_primary
@@ -18,7 +20,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "transparent"
-        border.width: 1
+        border.width: root.outline || root.hovered || root.alert ? 1 : 0
         border.color: root.hovered ? root.tick : root.edge
     }
 

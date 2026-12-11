@@ -209,6 +209,7 @@ var tokens = [
     tok("bar_clock_brackets", "color", "transparent", "Brackets around the bar clock's time.", {via: "bar"}),
     tok("bar_meeting_marker", "string", "", "How the bar clock draws the upcoming-meeting countdown and the in-meeting marker; \"\" is a dot with the minutes. The values are the files in features/clock/markers.", {via: "bar"}),
     tok("bar_module_chip", "bool", false, "Each bar module sits in an outlined chip (Peak): a 1px edge in bar_border_color, corner ticks on hover, an alert edge for a module in alert.", {via: "bar"}),
+    tok("bar_module_outline", "bool", true, "A bar module chip draws its 1px edge at rest. False (Peak) leaves the edge for hover and alert only.", {via: "bar"}),
     tok("bar_icon_set", "string", "", "Which icon set (pixel art, vector or emoji) the bar modules draw; \"\" keeps the Nerd Font glyphs. The values are the sets in styles/IconSets.js.", {via: "bar"}),
     tok("bar_meeting_separator", "bool", false, "Draws the bar separator between the date and the meeting marker.", {via: "bar"}),
     tok("bar_separator", "string", "", '"tick" draws the white watch bar between bar items in place of "|"; any other non-empty value draws no divider.', {via: "bar"}),

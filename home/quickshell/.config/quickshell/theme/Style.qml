@@ -484,6 +484,7 @@ Singleton {
     readonly property color bar_clock_brackets: root.bar.bar_clock_brackets
     readonly property string bar_meeting_marker: root.bar.bar_meeting_marker
     readonly property bool bar_module_chip: root.bar.bar_module_chip
+    readonly property bool bar_module_outline: root.bar.bar_module_outline
     readonly property string bar_icon_set: root.bar.bar_icon_set
     readonly property bool bar_meeting_separator: root.bar.bar_meeting_separator
     readonly property string bar_separator: root.bar.bar_separator
