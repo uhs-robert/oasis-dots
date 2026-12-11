@@ -63,7 +63,6 @@ description: Run the full Quickshell bar in an invisible, isolated nested Hyprla
   | `nm-connection-editor`, `blueman-manager` | GUIs that edit system network and Bluetooth state | nothing |
   | `sudo`, `pkexec`, `keyd` | privileged or system-wide | nothing |
   | `checkupdates`, `claude` | a database sync under `/tmp`, and the owner's Claude account | nothing |
-
   | `scripts/greeter-data` (in the shadow's config copy, not on `PATH`) | `GreeterSync` runs it by absolute path and it writes the real `/var/lib/qs-greeter` (greeter and theme data) and deletes the login music | nothing |
 
   `brightnessctl` is a stub with a fake backlight (below); the other rows are as listed.

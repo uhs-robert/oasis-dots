@@ -7,7 +7,9 @@ set -euo pipefail
 
 shadow="$(dirname "$0")/shadow.sh"
 data_dir=/var/lib/qs-greeter
-name=grstub$((RANDOM % 1000))
+# At most 8 characters, which `up` enforces.
+name=gs$((RANDOM % 1000000))
+cache_root=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow
 # Longer than the 1.5 s debounce in GreeterSync plus the time `up` returns before it.
 wait_s=4
 
@@ -19,7 +21,7 @@ fi
 # `status <name>` prints "<name>: up, ..." for a running shadow. Ask per shadow dir: a bare `status` stops at a dir
 # whose name is too long (such a dir is a leftover, `up` refuses names over 8 characters), hiding the ones after it.
 busy=()
-for dir in "$HOME"/.cache/dotfiles/shadow/*/; do
+for dir in "$cache_root"/*/; do
   [[ -d $dir ]] || continue
   other=$(basename "$dir")
   [[ $other == bin || ${#other} -gt 8 ]] && continue
@@ -39,14 +41,24 @@ snapshot() {
   return 0
 }
 
-cleanup() { "$shadow" down "$name" >/dev/null 2>&1 || true; }
+# A failed `down` fails the test and shows its output; an earlier failure keeps its own exit status.
+cleanup() {
+  local status=$? out
+  trap - EXIT
+  if ! out=$("$shadow" down "$name" 2>&1); then
+    echo "FAIL  shadow.sh down $name failed:" >&2
+    echo "$out" >&2
+    ((status != 0)) || status=1
+  fi
+  exit "$status"
+}
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 before=$(snapshot)
 "$shadow" up "$name" "$@" >/dev/null
 sleep "$wait_s"
-log=$HOME/.cache/dotfiles/shadow/$name/logs/shim.log
+log=$cache_root/$name/logs/shim.log
 after=$(snapshot)
 
 failures=0
