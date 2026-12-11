@@ -121,9 +121,10 @@ Singleton {
         onTriggered: root.now_ms = Date.now()
     }
 
-    // Matches "Current session: 15% used · resets Aug 31, 11pm (America/New_York)" and the
-    // dash variant; the reset clause is optional so a line with no reset still parses.
-    readonly property var line_pattern: /^(Current [^:]+):\s*(\d+)%\s*used(?:\s*[·-]\s*resets\s*(.+))?$/
+    // Matches "Current session: 15% used · resets Aug 31, 11pm (America/New_York)", the dash
+    // variant, and extra clauses before the reset ("6% used · day 1 of 7 · resets ...").
+    // The reset clause is optional so a line with no reset still parses.
+    readonly property var line_pattern: /^(Current [^:]+):\s*(\d+)%\s*used(?:.*?[·-]\s*resets\s*(.+))?.*$/
 
     function refresh(force) {
         root.now_ms = Date.now();
