@@ -7,8 +7,9 @@ import "PeakBluetooth.js" as Pb
 
 // Peak's device view: the paired devices as memory-card slots in two columns, then the nearby ones under a rule. A
 // slot has a state label, the name, a shield when trusted and a 10-block battery. The popup owns selection and
-// pairing; `rows` is its devices-then-nearby list, and a click calls `activated` with the device.
-ColumnLayout {
+// pairing; `rows` is its devices-then-nearby list, and a click calls `activated` with the device. The view is a
+// Flickable capped at `max_height`, so a long list scrolls and `reveal` brings a row into view.
+Flickable {
     id: root
 
     property var rows: []
@@ -16,15 +17,35 @@ ColumnLayout {
     property int nearby_count: 0
     property int selected: 0
     property int columns: 2
+    property real max_height: 600
     property bool scanning: false
     property var pair_target: null
     property string pair_phase: ""
 
-    readonly property var cells: Pb.slot_cells(root.paired_count, root.nearby_count, root.scanning)
+    readonly property var cells: Pb.slot_cells(root.paired_count, root.nearby_count, root.scanning, root.columns)
 
     signal activated(var device)
 
-    spacing: Style.px(8)
+    Layout.preferredHeight: Math.min(body.implicitHeight, Math.max(Style.px(120), root.max_height))
+    contentWidth: width
+    contentHeight: body.implicitHeight
+    clip: true
+    interactive: contentHeight > height
+    boundsBehavior: Flickable.StopAtBounds
+
+    // Scrolls the card of popup row `index` into view; the power row (-1) sits above the viewport, so it scrolls to the top.
+    function reveal(index) {
+        if (index < 0) {
+            root.contentY = 0;
+            return;
+        }
+        const in_paired = index < root.paired_count;
+        const item = in_paired ? paired_grid.repeater.itemAt(index) : nearby_grid.repeater.itemAt(index - root.paired_count);
+        if (!item) return;
+        const top = item.mapToItem(body, 0, 0).y;
+        if (top < root.contentY) root.contentY = top;
+        else if (top + item.height > root.contentY + root.height) root.contentY = Math.min(root.contentHeight, top + item.height) - root.height;
+    }
 
     // The pair phase of `device`, or "" when it is not the one being paired.
     function pair_of(device) {
@@ -42,12 +63,14 @@ ColumnLayout {
     component SlotGrid: GridLayout {
         id: grid
         property var cells: []
+        property alias repeater: grid_repeater
         Layout.fillWidth: true
         columns: root.columns
         columnSpacing: Style.px(8)
         rowSpacing: Style.px(8)
 
         Repeater {
+            id: grid_repeater
             model: grid.cells
 
             Peak.CardSlot {
@@ -97,30 +120,38 @@ ColumnLayout {
         }
     }
 
-    SlotGrid {
-        cells: root.cells.paired
-    }
-
-    RowLayout {
-        visible: root.scanning || root.nearby_count > 0
-        Layout.fillWidth: true
+    ColumnLayout {
+        id: body
+        width: root.width
         spacing: Style.px(8)
 
-        Rectangle { Layout.preferredWidth: Style.px(14); implicitHeight: 1; color: Style.hairline }
-
-        Text {
-            text: root.scanning ? "NEARBY / SCANNING" : "NEARBY"
-            color: Style.text_muted
-            font.family: Style.number_font
-            font.pixelSize: Style.fs(-5)
-            font.letterSpacing: 2
+        SlotGrid {
+            id: paired_grid
+            cells: root.cells.paired
         }
 
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Style.hairline }
-    }
+        RowLayout {
+            visible: root.scanning || root.nearby_count > 0
+            Layout.fillWidth: true
+            spacing: Style.px(8)
 
-    SlotGrid {
-        visible: root.nearby_count > 0
-        cells: root.cells.nearby
+            Rectangle { Layout.preferredWidth: Style.px(14); implicitHeight: 1; color: Style.hairline }
+
+            Text {
+                text: root.scanning ? "NEARBY / SCANNING" : "NEARBY"
+                color: Style.text_muted
+                font.family: Style.number_font
+                font.pixelSize: Style.fs(-5)
+                font.letterSpacing: 2
+            }
+
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Style.hairline }
+        }
+
+        SlotGrid {
+            id: nearby_grid
+            visible: root.nearby_count > 0
+            cells: root.cells.nearby
+        }
     }
 }

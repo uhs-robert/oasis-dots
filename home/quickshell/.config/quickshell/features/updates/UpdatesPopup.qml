@@ -70,18 +70,10 @@ Popup {
     // A console grid view exposes its column count; with more than one column, j/k move by rows and h/l along a row.
     readonly property int grid_columns: root.peak_active ? peak_view.columns : list_view.item && list_view.item.columns > 1 ? list_view.item.columns : 0
 
-    // Grid moves stop at the edges instead of wrapping, so a step never lands in a different column.
-    // j from the row above a short last row lands on its last item, as in a file manager grid.
+    // The step itself is grid_index, which stops at the edges and lands on the last item from the row above a short last row.
     function move_in_grid(dx, dy) {
-        const count = root.current_list.length;
-        const cols = root.grid_columns;
-        const i = root.selected;
-        let next = i;
-        if (dy > 0) next = i + cols < count ? i + cols : (Math.floor(i / cols) < Math.floor((count - 1) / cols) ? count - 1 : i);
-        else if (dy < 0) next = i - cols >= 0 ? i - cols : i;
-        else if (dx > 0) next = i % cols < cols - 1 && i + 1 < count ? i + 1 : i;
-        else if (dx < 0) next = i % cols > 0 ? i - 1 : i;
-        if (next === i) return;
+        const next = root.grid_index(root.selected, dx, dy, root.current_list.length, root.grid_columns, 0);
+        if (next === root.selected) return;
         root.selected = next;
         root.reveal(next);
     }

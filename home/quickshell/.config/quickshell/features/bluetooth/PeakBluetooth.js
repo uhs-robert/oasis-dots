@@ -31,12 +31,12 @@ function empty_text(scanning) {
 
 // The cells of the paired grid, then of the nearby grid, in reading order (left to right, row by row). Each cell
 // is {kind: "device", row} where row indexes the popup's devices-then-nearby list, or {kind: "empty", text}. The
-// paired grid ends in an empty slot when its count is odd, or when nothing is nearby; the nearby grid is
-// the nearby devices alone.
-function slot_cells(paired_count, nearby_count, scanning) {
+// paired grid ends in an empty slot when its last row is short (a count that does not fill `columns`), or when
+// nothing is nearby; the nearby grid is the nearby devices alone.
+function slot_cells(paired_count, nearby_count, scanning, columns = 2) {
     const paired = [];
     for (let i = 0; i < paired_count; i++) paired.push({ kind: "device", row: i });
-    if (paired_count % 2 === 1 || nearby_count === 0) paired.push({ kind: "empty", text: empty_text(scanning) });
+    if (paired_count % columns !== 0 || nearby_count === 0) paired.push({ kind: "empty", text: empty_text(scanning) });
     const nearby = [];
     for (let i = 0; i < nearby_count; i++) nearby.push({ kind: "device", row: paired_count + i });
     return { paired: paired, nearby: nearby };
