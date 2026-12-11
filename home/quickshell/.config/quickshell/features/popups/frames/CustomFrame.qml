@@ -25,6 +25,8 @@ Item {
     property var square: Cuts.none
     // Set while a DeviceShell draws the frame instead.
     property bool device: false
+    // The lock-on progress FrameTicks draws (1 is settled).
+    property real lockon: 1
     // The frame's outer radii; the window gradient sits inside its border.
     property real top_radius: root.parent && typeof root.parent.radius === "number" ? root.parent.radius : 0
     property real bottom_radius: root.top_radius
@@ -77,6 +79,8 @@ Item {
     Loader {
         anchors.fill: parent
         active: root.st.frame_ticks !== ""
-        sourceComponent: FrameTicks {}
+        sourceComponent: FrameTicks {
+            lockon: root.lockon
+        }
     }
 }

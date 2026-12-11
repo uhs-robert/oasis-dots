@@ -387,7 +387,7 @@ PanelWindow {
 
     // Open with every entrance animation done, including the body growing to fit late-loading content; Popups reports it
     // over IPC so a script can act on a popup only once it is fully drawn.
-    readonly property bool settled: root.wanted && !root.passive && root.drop_progress === 1 && !open_anim.running && !swap_in_anim.running && !body_grow.running
+    readonly property bool settled: root.wanted && !root.passive && root.drop_progress === 1 && !open_anim.running && !lockon_anim.running && !swap_in_anim.running && !body_grow.running
         && !(burst_loader.item && burst_loader.item.busy)
     onSettledChanged: Popups.mark_settled(root.popup_name, root.settled)
     // Still mapped while it animates out; Popups reports it so "closed" means the layer is really gone.
@@ -536,6 +536,10 @@ PanelWindow {
     readonly property real footer_height: (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
     property real line_progress: 0
     property real drop_progress: 0
+    // The bracket lock-on of a style with frame_lockon (Peak): both 1 at rest, so a style without it never moves them.
+    property real lockon: 1
+    property real lockon_content: 1
+    readonly property bool lockon_on: root.st.frame_lockon !== "" && !root.passive
 
     // Same island: title and text follow Tooltip in place; another island replays the drop from there.
     function latch_tooltip() {
@@ -600,6 +604,7 @@ PanelWindow {
             else {
                 root.swap_fade = 1;
                 open_anim.restart();
+                root.start_lockon();
                 if (burst_loader.item) burst_loader.item.play();
             }
             if (root.search_starts_open && root.search_opens_typing) root.open_search();
@@ -607,6 +612,7 @@ PanelWindow {
         } else if (visible && passive && Popups.open_name !== "") {
             open_anim.stop();
             close_anim.stop();
+            root.finish_lockon();
             line_progress = 0;
             drop_progress = 0;
             visible = false;
@@ -614,11 +620,13 @@ PanelWindow {
         } else if (visible && Popups.swap_from && Popups.swap_from.name === root.popup_name) {
             open_anim.stop();
             swap_in_anim.stop();
+            root.finish_lockon();
             // swap_from stays: the incoming popup may not have read it yet, and the next open or close resets it.
             swap_out_anim.restart();
         } else if (visible) {
             open_anim.stop();
             swap_in_anim.stop();
+            root.finish_lockon();
             close_anim.restart();
         }
     }
@@ -638,6 +646,7 @@ PanelWindow {
     function swap_in(from_extent) {
         // A window still drawn (line_progress above 0), such as one the pointer came back to mid fade-out, carries on from
         // its own opacity, extent and accent line; only a hidden window starts from the outgoing popup's, with no line to draw.
+        root.finish_lockon();
         if (root.line_progress === 0) {
             line_progress = 1;
             drop_progress = root.full_extent > 0 ? Math.max(0, Math.min(1, from_extent / root.full_extent)) : 0;
@@ -698,6 +707,43 @@ PanelWindow {
     readonly property real drop_open_ms: root.slow_drop ? 300 : 190
     readonly property real drop_close_ms: root.slow_drop ? 180 : 120
     readonly property int drop_open_easing: root.slow_drop ? Easing.OutQuint : Easing.OutCubic
+
+    // Replays on every open and reopen, never on a swap or a tooltip. Interrupting it always lands on the settled
+    // frame (finish_lockon), so the next open starts from a known state; at anim_scale 0 the durations are 0 and it ends at once.
+    function start_lockon() {
+        if (!root.lockon_on) return;
+        lockon_anim.stop();
+        root.lockon = 0;
+        root.lockon_content = 0;
+        lockon_anim.restart();
+    }
+
+    function finish_lockon() {
+        lockon_anim.stop();
+        root.lockon = 1;
+        root.lockon_content = 1;
+    }
+
+    // Starts when the accent line is done and the body begins to drop: the bracket corners are clipped until then, and
+    // most of a front-loaded curve would be spent unseen.
+    SequentialAnimation {
+        id: lockon_anim
+        PauseAnimation { duration: root.drawer ? 0 : 180 * root.anim_scale }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "lockon"
+                to: 1
+                duration: root.st.lockon_ms * root.anim_scale
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.2, 0.7, 0.1, 1, 1, 1]
+            }
+            SequentialAnimation {
+                PauseAnimation { duration: root.st.lockon_content_delay * root.anim_scale }
+                NumberAnimation { target: root; property: "lockon_content"; to: 1; duration: root.st.lockon_content_ms * root.anim_scale; easing.type: Easing.OutCubic }
+            }
+        }
+    }
 
     SequentialAnimation {
         id: open_anim
@@ -822,6 +868,8 @@ PanelWindow {
         StyledFrame {
             id: frame
             st: root.st
+            lockon: root.lockon
+            lockon_content: root.lockon_content
             x: root.body_shift_x
             y: root.body_shift + (root.frame_rises ? root.drop_room : 0)
             width: root.frame_width

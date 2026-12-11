@@ -497,6 +497,12 @@ Singleton {
     readonly property color hairline: root.active.hairline
     readonly property color hairline_dim: root.active.hairline_dim
     readonly property string frame_ticks: root.active.frame_ticks
+    readonly property string frame_lockon: root.active.frame_lockon
+    readonly property int lockon_ms: root.active.lockon_ms
+    readonly property real lockon_arm_start: root.active.lockon_arm_start
+    readonly property color lockon_color: root.active.lockon_color
+    readonly property int lockon_content_delay: root.active.lockon_content_delay
+    readonly property int lockon_content_ms: root.active.lockon_content_ms
     readonly property bool tick_ruler: root.active.tick_ruler
     readonly property bool range_line: root.active.range_line
     readonly property bool key_round: root.active.key_round

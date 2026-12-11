@@ -137,6 +137,8 @@ function workspace_overrides() {
 function frame_overrides(ink, accent, accent_tint) {
     return {
         frame_ticks: "brackets",
+        frame_lockon: "contract",
+        lockon_color: accent,
         selection_outline: "transparent",
         selection_solid: true,
         selection_border: accent,
