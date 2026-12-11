@@ -1024,6 +1024,22 @@ t("a destroyed bar clears its bar hover; the handler sits after the property blo
   assert.ok(handler < bar.indexOf("Component {\n        id: strip_band"));
 });
 
+t("the bracket lock-on is gated, skipped on a swap and always ends at the settled frame", () => {
+  const popup = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/frames/Popup.qml"), "utf8");
+  const gate = popup.match(/readonly property bool lockon_on: ([^\n]*)/)[1];
+  assert.match(gate, /PowerSource\.on_ac/, "no lock-on on battery");
+  assert.match(gate, /!root\.passive/);
+  assert.match(gate, /!root\.drawer/);
+  assert.match(popup, /function onOn_acChanged\(\) \{\s*if \(!PowerSource\.on_ac\) root\.finish_lockon\(\);/);
+  assert.match(popup.match(/readonly property bool settled: ([^\n]*)/)[1], /!lockon_anim\.running/);
+  const wanted = popup.match(/onWantedChanged: \{[\s\S]*?\n    \}\n/)[0];
+  assert.strictEqual((wanted.match(/finish_lockon\(\)/g) || []).length, 3, "passive hide, swap-out and close each end it");
+  assert.doesNotMatch(wanted, /start_lockon/, "only open_anim starts it, so a swap never replays");
+  assert.doesNotMatch(popup.match(/function swap_in\([\s\S]*?\n    \}\n/)[0], /start_lockon/);
+  assert.match(popup.match(/function swap_in\([\s\S]*?\n    \}\n/)[0], /finish_lockon\(\)/);
+  assert.match(popup.match(/id: open_anim[\s\S]*?\n    \}\n/)[0], /ScriptAction \{ script: root\.start_lockon\(\) \}/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

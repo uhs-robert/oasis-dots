@@ -539,7 +539,8 @@ PanelWindow {
     // The bracket lock-on of a style with frame_lockon (Peak): both 1 at rest, so a style without it never moves them.
     property real lockon: 1
     property real lockon_content: 1
-    readonly property bool lockon_on: root.st.frame_lockon !== "" && !root.passive
+    // Off on battery (nothing animates there), for a tooltip, and for a drawer, whose panel layers draw no brackets.
+    readonly property bool lockon_on: root.st.frame_lockon !== "" && !root.passive && !root.drawer && PowerSource.on_ac
 
     // Same island: title and text follow Tooltip in place; another island replays the drop from there.
     function latch_tooltip() {
@@ -604,7 +605,6 @@ PanelWindow {
             else {
                 root.swap_fade = 1;
                 open_anim.restart();
-                root.start_lockon();
                 if (burst_loader.item) burst_loader.item.play();
             }
             if (root.search_starts_open && root.search_opens_typing) root.open_search();
@@ -724,11 +724,18 @@ PanelWindow {
         root.lockon_content = 1;
     }
 
-    // Starts when the accent line is done and the body begins to drop: the bracket corners are clipped until then, and
+    // Losing AC mid lock-on ends it at the settled frame at once.
+    Connections {
+        target: PowerSource
+        function onOn_acChanged() {
+            if (!PowerSource.on_ac) root.finish_lockon();
+        }
+    }
+
+    // Started from open_anim once the accent line is done: the bracket corners are clipped until the body drops, and
     // most of a front-loaded curve would be spent unseen.
     SequentialAnimation {
         id: lockon_anim
-        PauseAnimation { duration: root.drawer ? 0 : 180 * root.anim_scale }
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -748,6 +755,7 @@ PanelWindow {
     SequentialAnimation {
         id: open_anim
         NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.drawer ? 0 : 180 * root.anim_scale; easing.type: Easing.OutCubic }
+        ScriptAction { script: root.start_lockon() }
         NumberAnimation { target: root; property: "drop_progress"; to: 1; duration: root.drop_open_ms * root.anim_scale; easing.type: root.drop_open_easing }
     }
 
