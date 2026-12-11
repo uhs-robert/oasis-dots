@@ -58,8 +58,8 @@ function compute(f) {
     }
     if (f.share_mode) {
         return done("SHARE", [
-            { name: "move", keys: [["hjkl", "move"], monitor, ["1-9", "workspace"], monitor_n, cycle] },
-            { name: "share", keys: [["Enter", "share window"], ["s", "screen"], ["r", "region"]] },
+            { name: "move", keys: [["hjkl", "move"], monitor, ["1-9", "workspace"], monitor_n] },
+            { name: "share", keys: [cycle, ["Enter", "share window"], ["s", "screen"], ["r", "region"]] },
             { name: "view", keys: [special, ["/", "search"], view] }
         ], cancel_keys);
     }
@@ -71,7 +71,8 @@ function compute(f) {
     }
     if (f.carrying) {
         return done("CARRY", [
-            { name: "target", keys: [hjkl_ws, monitor, ["1-9", "workspace"], monitor_n, cycle, ["s", "screen"], special] },
+            { name: "target", keys: [hjkl_ws, monitor, ["1-9", "workspace"], monitor_n] },
+            { name: "pick", keys: [cycle, ["s", "screen"], special] },
             { name: "drop", keys: [["m/Enter", "drop"]] }
         ], cancel_keys);
     }
