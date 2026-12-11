@@ -20,7 +20,7 @@ Singleton {
     readonly property var order: ["oasis", "modern", "neovim", "terminal", "crt", "nes", "gameboy", "snes", "ps1", "ff7", "goldeneye", "ps2", "tie", "halflife", "metroid", "reticle", "peak"]
     readonly property var names: root.order.filter(n => n in root.styles).concat(Object.keys(root.styles).filter(n => root.order.indexOf(n) < 0))
     // Picker skins any style can borrow (Theme options), drawn in the borrowing style's palette and fonts; "" is the plain look.
-    readonly property var picker_skins: ["", "goldeneye", "nvimfloat", "scanvisor", "pokemon", "scope", "duckhunt", "materia", "tmux", "tvosd", "jrpg", "tiecomp", "scopeitem"]
+    readonly property var picker_skins: ["", "goldeneye", "nvimfloat", "scanvisor", "pokemon", "scope", "duckhunt", "materia", "tmux", "tvosd", "jrpg", "tiecomp", "scopeitem", "peak"]
     // Overview treatments any style can borrow (Theme options); "" is the plain look.
     readonly property var overview_skins: ["", "goldeneye", "scope", "peak"]
     // Workspace indicator arts any style can borrow (Theme options); "" is the style's own pills.
@@ -104,7 +104,7 @@ Singleton {
     readonly property var bar_meeting_markers: MarkerTokens.tokens
     // What each borrowable choice draws, by row then value; the first value of each row is the plain look. Labels add the styles that draw it natively.
     readonly property var borrow_names: ({
-            picker_skin: { "": "Crosshair", goldeneye: "Sniper Scope", nvimfloat: "Floating Window", scanvisor: "Scan Visor", pokemon: "Party Menu", scope: "MGS1 Scope", duckhunt: "Duck Hunt", materia: "Materia", tmux: "Tmux Panes", tvosd: "TV OSD", jrpg: "JRPG Menu", tiecomp: "Targeting Computer", scopeitem: "MGS2 Scope" },
+            picker_skin: { "": "Crosshair", goldeneye: "Sniper Scope", nvimfloat: "Floating Window", scanvisor: "Scan Visor", pokemon: "Party Menu", scope: "MGS1 Scope", duckhunt: "Duck Hunt", materia: "Materia", tmux: "Tmux Panes", tvosd: "TV OSD", jrpg: "JRPG Menu", tiecomp: "Targeting Computer", scopeitem: "MGS2 Scope", peak: "Peak" },
             overview_skin: { "": "Plain", goldeneye: "Night Vision", scope: "MGS1 Scope", peak: "Peak" },
             workspace_art: { "": "Pills", dots: "Dots", diamonds: "Diamonds", squares: "Squares", dial: "Watch Dial", materia: "Materia", doors: "Doors", constellation: "Constellation", buffers: "Buffers", party: "Party", slimes: "Slime Party", qblock: "? Blocks", map: "World Map", slots: "Tactics Tiles", ps2: "Memory Cubes", cells: "Boxed Cells" },
             osd_layout: { "": "Bar", ring: "Ring", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", peak: "Peak" },

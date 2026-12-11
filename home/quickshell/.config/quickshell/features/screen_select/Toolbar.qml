@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.ui.frames
 import qs.ui.menu
+import qs.styles.peak.widgets
 import qs.features.screenshot
 
 // Action toolbar under, over or inside the confirmed selection.
@@ -18,23 +20,68 @@ Rectangle {
     signal run(int index)
 
     visible: root.shown
+    // Peak draws the tools as outlined key caps in a bracketed strip; every other skin keeps the menu rows.
+    readonly property bool peak: Style.picker_skin === "peak"
     readonly property real gap: 10
     readonly property bool below: root.sel.y + root.sel.height + gap + height <= parent.height
     readonly property bool over: !root.below && root.sel.y >= height + gap + root.readout_height + 12
     x: Math.max(8, Math.min(parent.width - width - 8, root.sel.x + (root.sel.width - width) / 2))
     y: root.below ? root.sel.y + root.sel.height + gap : root.over ? root.sel.y - height - gap - (root.readout_above ? root.readout_height + 6 : 0) : root.sel.y + root.sel.height - height - gap
-    width: tools_row.implicitWidth + 16
-    height: tools_row.implicitHeight + 16 + Style.accent_height
-    radius: Style.frame_radius
+    width: root.peak ? peak_row.implicitWidth + 16 : tools_row.implicitWidth + 16
+    height: root.peak ? peak_row.implicitHeight + 16 : tools_row.implicitHeight + 16 + Style.accent_height
+    radius: root.peak ? 0 : Style.frame_radius
     color: Style.frame_color
-    border.width: Style.frame_border_width
-    border.color: Style.frame_border_color
+    border.width: root.peak ? 1 : Style.frame_border_width
+    border.color: root.peak ? Qt.alpha(Style.text_fg, 0.22) : Style.frame_border_color
 
     MouseArea {
         anchors.fill: parent
     }
 
+    CornerBrackets {
+        anchors.fill: parent
+        visible: root.peak
+        color: Qt.alpha(Style.text_fg, 0.4)
+        inset: -1
+        arm: 8
+        all_corners: true
+    }
+
+    Row {
+        id: peak_row
+        visible: root.peak
+        x: 8
+        y: 8
+        spacing: 4
+
+        Repeater {
+            model: root.peak ? Screenshot.actions : []
+
+            KeyedButton {
+                id: cap
+                required property int index
+                required property var modelData
+                key: cap.modelData.key
+                label: cap.modelData.label
+                active: cap.index === Screenshot.tool_index
+                onActivated: root.run(cap.index)
+                // Hover moves the tool cursor, as the menu rows do.
+                HoverHandler {
+                    onHoveredChanged: if (hovered) Screenshot.tool_index = cap.index
+                }
+            }
+        }
+
+        KeyedButton {
+            key: "d"
+            label: root.delay_label
+            active: Screenshot.delay_s > 0
+            onActivated: Screenshot.cycle_delay()
+        }
+    }
+
     Rectangle {
+        visible: !root.peak
         width: parent.width
         height: Style.accent_height
         color: Style.accent_color
@@ -44,12 +91,13 @@ Rectangle {
 
     RowLayout {
         id: tools_row
+        visible: !root.peak
         x: 8
         y: 8 + Style.accent_height
         spacing: 4
 
         Repeater {
-            model: Screenshot.actions
+            model: root.peak ? [] : Screenshot.actions
 
             MenuRow {
                 id: tool
