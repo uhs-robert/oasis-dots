@@ -180,6 +180,8 @@ Scope {
 
             // As on the lock (Lock.qml): a skin that takes the keyboard loses the preview.
             onActiveFocusChanged: if (!key_host.activeFocus && root.shown) Qt.callLater(key_host.check_focus)
+            readonly property bool window_active: key_host.Window.active
+            onWindow_activeChanged: if (key_host.window_active && root.shown) Qt.callLater(key_host.check_focus)
 
             function check_focus() {
                 if (!root.shown || key_host.activeFocus || !key_host.Window.active) return;

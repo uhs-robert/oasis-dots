@@ -444,6 +444,9 @@ Singleton {
                 focus: true
                 Keys.onPressed: event => root.key(event, screen_loader.item)
                 onActiveFocusChanged: if (!key_host.activeFocus && persist.locked) Qt.callLater(key_host.check_focus)
+                // A skin can take focus while this output is inactive; activeFocus then never changes, so check on activation.
+                readonly property bool window_active: key_host.Window.active
+                onWindow_activeChanged: if (key_host.window_active && persist.locked) Qt.callLater(key_host.check_focus)
 
                 // A skin took the keyboard (G2). A surface that lost it because the compositor focused another output's
                 // lock is not a theft: its window is no longer active.
