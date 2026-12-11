@@ -15,37 +15,36 @@ const hints = over => JSON.parse(JSON.stringify(ctx.api.compute(Object.assign({}
 const caps = h => h.groups.concat([{ keys: h.footer }]).flatMap(g => g.keys.map(k => k[0]));
 const labels = h => h.groups.concat([{ keys: h.footer }]).flatMap(g => g.keys.map(k => k[1])).join(" | ");
 
+// Each mode's exact keys, group by group then the footer block, as "cap label". A dropped or mislabeled key fails here.
 const modes = [
-  ["help", { help_open: true }, "HELP"],
-  ["help in share", { help_open: true, share_mode: true }, "HELP"],
-  ["save", { save_mode: true }, "SAVE"],
-  ["save naming", { save_mode: true, naming: true }, "SAVE"],
-  ["search", { typing: true }, "SEARCH"],
-  ["search sharing", { typing: true, share_mode: true }, "SEARCH"],
-  ["send workspace", { ws_mode: "monitor" }, "SEND WS"],
-  ["swap workspace", { ws_mode: "swap" }, "SWAP WS"],
-  ["screen pick", { screen_pick: true }, "SCREEN"],
-  ["screen pick sharing", { screen_pick: true, share_mode: true }, "SCREEN"],
-  ["screen pick carrying", { screen_pick: true, carrying: true }, "SCREEN"],
-  ["share", { share_mode: true }, "SHARE"],
-  ["swap window", { swap_address: "0xa" }, "SWAP WIN"],
-  ["carry", { carrying: true }, "CARRY"],
-  ["marks", { marks: 2 }, "MARK"],
-  ["normal", {}, "NORMAL"],
+  ["help", { help_open: true }, "HELP", ["? back", "Esc back", "q close"]],
+  ["help in share", { help_open: true, share_mode: true }, "HELP", ["? back", "Esc back", "q cancel share"]],
+  ["save", { save_mode: true }, "SAVE", ["Space mark", "V mark all here", "Enter name and save", "hjkl move", "[ ] window", "Tab special", "f view", "? help", "Esc cancel"]],
+  ["save naming", { save_mode: true, naming: true }, "SAVE", ["Enter save", "Esc back to marking"]],
+  ["search", { typing: true }, "SEARCH", ["Enter focus", "Tab/Down next", "S-Tab/Up previous", "? help", "Esc clear"]],
+  ["search sharing", { typing: true, share_mode: true }, "SEARCH", ["Enter share", "Tab/Down next", "S-Tab/Up previous", "? help", "Esc clear"]],
+  ["send workspace", { ws_mode: "monitor" }, "SEND WS", ["Enter send workspace 3 here", "hjkl monitor", "Ctrl hjkl monitor", "Ctrl 1-9 monitor", "? help", "w/s/Esc back", "q close"]],
+  ["swap workspace", { ws_mode: "swap" }, "SWAP WS", ["Enter/W swap workspace 3 here", "hjkl workspace", "Ctrl hjkl monitor", "1-9 workspace", "Ctrl 1-9 monitor", "? help", "Esc cancel", "q close"]],
+  ["screen pick", { screen_pick: true }, "SCREEN", ["Enter focus screen", "hjkl monitor", "Ctrl hjkl monitor", "Ctrl 1-9 monitor", "f view", "? help", "s/Esc back", "q close"]],
+  ["screen pick sharing", { screen_pick: true, share_mode: true }, "SCREEN", ["Enter share screen", "r region", "hjkl monitor", "Ctrl hjkl monitor", "Ctrl 1-9 monitor", "f view", "? help", "s/Esc back", "q cancel"]],
+  ["screen pick carrying", { screen_pick: true, carrying: true }, "SCREEN", ["m/Enter drop on screen", "hjkl monitor", "Ctrl hjkl monitor", "Ctrl 1-9 monitor", "f view", "? help", "s/Esc back", "q close"]],
+  ["share", { share_mode: true }, "SHARE", ["hjkl move", "Ctrl hjkl monitor", "1-9 workspace", "Ctrl 1-9 monitor", "[ ] window", "Enter share window", "s screen", "r region", "Tab special", "/ search", "f view", "? help", "Esc cancel"]],
+  ["swap window", { swap_address: "0xa" }, "SWAP WIN", ["m/Enter swap", "[ ] other window", "hjkl workspace", "? help", "Esc cancel"]],
+  ["carry", { carrying: true }, "CARRY", ["hjkl workspace", "Ctrl hjkl monitor", "1-9 workspace", "Ctrl 1-9 monitor", "[ ] window", "s screen", "Tab special", "m/Enter drop", "? help", "Esc cancel"]],
+  ["marks", { marks: 2 }, "MARK", ["Space mark", "V mark all", "m move 2", "x close 2", "hjkl move", "? help", "Esc clear marks"]],
+  ["normal", {}, "NORMAL", ["hjkl tile", "Ctrl hjkl monitor", "1-9 workspace", "Ctrl 1-9 monitor", "[ ] cycle", "Enter focus", "m carry", "x close", "Space mark", "s screen", "w ws to monitor", "W swap ws", "/ search", "f filmstrip", "Tab special", "? help", "Esc/q close"]],
 ];
+const pairs = h => h.groups.concat([{ keys: h.footer }]).flatMap(g => g.keys.map(k => k[0] + " " + k[1]));
 
 const cases = [];
-for (const [name, over, title] of modes) {
+for (const [name, over, title, keys] of modes) {
   cases.push(["title of " + name, () => hints(over).title, title]);
+  cases.push(["keys of " + name, () => pairs(hints(over)), keys]);
   cases.push(["shape of " + name, () => {
     const h = hints(over);
     return h.groups.length > 0 && h.groups.every(g => g.name && g.keys.length > 0 && g.keys.every(k => k.length === 2 && k[0] && k[1])) && Array.isArray(h.footer);
   }, true]);
 }
-cases.push(["normal has every key of today's footer", () => {
-  const c = caps(hints({})).join(" ");
-  return ["hjkl", "Ctrl hjkl", "1-9", "[ ]", "Enter", "m", "x", "Space", "/", "f", "s", "Tab", "w", "W", "?", "Esc/q"].every(k => c.indexOf(k) >= 0);
-}, true]);
 cases.push(["normal puts help and close in the view group", () => hints({}).groups.find(g => g.name === "view").keys.map(k => k[0]), ["/", "f", "Tab", "?", "Esc/q"]]);
 cases.push(["normal has no footer block", () => hints({}).footer, []]);
 cases.push(["other modes close through the footer", () => caps(hints({ carrying: true })).slice(-2), ["?", "Esc"]]);
