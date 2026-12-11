@@ -11,9 +11,9 @@ Row {
     id: root
     property bool carrying: false
     property bool vertical: false
-    // The width the bar may take, for Peak's group wrapping: the screen less the plate's gaps and padding. The floating
-    // monitor box sets its own.
-    property real room: Screen.width - 76
+    // The width the bar may take, for Peak's group wrapping: the screen less the plate's two edge gaps (24 each, as
+    // HintDrawer.edge_gap) and its 28 of padding, the same as SubmapHintBar.room. The floating monitor box sets its own.
+    property real room: Screen.width - 2 * 24 - 28
     readonly property bool peak: Style.popup_layout === "peak"
     readonly property var groups: HintData.groups(BarEditor.mode, root.carrying, root.vertical, BarEditor.can_forget, BarEditor.mode === "visual" ? (BarEditor.bar_compact ? "on" : "off") : BarEditor.selected_compact, BarEditor.other_bar_edge)
     // The floating monitor box titles itself; in the drawer monitor select is a mode like the others.

@@ -42,6 +42,7 @@ Item {
             name: slot.modelData.name
             selected: slot.picked
             Text {
+                width: parent.width
                 text: BarEditor.tag_of(slot.modelData.name)
                 color: slot.muted
                 elide: Text.ElideRight
