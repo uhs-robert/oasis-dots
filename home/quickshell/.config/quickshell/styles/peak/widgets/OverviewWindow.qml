@@ -21,8 +21,13 @@ Item {
     property bool ghost: false
 
     readonly property bool lit: root.selected || root.swap || root.ghost
-    readonly property real badge_px: Style.fs(-5)
-    readonly property bool roomy: root.height >= Style.px(34) && root.width >= Style.px(48)
+    // Inverse-selection styles make the selection fill the accent color, so a lit window draws its edge and ink in the
+    // style's selection ink, as CardSlot does.
+    readonly property bool inverted: root.lit && Style.selection_inverse
+    readonly property color accent: root.inverted ? Style.selection_fg : Style.text_accent
+    // Shrinks with the window so a small window or the filmstrip still shows its badges.
+    readonly property real badge_px: Math.max(6, Math.min(Style.fs(-5), root.height * 0.35))
+    readonly property real badge_gap: root.height >= Style.px(22) ? Style.px(4) : 1
 
     opacity: root.picked ? 0.45 : root.dimmed ? 0.2 : 1
 
@@ -31,7 +36,7 @@ Item {
         visible: !root.swap && !root.ghost
         color: root.selected ? Style.selection_bg : "transparent"
         border.width: 1
-        border.color: root.selected || root.mark > 0 ? Style.text_accent : Qt.alpha(Style.text_fg, 0.4)
+        border.color: root.inverted ? root.accent : root.selected || root.mark > 0 ? Style.text_accent : Qt.alpha(Style.text_fg, 0.4)
     }
 
     Rectangle {
@@ -62,7 +67,7 @@ Item {
                     y: side.horizontal ? 0 : index * 6
                     width: side.horizontal ? 3 : 1
                     height: side.horizontal ? 1 : 3
-                    color: Style.text_accent
+                    color: root.accent
                 }
             }
         }
@@ -71,7 +76,7 @@ Item {
     CornerBrackets {
         anchors.fill: parent
         visible: root.selected
-        color: Style.text_accent
+        color: root.accent
         inset: 2
         arm: Math.max(3, Math.min(Style.px(8), root.width / 4, root.height / 4))
         all_corners: true
@@ -87,7 +92,7 @@ Item {
         anchors.topMargin: Style.px(4)
         elide: Text.ElideRight
         text: root.label
-        color: root.lit ? Style.text_fg : Style.text_muted
+        color: root.inverted ? Style.selection_fg : root.lit ? Style.text_fg : Style.text_muted
         font.family: Style.number_font
         font.pixelSize: root.badge_px
         font.letterSpacing: 1
@@ -95,31 +100,31 @@ Item {
 
     // The check stands alone while voice numbers show: the order would be a second number on the window.
     Rectangle {
-        visible: !root.ghost && root.mark > 0 && root.roomy
+        visible: !root.ghost && root.mark > 0 && root.height >= 16 && root.width >= 12
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: Style.px(4)
+        anchors.margins: root.badge_gap
         width: Math.max(height, mark_text.implicitWidth + Style.px(6))
         height: mark_text.implicitHeight + Style.px(2)
         color: "transparent"
         border.width: 1
-        border.color: Style.text_accent
+        border.color: root.accent
 
         Text {
             id: mark_text
             anchors.centerIn: parent
             text: "✓" + (root.show_numbers ? "" : root.mark)
-            color: Style.text_accent
+            color: root.accent
             font.family: Style.number_font
             font.pixelSize: root.badge_px
         }
     }
 
     Rectangle {
-        visible: !root.ghost && root.show_numbers && root.voice_n > 0 && root.height >= Style.px(22) && root.width >= Style.px(26)
+        visible: !root.ghost && root.show_numbers && root.voice_n > 0 && root.height >= 10 && root.width >= 12
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: Style.px(4)
+        anchors.margins: root.badge_gap
         width: Math.max(height, number_text.implicitWidth + Style.px(6))
         height: number_text.implicitHeight + Style.px(2)
         color: Style.pal.bg_crust

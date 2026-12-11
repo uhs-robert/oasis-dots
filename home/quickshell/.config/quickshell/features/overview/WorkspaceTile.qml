@@ -97,25 +97,28 @@ Item {
         color: root.drop_target ? Style.text_accent : root.selected ? Style.caret_color : Theme.ui_border
     }
 
-    // Below these tile heights the name row, then the label row, make way for the windows.
+    // CardSlot's dashed edge carries no selection cue, so the empty slot gets the accent edge here. It sits behind the
+    // card so an opaque selection fill cannot cover the labels, and an inverse style keeps only the edge.
+    Rectangle {
+        visible: root.peak && root.is_new && (root.selected || root.drop_target)
+        anchors.fill: parent
+        color: Style.selection_inverse ? "transparent" : Style.selection_bg
+        border.width: 1
+        border.color: Style.text_accent
+    }
+
+    // Below these tile heights the name row, then the mark and the label text, make way for the windows. The bare
+    // workspace number stays down to the height the old chip showed it at.
     CardSlot {
         id: card
         visible: root.peak
         anchors.fill: parent
-        label: root.height < Style.px(64) || !root.entry ? "" : root.is_new ? root.label : root.label + " \u00b7 " + root.windows.length + " WIN"
+        clip: true
+        label: !root.entry || root.height < Style.px(28) ? "" : root.height < Style.px(64) ? root.label : root.is_new ? root.label : root.label + " \u00b7 " + root.windows.length + " WIN"
         mark: root.height < Style.px(64) || root.is_new ? "" : root.entry && root.entry.shown_on_monitor ? "\u25a0" : "\u25a1"
-        name: root.is_new ? "NEW" : root.named && root.height >= Style.px(120) ? root.entry.name : ""
+        name: root.is_new ? (root.height >= Style.px(64) ? "NEW" : "") : root.named && root.height >= Style.px(120) ? root.entry.name : ""
         selected: root.selected && !root.is_new
         dashed: root.is_new
-    }
-
-    // CardSlot's dashed edge carries no selection cue, so the empty slot gets the accent edge here.
-    Rectangle {
-        visible: root.peak && root.is_new && (root.selected || root.drop_target)
-        anchors.fill: parent
-        color: Style.selection_bg
-        border.width: 1
-        border.color: Style.text_accent
     }
 
     MouseArea {
