@@ -38,11 +38,11 @@ It stages the greeter from this checkout, brings up a shadow (`--name`, default 
 A skin that hits a script error at run time is swapped for the generic screen (the lock README's skin contract). Two scripts test it, both in their own shadows:
 
 ```
-.claude/skills/lock-preview/skin-walk.sh [--name skinwalk] [--with-fixture] [skin...]   # pre-merge: fails on any skin warning
+.claude/skills/lock-preview/skin-walk.sh [--name SHADOW] [--with-fixture] [skin...]   # pre-merge: fails on any skin warning
 .claude/skills/lock-preview/fallback-test.sh [--name fbtest] [--out DIR] [--keep] [test...]   # the swap's risky paths
 ```
 
-`skin-walk.sh` is the `lock-skin-walk` check step. Per skin it opens the preview, walks phases 1-5, then `i`, a letter, Return and Shift+Return, and fails on any new WARN line from `features/lock/skins/` (a missing avatar and the known bugs in `skin-walk.baseline` excepted; delete a baseline line in the PR that fixes it). Then it runs `greeter-preview.sh --style <skin> --check-log`. `--with-fixture` adds the broken fixture, so the walk must fail. It takes a few minutes.
+`skin-walk.sh` is the `lock-skin-walk` check step. Without `--name` it picks unused shadow names per run, so parallel checks never stop each other's shadows. Per skin it opens the preview, walks phases 1-5, then `i`, a letter, Return and Shift+Return, and fails on any new WARN line from `features/lock/skins/` (a missing avatar and the known bugs in `skin-walk.baseline` excepted; delete a baseline line in the PR that fixes it). Then it runs `greeter-preview.sh --style <skin> --check-log`. `--with-fixture` adds the broken fixture, so the walk must fail. It takes a few minutes.
 
 `fallback-test.sh` locks the shadow's own Hyprland, never the owner's screen, and never sends Return to a lock (that starts real PAM, and wrong tries count towards `pam_faillock`). It patches a test IPC target `lock_test` into the shadow's copy of `Lock.qml` only (snapshot, grant, checking, typing, style) and refuses to write outside the shadow's config copy. Tests: `lifecycle` (one `qs log` watcher per lock or preview, none after unlock, a quick relock or a reload), `noisy` (a skin that logs 200 lines while loading still swaps), `checking` (a swap keeps the buffer and the PAM state), `unlock` (a failure around the grant never stops the unlock), `monitors` (a second output: one screen's failure swaps both, moving focus is no theft), `other` (another skin's errors), `late` (an ended lock's errors), `keys` and `guards` (the key and focus guards), `dead` (no working `qs`: nothing swaps, nothing retries) and `greeter`. It prints one `ok` or `FAIL` line per check and the shots to read. About 6 minutes.
 

@@ -4,6 +4,7 @@
 # screen; this catches the error before a merge, the Unable-to-assign warnings included.
 #
 # Usage: skin-walk.sh [--name SHADOW] [--with-fixture] [skin...]   (default: every features/lock/skins/*.qml)
+# Without --name each run picks unused shadow names, so two checks side by side never stop each other's shadows.
 # --with-fixture adds the broken fixture skin to the shadow's copy and the walk, which must then fail.
 set -euo pipefail
 
@@ -11,7 +12,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 shadow="$repo/.claude/skills/shadow/shadow.sh"
 skins_dir=$repo/home/quickshell/.config/quickshell/features/lock/skins
-name=skinwalk with_fixture=0
+name='' with_fixture=0
 skins=()
 usage="usage: skin-walk.sh [--name SHADOW] [--with-fixture] [skin...]"
 
@@ -32,7 +33,17 @@ if ((${#skins[@]} == 0)); then
 fi
 ((with_fixture)) && skins+=(broken)
 
-base=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow/$name
+shadow_root=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow
+named=1
+if [[ -z $name ]]; then
+  named=0
+  # "sw" and 5 digits, plus the greeter's "g", stays within shadow.sh's 8 characters.
+  for _ in $(seq 50); do
+    name=sw$(printf '%05d' $((RANDOM % 100000)))
+    [[ -e $shadow_root/$name || -e $shadow_root/${name}g || -e /tmp/shadow-$UID-$name || -e /tmp/shadow-$UID-${name}g ]] || break
+  done
+fi
+base=$shadow_root/$name
 qs_dir=$base/qs
 log=$base/logs/qs.log
 layer=quickshell-lock-preview
@@ -140,7 +151,8 @@ walk_greeter() {
   return 1
 }
 
-"$shadow" down "$name" >/dev/null 2>&1 || true
+# A name given on the command line may still be up from an earlier run; a picked one is new.
+if ((named)); then "$shadow" down "$name" >/dev/null 2>&1 || true; fi
 "$shadow" up "$name" >&2
 ((with_fixture)) && install_fixture
 
