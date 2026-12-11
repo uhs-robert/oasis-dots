@@ -147,7 +147,7 @@ Item {
         anchors.margins: root.badge_gap
         width: Math.max(height, mark_text.implicitWidth + Style.px(6))
         height: mark_text.implicitHeight + Style.px(2)
-        color: Style.pal.bg_crust
+        color: root.inverted ? Style.selection_bg : Style.pal.bg_crust
         border.width: 1
         border.color: root.accent
 
