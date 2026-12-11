@@ -33,6 +33,10 @@ Flickable {
     interactive: contentHeight > height
     boundsBehavior: Flickable.StopAtBounds
 
+    // A list change resizes the content in the layout's deferred polish, after the popup's own deferred reveal may have
+    // read stale card positions, so reveal again once the content height has settled.
+    onContentHeightChanged: root.reveal(root.selected)
+
     // Scrolls the card of popup row `index` into view; the power row (-1) sits above the viewport, so it scrolls to the top.
     function reveal(index) {
         if (index < 0) {
