@@ -75,6 +75,8 @@ Popup {
         root.forget_target = null;
         if (is_open) {
             root.selected = root.slots_hidden && root.has_adapter ? -1 : 0;
+            // The reset fires no selectedChanged when the cursor was already there, but the list may sit scrolled away.
+            Qt.callLater(root.reveal_selected);
         } else {
             if (root.scan_started_here && root.scanning) root.adapter.discovering = false;
             root.scan_started_here = false;
