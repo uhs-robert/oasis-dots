@@ -5,6 +5,7 @@ import qs.ui.effects
 import qs.ui.frames
 import qs.theme
 import qs.styles.neovim.widgets as Neovim
+import qs.styles.peak.widgets as Peak
 import qs.features.popups.frames
 
 // The active style's panel around the overview: its frame, title, a status readout and the key footer.
@@ -15,6 +16,8 @@ Rectangle {
     property string status: ""
     property color status_color: Style.text_muted
     property string footer: ""
+    // The keyed footer's contents ({ title, groups, footer }, OverviewHints.compute); null keeps the text footer.
+    property var hints: null
     default property alias content: body_area.data
     readonly property alias body: body_area
 
@@ -28,7 +31,7 @@ Rectangle {
     readonly property bool float_title: Style.border_title && Style.show_title
     readonly property real band_height: Math.max(26, title_tab.height + 4)
     readonly property real header_height: root.banded ? root.band_height + 4 + Style.inset_pad : root.float_title ? Math.round(title_tab.height / 2) : title_tab.height + Math.max(0, Style.inset_pad - Style.frame_border_width)
-    readonly property real footer_height: Style.show_footer && root.footer !== "" ? footer_line.implicitHeight + Style.px(10) : 0
+    readonly property real footer_height: !Style.show_footer ? 0 : root.hints !== null ? hint_loader.implicitHeight + Style.px(10) : root.footer !== "" ? footer_line.implicitHeight + Style.px(10) : 0
     readonly property int text_style: Style.glow ? Text.Outline : Style.text_shadow.a > 0 ? Text.Raised : Text.Normal
     readonly property color text_glow: Style.glow ? Qt.alpha(Theme.theme_primary, 0.3) : Style.text_shadow
 
@@ -199,7 +202,7 @@ Rectangle {
 
     MenuFooter {
         id: footer_line
-        visible: root.footer_height > 0
+        visible: root.footer_height > 0 && root.hints === null
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -209,5 +212,19 @@ Rectangle {
         centered: true
         wrap_centered: true
         text: root.footer
+    }
+
+    Loader {
+        id: hint_loader
+        active: root.hints !== null && Style.show_footer
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Style.px(8) + Style.inset_pad + Style.slant_room
+        sourceComponent: Peak.PeakHintBar {
+            title: root.hints.title
+            groups: root.hints.groups
+            footer: root.hints.footer
+            room: root.width - 2 * (root.pad_x + Style.inset_pad)
+        }
     }
 }
