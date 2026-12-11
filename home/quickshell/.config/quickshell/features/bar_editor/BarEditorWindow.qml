@@ -266,8 +266,8 @@ PanelWindow {
         visible: root.keyboard_owner && BarEditor.mode === "hidden" && BarEditor.picked === ""
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.hints_on_top ? hint_box.y + hint_box.height + 10 : hint_box.y - height - 10
-        // Peak keeps room for the header line on a short row of chips.
-        width: Math.min(parent.width - 64, Math.max(tray_row.implicitWidth, tray.peak ? 260 : 0) + 24)
+        // Peak keeps room for the two header texts on a short row of chips.
+        width: Math.min(parent.width - 64, Math.max(tray_row.implicitWidth, tray.peak ? tray_title.implicitWidth + tray_leave.implicitWidth + 24 : 0) + 24)
         height: tray_row.implicitHeight + 16 + tray.header_height
         radius: tray.peak ? 0 : Style.frame_radius
         color: Style.frame_color
@@ -289,6 +289,7 @@ PanelWindow {
                 font.letterSpacing: 2
             }
             Text {
+                id: tray_leave
                 anchors.right: parent.right
                 text: "TAB TO LEAVE"
                 color: Style.text_muted
@@ -388,7 +389,7 @@ PanelWindow {
         visible: root.keyboard_owner && BarEditor.mode === "monitor" && !root.hints_in_drawer && !SubmapState.hints_hidden
         anchors.centerIn: parent
         // Peak's hint bar has its footer keys beside the pick keys, so the box is wider.
-        width: monitor_hints.peak ? 720 : 560
+        width: Math.min(parent.width - 16, monitor_hints.peak ? 720 : 560)
         height: monitor_map.map_height + 130
         Rectangle {
             anchors.fill: parent
@@ -408,7 +409,7 @@ PanelWindow {
         }
         MonitorMap {
             id: monitor_map
-            x: 20
+            x: Math.max(10, (parent.width - width) / 2)
             y: 44
         }
         HintContent {
