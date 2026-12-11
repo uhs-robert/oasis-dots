@@ -13,14 +13,25 @@ Item {
     readonly property bool on_top: root.mode === "top"
     readonly property bool brackets: root.mode === "brackets"
 
+    // 1 is the settled frame. Below 1 (only while a popup lock-on plays) the brackets are longer and tinted lockon_color.
+    property real lockon: 1
+    readonly property real arm_end: 11
+    readonly property real arm_start: Math.max(root.arm_end, Math.min(root.width, root.height) * root.st.lockon_arm_start)
+    readonly property real cool: Math.max(0, Math.min(1, root.lockon))
+
+    function blend(from, to, t) {
+        return Qt.rgba(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, from.a + (to.a - from.a) * t);
+    }
+
     visible: root.mode !== ""
 
     CornerBrackets {
         visible: root.brackets
         anchors.fill: parent
-        color: root.st.text_strong
+        // Exactly the settled values at 1, so an interrupted lock-on never leaves a blend behind.
+        color: root.cool >= 1 ? root.st.text_strong : root.blend(root.st.lockon_color, root.st.text_strong, root.cool)
         inset: 0
-        arm: 11
+        arm: root.cool >= 1 ? root.arm_end : root.arm_start + (root.arm_end - root.arm_start) * root.cool
         all_corners: true
     }
 

@@ -37,6 +37,9 @@ Item {
     property bool device: false
     // The surface is a frame drawer, whose fill and rim are drawn under it: every layer that paints a panel fill, an outer border or glow, or a dither/scanline texture stays off; content decor stays.
     property bool drawer: false
+    // A popup's lock-on (1 is settled): the brackets contract and the content fades in over lockon_content.
+    property real lockon: 1
+    property real lockon_content: 1
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -119,6 +122,7 @@ Item {
             anchors.fill: parent
             st: root.st
             device: root.device
+            lockon: root.lockon
             square: root.square
             top_left_radius: root.inner_top_left_radius
             top_right_radius: root.inner_top_right_radius
@@ -153,7 +157,7 @@ Item {
         readonly property bool layered: root.st.glow || root.st.text_shadow.a > 0
         anchors.fill: parent
         layer.enabled: glow_layer.layered
-        opacity: glow_layer.layered ? 0 : 1
+        opacity: glow_layer.layered ? 0 : root.lockon_content
     }
 
     // Loaders rebuild the effects per style; MultiEffects left hidden across a style switch stopped drawing.
