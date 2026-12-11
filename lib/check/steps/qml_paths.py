@@ -168,6 +168,7 @@ OUTSIDE_REFS = [
     ("home/quickshell/tests/ansi_text.js", "features/launcher/AnsiText.js"),
     ("home/quickshell/tests/agent_sessions.js", "features/launcher/AgentSessions.js"),
     ("home/quickshell/tests/usage_projection.js", "features/keeptabs/UsageProjection.js"),
+    ("home/quickshell/tests/usage_lines.js", "features/keeptabs/UsageLines.js"),
     ("home/quickshell/tests/peak_stacks.js", "features/weather/views/peak/PeakStacks.js"),
     ("home/quickshell/tests/hover_popup.js", "features/popups/HoverPolicy.js"),
     ("home/quickshell/tests/position_poll.js", "features/media/PositionPoll.js"),
