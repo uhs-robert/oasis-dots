@@ -65,10 +65,12 @@ Item {
     readonly property string label_text: {
         const c = root.ctx;
         if (!c) return "PASSWORD";
-        if (c.prompt) return String(c.prompt).toUpperCase();
-        // The chip already says WRONG for the plain rejection; a lockout or PAM text needs the label.
-        if (c.message && c.message !== "Wrong password") return String(c.message).split("\n")[0].toUpperCase();
-        return "PASSWORD";
+        // The chip already says WRONG for the plain rejection. A lockout, a PAM text or the greeter's power confirmation needs the label.
+        // The message comes first so a verification prompt cannot push it out.
+        const parts = [];
+        if (c.message && c.message !== "Wrong password") parts.push(String(c.message).split("\n")[0]);
+        if (c.prompt) parts.push(String(c.prompt));
+        return parts.length > 0 ? parts.join("  /  ").toUpperCase() : "PASSWORD";
     }
 
     function claim_sound() {
@@ -86,7 +88,8 @@ Item {
 
     function handle_key(event) {
         const c = root.ctx;
-        if (Menu.blocked(c)) return false;
+        // The greeter owns F11 and F12 on the login screen in every mode, with its own confirmation, so two states cannot disagree.
+        if (root.login || Menu.blocked(c)) return false;
         if (event.key === Qt.Key_Escape) {
             if (root.power_note !== "armed" && root.power_note !== "preview") return false;
             c.scene = Menu.note_cleared(root.scene, ["peak:"]);
@@ -95,6 +98,8 @@ Item {
         if (Menu.ctrl(event) || root.insert) return false;
         const item = event.key === Qt.Key_F11 ? "reboot" : event.key === Qt.Key_F12 ? "poweroff" : "";
         if (item === "") return false;
+        // A held key repeats: only a fresh press may arm or confirm.
+        if (event.isAutoRepeat) return true;
         const note = root.power_item === item ? root.power_note : "";
         Menu.power_step(c, "peak:", item, note);
         return true;
