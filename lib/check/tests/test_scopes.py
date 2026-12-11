@@ -64,6 +64,9 @@ CASES = [
     ("home/quickshell/.config/quickshell/features/bar/Bar.qml", " quickshell"),
     ("home/quickshell/.config/quickshell/features/lock/skins/Crt.qml", "lockwalk quickshell"),
     (".claude/skills/lock-preview/skin-walk.sh", "lockwalk"),
+    ("home/quickshell/.config/quickshell/features/lock/skins/goldeneye/fx/error.wav", "lockwalk quickshell"),
+    ("home/quickshell/.config/quickshell/features/lock/skins/goldeneye/music/theme.ogg", "lockwalk quickshell"),
+    ("lib/install/greeter.sh", "lockwalk install"),
     (".claude/skills/lock-preview/fixtures/Broken.qml", "lockwalk"),
     ("home/quickshell/.config/quickshell/features/bar_editor/BarEditorIpc.qml", " docsgen quickshell"),
     # A test fixture named like a handler is not read by the IPC table.

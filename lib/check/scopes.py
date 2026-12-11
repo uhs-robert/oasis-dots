@@ -56,8 +56,8 @@ LOCK_WALK_DIRS = [
     "system/etc/greetd/quickshell/",
     ".claude/skills/lock-preview/",
 ]
-LOCK_WALK_FILES = ["lib/common/greeter-files.sh", ".claude/skills/shadow/shadow.sh"]
-LOCK_WALK_EXTENSIONS = ["qml", "js", "json", "frag", "qsb", "sh", "baseline", "ttf", "otf", "png", "svg"]
+LOCK_WALK_FILES = ["lib/common/greeter-files.sh", "lib/install/greeter.sh", ".claude/skills/shadow/shadow.sh"]
+LOCK_WALK_EXTENSIONS = ["qml", "js", "json", "frag", "qsb", "sh", "baseline", "ttf", "otf", "png", "svg", "wav", "ogg"]
 
 # Every matching entry adds its scope, ahead of the PATH_SCOPES one. Any `.py` edit and each ruff script reaches ruff.
 ADDITIVE_SCOPES = (
