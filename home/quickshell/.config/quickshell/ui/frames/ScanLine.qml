@@ -11,6 +11,7 @@ Item {
     // "bottom" sweeps left to right along the bottom edge, "left" sweeps up the left edge.
     property string edge: "bottom"
     property bool active: false
+    property color color: Style.scan_color
 
     readonly property bool running: Style.scan_line && root.active && root.visible && PowerSource.on_ac
     readonly property bool along_x: root.edge !== "left"
@@ -34,8 +35,8 @@ Item {
                 // The bright end leads: right on the bottom edge, up on the left edge.
                 gradient: Gradient {
                     orientation: root.along_x ? Gradient.Horizontal : Gradient.Vertical
-                    GradientStop { position: 0; color: root.along_x ? "transparent" : Style.scan_color }
-                    GradientStop { position: 1; color: root.along_x ? Style.scan_color : "transparent" }
+                    GradientStop { position: 0; color: root.along_x ? "transparent" : root.color }
+                    GradientStop { position: 1; color: root.along_x ? root.color : "transparent" }
                 }
                 x: root.along_x ? -sweep.seg + sweep.pos * (sweep.span + sweep.seg) : 0
                 y: root.along_x ? root.height - 1 : root.height - sweep.pos * (sweep.span + sweep.seg)
