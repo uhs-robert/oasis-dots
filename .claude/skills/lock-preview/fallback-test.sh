@@ -352,6 +352,18 @@ test_monitors() {
   shot_output WAYLAND-1 "$out/monitors-WAYLAND-1.png" && echo "     shot $out/monitors-WAYLAND-1.png"
   shot_output "$second" "$out/monitors-$second.png" && echo "     shot $out/monitors-$second.png"
   unlock_now || fail "monitors: unlock"
+
+  # G2 on an inactive output: the skin there takes focus while WAYLAND-1 holds the keyboard; activating it swaps.
+  "$shadow" hyprctl "$name" dispatch "hl.dsp.focus({ monitor = 'WAYLAND-1' })" >/dev/null 2>&1 || true
+  set_mode "focus:$second"
+  lock_now || fail "monitors: lock with the theft on $second"
+  sleep 2
+  mark=$(log_mark)
+  "$shadow" hyprctl "$name" dispatch "hl.dsp.focus({ monitor = '$second' })" >/dev/null 2>&1 || true
+  check "monitors: a theft on an inactive output swaps once it activates (G2)" wait_for 30 skin_failed_is true
+  check "monitors: the swap names focus" test "$(count_since "$mark" "failed at runtime (focus taken)")" = 1
+  "$shadow" hyprctl "$name" dispatch "hl.dsp.focus({ monitor = 'WAYLAND-1' })" >/dev/null 2>&1 || true
+  unlock_now || fail "monitors: unlock after the theft"
   "$shadow" hyprctl "$name" output remove "$second" >/dev/null 2>&1 || true
 }
 

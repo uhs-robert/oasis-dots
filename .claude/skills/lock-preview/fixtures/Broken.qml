@@ -5,7 +5,7 @@ import Quickshell.Io
 // A lock skin that fails on purpose, for the fallback tests. Never in a skins folder: fallback-test.sh and skin-walk.sh copy it
 // into a shadow's or a staged greeter's own tree. The first word of $XDG_RUNTIME_DIR/broken-skin-mode picks the failure,
 // read once at load, else `default_mode`: binding, wrong, timer[:ms] (default 2000), checking, granted, key_throw, key_all,
-// focus, blank, screen:<output>, spam:<lines> (logs that many lines while loading, then throws) or none.
+// focus, focus:<output> (only that output's copy takes focus), blank, screen:<output>, spam:<lines> (logs that many lines while loading, then throws) or none.
 Item {
     id: root
 
@@ -49,11 +49,12 @@ Item {
     readonly property bool timed: root.mode === "timer" || root.mode.indexOf("timer:") === 0
 
     Timer {
-        running: root.timed || root.mode === "focus"
+        readonly property bool focus_here: root.mode === "focus" || (root.mode.indexOf("focus:") === 0 && root.screen_name === root.mode.slice(6))
+        running: root.timed || focus_here
         interval: root.mode.indexOf("timer:") === 0 ? parseInt(root.mode.slice(6)) : root.mode === "timer" ? 2000 : 1000
         onTriggered: {
             if (root.timed) root.fail("timer");
-            else thief.forceActiveFocus();
+            else if (focus_here) thief.forceActiveFocus();
         }
     }
 
