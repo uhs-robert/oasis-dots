@@ -19,6 +19,7 @@ Item {
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
     readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
     default property alias content: content_area.data
+    readonly property alias content_box: content_area
 
     signal clicked()
 
