@@ -66,7 +66,7 @@ A scope is a folder, and a change reaches the steps of the scopes its path falls
 | `skills` | the `ship-batch` and `merge-prs` skills | their suites (5 to 11 minutes) |
 | `checkscope` | `lib/check`, the `lib/docs` generators | check-scope, check-cache |
 | `ruff` | every `*.py` (any folder), `ruff.toml` | ruff |
-| `lockwalk` | the non-Markdown files of the lock feature, `theme`, `styles`, `system/etc/greetd/quickshell` and the `lock-preview` skill, plus `greeter-files.sh` and `shadow.sh` (`LOCK_WALK_*` in `scopes.py`, added on top of the folder's own scope) | lock-skin-walk (about 5 minutes) |
+| `lockwalk` | the non-Markdown files (the wav and ogg skin sounds included) of the lock feature, `theme`, `styles`, `system/etc/greetd/quickshell` and the `lock-preview` skill, plus `greeter-files.sh`, `lib/install/greeter.sh` and `shadow.sh` (`LOCK_WALK_*` in `scopes.py`, added on top of the folder's own scope) | lock-skin-walk (about 5 minutes) |
 | `docsgen` | the keymaps, the IpcHandler files, the `lib/docs` generators | docs-generated |
 
 A file that a step of another folder reads gets one row naming both scopes, ahead of its folder's row. Markdown reaches no scope, in any folder; the exceptions are the two files `docs-generated` compares (`docs/keybinds.md`, the Quickshell README), found by grepping the steps and tests for `.md`. Other `.md` mentions there are strings in test data.
