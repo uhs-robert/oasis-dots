@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
-import qs.styles.peak.widgets as Peak
 
 // Peak's confirm view: two tall tiles, the action (y) and Cancel (n), over an optional question line. It is a view
 // inside PowerConfirm, which keeps the keys and the confirm and cancel sounds, so the Power popup, the confirm card
@@ -36,7 +36,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.KeyedButton {
+        KeyedButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             tall: true
@@ -49,7 +49,7 @@ ColumnLayout {
             onActivated: root.confirmed()
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             tall: true

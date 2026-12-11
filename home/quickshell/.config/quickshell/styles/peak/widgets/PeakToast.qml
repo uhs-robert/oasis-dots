@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.ui.keys
 import qs.ui.frames
 
 // Peak's toast face: a mini bracket popup with a title strip (index, app, level chip), the summary and body, and a row of

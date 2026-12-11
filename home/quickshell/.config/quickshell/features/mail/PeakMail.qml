@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
 import qs.features.clock
@@ -131,13 +132,13 @@ PeakSystemBody {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "i"
             label: "Inbox"
             onActivated: root.inbox()
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "u"
             label: "Next unread"
             active: true

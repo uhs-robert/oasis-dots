@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
-import qs.styles.peak.widgets as Peak
 
 // The chosen event at day level: a boxed WHEN, JOIN, WHERE and GUESTS list, then the Join, View and Edit buttons.
 // A view over ClockPopup's state (`popup`): the keys stay the popup's, a click calls the same functions.
@@ -79,20 +79,20 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "↵"
             label: "Join"
             active: true
             onActivated: root.popup.open_event()
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "o"
             label: "View"
             onActivated: root.popup.view_in_calendar()
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "e"
             label: "Edit"
             onActivated: root.popup.edit_in_calendar()

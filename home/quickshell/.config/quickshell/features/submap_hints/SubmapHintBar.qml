@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.theme
-import qs.styles.peak.widgets as Peak
 import qs.ui.keys
 import qs.features.bar
 import "../../ui/keys/KeyHints.js" as KeyHints
@@ -59,7 +58,7 @@ HintDrawer {
         width: root.peak ? peak_bar.width : generic_bar.width
         implicitHeight: root.peak ? peak_bar.implicitHeight : generic_bar.implicitHeight
 
-        Peak.PeakHintBar {
+        PeakHintBar {
             id: peak_bar
             visible: root.peak
             title: root.held_hint ? root.held_hint.name : ""

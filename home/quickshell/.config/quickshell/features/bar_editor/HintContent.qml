@@ -1,11 +1,10 @@
 import QtQuick
 import qs.theme
 import qs.ui.keys
-import qs.styles.peak.widgets as Peak
 import "HintData.js" as HintData
 
 // The hint bar's contents: a mode block on the left (mode, the bar's edge in VISUAL, the layout's sharing), then one column
-// per key group with a small heading over its keys. The keys come from HintData. Peak draws the shared Peak.PeakHintBar
+// per key group with a small heading over its keys. The keys come from HintData. Peak draws the shared PeakHintBar
 // instead: Esc, q, i and ? (the `leave` group) become its footer block after a rule.
 Row {
     id: root
@@ -23,7 +22,7 @@ Row {
     readonly property string state_label: BarEditor.sharing ? "shared x" + BarEditor.sharing_count : "own layout"
     spacing: 18
 
-    Peak.PeakHintBar {
+    PeakHintBar {
         visible: root.peak
         title: root.mode_label
         groups: root.groups.filter(g => g.name !== "leave")

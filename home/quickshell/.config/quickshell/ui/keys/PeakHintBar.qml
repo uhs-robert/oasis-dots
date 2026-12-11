@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.ui.keys
-import "../../../ui/keys/KeyHints.js" as KeyHints
+import "KeyHints.js" as KeyHints
 
 // The hint bar's contents in Peak: the mode as an outlined box, every key as a key-capped button, grouped under small
 // headings, and the footer keys (Esc, quit, help) as a last block, optionally after a vertical rule. The submap hint bar

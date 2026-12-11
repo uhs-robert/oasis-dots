@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.ui.frames
 import qs.ui.menu
-import qs.styles.peak.widgets
+import qs.ui.keys
 import qs.features.screenshot
 
 // Action toolbar under, over or inside the confirmed selection.
