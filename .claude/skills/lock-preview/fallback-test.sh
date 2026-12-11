@@ -4,7 +4,7 @@
 # guards. Prints one `ok` or `FAIL` line per check and exits non-zero on any failure.
 #
 # Usage: fallback-test.sh [--name SHADOW] [--out DIR] [--keep] [test...]   tests: lifecycle checking unlock monitors
-#        other late keys guards dead greeter (default all)
+#        other late keys guards dead greeter noisy (default all)
 #
 # Safety: it locks only the shadow's own nested Hyprland, never the owner's screen, and it never sends Return to a lock,
 # because that starts real PAM for the owner's account and wrong tries count towards pam_faillock. The checking state
@@ -16,7 +16,7 @@ shadow="$here/../shadow/shadow.sh"
 fixture="$here/fixtures/Broken.qml"
 name=fbtest out="" keep=0
 tests=()
-usage="usage: fallback-test.sh [--name SHADOW] [--out DIR] [--keep] [lifecycle|checking|unlock|monitors|other|late|keys|guards|dead|greeter...]"
+usage="usage: fallback-test.sh [--name SHADOW] [--out DIR] [--keep] [lifecycle|noisy|checking|unlock|monitors|other|late|keys|guards|dead|greeter...]"
 
 while (($# > 0)); do
   case $1 in
@@ -27,7 +27,7 @@ while (($# > 0)); do
   *) tests+=("$1") && shift ;;
   esac
 done
-((${#tests[@]})) || tests=(lifecycle checking unlock monitors other late keys guards dead greeter)
+((${#tests[@]})) || tests=(lifecycle noisy checking unlock monitors other late keys guards dead greeter)
 
 base=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow/$name
 runtime=/tmp/shadow-$UID-$name
@@ -248,6 +248,21 @@ test_lifecycle() {
   check "lifecycle: no swap line after the reload" test "$(count_since "$mark" "showing the generic screen")" = 0
   unlock_now || fail "lifecycle: unlock after reload"
   check "lifecycle: no watcher after the unlock that followed a reload" wait_for 20 watchers_are 0
+}
+
+# A skin that logs a lot while it loads still has its load error caught: the watcher's marker must survive the tail.
+test_noisy() {
+  local mark
+  set_mode spam:200
+  mark=$(log_mark)
+  lock_now || fail "noisy: lock"
+  check "noisy: a load error after 200 log lines still swaps" wait_for 50 skin_failed_is true
+  check "noisy: one swap line" test "$(count_since "$mark" "Lock: skin Broken.qml failed at runtime")" = 1
+  unlock_now || fail "noisy: unlock"
+  mark=$(log_mark)
+  [[ $(ipc lock preview broken) == ok ]] || fail "noisy: preview opens"
+  check "noisy: the preview swaps too" wait_for 50 bash -c '(( $(tail -n +"$(($2 + 1))" "$1" | grep -c "LockPreview: skin Broken.qml failed") == 1 ))' _ "$log" "$mark"
+  ipc lock preview_close >/dev/null
 }
 
 # 2. A swap while PAM checks keeps the typed state.

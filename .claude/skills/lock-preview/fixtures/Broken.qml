@@ -5,7 +5,7 @@ import Quickshell.Io
 // A lock skin that fails on purpose, for the fallback tests. Never in a skins folder: fallback-test.sh and skin-walk.sh copy it
 // into a shadow's or a staged greeter's own tree. The first word of $XDG_RUNTIME_DIR/broken-skin-mode picks the failure,
 // read once at load, else `default_mode`: binding, wrong, timer[:ms] (default 2000), checking, granted, key_throw, key_all,
-// focus, blank, screen:<output> or none.
+// focus, blank, screen:<output>, spam:<lines> (logs that many lines while loading, then throws) or none.
 Item {
     id: root
 
@@ -30,6 +30,12 @@ Item {
     }
 
     readonly property string load_label: root.mode === "binding" ? root.fail("binding") : ""
+    readonly property string spam_label: root.mode.indexOf("spam:") === 0 ? root.spam(parseInt(root.mode.slice(5))) : ""
+
+    function spam(lines) {
+        for (let i = 0; i < lines; i++) console.warn("Broken skin: noise line " + i);
+        return root.fail("spam");
+    }
     readonly property string screen_label: root.mode.indexOf("screen:") === 0 && root.screen_name === root.mode.slice(7) ? root.fail("screen " + root.screen_name) : ""
     readonly property string phase: root.ctx ? root.ctx.phase : "idle"
     onPhaseChanged: if (root.mode === "wrong" && root.phase === "wrong") root.fail("wrong");
