@@ -1,9 +1,11 @@
 import QtQuick
 import qs.theme
+import qs.ui
 import qs.ui.frames
 
 // One window in the peak overview: an outlined rectangle with its class name at the top left, an optional mark badge
-// at the top right and a voice-number badge at the bottom right. No fill and no thumbnail, as the Peak look has none.
+// at the top right and a voice-number badge at the bottom right. The window's thumbnail fills the outline, with the
+// label and badges on chips above it. A ghost has no thumbnail: it marks where a carried window would land.
 Item {
     id: root
 
@@ -22,6 +24,11 @@ Item {
     // The workspace tile is selected: under an inverse-selection style its fill is the accent, so every window in it
     // draws its ink in the selection ink, lit or not.
     property bool workspace_selected: false
+    // The thumbnail's source window, its fallback icon and its capture policy, passed through to WindowThumbnail.
+    property var toplevel: null
+    property string icon_source: ""
+    property bool thumb_active: false
+    property bool thumb_live: false
 
     readonly property bool lit: root.selected || root.swap || root.ghost
     // Inverse-selection styles make the selection fill the accent color, so a lit window draws its edge and ink in the
@@ -33,6 +40,12 @@ Item {
     readonly property real badge_px: Math.max(6, Math.min(Style.fs(-5), root.height * 0.35,
         (root.width - Style.px(6) - 2 * root.badge_gap) / (0.6 * Math.max(1, String(root.voice_n).length))))
     readonly property real badge_gap: root.height >= Style.px(22) ? Style.px(4) : 1
+
+    // No picture in a sliver: it would only be noise and costs a capture.
+    readonly property bool has_thumb: !root.ghost && root.width >= 12 && root.height >= 10
+    // Lit windows keep a mat of selection fill around the picture so the selection cue survives over it.
+    readonly property real thumb_inset: root.selected || root.swap ? 3 : 1
+    readonly property bool label_shown: root.label !== "" && root.height >= Style.px(18) && root.width >= Style.px(30)
 
     opacity: root.picked ? 0.45 : root.dimmed ? 0.2 : 1
 
@@ -48,6 +61,17 @@ Item {
         anchors.fill: parent
         visible: root.swap || root.ghost
         color: Style.selection_bg
+    }
+
+    WindowThumbnail {
+        visible: root.has_thumb
+        anchors.fill: parent
+        anchors.margins: root.thumb_inset
+        toplevel: root.toplevel
+        icon_source: root.icon_source
+        active: root.thumb_active && root.has_thumb
+        live: root.thumb_live
+        icon_size: Math.min(width, height) * 0.45
     }
 
     // A dashed edge is short segments along each side, as CardSlot draws its empty slot.
@@ -87,8 +111,20 @@ Item {
         all_corners: true
     }
 
+    // Backing for the label so it reads over any picture. An inverse style inks lit text in selection_fg, which needs
+    // selection_bg behind it.
+    Rectangle {
+        visible: root.label_shown && !root.ghost
+        x: Style.px(6) - Style.px(3)
+        y: Style.px(4) - 1
+        width: Math.min(label_text.contentWidth + Style.px(6), root.width - x - 1)
+        height: label_text.implicitHeight + 2
+        color: root.inverted ? Style.selection_bg : Qt.alpha(Style.pal.bg_crust, 0.8)
+    }
+
     Text {
-        visible: root.label !== "" && root.height >= Style.px(18) && root.width >= Style.px(30)
+        id: label_text
+        visible: root.label_shown
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -111,7 +147,7 @@ Item {
         anchors.margins: root.badge_gap
         width: Math.max(height, mark_text.implicitWidth + Style.px(6))
         height: mark_text.implicitHeight + Style.px(2)
-        color: "transparent"
+        color: Style.pal.bg_crust
         border.width: 1
         border.color: root.accent
 

@@ -177,6 +177,10 @@ Item {
                     mark: win.mark
                     voice_n: win.voice_n
                     show_numbers: root.show_numbers
+                    toplevel: win.modelData.toplevel
+                    icon_source: WindowState.icon_for(win.modelData.toplevel)
+                    thumb_active: root.shown
+                    thumb_live: root.live && win.index < root.live_cap
                 }
 
                 WindowThumbnail {
