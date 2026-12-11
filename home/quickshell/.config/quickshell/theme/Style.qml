@@ -503,6 +503,10 @@ Singleton {
     readonly property color lockon_color: root.active.lockon_color
     readonly property int lockon_content_delay: root.active.lockon_content_delay
     readonly property int lockon_content_ms: root.active.lockon_content_ms
+    readonly property bool scan_line: root.active.scan_line
+    readonly property color scan_color: root.active.scan_color
+    readonly property int scan_ms: root.active.scan_ms
+    readonly property real scan_length: root.active.scan_length
     readonly property bool tick_ruler: root.active.tick_ruler
     readonly property bool range_line: root.active.range_line
     readonly property bool key_round: root.active.key_round

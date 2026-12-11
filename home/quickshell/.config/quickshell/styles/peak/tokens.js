@@ -120,7 +120,7 @@ function overrides(t, ctx) {
         small: {
             frame_pad: 8
         }
-    }, frame_overrides(ink, accent, accent_tint), workspace_overrides(), module_overrides());
+    }, frame_overrides(ink, accent, accent_tint), workspace_overrides(), module_overrides(accent));
 }
 
 // The bar's workspaces: boxed app-icon cells, drawn by styles/peak/widgets/WorkspaceCells.qml in the
@@ -160,13 +160,16 @@ function frame_overrides(ink, accent, accent_tint) {
 }
 
 // The bar modules, variant C of the reticle-bar-modules board: the Peak icon set (solid accent blocks),
-// each module in an outlined chip and the KeepTabs scan-line sweep for its wait and done cues.
-function module_overrides() {
+// each module in an outlined chip, the KeepTabs scan-line sweep for its wait and done cues and the scan line
+// along the edge of a running item.
+function module_overrides(accent) {
     return {
         bar_icon_set: "peak",
         bar_module_chip: true,
         bar_module_outline: false,
         wait_anim: "sweep",
-        done_anim: "sweep"
+        done_anim: "sweep",
+        scan_line: true,
+        scan_color: accent
     };
 }

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
+import qs.ui.frames
 import qs.styles.peak.widgets as Peak
 import "KeeptabsFormat.js" as Fmt
 
@@ -143,6 +144,12 @@ Item {
                     ink: root.st.text_strong
                     value: save.has_context ? save.modelData.context_pct / 100 : 0
                 }
+            }
+
+            ScanLine {
+                anchors.fill: parent
+                edge: "left"
+                active: save.modelData.state === "running"
             }
 
             MouseArea {
