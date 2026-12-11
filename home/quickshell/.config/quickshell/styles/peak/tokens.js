@@ -163,6 +163,7 @@ function module_overrides() {
     return {
         bar_icon_set: "peak",
         bar_module_chip: true,
+        bar_module_outline: false,
         wait_anim: "sweep",
         done_anim: "sweep"
     };
