@@ -18,6 +18,14 @@ if [[ ! -d $data_dir ]]; then
   exit 0
 fi
 
+# `up` copies the owner's greeter.json into the shadow. With sync off the bar never calls greeter-data, so the log
+# check below would fail although nothing is wrong. A missing or unreadable file means sync on (the default).
+owner_greeter=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/greeter.json
+if [[ -f $owner_greeter ]] && jq -e '.sync == false' "$owner_greeter" >/dev/null 2>&1; then
+  echo "SKIP  login sync is off in $owner_greeter, so the shadow's bar never calls greeter-data"
+  exit 0
+fi
+
 # `status <name>` prints "<name>: up, ..." for a running shadow. Ask per shadow dir: a bare `status` stops at a dir
 # whose name is too long (such a dir is a leftover, `up` refuses names over 8 characters), hiding the ones after it.
 busy=()
