@@ -38,7 +38,8 @@ Item {
     readonly property int typed: root.ctx && root.ctx.buffer_length ? root.ctx.buffer_length : 0
     readonly property bool saver: root.phase === "saver"
     readonly property bool wrong: root.phase === "wrong" || root.flash
-    readonly property bool power_ok: !root.insert && root.typed === 0
+    // On the login screen the greeter takes F11 and F12 in every mode, so the caps stay lit there.
+    readonly property bool power_ok: root.login || (!root.insert && root.typed === 0)
 
     readonly property string scene: root.ctx && root.ctx.scene !== undefined ? String(root.ctx.scene) : ""
     readonly property string power_item: Menu.item_of(root.scene, "peak:", "")
@@ -49,14 +50,14 @@ Item {
     property real collapse: 0
     property bool flash: false
 
-    readonly property bool caret_on: !root.motion || Math.floor(root.motion.t * 2) % 2 === 0
+    readonly property bool caret_on: !root.animate || !root.motion || Math.floor(root.motion.t * 2) % 2 === 0
 
     readonly property string state_text: {
-        if (root.power_note === "armed") return "CONFIRM " + (root.power_item === "reboot" ? "F11" : "F12") + " AGAIN";
-        if (root.power_note === "preview") return "PREVIEW ONLY";
         if (root.power_note === "running") return root.power_item === "reboot" ? "REBOOTING" : "POWERING OFF";
         if (root.checking) return "CHECKING";
         if (root.wrong) return "WRONG";
+        if (root.power_note === "armed") return "CONFIRM " + (root.power_item === "reboot" ? "F11" : "F12") + " AGAIN";
+        if (root.power_note === "preview") return "PREVIEW ONLY";
         return "READY";
     }
     readonly property bool state_alert: root.wrong || root.power_note === "armed"
@@ -65,7 +66,8 @@ Item {
         const c = root.ctx;
         if (!c) return "PASSWORD";
         if (c.prompt) return String(c.prompt).toUpperCase();
-        if (c.message && root.phase !== "wrong") return String(c.message).toUpperCase();
+        // The chip already says WRONG for the plain rejection; a lockout or PAM text needs the label.
+        if (c.message && c.message !== "Wrong password") return String(c.message).split("\n")[0].toUpperCase();
         return "PASSWORD";
     }
 
@@ -73,6 +75,14 @@ Item {
         const c = root.ctx;
         if (c && c.sound === true && !c.sound_owner) c.sound_owner = root;
     }
+
+    // An armed power key is a pending confirm, so anything but the second press drops it.
+    function disarm() {
+        if (root.power_note !== "armed" || !root.ctx) return;
+        root.ctx.scene = Menu.note_cleared(root.scene, ["peak:"]);
+    }
+
+    onTypedChanged: if (root.typed > 0) root.disarm()
 
     function handle_key(event) {
         const c = root.ctx;
@@ -97,6 +107,7 @@ Item {
     }
 
     onPhaseChanged: {
+        if (root.saver) root.disarm();
         if (root.phase === "unlock") {
             if (root.animate) collapse_out.start();
             return;
@@ -108,6 +119,7 @@ Item {
     Connections {
         target: root.ctx
         function onRejected() {
+            root.disarm();
             if (!root.animate) return;
             root.flash = true;
             flash_end.restart();
@@ -138,6 +150,16 @@ Item {
         duration: root.unlock_ms
         easing.type: Easing.InOutQuad
     }
+
+    // Runs only while a power key is armed, so an idle lock has no running timer.
+    Timer {
+        id: arm_expiry
+        interval: 4000
+        running: root.power_note === "armed"
+        onTriggered: root.disarm()
+    }
+
+    onPower_itemChanged: if (arm_expiry.running) arm_expiry.restart()
 
     Timer {
         id: flash_end
