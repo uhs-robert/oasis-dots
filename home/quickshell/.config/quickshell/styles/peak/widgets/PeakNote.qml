@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.ui.keys
 
 // One notification in the peak center: the summary and its time over a one-line body, split from the next by a rule. A
 // selected note shows the accent outline and, when the app gave actions, a button for each (no key caps: the digit keys

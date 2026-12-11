@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
 import qs.styles.peak.widgets as Peak
@@ -41,7 +42,7 @@ PeakSystemBody {
         label: "Actions"
     }
 
-    Peak.KeyedButton {
+    KeyedButton {
         // The popup's one action, so it is always the selected one.
         focused: true
         key: "b"

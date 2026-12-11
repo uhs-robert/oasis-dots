@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
 import qs.styles.peak.widgets as Peak
@@ -117,7 +118,7 @@ PeakSystemBody {
         Repeater {
             model: root.ppd_available ? root.profiles : []
 
-            Peak.KeyedButton {
+            KeyedButton {
                 id: button
                 required property var modelData
                 required property int index

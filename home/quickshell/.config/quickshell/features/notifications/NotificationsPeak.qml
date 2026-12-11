@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
 import qs.features.audio
 import qs.styles.peak.widgets as Peak
@@ -32,7 +33,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Style.px(8)
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: Style.row_keys ? "T" : "D"
             label: "DND"
             active: NotificationState.dnd
@@ -42,7 +43,7 @@ ColumnLayout {
             }
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "C"
             label: "Clear all"
             onActivated: root.popup.clear_and_close()
@@ -56,7 +57,7 @@ ColumnLayout {
         Repeater {
             model: root.popup.tabs
 
-            Peak.KeyedButton {
+            KeyedButton {
                 id: tab_button
                 required property string modelData
                 required property int index
@@ -171,7 +172,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "[ ]"
             label: root.popup.sub_views[root.popup.current_sub] || ""
             visible: root.popup.sub_views.length > 0

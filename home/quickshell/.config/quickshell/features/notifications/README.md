@@ -39,4 +39,4 @@ On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and 
 - `NotificationToasts.qml`, `NotificationToastCard.qml`, `ToastExtent.js`: the toast window, one card, and the drawer's depth math. The card loads `PeakToast` for the peak layout.
 - `NotificationsPopup.qml`: the center, its rows, keys and clear sequence. `NotificationsPeak.qml` is its peak body.
 - `NotificationRows.js`: the digit-key action lookup and the peak center's rows, tested by `tests/notification_rows.js`.
-- `styles/peak/widgets/`: `PeakToast`, `AppGroupRow`, `PeakNote` and `KeyedButton`.
+- `styles/peak/widgets/`: `PeakToast`, `AppGroupRow` and `PeakNote`.

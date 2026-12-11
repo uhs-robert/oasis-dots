@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
 import qs.styles.peak.widgets as Peak
@@ -170,20 +171,20 @@ PeakSystemBody {
         Layout.fillWidth: true
         spacing: Math.round(Style.px(8))
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "u"
             label: "Update all"
             active: true
             onActivated: root.update_all()
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "r"
             label: "Refresh"
             onActivated: root.refresh()
         }
 
-        Peak.KeyedButton {
+        KeyedButton {
             key: "t"
             label: root.reminders_off ? "Reminders off" : "Reminders on"
             onActivated: root.reminders()

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
-import qs.styles.peak.widgets as Peak
 
 // Peak's Start view: Apps and Settings as wide launch rows (glyph box, label, hint, key box), a SESSION label, then
 // one row of four tall buttons for the Power actions, Power Off with a red edge. A view over StartPopup's state: the
@@ -125,7 +125,7 @@ PeakSystemBody {
         Repeater {
             model: Math.max(0, root.labels.length - 2)
 
-            Peak.KeyedButton {
+            KeyedButton {
                 id: session
                 required property int index
 

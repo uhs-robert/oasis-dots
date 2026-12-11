@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
+import qs.ui.keys
 import qs.ui.effects
 import qs.ui.frames
 import qs.theme
 import qs.styles.neovim.widgets as Neovim
-import qs.styles.peak.widgets as Peak
 import qs.features.popups.frames
 
 // The active style's panel around the overview: its frame, title, a status readout and the key footer.
@@ -220,7 +220,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Style.px(8) + Style.inset_pad + Style.slant_room
-        sourceComponent: Peak.PeakHintBar {
+        sourceComponent: PeakHintBar {
             title: root.hints.title
             groups: root.hints.groups
             footer: root.hints.footer
