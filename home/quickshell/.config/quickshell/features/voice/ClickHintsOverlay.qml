@@ -85,6 +85,10 @@ PanelWindow {
             readonly property real box_y: hint.modelData.y - root.modelData.y
             readonly property bool on_screen: hint.box_x + hint.modelData.w > 0 && hint.box_x < root.width && hint.box_y + hint.modelData.h > 0 && hint.box_y < root.height
 
+            // Peak swaps the rimmed accent outline and the keycap above it for a hairline and a boxed digit on the box.
+            readonly property bool peak: Style.picker_skin === "peak"
+            readonly property bool picked: hint.peak && pointer_area.containsMouse && root.box_at(root.mouse_point.x, root.mouse_point.y) === hint.index
+
             visible: hint.on_screen
             x: hint.box_x
             y: hint.box_y
@@ -93,6 +97,7 @@ PanelWindow {
 
             // A dark rim under the accent line keeps the outline visible on light and dark content alike.
             Rectangle {
+                visible: !hint.peak
                 anchors.fill: parent
                 anchors.margins: -2
                 color: "transparent"
@@ -102,6 +107,7 @@ PanelWindow {
             }
 
             Rectangle {
+                visible: !hint.peak
                 anchors.fill: parent
                 anchors.margins: -1
                 color: Qt.rgba(Style.accent_color.r, Style.accent_color.g, Style.accent_color.b, 0.12)
@@ -110,9 +116,48 @@ PanelWindow {
                 border.color: Style.accent_color
             }
 
+            Rectangle {
+                visible: hint.peak
+                anchors.fill: parent
+                color: "transparent"
+                border.width: 1
+                border.color: hint.picked ? Style.text_accent : Qt.alpha(Style.text_fg, 0.22)
+            }
+
+            // Centered on the candidate but kept on screen, so a box at the edge still shows its digit.
+            Rectangle {
+                id: peak_box
+                visible: hint.peak
+                x: Math.max(0, Math.min(root.width - width, hint.box_x + (hint.width - width) / 2)) - hint.box_x
+                y: Math.max(0, Math.min(root.height - height, hint.box_y + (hint.height - height) / 2)) - hint.box_y
+                width: Math.round(Style.px(52))
+                height: Math.round(Style.px(32))
+                color: Style.frame_color
+                border.width: 1
+                border.color: hint.picked ? Style.text_accent : Qt.alpha(Style.text_fg, 0.4)
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.round(Style.px(22))
+                    height: width
+                    color: "transparent"
+                    border.width: 1
+                    border.color: hint.picked ? Style.text_accent : Qt.alpha(Style.text_fg, 0.4)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: String(hint.index + 1)
+                        color: hint.picked ? Style.text_accent : Style.text_fg
+                        font.family: Style.number_font
+                        font.pixelSize: Style.fs(2)
+                    }
+                }
+            }
+
             // A style whose keycaps have no fill (neovim) would leave a bare digit over the page, so it gets a plate.
             Rectangle {
                 id: plate
+                visible: !hint.peak
                 readonly property bool bare: keycap.st.key_bg.a === 0
                 // Above the box so the text stays readable; below it when the box touches the top edge.
                 readonly property bool fits_above: hint.box_y - height - root.keycap_gap >= 0

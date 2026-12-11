@@ -51,7 +51,7 @@ RowsSection {
             controller_glyphs: "Draw keys whose face shows them (Enter, Tab, hjkl, arrows, [ ], o, x, a, b, y) as the console's buttons. Off keeps plain key caps.",
             snes_edition: "Super Famicom or SNES US colours for the buttons.",
             watch_colors: "Theme tints the watch from your palette. Classic is the fixed lock-skin green.",
-            picker_skin: "Screenshot picker cursor, loupe and targets, from any style, in your palette.",
+            picker_skin: "Screenshot picker cursor, loupe and targets, from any style, in your palette. Peak also draws the toolbar and the click hints.",
             overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, MGS1 Scope's reticle, or Peak's memory-card slots.",
             osd_layout: "Volume and brightness OSD. Watch Dial also adds dials to Volume and Battery.",
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
