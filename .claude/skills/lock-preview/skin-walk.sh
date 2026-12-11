@@ -48,12 +48,15 @@ qs_dir=$base/qs
 log=$base/logs/qs.log
 layer=quickshell-lock-preview
 greeter_name=${name:0:7}g
+# An 8-character name ending in g would give the greeter the lock's own shadow.
+[[ $greeter_name == "$name" ]] && greeter_name=${name:0:7}h
 failed=()
 
 # A missing avatar is the machine's state, not a skin bug (the shadow's throwaway HOME has no ~/.face). The baseline
 # file lists known skin bugs; a line goes when its bug is fixed.
 known='Cannot open: file://.*(/\.face|/faces/[^/]+|/AccountsService/icons/[^/]+)$'
-baseline=$(grep -v '^#' "$here/skin-walk.baseline" | grep . | paste -sd '|')
+# sed, not grep: an empty baseline is fine, and only a read error stops the walk.
+baseline=$(sed -e '/^#/d' -e '/^$/d' "$here/skin-walk.baseline" | paste -sd '|')
 [[ -n $baseline ]] && known="$known|$baseline"
 
 greeter_out=$(mktemp)
@@ -94,11 +97,14 @@ install_fixture() {
   sleep 1
 }
 
-# One step: keys (or nothing), 1.5 s, then the new skin warnings.
+# One step: keys (or nothing), 1.5 s, then the new skin warnings since now, or since line $since when it is set.
 step() {
   local mark warnings
-  mark=$(wc -l <"$log")
-  (($# > 0)) && "$shadow" keys "$name" "$@"
+  mark=${since:-$(wc -l <"$log")}
+  if (($# > 0)); then "$shadow" keys "$name" "$@" || {
+    echo "    keys $* failed" >&2
+    return 1
+  }; fi
   sleep 1.5
   warnings=$(skin_warnings "$mark")
   [[ -z $warnings ]] && return 0
@@ -108,7 +114,9 @@ step() {
 
 walk_preview() {
   local skin=$1 bad=0 phase
-  local reply
+  local reply start
+  # Marked before the preview opens, so the first step also sees what the skin logs while it loads.
+  start=$(wc -l <"$log")
   # Right after a reload the bar answers "Not ready to accept queries yet" for a moment.
   for _ in $(seq 50); do
     reply=$("$shadow" ipc "$name" lock preview "$skin" 2>&1) || true
@@ -123,7 +131,7 @@ walk_preview() {
     echo "    no preview layer for $skin" >&2
     return 1
   }
-  step || bad=1
+  since=$start step || bad=1
   for phase in 1 2 3 4 5; do step "$phase" || bad=1; done
   # Back to idle, then the password keys: i, a letter, Return (fails) and Shift+Return (unlocks). The preview fakes all of it.
   step 1 || bad=1
