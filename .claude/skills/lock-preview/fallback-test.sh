@@ -485,7 +485,10 @@ test_greeter() {
   tmp=$(mktemp -d)
   # No mode file reaches a staged greeter, so the fixture throws while loading: the watcher must start before the screens.
   cp "$fixture" "$tmp/Broken.qml"
-  output=$("$here/greeter-preview.sh" --name gtest --extra-skin "$tmp/Broken.qml" --style broken --check-log --wait 5 --out "$out/greeter-swap.png" 2>&1) || code=$?
+  # Its own shadow, never the harness's: derived as skin-walk.sh does.
+  local gname=${name:0:7}g
+  [[ $gname == "$name" ]] && gname=${name:0:7}h
+  output=$("$here/greeter-preview.sh" --name "$gname" --extra-skin "$tmp/Broken.qml" --style broken --check-log --wait 5 --out "$out/greeter-swap.png" 2>&1) || code=$?
   printf '%s\n' "$output" | sed 's/^/     | /'
   check "greeter: --check-log fails on the broken skin" test "$code" != 0
   check "greeter: the greeter swapped to GreeterSimple" grep -q "Greeter: skin Broken.qml failed at runtime" <<<"$output"

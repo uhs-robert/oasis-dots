@@ -54,7 +54,7 @@ if [[ -n $style ]]; then
   [[ $style =~ ^[a-z0-9_]+$ ]] || die "bad style name $style"
   # The greeter reads /var/lib/qs-greeter before its own greeter.json, so the staged copy reads a temp data dir instead.
   mkdir -p "$work/data-dir"
-  jq -c --arg style "$style" '.lock_style = $style' /var/lib/qs-greeter/greeter.json 2>/dev/null >"$work/data-dir/greeter.json" ||
+  jq -ce --arg style "$style" '.lock_style = $style' /var/lib/qs-greeter/greeter.json 2>/dev/null >"$work/data-dir/greeter.json" ||
     jq -nc --arg style "$style" '{lock_style: $style}' >"$work/data-dir/greeter.json"
   sed -i "s|readonly property string data_dir: \"/var/lib/qs-greeter\"|readonly property string data_dir: \"$work/data-dir\"|" "$work/stage/Greeter.qml"
   grep -q "$work/data-dir" "$work/stage/Greeter.qml" || die "could not point the staged Greeter.qml at $work/data-dir"
