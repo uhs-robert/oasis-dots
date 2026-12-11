@@ -64,7 +64,10 @@ Popup {
 
     // -1 is the power switch above the list.
     property int selected: 0
-    onRowsChanged: if (selected >= rows.length) selected = Math.max(0, rows.length - 1);
+    onRowsChanged: {
+        if (selected >= rows.length) selected = Math.max(0, rows.length - 1);
+        Qt.callLater(root.reveal_selected);
+    }
 
     readonly property bool is_open: Popups.open_name === "bluetooth"
     onIs_openChanged: {
@@ -170,6 +173,14 @@ Popup {
     }
 
     readonly property int peak_columns: 2
+    // The device grids scroll past most of the screen height, as the volume list does; the power row stays above them.
+    readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
+
+    // Keeps the selected card in view for every way the selection moves (keys, clicks, search, follow, wheel).
+    onSelectedChanged: root.reveal_selected()
+    function reveal_selected() {
+        if (root.peak_layout && !root.slots_hidden) peak_slots.reveal(root.selected);
+    }
 
     // Peak's keys over its two grids: the power row (-1), the paired grid, then the nearby grid, each a separate
     // grid, so the vertical step crosses between them here and grid_index handles the moves inside one.
@@ -383,6 +394,7 @@ Popup {
             }
 
             PeakBluetoothSlots {
+                id: peak_slots
                 visible: root.peak_layout && root.has_adapter && root.adapter.enabled
                 Layout.fillWidth: true
                 rows: root.rows
@@ -390,6 +402,7 @@ Popup {
                 nearby_count: root.nearby.length
                 selected: root.selected
                 columns: root.peak_columns
+                max_height: root.max_list_height - (peak_power.implicitHeight + Style.px(14) + main_column.spacing)
                 scanning: root.scanning
                 pair_target: root.pair_target
                 pair_phase: root.pair_phase

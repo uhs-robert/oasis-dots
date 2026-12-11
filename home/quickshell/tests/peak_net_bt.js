@@ -52,6 +52,7 @@ const cases = [
   ["an odd paired count ends in the empty slot", () => bt.slot_cells(5, 2, true).paired[5], { kind: "empty", text: "Scanning..." }],
   ["an even paired count with nearby devices has no empty slot", () => bt.slot_cells(4, 2, true).paired.some(c => c.kind === "empty"), false],
   ["an even paired count with nothing nearby gets an empty slot", () => bt.slot_cells(4, 0, false).paired[4], { kind: "empty", text: "Press s to scan" }],
+  ["the empty slot follows the column count", () => [4, 5, 6].map(n => bt.slot_cells(n, 1, false, 3).paired.some(c => c.kind === "empty")), [true, true, false]],
   ["no paired devices is one empty slot", () => bt.slot_cells(0, 0, false), { paired: [{ kind: "empty", text: "Press s to scan" }], nearby: [] }],
   ["slots read paired then nearby, row by row", () => {
     const c = bt.slot_cells(3, 2, true);
