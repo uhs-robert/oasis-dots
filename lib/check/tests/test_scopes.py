@@ -43,13 +43,13 @@ CASES = [
     ("home/hypr/tests/act_stubs.lua", " hypr docsgen"),
     ("home/hypr/.local/bin/hypr-act", " hypr docsgen"),
     ("home/hypr/.config/hypr/hyprland.lua", " hypr docsgen"),
-    (".claude/skills/shadow/shadow.sh", "lockwalk hypr"),
+    (".claude/skills/shadow/shadow.sh", " hypr"),
     (".luacheckrc", " hypr"),
     ("system/etc/greetd/config.toml", " hypr"),
     # The greeter's Lua is ahead of its QML, which is ahead of nothing else under greetd.
     ("system/etc/greetd/hyprland.lua", " hypr quickshell install"),
     ("system/etc/greetd/quickshell/init.lua", " hypr quickshell"),
-    ("system/etc/greetd/quickshell/Greeter.qml", "lockwalk quickshell"),
+    ("system/etc/greetd/quickshell/Greeter.qml", " quickshell"),
     # Files a Lua file shares with another folder's steps reach both.
     ("home/hypr/.config/hypr/config/input/init.lua", " hypr quickshell docsgen"),
     ("home/hypr/.config/hypr/lib/state.lua", " hypr quickshell docsgen"),
@@ -59,12 +59,7 @@ CASES = [
     # quickshell: the bar and every test of it. A handler file also feeds the generated IPC table.
     ("home/quickshell/.config/quickshell/shell.qml", " quickshell"),
     ("home/quickshell/.config/quickshell/core/JsonStore.qml", " quickshell"),
-    ("home/quickshell/.config/quickshell/features/lock/LockIpc.qml", "lockwalk docsgen quickshell"),
-    # The skin walk takes minutes: the rest of the bar, Markdown and the walk-free skills do not reach it.
-    ("home/quickshell/.config/quickshell/features/bar/Bar.qml", " quickshell"),
-    ("home/quickshell/.config/quickshell/features/lock/skins/Crt.qml", "lockwalk quickshell"),
-    (".claude/skills/lock-preview/skin-walk.sh", "lockwalk"),
-    (".claude/skills/lock-preview/fixtures/Broken.qml", "lockwalk"),
+    ("home/quickshell/.config/quickshell/features/lock/LockIpc.qml", " docsgen quickshell"),
     ("home/quickshell/.config/quickshell/features/bar_editor/BarEditorIpc.qml", " docsgen quickshell"),
     # A test fixture named like a handler is not read by the IPC table.
     ("home/quickshell/tests/polled_command/FakeIpc.qml", " quickshell"),
@@ -112,7 +107,7 @@ CASES = [
     ("lib/install/tests/greeter-keyring.sh", " install"),
     ("lib/common/output.sh", " install"),
     ("lib/common/system-files.sh", " install skills"),
-    ("lib/common/greeter-files.sh", "lockwalk quickshell install skills"),
+    ("lib/common/greeter-files.sh", " quickshell install skills"),
     ("packages/snapper.ini", " install"),
     # The uinput rule test reads the rule and install.sh.
     ("system/etc/udev/rules.d/70-dotfiles-uinput.rules", " install"),
@@ -219,8 +214,7 @@ class PathScopes(unittest.TestCase):
 
     def test_there_are_few_folder_scopes(self):
         folder_scopes = {step.scope for step in scopes.STEPS} - {"tree", "shell"}
-        # 14 since lockwalk split the minutes-long skin walk off quickshell, as the voxcmd suites split by run time.
-        self.assertLessEqual(len(folder_scopes), 14, sorted(folder_scopes))
+        self.assertLessEqual(len(folder_scopes), 13, sorted(folder_scopes))
 
     def test_tests_are_found_by_naming_convention(self):
         """A tests/ file that follows a convention in scopes.py is a step without an entry of its own."""
