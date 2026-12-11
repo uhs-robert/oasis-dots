@@ -53,9 +53,10 @@ Item {
     readonly property bool caret_on: !root.animate || !root.motion || Math.floor(root.motion.t * 2) % 2 === 0
 
     readonly property string state_text: {
-        if (root.power_note === "running") return root.power_item === "reboot" ? "REBOOTING" : "POWERING OFF";
+        // A power request that did not take effect leaves "running" set, so password feedback outranks it.
         if (root.checking) return "CHECKING";
         if (root.wrong) return "WRONG";
+        if (root.power_note === "running") return root.power_item === "reboot" ? "REBOOTING" : "POWERING OFF";
         if (root.power_note === "armed") return "CONFIRM " + (root.power_item === "reboot" ? "F11" : "F12") + " AGAIN";
         if (root.power_note === "preview") return "PREVIEW ONLY";
         return "READY";
