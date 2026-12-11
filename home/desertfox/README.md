@@ -1,6 +1,6 @@
 # DesertFox config
 
-My DesertFox keymap, search engines and settings. `just stow desertfox` links this directory to `~/.config/desertfox/`. `just desertfox-config` merges it into Firefox's managed storage file. It first warns, and still runs, when the DesertFox checkout is behind its upstream or `dist/commands.json` is older than the checkout's last commit. `qr` in the browser reloads the extension.
+My DesertFox search engines, editor and settings. `just stow desertfox` links this directory to `~/.config/desertfox/`. The keymap is not tracked: `~/.config/desertfox/keymap.toml` is a plain file on each machine. `just desertfox-config` merges that directory into Firefox's managed storage file. It first warns, and still runs, when the DesertFox checkout is behind its upstream or `dist/commands.json` is older than the checkout's last commit. `qr` in the browser reloads the extension.
 
 Run `just build` in the DesertFox checkout first. The recipe finds that checkout at `$DESERTFOX_DIR`, or at `repos/desertfox` when unset. `just repos` sets that checkout up.
 
@@ -21,6 +21,5 @@ In insert mode, `<C-i>` (`text.edit_external`) opens the focused text field in N
 ## Code
 
 - `.config/desertfox/editor.toml`: the editor the host opens for a text field (Neovim in kitty). The window rule in `home/hypr/.config/hypr/config/rules/init.lua` floats its `desertfox-editor` class.
-- `.config/desertfox/keymap.toml`: bindings per mode, plus the `search_keys` and `container_keys` shortcuts. Entries equal to DesertFox's defaults are left out.
 - `.config/desertfox/search_engines.toml`: engine URL templates and labels.
 - `.config/desertfox/settings.toml`: the default engine, the new tab page, the bridge switch and the `desktop` theme.
