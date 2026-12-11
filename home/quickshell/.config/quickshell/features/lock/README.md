@@ -70,4 +70,4 @@ Everything here is optional; a missing tool only disables the feature next to it
 - `skins/ui/SkinWatch.qml`: follows the instance's log while a skin shows and reports the skin's first script error.
 - `skins/ui/SkinWatch.js`: which log lines count as that error, and which keys a skin may see (`offer_key`).
 - The login screen's host is `system/etc/greetd/quickshell/` in the repo: `Greeter.qml` (state, key router, swap) and `GreeterSurface.qml` (one screen).
-- The lock-preview skill (`.claude/skills/lock-preview/` in the repo) drives skins in a shadow. Its `skin-walk.sh` is the pre-merge skin check. Run it by hand before merging a skin or lock change: it is not in `lib/check.sh` yet, because every shadow bar runs the real greeter sync and would write `/var/lib/qs-greeter` on each check. A follow-up turns it on once shadows stop syncing. `fallback-test.sh` with `fixtures/Broken.qml` tests the swap.
+- The lock-preview skill (`.claude/skills/lock-preview/` in the repo) drives skins in a shadow. Its `skin-walk.sh` is the pre-merge skin check, and `fallback-test.sh` with `fixtures/Broken.qml` tests the swap.
