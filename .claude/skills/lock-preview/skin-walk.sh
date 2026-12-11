@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Pre-merge check: walks every lock skin through the preview's phases and keys in a shadow, then loads it on a staged
+# Manual pre-merge check, not in lib/check.sh (see the lock README): walks every lock skin through the preview's phases and keys in a shadow, then loads it on a staged
 # login screen, and fails on any skin warning in the log. The lock swaps a skin that errors at run time for the generic
 # screen; this catches the error before a merge, the Unable-to-assign warnings included.
 #
 # Usage: skin-walk.sh [--name SHADOW] [--with-fixture] [skin...]   (default: every features/lock/skins/*.qml)
-# Without --name each run picks unused shadow names, so two checks side by side never stop each other's shadows.
+# Without --name each run picks unused shadow names, so two walks side by side never stop each other's shadows.
 # --with-fixture adds the broken fixture skin to the shadow's copy and the walk, which must then fail.
 set -euo pipefail
 

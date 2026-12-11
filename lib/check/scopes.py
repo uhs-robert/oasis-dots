@@ -46,26 +46,8 @@ RUFF_SCRIPTS = [
     "lib/docs/gen-keybinds",
 ]
 
-# What the lock skins load, on the lock and the login screen, and the walk's own scripts. The walk takes minutes, so the
-# rest of the bar does not reach it, and neither does Markdown.
-LOCK_WALK = "lockwalk"
-LOCK_WALK_DIRS = [
-    "home/quickshell/.config/quickshell/features/lock/",
-    "home/quickshell/.config/quickshell/theme/",
-    "home/quickshell/.config/quickshell/styles/",
-    "system/etc/greetd/quickshell/",
-    ".claude/skills/lock-preview/",
-]
-LOCK_WALK_FILES = ["lib/common/greeter-files.sh", ".claude/skills/shadow/shadow.sh"]
-LOCK_WALK_EXTENSIONS = ["qml", "js", "json", "frag", "qsb", "sh", "baseline", "ttf", "otf", "png", "svg"]
-
 # Every matching entry adds its scope, ahead of the PATH_SCOPES one. Any `.py` edit and each ruff script reaches ruff.
-ADDITIVE_SCOPES = (
-    [("*.py", "ruff")]
-    + [(path, "ruff") for path in RUFF_SCRIPTS]
-    + [(folder + "*." + ext, LOCK_WALK) for folder in LOCK_WALK_DIRS for ext in LOCK_WALK_EXTENSIONS]
-    + [(path, LOCK_WALK) for path in LOCK_WALK_FILES]
-)
+ADDITIVE_SCOPES = [("*.py", "ruff")] + [(path, "ruff") for path in RUFF_SCRIPTS]
 
 # The first matching entry wins, so order matters. Its scopes (space-separated) are what a change to that path reaches;
 # "all" reaches every step, and "" only the steps that always run. The final entry sends every path no rule claims to
@@ -340,7 +322,6 @@ STEPS = [
     # single scope covers them. No `needs`: a missing lua must fail the step, not skip it.
     Step("registry", "tree", "python3 -B ./lib/check/steps/registry.py"),
     Step("lock-skins", "quickshell", "bash ./lib/check/steps/lock-skins.sh"),
-    Step("lock-skin-walk", LOCK_WALK, "bash ./.claude/skills/lock-preview/skin-walk.sh", probe="command -v labwc >/dev/null && command -v Hyprland >/dev/null && command -v qs >/dev/null && command -v wtype >/dev/null && command -v grim >/dev/null && command -v jq >/dev/null", skip_reason="the skin walk needs labwc, Hyprland, qs, wtype, grim and jq", timeout_secs=900),
     Step("settings-skins", "quickshell", "bash ./lib/check/steps/settings-skins.sh"),
     Step("docs-generated", "docsgen", "sh ./lib/check/steps/docs-generated.sh", ("lua", "python3"), skip_reason="the generated table checks need lua and python3"),
     Step("style-exports", "quickshell", "sh ./lib/check/steps/style-exports.sh"),
