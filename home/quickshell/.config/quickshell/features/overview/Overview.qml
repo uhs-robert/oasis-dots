@@ -23,7 +23,6 @@ import "../../core/WindowEntries.js" as WindowEntries
 import qs.features.voice
 import qs.features.audio
 import qs.features.windows
-import qs.styles.peak.widgets
 
 // Every monitor's workspaces in one full-screen view on the focused monitor: pick, focus and move windows by key.
 PanelWindow {

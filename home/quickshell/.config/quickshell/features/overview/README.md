@@ -17,8 +17,9 @@ Voice drives the open overview through two things only: a snapshot file it publi
 
 - `Overview.qml` is the workspace overview: the full-screen window, its model, keys, marks, search, help and the share and save modes. `OverviewIpc.qml` is its `overview` IPC target. `OverviewFrame.qml` draws the style's panel around it. `SessionNamePopup.qml` is the save mode's name field.
 - `Layout.js` places the groups like the real monitors, or in the filmstrip view. `WorkspaceTile.qml` draws one workspace with its windows. `SearchList.qml` is the ranked match list for `/`.
+- `OverviewWindow.qml` and `MonitorGroup.qml` are the peak skin's window rectangle and monitor panel, drawn only here.
 - `ScopeAim.qml` (PS1), `LockAim.qml` and `AmmoCounter.qml` (GoldenEye) are the style overlays on the selected window.
-- The `peak` overview skin (`overview_skin: "peak"`, set by the Peak style and borrowable by any other) draws each workspace as a `CardSlot` with its windows as outlined rectangles (`styles/peak/widgets/OverviewWindow.qml`) and each monitor as a bracketed hairline panel (`MonitorGroup.qml`). It has no thumbnails and shows a workspace name only for a named workspace. The gates are `peak` in `WorkspaceTile.qml` and `peak_skin` in `Overview.qml`; with another skin every gated item draws as before.
+- The `peak` overview skin (`overview_skin: "peak"`, set by the Peak style and borrowable by any other) draws each workspace as a `CardSlot` with its windows as outlined rectangles (`OverviewWindow.qml`) and each monitor as a bracketed hairline panel (`MonitorGroup.qml`). It has no thumbnails and shows a workspace name only for a named workspace. The gates are `peak` in `WorkspaceTile.qml` and `peak_skin` in `Overview.qml`; with another skin every gated item draws as before.
 - `Voice.js` builds the voice snapshot described above.
 - `Sessions.qml` and `SessionJson.js` read and write the saved sessions in `sessions.json`.
 - voxcmd's `home/voxcmd/tests/run-overview.sh` covers the voice contract against a fixture snapshot.
