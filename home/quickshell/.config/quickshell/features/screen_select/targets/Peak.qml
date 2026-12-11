@@ -114,7 +114,8 @@ Item {
         Row {
             id: size_tag
             readonly property bool above: root.sel.y >= height + 12
-            x: root.sel.x + 20
+            // Clamped so the tag and its plate stay on screen for a selection at the right edge; the dash (20px left of the text, 4px plate padding) keeps the left bound.
+            x: Math.max(24, Math.min(root.sel.x + 20, root.width - size_tag.width - 4))
             y: size_tag.above ? root.sel.y - height - 10 : root.sel.y + 10
             spacing: 6
 
