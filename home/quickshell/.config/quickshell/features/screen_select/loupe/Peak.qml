@@ -19,7 +19,8 @@ Item {
     readonly property color ink: Style.text_fg
     readonly property color ink_40: Qt.alpha(Style.text_fg, 0.4)
     readonly property color ink_22: Qt.alpha(Style.text_fg, 0.22)
-    implicitWidth: root.loupe.view + root.margin * 2
+    // Wide enough for the full readout at any font size; the lens centers in the extra room.
+    implicitWidth: Math.max(root.loupe.view + root.margin * 2, readout.implicitWidth + 18)
     implicitHeight: root.margin + root.loupe.view + 8 + strip.height + 1
 
     Rectangle {
@@ -32,7 +33,7 @@ Item {
     LoupeLens {
         id: lens
         loupe: root.loupe
-        x: root.margin
+        x: Math.round((root.width - lens.width) / 2)
         y: root.margin
         center_color: root.ink
     }
