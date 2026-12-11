@@ -18,6 +18,7 @@ import qs.features.settings
 import qs.features.screenshot
 import "Layout.js" as Layout
 import "Voice.js" as Voice
+import "OverviewHints.js" as Hints
 import "../../core/Fuzzy.js" as Fuzzy
 import "../../core/WindowEntries.js" as WindowEntries
 import qs.features.voice
@@ -1344,6 +1345,7 @@ PanelWindow {
             status: root.status_text
             status_color: root.screen_pick || root.carrying || root.marks.length > 0 || root.query !== "" ? Style.text_accent : Style.text_muted
             footer: root.footer_text
+            hints: root.peak_skin ? Hints.compute({ help_open: root.help_open, save_mode: root.save_mode, naming: root.naming, typing: root.typing, share_mode: root.share_mode, ws_mode: root.ws_mode, screen_pick: root.screen_pick, swap_address: root.swap_address, carrying: root.carrying, marks: root.marks.length, esc_closes_search: root.from_search && root.query === "", ws_name: root.ws_name }) : null
 
             FocusScope {
                 id: keys
