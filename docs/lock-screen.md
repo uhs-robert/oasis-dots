@@ -38,6 +38,10 @@ The lock uses vim-style keys. While nothing is typed, `h`, `j`, `k` and `l` move
 
 Hypridle and the Power menu lock through `~/.config/hypr/scripts/lock-screen.sh`. When the bar is not running, it falls back to hyprlock. If the bar restarts while locked, the new one takes the lock over.
 
+## When a skin breaks
+
+If a skin hits a script error while the lock or login screen shows it, every screen switches to the plain screen. What you typed stays, so keep typing and press Enter as usual. The skin comes back on the next lock. After you unlock, a notification names the skin that failed.
+
 ## Game audio and frames
 
 Four skins can play audio from the games that inspired them, and the `Goldeneye` skin can use frames cut from the game. None of it ships. Without it a skin stays silent or skips its intro. [Custom sounds and music](sounds.md#game-audio-you-import) lists the importer scripts and the tools they need.

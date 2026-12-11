@@ -6,6 +6,8 @@ import Quickshell.Io
 import Quickshell.Services.Greetd
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import qs.features.lock.skins.ui
+import "features/lock/skins/ui/SkinWatch.js" as SkinRules
 
 // Login state and the greetd conversation; without a greetd socket it runs as a preview that accepts any password but "wrong".
 Singleton {
@@ -63,6 +65,9 @@ Singleton {
         root.chosen = name;
     }
     readonly property string skin: root.settings.lock_style || "simple"
+    readonly property string skin_file: root.skin === "simple" ? "" : root.skin.charAt(0).toUpperCase() + root.skin.slice(1) + ".qml"
+    // Set when the skin hit a runtime error: every screen shows GreeterSimple until the greeter exits.
+    property bool skin_failed: false
 
     // Settings as an object whose fields are plain strings, with a skin name that can only name a file in features/lock/skins; else null.
     function parse_settings(text) {
@@ -269,15 +274,24 @@ Singleton {
         else Quickshell.execDetached(["systemctl", action]);
     }
 
-    // True when `skin` defines handle_key(event) and it returns exactly true; a throwing skin takes nothing.
-    function skin_takes(event, skin) {
-        if (!skin || typeof skin.handle_key !== "function") return false;
+    // "taken" when `skin` defines handle_key(event) and it returns exactly true, "threw" when it throws, else "no".
+    function skin_key_result(event, skin) {
+        if (!skin || typeof skin.handle_key !== "function") return "no";
         try {
-            return skin.handle_key(event) === true;
+            return skin.handle_key(event) === true ? "taken" : "no";
         } catch (e) {
             console.warn("Greeter: skin handle_key failed: " + e);
-            return false;
+            return "threw";
         }
+    }
+
+    // Shows GreeterSimple on every screen. Only the loaders change: the buffer, INSERT and the greetd conversation stay as
+    // they are. Skipped once greetd accepted, so the unlock animation plays.
+    function skin_fail(reason) {
+        if (root.granted || root.skin_failed || root.skin_file === "") return;
+        console.warn("Greeter: skin " + root.skin_file + " failed at runtime (" + reason + "), showing the simple screen");
+        root.ctx.scene = "";
+        root.skin_failed = true;
     }
 
     // A held Enter, F11 or F12 would confirm the power or firmware item it just armed after the repeat delay, so their repeats are dropped.
@@ -310,9 +324,14 @@ Singleton {
         const was_insert = root.insert;
         if (event.key === Qt.Key_Escape && root.insert && root.buffer === "" && !root.checking) root.insert = false;
         const normal = !root.insert && !root.checking && root.buffer === "" && root.prompt === "";
-        if (normal && root.skin_takes(event, skin)) {
-            event.accepted = true;
-            return;
+        const route = normal ? SkinRules.offer_key(event.key, event.text, ctrl) : "host";
+        if (route !== "host") {
+            const result = root.skin_key_result(event, skin);
+            if (result === "threw") root.skin_fail("handle_key threw");
+            if (result === "taken" && route === "skin") {
+                event.accepted = true;
+                return;
+            }
         }
         if (was_insert && !root.insert) {
             event.accepted = true;
@@ -389,6 +408,15 @@ Singleton {
         function onLaunched() {
             launched_file.setText("1\n");
         }
+    }
+
+    // Runs from the start, so its marker reaches the log before the screens load the skin. Logs its "unavailable" line
+    // when `qs log` cannot run as the greeter user; the greeter then keeps the skin.
+    SkinWatch {
+        owner: "Greeter"
+        active: root.skin_file !== "" && !root.skin_failed && !root.granted
+        skin_file: root.skin_file
+        onFailed: first_line => root.skin_fail(first_line)
     }
 
     Timer {

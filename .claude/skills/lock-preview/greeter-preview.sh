@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Run the staged login greeter through the real-hardware path (a PanelWindow per screen) in a shadow, with no user fonts, and screenshot it.
+# --extra-skin and --style stage a skin (the fallback fixture) and pick it; --check-log fails on any skin warning in the log.
 # The default `just greeter-preview` window skips that path, which hid the G3b font-order bug (#1028).
 set -euo pipefail
 
@@ -7,8 +8,8 @@ repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 shadow="$repo/.claude/skills/shadow/shadow.sh"
 name=greeter
 layer=qs-greeter
-usage="usage: greeter-preview.sh [--scale N] [--size WxH] [--out PATH]   # prints the log line and the PNG path"
-scale=1.6 size=2560x1600 out=
+usage="usage: greeter-preview.sh [--name SHADOW] [--scale N] [--size WxH] [--out PATH] [--extra-skin FILE] [--style NAME] [--wait SECS] [--check-log]   # prints the log line and the PNG path"
+scale=1.6 size=2560x1600 out='' extra_skin='' style='' wait_secs=2 check_log=0
 
 die() {
   echo "greeter-preview: $*" >&2
@@ -20,6 +21,11 @@ while (($# > 0)); do
   --scale) scale=${2:?$usage} && shift 2 ;;
   --size) size=${2:?$usage} && shift 2 ;;
   --out) out=${2:?$usage} && shift 2 ;;
+  --name) name=${2:?$usage} && shift 2 ;;
+  --extra-skin) extra_skin=${2:?$usage} && shift 2 ;;
+  --style) style=${2:?$usage} && shift 2 ;;
+  --wait) wait_secs=${2:?$usage} && shift 2 ;;
+  --check-log) check_log=1 && shift ;;
   *) die "$usage" ;;
   esac
 done
@@ -38,6 +44,21 @@ export DOTFILES_DIR=$repo
 # shellcheck source=/dev/null
 source "$repo/lib/install/load.sh"
 stage_greeter "$work/stage" "$repo" >/dev/null
+
+# The extra skin and the style go into the staged temp tree only, never into the repo or /etc/greetd.
+if [[ -n $extra_skin ]]; then
+  [[ -f $extra_skin ]] || die "no skin file $extra_skin"
+  cp "$extra_skin" "$work/stage/features/lock/skins/$(basename "$extra_skin")"
+fi
+if [[ -n $style ]]; then
+  [[ $style =~ ^[a-z0-9_]+$ ]] || die "bad style name $style"
+  # The greeter reads /var/lib/qs-greeter before its own greeter.json, so the staged copy reads a temp data dir instead.
+  mkdir -p "$work/data-dir"
+  jq -c --arg style "$style" '.lock_style = $style' /var/lib/qs-greeter/greeter.json 2>/dev/null >"$work/data-dir/greeter.json" ||
+    jq -nc --arg style "$style" '{lock_style: $style}' >"$work/data-dir/greeter.json"
+  sed -i "s|readonly property string data_dir: \"/var/lib/qs-greeter\"|readonly property string data_dir: \"$work/data-dir\"|" "$work/stage/Greeter.qml"
+  grep -q "$work/data-dir" "$work/stage/Greeter.qml" || die "could not point the staged Greeter.qml at $work/data-dir"
+fi
 
 "$shadow" down "$name" >/dev/null 2>&1 || true
 "$shadow" up "$name" --size "$size" >&2
@@ -61,10 +82,24 @@ for _ in $(seq 100); do
   "$shadow" hyprctl "$name" layers -j | jq -e --arg ns "$layer" 'any(.[].levels[][]; .namespace == $ns)' >/dev/null && break
   sleep 0.1
 done
-sleep 2
+sleep "$wait_secs"
 if [[ -z $out ]]; then out=$(mktemp --suffix=.png "${TMPDIR:-/tmp}/greeter-preview-XXXXXX"); fi
 # The trap still tears the shadow down on these exits.
 "$shadow" shot "$name" "$layer" --out "$out" >/dev/null || die "no $layer screenshot (the greeter never mapped, or the capture was blank); qs log tail: $(tail -n 15 "$log")"
 [[ -s $out ]] || die "screenshot $out is missing or empty"
 grep -m1 'greeter: fonts_ready=' "$log" || die "no fonts_ready line; qs log tail: $(tail -n 15 "$log")"
 echo "$out"
+
+# Every WARN line from a skin file fails here, the Unable-to-assign ones included: this runs before a merge, not on a lock.
+avatar_missing='Cannot open: file://.*(/\.face|/faces/[^/]+|/AccountsService/icons/[^/]+)$'
+if ((check_log)); then
+  echo "greeter: qs pid $qs_pid"
+  plain=$(sed 's/\x1b\[[0-9;]*m//g' "$log")
+  grep -E 'SkinWatch|Greeter: skin|@features/lock/skins/' <<<"$plain" || true
+  # A missing avatar is the machine's state, not a skin bug: the skins fall back to a drawn one.
+  skin_warns=$(grep -E '^\s*WARN\s+\S+:\s+(QML \S+ at )?@features/lock/skins/' <<<"$plain" | grep -vE "$avatar_missing" || true)
+  if [[ -n $skin_warns ]]; then
+    echo "greeter-preview: skin warnings in the log" >&2
+    exit 3
+  fi
+fi

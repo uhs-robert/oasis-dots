@@ -1,0 +1,5 @@
+# Skin warnings skin-walk.sh accepts: one extended regex per line, matched against the plain log line.
+# Each is a known bug in a skin at the time the walk was added (2026-12-10). Delete its line in the PR that fixes it.
+@features/lock/skins/Mgs2\.qml\[[0-9:-]+\]: Binding loop detected for property "face_url"
+@features/lock/skins/Ocarina\.qml\[[0-9:-]+\]: Binding loop detected for property "view"
+@features/lock/skins/Ocarina\.qml\[[0-9:-]+\]: Unable to assign double to int

@@ -85,6 +85,8 @@ PATH_SCOPES = [
     ("home/hypr/*", "hypr docsgen"),
     (".claude/skills/shadow/shadow.sh", "hypr"),
     (".claude/skills/shadow/fake_player.py", "hypr"),
+    # The lock skin walk (lock-skin-walk) and the fallback fixture it can add.
+    (".claude/skills/lock-preview/*", "quickshell"),
     ("system/etc/greetd/hyprland.lua", "hypr quickshell install"),
     ("system/etc/greetd/*.lua", "hypr quickshell"),
     ("system/etc/greetd/quickshell/*", "quickshell"),
@@ -322,6 +324,7 @@ STEPS = [
     # single scope covers them. No `needs`: a missing lua must fail the step, not skip it.
     Step("registry", "tree", "python3 -B ./lib/check/steps/registry.py"),
     Step("lock-skins", "quickshell", "bash ./lib/check/steps/lock-skins.sh"),
+    Step("lock-skin-walk", "quickshell", "bash ./.claude/skills/lock-preview/skin-walk.sh", probe="command -v labwc >/dev/null && command -v Hyprland >/dev/null && command -v wtype >/dev/null && command -v jq >/dev/null", skip_reason="the skin walk needs labwc, Hyprland, wtype and jq", timeout_secs=900),
     Step("settings-skins", "quickshell", "bash ./lib/check/steps/settings-skins.sh"),
     Step("docs-generated", "docsgen", "sh ./lib/check/steps/docs-generated.sh", ("lua", "python3"), skip_reason="the generated table checks need lua and python3"),
     Step("style-exports", "quickshell", "sh ./lib/check/steps/style-exports.sh"),

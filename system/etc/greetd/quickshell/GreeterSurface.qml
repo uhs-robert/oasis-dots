@@ -13,8 +13,19 @@ Item {
     // Keys live here, not in the skin, so a broken skin still takes the password.
     focus: true
     Keys.onPressed: event => Greeter.key(event, skin_loader.item)
-    onActiveFocusChanged: if (root.activeFocus && root.visible) Greeter.mark_ready()
+    onActiveFocusChanged: {
+        if (root.activeFocus && root.visible) Greeter.mark_ready();
+        else if (!root.activeFocus && Greeter.ready) Qt.callLater(root.check_focus);
+    }
     onVisibleChanged: if (root.activeFocus && root.visible) Greeter.mark_ready()
+
+    // A skin took the keyboard (as on the lock, Lock.qml): take it back and drop the skin. A screen whose window is no
+    // longer active lost it to the compositor, not to the skin.
+    function check_focus() {
+        if (root.activeFocus || !root.Window.active || root.Window.activeFocusItem === root) return;
+        root.forceActiveFocus();
+        Greeter.skin_fail("focus taken");
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -32,12 +43,20 @@ Item {
         id: skin_loader
         anchors.fill: parent
 
-        Component.onCompleted: {
-            const name = Greeter.skin;
-            if (name !== "simple") skin_loader.setSource(Qt.resolvedUrl("features/lock/skins/" + name.charAt(0).toUpperCase() + name.slice(1) + ".qml"), { ctx: Greeter.ctx });
-            if (name === "simple" || skin_loader.status === Loader.Error) skin_loader.setSource(Qt.resolvedUrl("GreeterSimple.qml"), { ctx: Greeter.ctx });
+        function load(file) {
+            if (file !== "") skin_loader.setSource(Qt.resolvedUrl("features/lock/skins/" + file), { ctx: Greeter.ctx });
+            if (file === "" || skin_loader.status === Loader.Error) skin_loader.setSource(Qt.resolvedUrl("GreeterSimple.qml"), { ctx: Greeter.ctx });
             const ms = skin_loader.item ? skin_loader.item.unlock_ms : undefined;
             Greeter.unlock_ms = typeof ms === "number" ? ms : 0;
+        }
+
+        Component.onCompleted: skin_loader.load(Greeter.skin_failed ? "" : Greeter.skin_file)
+
+        Connections {
+            target: Greeter
+            function onSkin_failedChanged() {
+                if (Greeter.skin_failed) skin_loader.load("");
+            }
         }
     }
 

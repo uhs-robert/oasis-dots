@@ -12,6 +12,7 @@ import qs.features.lock.skins
 import qs.features.lock.skins.ui
 import qs.features.popups
 import qs.features.audio
+import "skins/ui/SkinWatch.js" as SkinRules
 
 // The session lock: one surface per screen, unlocked only by a PAM success.
 Singleton {
@@ -57,6 +58,13 @@ Singleton {
     property bool music_armed: false
     property bool insert: false
     property bool arm_on_engage: false
+    // Set when the skin hit a runtime error during this lock: every screen shows the generic one until the next lock.
+    property bool skin_failed: false
+    property string skin_failed_name: ""
+    readonly property url generic_url: Qt.resolvedUrl("LockScreen.qml")
+    // True for the moment engage() sets `locked`: the watcher's start marker must reach the log before the skin loads,
+    // or an error the skin throws while loading would come before the marker and never count.
+    property bool engaging: false
     readonly property string flag_script: Quickshell.shellDir + "/scripts/lock-flag"
     readonly property var backdrop_files: {
         try {
@@ -72,6 +80,7 @@ Singleton {
     // A manual lock starts its music right away; an automatic one (`auto`) waits for the first key.
     function lock(auto) {
         if (persist.locked) return "locked";
+        root.clear_skin_failure();
         if (capture.running) {
             if (!auto) root.arm_on_engage = true;
             return "ok";
@@ -93,11 +102,14 @@ Singleton {
         if (root.arm_on_engage) root.arm_music();
         root.arm_on_engage = false;
         live_ctx.scene = "";
+        root.clear_skin_failure();
         root.wake();
         key_grace_timer.stop();
         persist.held = false;
         persist.backdrops = JSON.stringify(files);
+        root.engaging = true;
         persist.locked = true;
+        root.engaging = false;
         if (!session_lock.locked) {
             persist.locked = false;
             root.drop_backdrop();
@@ -114,7 +126,7 @@ Singleton {
     function wants_backdrop(style_name) {
         const url = String(root.skin_url(style_name));
         if (root.backdrop_skins.some(skin => String(skin) === url)) return true;
-        return Style.lock_backdrop !== "off" && url === String(Qt.resolvedUrl("LockScreen.qml"));
+        return Style.lock_backdrop !== "off" && url === String(root.generic_url);
     }
 
     function drop_backdrop() {
@@ -213,22 +225,48 @@ Singleton {
         persist.locked = false;
         root.drop_backdrop();
         Quickshell.execDetached([root.flag_script, "clear"]);
+        if (root.skin_failed_name !== "") {
+            console.info("Lock: telling the owner the " + root.skin_failed_name + " skin failed");
+            Quickshell.execDetached(["notify-send", "-a", "Lock", "-i", "system-lock-screen", "Lock skin " + root.skin_failed_name + " failed", "The generic screen was used."]);
+            root.skin_failed_name = "";
+        }
     }
 
-    // The style's skins/<Name>.qml, else the generic screen; `style_name` defaults to the lock's own.
+    // The style's skins/<Name>.qml, else the generic screen; `style_name` defaults to the lock's own, which is the
+    // generic screen once its skin failed during this lock.
     function skin_url(style_name) {
+        if (!style_name && root.skin_failed) return root.generic_url;
         return LockSkins.url_for(style_name || Style.lock_name);
     }
 
-    // True when `skin` defines handle_key(event) and it returns exactly true; a throwing skin takes nothing.
-    function skin_takes(event, skin) {
-        if (!skin || typeof skin.handle_key !== "function") return false;
+    readonly property bool skin_is_styled: String(LockSkins.url_for(Style.lock_name)) !== String(root.generic_url)
+
+    // "taken" when `skin` defines handle_key(event) and it returns exactly true, "threw" when it throws, else "no".
+    // The caller decides what a throw costs: the lock and the preview each swap only their own screen.
+    function skin_key_result(event, skin) {
+        if (!skin || typeof skin.handle_key !== "function") return "no";
         try {
-            return skin.handle_key(event) === true;
+            return skin.handle_key(event) === true ? "taken" : "no";
         } catch (e) {
             console.warn("Lock: skin handle_key failed: " + e);
-            return false;
+            return "threw";
         }
+    }
+
+    // Shows the generic screen on every output for the rest of this lock. Only the loaders change: the buffer, INSERT,
+    // the PAM conversation and the unlock timer stay as they are. Skipped once PAM succeeded, so the unlock animation plays.
+    function skin_fail(reason) {
+        if (!persist.locked || root.granted || root.skin_failed || !root.skin_is_styled) return;
+        const name = Style.lock_name;
+        console.warn("Lock: skin " + LockSkins.file_for(name) + " failed at runtime (" + reason + "), showing the generic screen");
+        root.skin_failed_name = Style.label(name);
+        live_ctx.scene = "";
+        root.skin_failed = true;
+    }
+
+    function clear_skin_failure() {
+        root.skin_failed = false;
+        root.skin_failed_name = "";
     }
 
     // A held Enter, F11 or F12 would confirm the power or firmware item it just armed after the repeat delay, so their repeats are dropped.
@@ -260,9 +298,14 @@ Singleton {
         const was_insert = root.insert;
         if (event.key === Qt.Key_Escape && root.insert && root.buffer === "" && !root.checking) root.insert = false;
         const normal = !root.insert && !root.checking && root.buffer === "" && root.prompt === "";
-        if (normal && root.skin_takes(event, skin)) {
-            event.accepted = true;
-            return;
+        const route = normal ? SkinRules.offer_key(event.key, event.text, ctrl) : "host";
+        if (route !== "host") {
+            const result = root.skin_key_result(event, skin);
+            if (result === "threw") root.skin_fail("handle_key threw");
+            if (result === "taken" && route === "skin") {
+                event.accepted = true;
+                return;
+            }
         }
         if (was_insert && !root.insert) {
             event.accepted = true;
@@ -396,9 +439,20 @@ Singleton {
 
             // Keys live here, not in the loaded screen, so a broken screen still takes the password.
             Item {
+                id: key_host
                 anchors.fill: parent
                 focus: true
                 Keys.onPressed: event => root.key(event, screen_loader.item)
+                onActiveFocusChanged: if (!key_host.activeFocus && persist.locked) Qt.callLater(key_host.check_focus)
+
+                // A skin took the keyboard (G2). A surface that lost it because the compositor focused another output's
+                // lock is not a theft: its window is no longer active.
+                function check_focus() {
+                    if (!persist.locked || key_host.activeFocus || !key_host.Window.active) return;
+                    if (key_host.Window.activeFocusItem === key_host) return;
+                    key_host.forceActiveFocus();
+                    root.skin_fail("focus taken");
+                }
 
                 ModeIndicator {
                     z: 1000
@@ -411,12 +465,21 @@ Singleton {
                     id: screen_loader
                     anchors.fill: parent
 
-                    Component.onCompleted: {
-                        screen_loader.setSource(root.skin_url(), { ctx: live_ctx });
-                        if (screen_loader.status === Loader.Error) screen_loader.setSource(Qt.resolvedUrl("LockScreen.qml"), { ctx: live_ctx });
+                    function load(url) {
+                        screen_loader.setSource(url, { ctx: live_ctx });
+                        if (screen_loader.status === Loader.Error) screen_loader.setSource(root.generic_url, { ctx: live_ctx });
                         if (screen_loader.item && "screen_name" in screen_loader.item) screen_loader.item.screen_name = Qt.binding(() => surface.screen ? surface.screen.name : "");
                         const ms = screen_loader.item ? screen_loader.item.unlock_ms : undefined;
                         root.unlock_ms = typeof ms === "number" ? ms : 0;
+                    }
+
+                    Component.onCompleted: screen_loader.load(root.skin_url())
+
+                    Connections {
+                        target: root
+                        function onSkin_failedChanged() {
+                            if (root.skin_failed) screen_loader.load(root.generic_url);
+                        }
                     }
                 }
 
@@ -445,6 +508,14 @@ Singleton {
     Connections {
         target: Qt.application
         function onAboutToQuit() { root.quitting = true; }
+    }
+
+    // Off while the generic screen shows: it has nothing left to swap to.
+    SkinWatch {
+        owner: "Lock"
+        active: (root.engaging || persist.locked) && root.skin_is_styled && !root.skin_failed && !root.granted
+        skin_file: LockSkins.file_for(Style.lock_name)
+        onFailed: first_line => root.skin_fail(first_line)
     }
 
     Process {

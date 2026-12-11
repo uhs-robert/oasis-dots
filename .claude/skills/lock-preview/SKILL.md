@@ -26,7 +26,24 @@ In the preview: Esc and `q` close it, digits 1-5 switch fake phases (5 is the sc
 `just greeter-preview` opens one `FloatingWindow`, which skips the per-screen `PanelWindow` path the login screen takes on hardware; that hid the G3b font-order bug (#1028). To exercise the real path:
 
 ```
-.claude/skills/lock-preview/greeter-preview.sh [--scale 1.6] [--size 2560x1600] [--out PATH]
+.claude/skills/lock-preview/greeter-preview.sh [--name greeter] [--scale 1.6] [--size 2560x1600] [--out PATH] [--extra-skin FILE] [--style NAME] [--wait SECS] [--check-log]
 ```
 
-It stages the greeter from this checkout, brings up a shadow `greeter` at that size and scale (Hyprland rejects a scale that does not divide the size), and runs the staged greeter with `env -i`, a throwaway HOME and no `FONTCONFIG_FILE`, so only the bundled fonts can supply Barlow. `QS_GREETER_SCREENS=1` makes the preview build its screens instead of the window; it is opt-in because those windows are an exclusive-keyboard overlay. It prints the `greeter: fonts_ready=<bool> at screen build` log line and the `qs-greeter` layer PNG, then takes the shadow down. `fonts_ready=true` and a Barlow title is a pass; `false` or a wide fallback title is the G3b bug. Never set `QS_GREETER_SCREENS` outside a shadow.
+It stages the greeter from this checkout, brings up a shadow (`--name`, default `greeter`) at that size and scale (Hyprland rejects a scale that does not divide the size), and runs the staged greeter with `env -i`, a throwaway HOME and no `FONTCONFIG_FILE`, so only the bundled fonts can supply Barlow. `QS_GREETER_SCREENS=1` makes the preview build its screens instead of the window; it is opt-in because those windows are an exclusive-keyboard overlay. It prints the `greeter: fonts_ready=<bool> at screen build` log line and the `qs-greeter` layer PNG, then takes the shadow down. `fonts_ready=true` and a Barlow title is a pass; `false` or a wide fallback title is the G3b bug. Never set `QS_GREETER_SCREENS` outside a shadow.
+
+`--extra-skin FILE` copies a skin into the staged tree and `--style NAME` makes the staged greeter show it (it reads a temp data dir instead of `/var/lib/qs-greeter`). Neither touches the repo or `/etc/greetd`. `--wait SECS` waits that long before the screenshot (default 2). `--check-log` prints the greeter's pid and its skin and watcher log lines, and exits 3 on any WARN line from a skin file.
+
+## Skin fallback tests
+
+A skin that hits a script error at run time is swapped for the generic screen (the lock README's skin contract). Two scripts test it, both in their own shadows:
+
+```
+.claude/skills/lock-preview/skin-walk.sh [--name skinwalk] [--with-fixture] [skin...]   # pre-merge: fails on any skin warning
+.claude/skills/lock-preview/fallback-test.sh [--name fbtest] [--out DIR] [--keep] [test...]   # the swap's risky paths
+```
+
+`skin-walk.sh` is the `lock-skin-walk` check step. Per skin it opens the preview, walks phases 1-5, then `i`, a letter, Return and Shift+Return, and fails on any new WARN line from `features/lock/skins/` (a missing avatar and the known bugs in `skin-walk.baseline` excepted; delete a baseline line in the PR that fixes it). Then it runs `greeter-preview.sh --style <skin> --check-log`. `--with-fixture` adds the broken fixture, so the walk must fail. It takes a few minutes.
+
+`fallback-test.sh` locks the shadow's own Hyprland, never the owner's screen, and never sends Return to a lock (that starts real PAM, and wrong tries count towards `pam_faillock`). It patches a test IPC target `lock_test` into the shadow's copy of `Lock.qml` only (snapshot, grant, checking, typing, style) and refuses to write outside the shadow's config copy. Tests: `lifecycle` (one `qs log` watcher per lock or preview, none after unlock, a quick relock or a reload), `checking` (a swap keeps the buffer and the PAM state), `unlock` (a failure around the grant never stops the unlock), `monitors` (a second output: one screen's failure swaps both, moving focus is no theft), `other` (another skin's errors), `late` (an ended lock's errors), `keys` and `guards` (the key and focus guards), `dead` (no working `qs`: nothing swaps, nothing retries) and `greeter`. It prints one `ok` or `FAIL` line per check and the shots to read. About 6 minutes.
+
+`fixtures/Broken.qml` is the skin both use. It lives outside every skin folder, so the live system never sees it. The first word of `$XDG_RUNTIME_DIR/broken-skin-mode` picks its failure when it loads (see the file's header); without the file it throws while loading.

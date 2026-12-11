@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.theme
+import qs.features.lock.skins.ui
+import "skins/ui/SkinWatch.js" as SkinRules
 
 // A lock skin in a plain overlay window with fake auth state; never touches the session lock or PAM.
 Scope {
@@ -14,6 +16,9 @@ Scope {
     property string held_screen_name: ""
     // A tint to show instead of Style.lock_tint, or "".
     property string tint: ""
+    // The previewed skin hit a runtime error: the generic screen shows until the next load. The real lock is untouched.
+    property bool skin_failed: false
+    readonly property string skin_file: root.skin === "" || root.skin === "simple" ? "" : root.skin.charAt(0).toUpperCase() + root.skin.slice(1) + ".qml"
 
     // `name` is a style, or "" for the lock's own; returns "ok" or "unknown".
     function open(name, tint) {
@@ -47,6 +52,7 @@ Scope {
     function close() {
         replay.stop();
         root.shown = false;
+        root.skin_failed = false;
         root.tint = "";
         loader.source = "";
         fake.backdrops = {};
@@ -67,14 +73,27 @@ Scope {
     }
 
     function load() {
-        if (root.skin === "simple") {
-            loader.setSource(Qt.resolvedUrl("LockScreen.qml"), { ctx: fake });
+        root.skin_failed = false;
+        if (root.skin_file === "") {
+            root.load_url(Qt.resolvedUrl("LockScreen.qml"));
         } else {
-            const file = root.skin.charAt(0).toUpperCase() + root.skin.slice(1) + ".qml";
-            loader.setSource(Qt.resolvedUrl("skins/" + file), { ctx: fake });
-            if (loader.status === Loader.Error) loader.setSource(Qt.resolvedUrl("LockScreen.qml"), { ctx: fake });
+            root.load_url(Qt.resolvedUrl("skins/" + root.skin_file));
+            if (loader.status === Loader.Error) root.load_url(Qt.resolvedUrl("LockScreen.qml"));
         }
+    }
+
+    function load_url(url) {
+        loader.setSource(url, { ctx: fake });
         if (loader.item && "screen_name" in loader.item) loader.item.screen_name = root.held_screen_name;
+    }
+
+    // The preview's copy of Lock.skin_fail: the fake state stays as it is.
+    function skin_fail(reason) {
+        if (!root.shown || root.skin_failed || root.skin_file === "" || fake.granted) return;
+        console.warn("LockPreview: skin " + root.skin_file + " failed at runtime (" + reason + "), showing the generic screen");
+        fake.scene = "";
+        root.skin_failed = true;
+        root.load_url(Qt.resolvedUrl("LockScreen.qml"));
     }
 
     // Each phase starts from a fresh skin, so an unlock's collapsed tube never carries over.
@@ -126,6 +145,13 @@ Scope {
         }
     }
 
+    SkinWatch {
+        owner: "LockPreview"
+        active: root.shown && root.skin_file !== "" && !root.skin_failed && !fake.granted
+        skin_file: root.skin_file
+        onFailed: first_line => root.skin_fail(first_line)
+    }
+
     Timer {
         id: replay
         onTriggered: {
@@ -148,8 +174,30 @@ Scope {
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Item {
+            id: key_host
             anchors.fill: parent
             focus: true
+
+            // As on the lock (Lock.qml): a skin that takes the keyboard loses the preview.
+            onActiveFocusChanged: if (!key_host.activeFocus && root.shown) Qt.callLater(key_host.check_focus)
+
+            function check_focus() {
+                if (!root.shown || key_host.activeFocus || !key_host.Window.active) return;
+                if (key_host.Window.activeFocusItem === key_host) return;
+                key_host.forceActiveFocus();
+                root.skin_fail("focus taken");
+            }
+
+            // True when the skin consumed the key. `i` goes to the skin too but always enters INSERT, and Backspace never reaches it (SkinWatch.js).
+            function skin_took(event) {
+                if (fake.granted || fake.insert || fake.buffer_length !== 0) return false;
+                const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.AltModifier);
+                const route = SkinRules.offer_key(event.key, event.text, ctrl);
+                if (route === "host") return false;
+                const result = Lock.skin_key_result(event, loader.item);
+                if (result === "threw") root.skin_fail("handle_key threw");
+                return result === "taken" && route === "skin";
+            }
 
             // Esc or q closes; 1-5 pick idle, typing, wrong, unlock, saver; a held Enter, F11 or F12 does nothing, as on the lock; the skin's handle_key goes next; other keys type, Enter fails, Shift+Enter unlocks.
             Keys.onPressed: event => {
@@ -157,7 +205,7 @@ Scope {
                 if (event.key === Qt.Key_Escape || event.text === "q") root.close();
                 else if (event.text in phases) root.phase(phases[event.text]);
                 else if (Lock.held_confirm_key(event)) {
-                } else if (!fake.granted && !fake.insert && fake.buffer_length === 0 && Lock.skin_takes(event, loader.item)) {
+                } else if (key_host.skin_took(event)) {
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     if (event.modifiers & Qt.ShiftModifier) root.fake_unlock();
                     else root.fake_fail();
