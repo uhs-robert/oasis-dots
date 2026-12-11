@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-merge check: walks every lock skin through the preview's phases and keys in a shadow, then loads it on a staged
+# Pre-merge check, run as the lock-skin-walk step of lib/check.sh: walks every lock skin through the preview's phases and keys in a shadow, then loads it on a staged
 # login screen, and fails on any skin warning in the log. The lock swaps a skin that errors at run time for the generic
 # screen; this catches the error before a merge, the Unable-to-assign warnings included.
 #
