@@ -23,13 +23,13 @@ Transient notifications (`notify-send --transient`) are shown as toasts but neve
 
 ### Reticle toasts
 
-With `card_layout: "peak"` each toast is a mini bracket popup (`styles/reticle/widgets/PeakToast.qml`): a title strip with the index, the app name and a level chip (NEW, LOW or CRITICAL), the summary, up to three lines of body, then `[Enter] Open`, `[D] Dismiss` and one keyed button per app action, with the time at the right. Every chip uses the accent and only a critical toast uses the error color, for its chip and its left edge. There is no timer bar. In the drawer the cards split on rules and draw no brackets; with the frame off each floats with its own four corner brackets.
+With `card_layout: "reticle"` each toast is a mini bracket popup (`styles/reticle/widgets/PeakToast.qml`): a title strip with the index, the app name and a level chip (NEW, LOW or CRITICAL), the summary, up to three lines of body, then `[Enter] Open`, `[D] Dismiss` and one keyed button per app action, with the time at the right. Every chip uses the accent and only a critical toast uses the error color, for its chip and its left edge. There is no timer bar. In the drawer the cards split on rules and draw no brackets; with the frame off each floats with its own four corner brackets.
 
 On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and `l` move between Open and the actions, `Enter` runs the focused button and `d` dismisses.
 
 ## Center
 
-`NotificationsPopup.qml` shows the history on the tabs All, Apps and Critical, newest first or by app name (`[` and `]`). With `popup_layout: "peak"` it opens on Apps, one row per app with a count box (error color while the app holds an unread critical notification), and the app of the latest activity open in place. One app is open at a time.
+`NotificationsPopup.qml` shows the history on the tabs All, Apps and Critical, newest first or by app name (`[` and `]`). With `popup_layout: "reticle"` it opens on Apps, one row per app with a count box (error color while the app holds an unread critical notification), and the app of the latest activity open in place. One app is open at a time.
 
 `j` and `k` move over the rows, `l` or `Enter` opens an app and `h` folds it, `Enter` on a note opens it, and `d` or `x` dismisses the note or, on an app row, the whole app with no confirm. `l` on a note with app actions moves onto them. `1` to `3` pick a tab, `t` toggles Do Not Disturb and `C` clears all, as in the other styles.
 

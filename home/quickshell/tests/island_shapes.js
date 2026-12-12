@@ -653,6 +653,15 @@ for (const [name, data] of [["an empty file", {}], ["only a version", { version:
   try { run_load(data); } catch (e) { ok = false; }
   expect(ok, "load_options threw on " + name);
 }
+// The key list the migration renames is the set of choice rows that offer "reticle", read from Style.qml, so a new borrowable row cannot be missed.
+const reticle_rows = [];
+for (const [, key, list] of style.matchAll(/out\.push\(\{ key: "(\w+)"[^\n]*?choices: root\.(\w+)/g)) {
+  const array = style.match(new RegExp("property var " + list + ": (\\[[^\\]]*\\])$", "m"));
+  const choices = array ? JSON.parse(array[1]) : list === "bar_icon_sets" ? Array.from(read("styles/IconSets.js").matchAll(/^    "(\w+)": /gm), m => m[1]) : [];
+  if (choices.indexOf("reticle") >= 0) reticle_rows.push(key);
+}
+expect(reticle_rows.length >= 7, "found only " + reticle_rows.length + " choice rows offering reticle");
+expect(JSON.stringify(reticle_rows.slice().sort()) === JSON.stringify(vm.runInContext("borrowed_peak_keys", M).slice().sort()), "borrowed_peak_keys differs from the choice rows offering reticle: " + reticle_rows.join(","));
 const borrowed = M.peak_to_reticle({ version: 5, tie: { popup_layout: "peak", osd_layout: "hud", bar_icon_set: "peak" }, peak: { corner_style: "pixel" } });
 expect(borrowed.tie.popup_layout === "reticle" && borrowed.tie.bar_icon_set === "reticle" && borrowed.tie.osd_layout === "hud", "a borrowed peak layout value was not renamed");
 expect(M.renamed_style("peak", { peak: "reticle" }) === "reticle" && M.renamed_style("reticle", { peak: "reticle" }) === "reticle", "renamed_style maps peak once and leaves reticle");

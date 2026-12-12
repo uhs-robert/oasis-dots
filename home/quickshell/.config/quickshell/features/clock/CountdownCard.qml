@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.styles.reticle.widgets
 
-// The clock popup's countdown card, drawn when Style.clock_layout is "card" (peak): an outlined box with the meeting's time, title and a status word, a 15-block
+// The clock popup's countdown card, drawn when Style.clock_layout is "card" (reticle): an outlined box with the meeting's time, title and a status word, a 15-block
 // gauge (one block per minute of the lead-in) and a scale line. Every input is a plain property so a shot with fake
 // values checks it; the caller (ClockPopup) reads the calendar and decides the words.
 Item {
