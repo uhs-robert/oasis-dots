@@ -77,6 +77,7 @@ ipc demo card clear keys mask           # the demo overlay for README captures
 ipc hyprvim_prompt open close           # called by the hyprvim plugin
 ipc hyprvim_whichkey open close         # called by the hyprvim plugin
 ipc lock lock_auto preview preview_close state  # idle lock and the lock-preview tooling; lock.open is the command
+ipc lock handoff                        # scripts only: lock-flag and lock-screen.sh call it before hyprlock
 ipc notifications close focus_toast get_dnd get_last has_toast history open  # queries and drivers of the notification surfaces; toggle_dnd, clear_all and the dismiss calls are actions
 ipc osd state                           # a state query
 ipc overview act save_session state     # the overview's own driver and queries; overview.toggle and close are actions
