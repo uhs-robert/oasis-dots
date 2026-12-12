@@ -830,6 +830,44 @@ player() {
   wait_for 100 player_listed || die "the fake player did not appear on the shadow's bus within 5 s; see $logs/player.log"
 }
 
+tray_registered() { grep -q '^registered' "$logs/tray.log" 2>/dev/null; }
+
+# Fake tray apps on the shadow's private bus, registered with the bar's own StatusNotifierWatcher. Each dbusmenu Event
+# they get is a line in logs/tray.log, so `clicked` lines count the menu picks that reached an app. `relayout` makes
+# every app announce a new menu layout with its "Open" entry under a new id, and `drop` makes the first app leave the
+# tray. Like the player, it starts from shadow_env, a second start replaces the first, and stop on a dead one is a no-op.
+tray() {
+  set_name "${1:-}"
+  local action=${2:-}
+  [[ $action =~ ^(start|stop|relayout|drop)$ ]] || die "usage: shadow.sh tray <name> {start [--items N]|stop|relayout|drop}"
+  shift 2
+  case $action in
+  stop)
+    kill_session tray
+    return 0
+    ;;
+  relayout | drop)
+    session_running tray || die "no fake tray runs in shadow '$name'; run: shadow.sh tray $name start"
+    pkill "-$([[ $action == relayout ]] && echo USR1 || echo USR2)" -s "$(<"$base/tray.sid")" -f fake_tray.py
+    return 0
+    ;;
+  esac
+  local -a opts=()
+  while (($# > 0)); do
+    case $1 in
+    --items) opts+=("$1" "${2?$1 needs a value}") ;;
+    *) die "unknown tray option '$1'" ;;
+    esac
+    shift 2
+  done
+  [[ -S $runtime/bus ]] || die "shadow '$name' has no bus at $runtime/bus; run: shadow.sh up $name"
+  kill_session tray
+  : >"$logs/tray.log"
+  setsid "${shadow_env[@]}" python3 "$skill_dir/fake_tray.py" "${opts[@]}" >>"$logs/tray.log" 2>&1 </dev/null &
+  echo "$!" >"$base/tray.sid"
+  wait_for 100 tray_registered || die "the fake tray apps did not register on the shadow's bus within 5 s; see $logs/tray.log"
+}
+
 # The fake app's audio: stereo 48 kHz s16 on stdout, a sine swept from <base> to 5x <base> and back every 6 s under a
 # slow tremolo with a faint noise floor, so the meters rise and fall and the piano roll's active bars travel. A steady
 # sine would draw one frozen bar. It only ever reaches the null sink.
@@ -943,7 +981,7 @@ status_one() {
   echo "$name: up, ${#pids[@]} processes, $(pss_mb "${pids[@]}") MB PSS, size $(cat "$base/size" 2>/dev/null || echo unknown), source $source"
   echo "  runtime $runtime, signature $(cat "$base/signature" 2>/dev/null || echo none)"
   local component sid
-  for component in qs keyboard hypr host bus player audio wireplumber pipewire; do
+  for component in qs keyboard hypr host bus player tray audio wireplumber pipewire; do
     sid=$(cat "$base/$component.sid" 2>/dev/null || true)
     if [[ -n $sid ]] && pgrep -s "$sid" >/dev/null; then echo "  $component: running (session $sid)"; else echo "  $component: not running"; fi
   done
@@ -991,7 +1029,7 @@ teardown() {
     component=${sid_file##*/}
     kill_session "${component%.sid}"
   done
-  for component in player audio wireplumber qs pipewire keyboard hypr host bus; do kill_session "$component"; done
+  for component in player tray audio wireplumber qs pipewire keyboard hypr host bus; do kill_session "$component"; done
   if mountpoint -q "$runtime/gvfs" 2>/dev/null; then fusermount -u "$runtime/gvfs" || fusermount -uz "$runtime/gvfs"; fi
   # Strays outside the recorded sessions (a service the bus activated, a daemonized child) get one sweep.
   for pid in $(shadow_pids); do
@@ -1027,7 +1065,7 @@ down() {
   fi
 }
 
-usage="usage: shadow.sh {up <name> [--size WxH] [--desktop] [--no-audio] [--from DIR|<branch>...]|spawn <name> [<command>...]|ipc <name> <ipc call args>|action <name> <action id> [params...]|player <name> {start|stop} [--title T] [--artist A]|audio <name> {start|stop} [--freq HZ]|volume <name> {0-100|mute|unmute}|brightness <name> <1-100>|keys <name> <wtype args>|voxtype <name> {idle|recording|transcribing}|hyprctl <name> <args>|wait <name> {popup|osd|clickhints} {<what>|open|closed} [--timeout SECONDS]|shot <name> [<layer namespace>] [--pad N] [--out PATH]|status [<name>]|down <name> [--keep]}"
+usage="usage: shadow.sh {up <name> [--size WxH] [--desktop] [--no-audio] [--from DIR|<branch>...]|spawn <name> [<command>...]|ipc <name> <ipc call args>|action <name> <action id> [params...]|player <name> {start|stop} [--title T] [--artist A]|tray <name> {start [--items N]|stop|relayout|drop}|audio <name> {start|stop} [--freq HZ]|volume <name> {0-100|mute|unmute}|brightness <name> <1-100>|keys <name> <wtype args>|voxtype <name> {idle|recording|transcribing}|hyprctl <name> <args>|wait <name> {popup|osd|clickhints} {<what>|open|closed} [--timeout SECONDS]|shot <name> [<layer namespace>] [--pad N] [--out PATH]|status [<name>]|down <name> [--keep]}"
 cmd=${1:-}
 (($# > 0)) && shift
 # Sourced by the tests, it only defines the functions.
@@ -1039,6 +1077,7 @@ action) action "$@" ;;
 keys) keys "$@" ;;
 voxtype) set_voxtype "$@" ;;
 player) player "$@" ;;
+tray) tray "$@" ;;
 audio) audio "$@" ;;
 volume) volume "$@" ;;
 brightness) brightness "$@" ;;
