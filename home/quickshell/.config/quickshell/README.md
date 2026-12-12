@@ -101,7 +101,6 @@ Every function the shell exposes, with its typed signature and, where an action 
 | `lock` | `preview_close(): string` |  |
 | `lock` | `state(): string` |  |
 | `lock` | `handoff(): string` |  |
-| `lock` | `released(): string` |  |
 | `media` | `jump_to_tab(): string` | `media.jump_to_tab` |
 | `notifications` | `toggle_dnd(): void` | `notifications.toggle_dnd` |
 | `notifications` | `get_dnd(): bool` |  |
@@ -192,7 +191,7 @@ Notes on the targets whose names do not say enough:
 
 - `transition`: `play <kind or style>` takes a transition kind or a style name.
 - `picker`: `open_with <name> <arg>` opens the picker and hands `arg` to its provider: `delete` for `clipboard`, the file manager for `dirs`, a set for `emoji`, a submap for `keybinds`, the spec path for `choices`. `answer <token> <text>`, `expand <index> <token>` and `cancel <token>` are voice answers to the open picker (see [Voice answers](features/launcher/README.md#voice-answers)).
-- `lock`: `preview <style>` previews a lock style; `lock_auto` waits for the first key before the music starts. `handoff` and `released` are for the scripts that start hyprlock; see the [lock README](features/lock/README.md).
+- `lock`: `preview <style>` previews a lock style; `lock_auto` waits for the first key before the music starts. `handoff` is for the scripts that start hyprlock; see the [lock README](features/lock/README.md).
 - `sound`: `play <kind>` plays a Theme audio sound if its category is on; `play alarm` always rings.
 - `overview`: `state` is `open` or `closed`; for `act <verb> <args>` see [Workspace overview and voice](features/overview/README.md).
 - `notifications`: `get_last` returns the newest history entry as JSON; see [Notifications](features/notifications/README.md).

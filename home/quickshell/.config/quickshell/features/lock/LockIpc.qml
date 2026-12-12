@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Io
 
-// The one unlock here is released(), and only for a lock a hyprlock replaced; otherwise only a PAM success ends the lock.
+// No unlock here: only a PAM success ends the lock.
 Scope {
     id: root
 
@@ -14,7 +14,8 @@ Scope {
         // Creates the Lock singleton at startup, so locking never waits on it.
         readonly property bool locked: Lock.locked
 
-        // "ok" when a new lock starts, "locked" when one is already up, "failed" otherwise.
+        // "ok" when a new lock starts, "locked" when one is already up, "handed-off" when a hyprlock replaced it, "failed"
+        // otherwise.
         function lock(): string {
             return Lock.lock();
         }
@@ -42,12 +43,6 @@ Scope {
         // For lock-flag and lock-screen.sh, just before they start hyprlock. Returns the state it leaves.
         function handoff(): string {
             return Lock.hand_off();
-        }
-
-        // For lock-flag and lock-screen.sh, after their hyprlock exited with success. "checking" while the bar confirms
-        // that no hyprlock runs before it drops the replaced lock, "refused" when it holds no handed-off lock.
-        function released(): string {
-            return Lock.release();
         }
     }
 }
