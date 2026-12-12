@@ -5,7 +5,6 @@
 
 ipc="$HOME/.config/hypr/scripts/qs-ipc"
 flag_script="$HOME/.config/quickshell/scripts/lock-flag"
-restart_bar="$HOME/.config/hypr/scripts/restart-bar.sh"
 lock_fn=lock
 [ "${1:-}" = "--auto" ] && lock_fn=lock_auto
 pidof hyprlock >/dev/null && exit 0
@@ -27,7 +26,7 @@ fallback() {
   [ -x "$flag_script" ] && "$flag_script" clear
   # Released first, so a lock during the restart can still start its own hyprlock.
   exec 9>&-
-  [ "$(timeout 1 "$ipc" call lock state 2>/dev/null)" = handed-off ] && "$restart_bar" stop && "$restart_bar" start
+  [ "$(timeout 1 "$ipc" call lock state 2>/dev/null)" = handed-off ] && [ -x "$flag_script" ] && "$flag_script" restart-bar
   exit 0
 }
 
