@@ -163,17 +163,18 @@ if ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
   else
     # The pull just changed the bar's files, so the running bar is often mid-reload and answers nothing, or "Not ready to
     # accept queries yet.", or something else odd, for a few seconds. Only "unlocked" or an explicit locked answer
-    # ("secure"; see Lock.state()) settles it: any other answer, "pending" while a lock engages included, is retried.
+    # ("secure", or "handed-off" while hyprlock holds the session; see Lock.state()) settles it: any other answer,
+    # "pending" while a lock engages included, is retried.
     for _ in $(seq 15); do
       state=$(timeout 3 "$ipc" call lock state 9>&- 2>/dev/null || true)
-      [[ $state == unlocked || $state == secure ]] && break
+      [[ $state == unlocked || $state == secure || $state == handed-off ]] && break
       sleep 1
     done
     # The last answer is named so a false "locked" or a bar that never settled can be diagnosed afterwards. Dying here,
     # before the record, is what makes the next run retry the restart.
     case $state in
     unlocked) ;;
-    secure) die "Quickshell changed but the screen is locked (lock state '$state'); the bar was not restarted and main is not recorded as applied; rerun just post-merge once unlocked" ;;
+    secure | handed-off) die "Quickshell changed but the screen is locked (lock state '$state'); the bar was not restarted and main is not recorded as applied; rerun just post-merge once unlocked" ;;
     *) die "Quickshell changed but the lock state never settled (last answer '${state:-none}'); the bar was not restarted and main is not recorded as applied; rerun just post-merge once unlocked" ;;
     esac
     use_live_hypr "restart the bar by hand"

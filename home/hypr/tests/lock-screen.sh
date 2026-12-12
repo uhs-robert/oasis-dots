@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Tests scripts/lock-screen.sh against a fake qs-ipc and stubs: the Quickshell lock first, hyprlock when the bar is not
-# running, does not answer or cannot lock. Clock and sleep are fake, so only the one real-time case waits (about 3s).
+# running, does not answer or cannot lock. Also the hyprlock of quickshell's scripts/lock-flag, which tells the bar the
+# same way. Clock and sleep are fake, so only the one real-time case waits (about 4s).
 # An unstubbed run locks the owner's screen, so PATH holds the stubs and a few named tools and nothing else, and the
 # test aborts before its first case if a dangerous command resolves anywhere else.
 set -u
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 script=$here/../.config/hypr/scripts/lock-screen.sh
+real_flag_script=$here/../../quickshell/.config/quickshell/scripts/lock-flag
 work=$(mktemp -d) || exit 1
 trap 'rm -rf "$work"' EXIT
 stubs=$work/stubs
@@ -48,10 +50,12 @@ reply=${replies[call < last ? call : last]}
 [ "$reply" = hang ] && exec "$REAL_SLEEP" 5
 echo "$reply"
 STUB
-# The real limit of 1s would cut off the fake qs-ipc on a loaded machine.
+# The real limit of 1s would cut off the fake qs-ipc on a loaded machine. The handoff alone gets 0.5s.
 cat >"$stubs/timeout" <<'STUB'
 #!/usr/bin/env bash
-[ "$1" = 1 ] || echo "unexpected: timeout $1" >>"$LOG"
+limit=1
+[ "${*: -1}" = handoff ] && [ "${2##*/}" = qs-ipc ] && limit=0.5
+[ "$1" = "$limit" ] || echo "unexpected: timeout $1 for ${*: -1}" >>"$LOG"
 [ "${REAL_TIME:-}" = 1 ] && TIME_LIMITED=1 exec "$REAL_TIMEOUT" "$@"
 shift
 TIME_LIMITED=1 exec "$@"
@@ -85,12 +89,14 @@ cat >"$stubs/date" <<'STUB'
 [ "$*" = +%s%N ] || echo "unexpected: date $*" >>"$LOG"
 cat "$WORK/clock"
 STUB
+# HYPRLOCK_EXIT=crash ends it with SIGSEGV.
 cat >"$stubs/hyprlock" <<'STUB'
 #!/usr/bin/env bash
 echo "hyprlock $*" >>"$LOG"
 echo "$EPOCHREALTIME" >"$WORK/hyprlock-at"
 read -r now <"$WORK/clock"
 echo $((now + HYPRLOCK_MS * 1000000)) >"$WORK/clock"
+[ "$HYPRLOCK_EXIT" = crash ] && kill -SEGV $$
 exit "$HYPRLOCK_EXIT"
 STUB
 chmod +x "$work/logger" "$ipc" "$stubs"/*
@@ -120,6 +126,19 @@ real_time=0
 expect() {
   local name=$1 expected=$2 out code
   shift 2
+  run_case "$script" "$@"
+  out=$(cat "$log")
+  checks=$((checks + 1))
+  if [ "$out" != "$expected" ] || [ "$code" -ne 0 ]; then
+    failures=$((failures + 1))
+    printf 'FAIL %s: exit %s\n--- expected\n%s\n--- got\n%s\n' "$name" "$code" "$expected" "$out" >&2
+  fi
+}
+
+# run_case <script> [args]: sets $code.
+run_case() {
+  local target=$1
+  shift
   : >"$log"
   echo 0 >"$work/ipc-calls"
   echo 0 >"$work/pidof-calls"
@@ -130,22 +149,20 @@ expect() {
   env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
     QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_MS="$hyprlock_ms" HYPRLOCK_EXIT="$hyprlock_exit" \
     REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
-    bash "$script" "$@" </dev/null >/dev/null 2>&1
+    bash "$target" "$@" </dev/null >/dev/null 2>&1
   code=$?
-  out=$(cat "$log")
-  checks=$((checks + 1))
-  if [ "$out" != "$expected" ] || [ "$code" -ne 0 ]; then
-    failures=$((failures + 1))
-    printf 'FAIL %s: exit %s\n--- expected\n%s\n--- got\n%s\n' "$name" "$code" "$expected" "$out" >&2
-  fi
 }
 
+lines() { printf '%s\n' "$@"; }
 ask='ipc call lock lock'
 state='ipc call lock state'
 wait_step='sleep [0.25]'
-hyprlock='hyprlock --immediate-render --no-fade-in'
+handoff='ipc call lock handoff'
+released='ipc call lock released'
+hyprlock_only='hyprlock --immediate-render --no-fade-in'
+# Every fallback tells the bar before hyprlock starts.
+hyprlock=$(lines "$handoff" "$hyprlock_only")
 clear_flag='lock-flag [clear]'
-lines() { printf '%s\n' "$@"; }
 
 hyprlock_from=1 expect "hyprlock already running: nothing" ""
 qs=down expect "no bar: hyprlock" "$hyprlock"
@@ -214,9 +231,38 @@ qs=down expect "another fallback holds the lock file: nothing" ""
 exec 8>&-
 qs=down hyprlock_from=2 expect "hyprlock started meanwhile: nothing" ""
 
-# A hyprlock that held the lock for over 1s ended in a real unlock.
-qs=down hyprlock_ms=1500 expect "a long hyprlock clears the lock flag" "$(lines "$hyprlock" "$clear_flag")"
-qs=down hyprlock_ms=1500 hyprlock_exit=1 expect "a failed hyprlock keeps the lock flag" "$hyprlock"
+# A hyprlock that held the lock for over 1s and exited 0 ended in a real unlock: only then may the bar drop the lock it
+# replaced. Anything else leaves the session to Hyprland and the bar locked.
+qs=down hyprlock_ms=1500 expect "a long hyprlock clears the flag, then releases" "$(lines "$hyprlock" "$clear_flag" "$released")"
+qs=down hyprlock_ms=1500 hyprlock_exit=1 expect "a failed hyprlock sends no release" "$hyprlock"
+qs=down hyprlock_ms=1500 hyprlock_exit=crash expect "a crashed hyprlock sends no release" "$hyprlock"
+qs=down hyprlock_ms=500 expect "a hyprlock under 1s never held the lock: no release" "$hyprlock"
+replies="ok handed-off" expect "handed-off while waiting counts as locked" "$(lines "$ask" "$state")"
+
+# lock-flag hyprlock <qs pid>: the bar's own fallback. It reaches that bar by pid, not through qs-ipc.
+flag_file=$work/runtime/qs-session-locked
+bar_handoff='qs [ipc] [--pid] [42] [call] [lock] [handoff]'
+bar_released='qs [ipc] [--pid] [42] [call] [lock] [released]'
+flag_expect() {
+  local name=$1 expected=$2 flag_left=$3 out left=no
+  shift 3
+  echo "sig 42" >"$flag_file"
+  run_case "$real_flag_script" "$@"
+  out=$(cat "$log")
+  [ -e "$flag_file" ] && left=yes
+  checks=$((checks + 1))
+  if [ "$out" != "$expected" ] || [ "$code" -ne 0 ] || [ "$left" != "$flag_left" ]; then
+    failures=$((failures + 1))
+    printf 'FAIL lock-flag %s: exit %s, flag left: %s\n--- expected\n%s\n--- got\n%s\n' "$name" "$code" "$left" "$expected" "$out" >&2
+  fi
+}
+hyprlock_ms=1500 flag_expect "long hyprlock: handoff, then released" \
+  "$(lines "$bar_handoff" "$hyprlock_only" "$bar_released")" no hyprlock 42
+hyprlock_ms=1500 hyprlock_exit=1 flag_expect "failed hyprlock: no release" "$(lines "$bar_handoff" "$hyprlock_only")" yes hyprlock 42
+hyprlock_ms=1500 hyprlock_exit=crash flag_expect "crashed hyprlock: no release" "$(lines "$bar_handoff" "$hyprlock_only")" yes hyprlock 42
+hyprlock_ms=500 flag_expect "short hyprlock: no release" "$(lines "$bar_handoff" "$hyprlock_only")" yes hyprlock 42
+hyprlock_ms=1500 flag_expect "no bar pid: no ipc" "$hyprlock_only" no hyprlock
+hyprlock_from=1 flag_expect "hyprlock already running: nothing" "" yes hyprlock 42
 
 echo "$((checks - failures))/$checks passed"
 exit $((failures ? 1 : 0))
