@@ -55,6 +55,7 @@ CASES = [
     ("home/hypr/.config/hypr/lib/state.lua", " hypr quickshell docsgen"),
     ("home/hypr/.config/hypr/lib/json.lua", " hypr install quickshell docsgen"),
     ("home/hypr/.config/hypr/scripts/lock-screen.sh", " hypr quickshell docsgen"),
+    ("home/quickshell/.config/quickshell/scripts/lock-flag", " hypr quickshell"),
     ("lib/install/greeter-monitors.lua", " install hypr"),
     # quickshell: the bar and every test of it. A handler file also feeds the generated IPC table.
     ("home/quickshell/.config/quickshell/shell.qml", " quickshell"),

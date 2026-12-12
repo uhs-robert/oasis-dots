@@ -124,6 +124,8 @@ PATH_SCOPES = [
     ("lib/check/steps/shaders.sh", "checkscope quickshell"),
     ("home/quickshell/.config/quickshell/scripts/frame-app-corners", "checkscope quickshell"),
     ("home/quickshell/.config/quickshell/*Ipc.qml", "docsgen quickshell"),
+    # home/hypr/tests/lock-screen.sh runs this script for real, so an edit reaches hypr too.
+    ("home/quickshell/.config/quickshell/scripts/lock-flag", "hypr quickshell"),
     ("home/quickshell/*", "quickshell"),
     # docsgen: the generated tables (keybinds from the keymaps under hypr, IPC from the handlers under quickshell).
     ("lib/check/steps/docs-generated.sh", "checkscope docsgen"),
