@@ -47,20 +47,11 @@ Popup {
 
     // Reticle lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
     // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
-    // holding a destroyed entry, so a row that opens a submenu hands over to the native flyout.
+    // holding a destroyed entry, so a row that opens a submenu hands over to the native flyout. TrayMenu holds both.
     property bool menu_inline: false
     property int menu_selected: -1
     property var menu_item: null
-    readonly property var menu_handle: root.menu_inline && root.menu_item ? root.menu_item.menu : null
-    readonly property var menu_rows: !root.menu_inline || !menu_opener.children ? [] : menu_opener.children.values.map(e => ({
-        entry: e,
-        text: e.text,
-        separator: e.isSeparator,
-        enabled: e.enabled,
-        check: e.buttonType === QsMenuButtonType.RadioButton ? "radio" : e.buttonType === QsMenuButtonType.CheckBox ? "box" : "",
-        checked: e.checkState === Qt.Checked,
-        submenu: e.hasChildren
-    }))
+    readonly property var menu_rows: root.menu_inline ? TrayMenu.rows : []
     readonly property string menu_title: (root.menu_item ? root.app_name(root.menu_item) : "") + " menu"
 
     // The entries load after the menu is set, so the cursor settles whenever the rows change.
@@ -69,9 +60,18 @@ Popup {
         if (root.menu_selected < 0 || root.menu_selected >= root.menu_rows.length || !Pt.selectable(root.menu_rows[root.menu_selected])) root.menu_selected = Pt.first_row(root.menu_rows);
     }
 
-    QsMenuOpener {
-        id: menu_opener
-        menu: root.menu_handle
+    onMenu_itemChanged: TrayMenu.show(root.menu_inline ? root.menu_item : null)
+    Component.onDestruction: {
+        // The flyout first: a submenu flyout holds only its entry, which goes with the menu that show(null) lets go.
+        TrayMenu.close_flyout();
+        TrayMenu.show(null);
+    }
+
+    Connections {
+        target: TrayMenu
+        function onFlyout_closed() {
+            root.suspend_grab = false;
+        }
     }
 
     readonly property bool is_open: Popups.open_name === "tray"
@@ -79,7 +79,10 @@ Popup {
         root.selected = 0;
         root.menu_inline = false;
     }
-    onMenu_inlineChanged: root.menu_selected = -1
+    onMenu_inlineChanged: {
+        root.menu_selected = -1;
+        TrayMenu.show(root.menu_inline ? root.menu_item : null);
+    }
     search_enabled: true
     search_rows: root.items.map(i => root.app_name(i) + " " + root.detail(i))
     search_cursor: root.selected
@@ -150,14 +153,6 @@ Popup {
         }
     }
 
-    QsMenuAnchor {
-        id: menu_anchor
-        anchor.edges: Edges.Bottom | Edges.Left
-        anchor.gravity: Edges.Bottom | Edges.Right
-        anchor.adjustment: PopupAdjustment.SlideX | PopupAdjustment.FlipX | PopupAdjustment.FlipY
-        onClosed: root.suspend_grab = false
-    }
-
     // Anchored to the row inside this popup so it opens next to it; the popup stays open underneath.
     function open_menu(item_data, source_item) {
         if (root.reticle_layout) {
@@ -169,13 +164,9 @@ Popup {
 
     function open_native_menu(item_data, source_item, menu_handle) {
         if (!item_data || !item_data.hasMenu || !source_item) return;
-        if (menu_anchor.visible) menu_anchor.close();
+        // After open_flyout, which closes an open flyout first and so clears the flag.
+        TrayMenu.open_flyout(menu_handle || item_data.menu, source_item);
         root.suspend_grab = true;
-        menu_anchor.menu = menu_handle || item_data.menu;
-        menu_anchor.anchor.item = source_item;
-        Qt.callLater(() => {
-            if (!menu_anchor.visible) menu_anchor.open();
-        });
     }
 
     function open_menu_inline(index) {
@@ -195,9 +186,7 @@ Popup {
             root.open_native_menu(root.menu_item, reticle_menu_view, row.entry);
             return;
         }
-        // Not Popups.after_close: closing the popup frees the dbusmenu item, so a trigger delayed past the close sends nothing.
-        row.entry.triggered();
-        Popups.close();
+        TrayMenu.trigger_after_close(row, index);
     }
 
     // h or Esc: back to the grid.

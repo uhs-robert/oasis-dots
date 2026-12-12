@@ -6,7 +6,7 @@ import qs.features.popups.frames
 import "ReticleTray.js" as Pt
 
 // Reticle's inline app menu, listed under the tray grid in place of the native flyout. A view over TrayPopup: `rows` is
-// its list of { text, separator, enabled, check, checked, submenu }, built from the item's QsMenuOpener, and the popup
+// its list of { text, separator, enabled, check, checked, submenu }, built from TrayMenu's opener for the item, and the popup
 // keeps the cursor and the keys. A selectable row shows a number key box (1 to 9) or a chevron when it opens a submenu, which the popup shows in the native flyout.
 ColumnLayout {
     id: root
