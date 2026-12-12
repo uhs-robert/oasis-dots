@@ -16,8 +16,8 @@ Popup {
 
     popup_name: "clock"
     title: root.card ? "Clock" : root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
-    preferred_width: root.peak_cal ? 780 : root.card ? 420 : 320
-    footer_override: root.peak_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · q close" : "h/l day · j/k week · H/L month · " + (root.agenda_on ? "Enter day · " : "") + "o view · c create · Tab zone · q close") : ""
+    preferred_width: root.reticle_cal ? 780 : root.card ? 420 : 320
+    footer_override: root.reticle_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · q close" : "h/l day · j/k week · H/L month · " + (root.agenda_on ? "Enter day · " : "") + "o view · c create · Tab zone · q close") : ""
     footer_hint: root.card && !root.day_level && root.agenda_on ? "Enter day / n next event" : root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     // The ? view describes both levels, whichever one is showing.
     key_help: root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter open the day · o day view · c create · t/gg today · Tab/[ ] zone · q close · j/k event (in a day) · Enter join (in a day) · o view event (in a day) · e edit event (in a day) · h/Esc back to the grid" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
@@ -29,10 +29,10 @@ Popup {
     jumps_enabled: true
     cursor_state: [root.view_year, root.view_month, Timezones.index, root.selected.getTime(), root.event_index, root.day_level]
 
-    // peak: the time row and the countdown card above the zones, outlined chips and agenda rows below.
+    // Reticle: the time row and the countdown card above the zones, outlined chips and agenda rows below.
     readonly property bool card: root.st.clock_layout === "card"
     // Reticle's own calendar body, in place of the card's grid. The other card styles keep the body below.
-    readonly property bool peak_cal: root.card && Style.popup_layout === "reticle"
+    readonly property bool reticle_cal: root.card && Style.popup_layout === "reticle"
     readonly property bool bios: root.st.console_views === "ps1"
     readonly property bool is_open: Popups.open_name === "clock"
     // A Dragon Quest adventure-log title, the day of the year ("DAY 284"), with the time at the right; the viewed month moves into the body.
@@ -386,7 +386,7 @@ exit 0
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.peak_cal ? peak_view.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.reticle_cal ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -469,26 +469,26 @@ exit 0
         }
 
         Loader {
-            id: peak_view
-            active: root.peak_cal
+            id: reticle_view
+            active: root.reticle_cal
             visible: active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            sourceComponent: PeakCalendarB {
+            sourceComponent: ReticleCalendarB {
                 popup: root
             }
         }
 
         ColumnLayout {
             id: main_column
-            visible: !root.peak_cal
+            visible: !root.reticle_cal
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             spacing: 8
 
-            // peak: the time row and the countdown card, in the slot the console clocks fill.
+            // Reticle: the time row and the countdown card, in the slot the console clocks fill.
             ColumnLayout {
                 visible: root.card
                 Layout.fillWidth: true
@@ -804,7 +804,7 @@ exit 0
 
                             readonly property bool chosen: root.day_level && root.agenda_first + index === root.event_index
                             readonly property bool live: CalendarState.is_live(modelData)
-                            // peak: the cursor row and the meeting the countdown card is about are outlined and marked.
+                            // Reticle: the cursor row and the meeting the countdown card is about are outlined and marked.
                             readonly property bool outlined: root.card && (chosen || ((root.card_live || root.card_counting) && root.event_key(modelData) === root.event_key(root.card_event)))
 
                             Layout.fillWidth: true

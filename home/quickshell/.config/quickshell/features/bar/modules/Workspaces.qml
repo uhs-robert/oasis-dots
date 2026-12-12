@@ -14,7 +14,7 @@ import qs.features.bar.neovim as Neovim
 import qs.styles.nes.widgets as Nes
 import qs.styles.oasis.widgets as Oasis
 import qs.styles.ps1.widgets as Ps1
-import qs.styles.reticle.widgets as Peak
+import qs.styles.reticle.widgets as Reticle
 import qs.styles.ps2.widgets as Ps2
 import qs.styles.snes.widgets as Snes
 import qs.features.windows
@@ -317,7 +317,7 @@ Item {
                         }
                     }
 
-                    sourceComponent: root.cells ? peak_cell : root.materia ? ff7_slots : root.doors ? metroid_door : pill.qblock ? nes_qblock : root.slimes ? nes_slime : root.slots ? ps1_card : pill.ps2 ? (pill.is_empty ? ps2_cube : ps2_block) : pill.map ? snes_dot : root.party ? gb_party : null
+                    sourceComponent: root.cells ? reticle_cell : root.materia ? ff7_slots : root.doors ? metroid_door : pill.qblock ? nes_qblock : root.slimes ? nes_slime : root.slots ? ps1_card : pill.ps2 ? (pill.is_empty ? ps2_cube : ps2_block) : pill.map ? snes_dot : root.party ? gb_party : null
 
                     Component {
                         id: ff7_slots
@@ -411,8 +411,8 @@ Item {
                     }
 
                     Component {
-                        id: peak_cell
-                        Peak.WorkspaceCells {
+                        id: reticle_cell
+                        Reticle.WorkspaceCells {
                             empty: pill.is_empty
                             active: pill.modelData.active
                             focused: pill.modelData.focused

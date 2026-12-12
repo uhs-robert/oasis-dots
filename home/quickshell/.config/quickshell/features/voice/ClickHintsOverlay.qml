@@ -86,8 +86,8 @@ PanelWindow {
             readonly property bool on_screen: hint.box_x + hint.modelData.w > 0 && hint.box_x < root.width && hint.box_y + hint.modelData.h > 0 && hint.box_y < root.height
 
             // Reticle swaps the rimmed accent outline and the keycap above it for a hairline and a boxed digit on the box.
-            readonly property bool peak: Style.picker_skin === "reticle"
-            readonly property bool picked: hint.peak && pointer_area.containsMouse && root.box_at(root.mouse_point.x, root.mouse_point.y) === hint.index
+            readonly property bool reticle: Style.picker_skin === "reticle"
+            readonly property bool picked: hint.reticle && pointer_area.containsMouse && root.box_at(root.mouse_point.x, root.mouse_point.y) === hint.index
 
             visible: hint.on_screen
             x: hint.box_x
@@ -97,7 +97,7 @@ PanelWindow {
 
             // A dark rim under the accent line keeps the outline visible on light and dark content alike.
             Rectangle {
-                visible: !hint.peak
+                visible: !hint.reticle
                 anchors.fill: parent
                 anchors.margins: -2
                 color: "transparent"
@@ -107,7 +107,7 @@ PanelWindow {
             }
 
             Rectangle {
-                visible: !hint.peak
+                visible: !hint.reticle
                 anchors.fill: parent
                 anchors.margins: -1
                 color: Qt.rgba(Style.accent_color.r, Style.accent_color.g, Style.accent_color.b, 0.12)
@@ -117,7 +117,7 @@ PanelWindow {
             }
 
             Rectangle {
-                visible: hint.peak
+                visible: hint.reticle
                 anchors.fill: parent
                 color: "transparent"
                 border.width: 1
@@ -126,8 +126,8 @@ PanelWindow {
 
             // Where the shared keycap goes: above the candidate's top-left corner, below it when that is off screen. Candidates with different corners keep their numbers apart, unlike a shared center.
             Rectangle {
-                id: peak_box
-                visible: hint.peak
+                id: reticle_box
+                visible: hint.reticle
                 x: Math.max(0, -hint.x)
                 y: hint.box_y - height - root.keycap_gap >= 0 ? -height - root.keycap_gap : hint.height + root.keycap_gap
                 width: Math.round(Style.px(52))
@@ -157,7 +157,7 @@ PanelWindow {
             // A style whose keycaps have no fill (neovim) would leave a bare digit over the page, so it gets a plate.
             Rectangle {
                 id: plate
-                visible: !hint.peak
+                visible: !hint.reticle
                 readonly property bool bare: keycap.st.key_bg.a === 0
                 // Above the box so the text stays readable; below it when the box touches the top edge.
                 readonly property bool fits_above: hint.box_y - height - root.keycap_gap >= 0

@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 
 // Reticle's vertical block stack: `blocks` square cells with no radius, the ones between `low` and `high` (0-1) lit,
-// the top lit one drawn as the marked block. It is the peak twin of ps1's SaveStack, which rounds its cells and
+// the top lit one drawn as the marked block. It is the Reticle twin of ps1's SaveStack, which rounds its cells and
 // reads ps1 tokens, and it imports only the theme so a style folder stays below the features that feed it.
 // `block_color` maps a block's place in the stack (0-1) to its color; unset, every lit block takes `accent`.
 Item {

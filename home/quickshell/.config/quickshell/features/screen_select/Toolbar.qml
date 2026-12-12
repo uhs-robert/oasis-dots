@@ -21,18 +21,18 @@ Rectangle {
 
     visible: root.shown
     // Reticle draws the tools as outlined key caps in a bracketed strip; every other skin keeps the menu rows.
-    readonly property bool peak: Style.picker_skin === "reticle"
+    readonly property bool reticle: Style.picker_skin === "reticle"
     readonly property real gap: 10
     readonly property bool below: root.sel.y + root.sel.height + gap + height <= parent.height
     readonly property bool over: !root.below && root.sel.y >= height + gap + root.readout_height + 12
     x: Math.max(8, Math.min(parent.width - width - 8, root.sel.x + (root.sel.width - width) / 2))
     y: root.below ? root.sel.y + root.sel.height + gap : root.over ? root.sel.y - height - gap - (root.readout_above ? root.readout_height + 6 : 0) : root.sel.y + root.sel.height - height - gap
-    width: root.peak ? peak_row.implicitWidth + 16 : tools_row.implicitWidth + 16
-    height: root.peak ? peak_row.implicitHeight + 16 : tools_row.implicitHeight + 16 + Style.accent_height
-    radius: root.peak ? 0 : Style.frame_radius
+    width: root.reticle ? reticle_row.implicitWidth + 16 : tools_row.implicitWidth + 16
+    height: root.reticle ? reticle_row.implicitHeight + 16 : tools_row.implicitHeight + 16 + Style.accent_height
+    radius: root.reticle ? 0 : Style.frame_radius
     color: Style.frame_color
-    border.width: root.peak ? 1 : Style.frame_border_width
-    border.color: root.peak ? Qt.alpha(Style.text_fg, 0.22) : Style.frame_border_color
+    border.width: root.reticle ? 1 : Style.frame_border_width
+    border.color: root.reticle ? Qt.alpha(Style.text_fg, 0.22) : Style.frame_border_color
 
     MouseArea {
         anchors.fill: parent
@@ -40,7 +40,7 @@ Rectangle {
 
     CornerBrackets {
         anchors.fill: parent
-        visible: root.peak
+        visible: root.reticle
         color: Qt.alpha(Style.text_fg, 0.4)
         inset: -1
         arm: 8
@@ -48,14 +48,14 @@ Rectangle {
     }
 
     Row {
-        id: peak_row
-        visible: root.peak
+        id: reticle_row
+        visible: root.reticle
         x: 8
         y: 8
         spacing: 4
 
         Repeater {
-            model: root.peak ? Screenshot.actions : []
+            model: root.reticle ? Screenshot.actions : []
 
             KeyedButton {
                 id: cap
@@ -81,7 +81,7 @@ Rectangle {
     }
 
     Rectangle {
-        visible: !root.peak
+        visible: !root.reticle
         width: parent.width
         height: Style.accent_height
         color: Style.accent_color
@@ -91,13 +91,13 @@ Rectangle {
 
     RowLayout {
         id: tools_row
-        visible: !root.peak
+        visible: !root.reticle
         x: 8
         y: 8 + Style.accent_height
         spacing: 4
 
         Repeater {
-            model: root.peak ? [] : Screenshot.actions
+            model: root.reticle ? [] : Screenshot.actions
 
             MenuRow {
                 id: tool

@@ -224,7 +224,7 @@ PickerProvider {
         }
     }
 
-    card: root.condition_screen ? condition_card : Style.popup_layout === "reticle" ? peak_card : plain_card
+    card: root.condition_screen ? condition_card : Style.popup_layout === "reticle" ? reticle_card : plain_card
 
     // Its traces scroll only while the card is visible, the grid shows and the machine is on mains power.
     Component {
@@ -237,7 +237,7 @@ PickerProvider {
 
     // Reticle: the state word over the title, the agent and directory, the pane's last line, and the context gauge at the foot.
     Component {
-        id: peak_card
+        id: reticle_card
         Item {
             id: card
             property var entry: ({})

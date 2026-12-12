@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.theme
 
-// One app in the peak notification center: its icon, name and a count box, with a marker for open or closed. The count
+// One app in the Reticle notification center: its icon, name and a count box, with a marker for open or closed. The count
 // box is outlined in the accent while the app holds unread notifications and in the error color when one of them is
 // critical. Selected draws the accent outline and tint.
 Item {

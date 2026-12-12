@@ -19,8 +19,8 @@ RowLayout {
     spacing: 12
 
     // Console styles keep their own views even when they borrow the Reticle layout, as the callers gate it.
-    readonly property bool peak_layout: Style.popup_layout === "reticle" && root.st.console_views === ""
-    readonly property bool watch: root.st.confirm_layout === "watch" && !root.peak_layout
+    readonly property bool reticle_layout: Style.popup_layout === "reticle" && root.st.console_views === ""
+    readonly property bool watch: root.st.confirm_layout === "watch" && !root.reticle_layout
     readonly property var words: ({ lock: "LOCK", logout: "LOG OUT", reboot: "RESTART", poweroff: "POWER OFF" })
 
     function confirm() {
@@ -40,8 +40,8 @@ RowLayout {
         event.accepted = true;
     }
 
-    PeakPowerConfirm {
-        visible: root.peak_layout
+    ReticlePowerConfirm {
+        visible: root.reticle_layout
         Layout.fillWidth: true
         action: root.action
         question: root.question
@@ -101,7 +101,7 @@ RowLayout {
     }
 
     Text {
-        visible: !root.watch && !root.peak_layout
+        visible: !root.watch && !root.reticle_layout
         Layout.fillWidth: root.asks_question
         Layout.minimumWidth: 0
         wrapMode: Text.Wrap
@@ -112,7 +112,7 @@ RowLayout {
     }
 
     Text {
-        visible: !root.watch && !root.peak_layout
+        visible: !root.watch && !root.reticle_layout
         text: "Yes"
         color: Style.pal.ok
         font.family: root.st.font_family
@@ -125,7 +125,7 @@ RowLayout {
     }
 
     Text {
-        visible: !root.watch && !root.peak_layout
+        visible: !root.watch && !root.reticle_layout
         text: "No"
         color: Style.pal.error
         font.family: root.st.font_family

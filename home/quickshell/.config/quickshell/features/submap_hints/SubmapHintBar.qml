@@ -34,9 +34,9 @@ HintDrawer {
     // A second line under the submap name; empty hides it.
     readonly property string status_text: WindowTargetState.active && WindowTargetState.selected.length > 0 ? WindowTargetState.selected.length + " selected" : ""
     readonly property int gap: 18
-    // Reticle draws the bar as the shared PeakHintBar: the name as an outlined box, every key key-capped, Esc and ? as a
+    // Reticle draws the bar as the shared ReticleHintBar: the name as an outlined box, every key key-capped, Esc and ? as a
     // third block after the groups.
-    readonly property bool peak: Style.popup_layout === "reticle"
+    readonly property bool reticle: Style.popup_layout === "reticle"
     // The room the plate's contents have on this screen: its width less the edge gaps and the plate's padding.
     readonly property real room: (root.screen ? root.screen.width : 1920) - 2 * root.edge_gap - 28
     // The name chip goes above the groups, on one line, when that saves the groups a row: on a narrow screen or with a
@@ -55,12 +55,12 @@ HintDrawer {
     // The plate sizes itself to its first child, so both branches sit in one item that follows the one showing.
     Item {
         anchors.centerIn: parent
-        width: root.peak ? peak_bar.width : generic_bar.width
-        implicitHeight: root.peak ? peak_bar.implicitHeight : generic_bar.implicitHeight
+        width: root.reticle ? reticle_bar.width : generic_bar.width
+        implicitHeight: root.reticle ? reticle_bar.implicitHeight : generic_bar.implicitHeight
 
-        PeakHintBar {
-            id: peak_bar
-            visible: root.peak
+        ReticleHintBar {
+            id: reticle_bar
+            visible: root.reticle
             title: root.held_hint ? root.held_hint.name : ""
             groups: root.held_hint ? root.held_hint.groups : []
             footer: root.held_hint ? root.held_hint.footer || [] : []
@@ -77,7 +77,7 @@ HintDrawer {
 
         Grid {
             id: generic_bar
-            visible: !root.peak
+            visible: !root.reticle
             columns: root.stacked ? 1 : 2
             columnSpacing: root.gap
             rowSpacing: 10

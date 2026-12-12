@@ -1,6 +1,6 @@
 import QtQuick
 import qs.theme
-import qs.styles.reticle.widgets as Peak
+import qs.styles.reticle.widgets as Reticle
 import "AgentSessions.js" as AgentSessions
 
 // How full an agent session's context is, as tokens ("118k / 200k") and a thin bar coloured by fill
@@ -14,15 +14,15 @@ Item {
     property real bar_width: Style.px(64)
     property bool fill: false
     readonly property string tone_name: root.context ? AgentSessions.context_tone(root.context.pct) : "ok"
-    readonly property bool peak: Style.popup_layout === "reticle"
-    readonly property color tone: root.peak && root.tone_name === "ok" ? Style.text_accent : root.tone_name === "error" ? Theme.error : root.tone_name === "warning" ? Theme.warning : Theme.ok
+    readonly property bool reticle: Style.popup_layout === "reticle"
+    readonly property color tone: root.reticle && root.tone_name === "ok" ? Style.text_accent : root.tone_name === "error" ? Theme.error : root.tone_name === "warning" ? Theme.warning : Theme.ok
 
     // A filled card bar has room for fifteen blocks, a list row's for ten. The gauge's smallest cell is 3px with 2px
-    // between, so a peak bar never takes less than its blocks need.
+    // between, so a reticle bar never takes less than its blocks need.
     readonly property int blocks: root.fill ? 15 : 10
-    readonly property real min_gauge: root.peak ? Style.px(root.blocks * 5) : 0
-    // `fill` stretches a peak gauge across the width the caller gives, minus the tokens.
-    readonly property real gauge_width: root.peak && root.fill ? Math.max(root.min_gauge, root.width - tokens.implicitWidth - 6) : Math.max(root.bar_width, root.min_gauge)
+    readonly property real min_gauge: root.reticle ? Style.px(root.blocks * 5) : 0
+    // `fill` stretches a reticle gauge across the width the caller gives, minus the tokens.
+    readonly property real gauge_width: root.reticle && root.fill ? Math.max(root.min_gauge, root.width - tokens.implicitWidth - 6) : Math.max(root.bar_width, root.min_gauge)
 
     visible: !!root.context
     implicitWidth: tokens.implicitWidth + 6 + Math.max(root.bar_width, root.min_gauge)
@@ -30,8 +30,8 @@ Item {
 
     Text {
         id: tokens
-        anchors.left: root.peak ? undefined : parent.left
-        anchors.right: root.peak ? parent.right : undefined
+        anchors.left: root.reticle ? undefined : parent.left
+        anchors.right: root.reticle ? parent.right : undefined
         anchors.verticalCenter: parent.verticalCenter
         text: root.context ? AgentSessions.context_label(root.context) : ""
         textFormat: Text.PlainText
@@ -40,8 +40,8 @@ Item {
         font.pixelSize: Style.fs(-5)
     }
 
-    Peak.Gauge {
-        visible: root.peak
+    Reticle.Gauge {
+        visible: root.reticle
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         width: root.gauge_width
@@ -55,7 +55,7 @@ Item {
 
     Rectangle {
         id: track
-        visible: !root.peak
+        visible: !root.reticle
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         width: root.bar_width

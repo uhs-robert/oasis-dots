@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.ui.menu
 import qs.theme
-import qs.styles.reticle.widgets as Peak
+import qs.styles.reticle.widgets as Reticle
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
@@ -35,8 +35,8 @@ Popup {
     cursor_state: root.selected
     tabs: root.provider ? root.provider.tabs : []
 
-    // The peak look: an outlined search line, card slots and dash-and-rule group labels. Other styles keep the plain one.
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    // The Reticle look: an outlined search line, card slots and dash-and-rule group labels. Other styles keep the plain one.
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
     readonly property var provider: Pickers.provider
     readonly property string verb: root.provider ? root.provider.verb : "open"
     readonly property string nesting_hint: !root.provider ? "" : root.provider.expands ? " · Tab expand" : root.provider.can_go_back ? " · Backspace back" : ""
@@ -506,14 +506,14 @@ Popup {
             y: root.tabs_space
             width: parent.width
             height: Style.px(30)
-            radius: root.peak_layout ? 0 : Style.radius(4)
-            color: root.peak_layout ? "transparent" : Style.pal.bg_surface
-            border.width: root.insert && !root.peak_layout ? 1 : 0
+            radius: root.reticle_layout ? 0 : Style.radius(4)
+            color: root.reticle_layout ? "transparent" : Style.pal.bg_surface
+            border.width: root.insert && !root.reticle_layout ? 1 : 0
             border.color: root.st.caret_color
 
-            PeakSearchBar {
-                id: peak_bar
-                visible: root.peak_layout
+            ReticleSearchBar {
+                id: reticle_bar
+                visible: root.reticle_layout
                 anchors.fill: parent
                 insert: root.insert
                 mode_label: root.insert ? "INSERT" : "NORMAL"
@@ -589,8 +589,8 @@ Popup {
 
             Text {
                 id: status_label
-                anchors.right: root.peak_layout ? peak_bar.right : mode_text.left
-                anchors.rightMargin: (root.peak_layout ? peak_bar.readout_width : 0) + (text !== "" ? 10 : 0)
+                anchors.right: root.reticle_layout ? reticle_bar.right : mode_text.left
+                anchors.rightMargin: (root.reticle_layout ? reticle_bar.readout_width : 0) + (text !== "" ? 10 : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.provider ? root.provider.status_text : ""
                 color: root.provider && root.provider.status_active ? root.st.text_accent : root.st.text_muted
@@ -599,7 +599,7 @@ Popup {
 
             Text {
                 id: mode_text
-                visible: !root.peak_layout
+                visible: !root.reticle_layout
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
@@ -687,8 +687,8 @@ Popup {
                     width: browse_flick.width
                     height: line_slot.spec.height
 
-                    PeakGroupHeader {
-                        visible: root.peak_layout && line_slot.spec.kind === "header"
+                    ReticleGroupHeader {
+                        visible: root.reticle_layout && line_slot.spec.kind === "header"
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
@@ -697,7 +697,7 @@ Popup {
                     }
 
                     Item {
-                        visible: !root.peak_layout && line_slot.spec.kind === "header"
+                        visible: !root.reticle_layout && line_slot.spec.kind === "header"
                         anchors.fill: parent
 
                         Text {
@@ -743,14 +743,14 @@ Popup {
                             width: tile.as_row ? browse_flick.width : root.card_width
                             height: tile.as_row ? root.list_row_height : root.card_height
 
-                            Peak.CardSlot {
-                                visible: root.peak_layout
+                            Reticle.CardSlot {
+                                visible: root.reticle_layout
                                 anchors.fill: parent
                                 selected: tile.is_selected
                             }
 
                             Rectangle {
-                                visible: !root.peak_layout
+                                visible: !root.reticle_layout
                                 anchors.fill: parent
                                 radius: Style.radius(tile.as_row ? 4 : 6)
                                 color: tile.is_selected ? Qt.tint(Theme.bg_crust, Qt.alpha(root.st.caret_color, 0.08)) : Theme.bg_crust
@@ -760,10 +760,10 @@ Popup {
 
                             EntryBody {
                                 anchors.fill: parent
-                                anchors.leftMargin: Style.px(root.peak_layout ? 10 : 8)
-                                anchors.rightMargin: tile.as_row ? Style.px(14) + tile_hint.width : Style.px(root.peak_layout ? 10 : 8)
-                                anchors.topMargin: Style.px(tile.as_row ? 3 : root.peak_layout ? 9 : 8)
-                                anchors.bottomMargin: Style.px(tile.as_row ? 3 : root.peak_layout ? 9 : 8)
+                                anchors.leftMargin: Style.px(root.reticle_layout ? 10 : 8)
+                                anchors.rightMargin: tile.as_row ? Style.px(14) + tile_hint.width : Style.px(root.reticle_layout ? 10 : 8)
+                                anchors.topMargin: Style.px(tile.as_row ? 3 : root.reticle_layout ? 9 : 8)
+                                anchors.bottomMargin: Style.px(tile.as_row ? 3 : root.reticle_layout ? 9 : 8)
                                 sourceComponent: tile.as_row ? (root.provider && root.provider.row ? root.provider.row : generic_row) : (root.provider && root.provider.card ? root.provider.card : generic_card)
                                 result: tile.result
                                 is_selected: tile.is_selected
@@ -774,8 +774,8 @@ Popup {
                             QuickHint {
                                 id: tile_hint
                                 anchors.right: parent.right
-                                anchors.rightMargin: Style.px(tile.as_row ? 8 : root.peak_layout ? 8 : 3)
-                                y: tile.as_row ? Math.round((parent.height - height) / 2) : root.peak_layout ? Style.px(8) : parent.height - height - Style.px(3)
+                                anchors.rightMargin: Style.px(tile.as_row ? 8 : root.reticle_layout ? 8 : 3)
+                                y: tile.as_row ? Math.round((parent.height - height) / 2) : root.reticle_layout ? Style.px(8) : parent.height - height - Style.px(3)
                                 index: tile.entry_index
                                 shown: root.shown_items
                             }

@@ -3,7 +3,7 @@ import QtQuick
 import qs.theme
 import "ui/Menu.js" as Menu
 
-// The peak look on the lock and the login screen: a bracketed card on plain dark, the time, a row of masked password cells
+// The Reticle look on the lock and the login screen: a bracketed card on plain dark, the time, a row of masked password cells
 // and a key row. It takes no focus and no text input; the host types the password and this skin only reads the ctx.
 // The colours come from Theme, not Style, so the card looks the same under any style.
 Item {
@@ -42,8 +42,8 @@ Item {
     readonly property bool power_ok: root.login || (!root.insert && root.typed === 0)
 
     readonly property string scene: root.ctx && root.ctx.scene !== undefined ? String(root.ctx.scene) : ""
-    readonly property string power_item: Menu.item_of(root.scene, "peak:", "")
-    readonly property string power_note: Menu.note_of(root.scene, "peak:")
+    readonly property string power_item: Menu.item_of(root.scene, "reticle:", "")
+    readonly property string power_note: Menu.note_of(root.scene, "reticle:")
 
     // Reached only on an animated ctx: bracket lock-in once, red flash after a rejection, collapse on unlock.
     property real lockin: 1
@@ -82,7 +82,7 @@ Item {
     // An armed power key is a pending confirm, so anything but the second press drops it.
     function disarm() {
         if (root.power_note !== "armed" || !root.ctx) return;
-        root.ctx.scene = Menu.note_cleared(root.scene, ["peak:"]);
+        root.ctx.scene = Menu.note_cleared(root.scene, ["reticle:"]);
     }
 
     onTypedChanged: if (root.typed > 0) root.disarm()
@@ -93,7 +93,7 @@ Item {
         if (root.login || Menu.blocked(c)) return false;
         if (event.key === Qt.Key_Escape) {
             if (root.power_note !== "armed" && root.power_note !== "preview") return false;
-            c.scene = Menu.note_cleared(root.scene, ["peak:"]);
+            c.scene = Menu.note_cleared(root.scene, ["reticle:"]);
             return true;
         }
         if (Menu.ctrl(event) || root.insert) return false;
@@ -102,7 +102,7 @@ Item {
         // A held key repeats: only a fresh press may arm or confirm.
         if (event.isAutoRepeat) return true;
         const note = root.power_item === item ? root.power_note : "";
-        Menu.power_step(c, "peak:", item, note);
+        Menu.power_step(c, "reticle:", item, note);
         return true;
     }
 

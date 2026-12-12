@@ -10,20 +10,20 @@ import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
 import "Network.js" as Net
-import "PeakNetwork.js" as Pn
+import "ReticleNetwork.js" as Pn
 import qs.core
 
 Popup {
     id: root
 
     popup_name: "network"
-    preferred_width: root.peak_layout ? 440 : 320
-    footer_override: root.peak_layout ? root.key_help : ""
+    preferred_width: root.reticle_layout ? 440 : 320
+    footer_override: root.reticle_layout ? root.key_help : ""
     key_help: root.password_mode || root.dns_edit_mode ? "" : root.forget_confirm ? "y forget · n keep" : root.on_details ? root.details_help : root.list_help
     footer_hint: root.key_help
     sub_views: ["Networks", "Details"]
 
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
@@ -258,7 +258,7 @@ Popup {
         root.dns_text = pending ? pending.props[1].split(",").filter(d => d !== "").join(" ") : root.profile.dns.join(" ");
         root.setting_error = "";
         root.dns_edit_mode = true;
-        if (root.peak_layout) peak_details_pane.focus_dns();
+        if (root.reticle_layout) reticle_details_pane.focus_dns();
         else details_pane.focus_dns();
     }
 
@@ -436,7 +436,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.password_mode ? (root.peak_layout ? join_header.implicitHeight + password_pane.implicitHeight + Style.px(8) : password_pane.implicitHeight) : view_column.implicitHeight
+        implicitHeight: root.password_mode ? (root.reticle_layout ? join_header.implicitHeight + password_pane.implicitHeight + Style.px(8) : password_pane.implicitHeight) : view_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -508,9 +508,9 @@ Popup {
                 spacing: 6
                 visible: !root.on_details
 
-                PeakWifiHeader {
+                ReticleWifiHeader {
                     Layout.fillWidth: true
-                    visible: root.peak_layout
+                    visible: root.reticle_layout
                     show_toggle: true
                     label: root.active_wifi_network ? "CONNECTED" : "WIRED"
                     name: root.active_wifi_network ? root.active_wifi_network.name : root.link_wired ? root.wired_device.name : ""
@@ -529,7 +529,7 @@ Popup {
 
                 WifiHeader {
                     Layout.fillWidth: true
-                    visible: !root.peak_layout
+                    visible: !root.reticle_layout
                     st: root.st
                     wifi: root.active_wifi_network
                     wired_device: root.wired_device
@@ -553,15 +553,15 @@ Popup {
                 }
 
                 Rectangle {
-                    visible: root.forget_confirm && root.peak_layout
+                    visible: root.forget_confirm && root.reticle_layout
                     Layout.fillWidth: true
-                    implicitHeight: peak_forget.implicitHeight + Style.px(16)
+                    implicitHeight: reticle_forget.implicitHeight + Style.px(16)
                     color: "transparent"
                     border.width: 1
                     border.color: Style.pal.error
 
                     Text {
-                        id: peak_forget
+                        id: reticle_forget
                         anchors.centerIn: parent
                         text: ("Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n").toUpperCase()
                         color: Style.pal.error
@@ -572,7 +572,7 @@ Popup {
                 }
 
                 Text {
-                    visible: root.forget_confirm && !root.peak_layout
+                    visible: root.forget_confirm && !root.reticle_layout
                     text: "Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n"
                     color: Style.pal.error
                     font.family: root.st.font_family
@@ -594,14 +594,14 @@ Popup {
                         scanning: root.link_watch && root.link_scanning
                     }
 
-                    delegate: root.peak_layout ? peak_row : plain_row
+                    delegate: root.reticle_layout ? reticle_row : plain_row
                 }
             }
 
-            PeakDetailsPane {
-                id: peak_details_pane
+            ReticleDetailsPane {
+                id: reticle_details_pane
                 Layout.fillWidth: true
-                visible: root.on_details && root.peak_layout
+                visible: root.on_details && root.reticle_layout
                 target: root.details_target
                 ssid: root.details_ssid
                 loaded: !!root.details.loaded
@@ -621,7 +621,7 @@ Popup {
             DetailsPane {
                 id: details_pane
                 Layout.fillWidth: true
-                visible: root.on_details && !root.peak_layout
+                visible: root.on_details && !root.reticle_layout
                 st: root.st
                 target: root.details_target
                 ssid: root.details_ssid
@@ -652,12 +652,12 @@ Popup {
             }
         }
 
-        PeakWifiHeader {
+        ReticleWifiHeader {
             id: join_header
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            visible: root.peak_layout && root.password_mode
+            visible: root.reticle_layout && root.password_mode
             label: "JOIN"
             name: root.password_target ? root.password_target.name : ""
             line: root.password_target ? Pn.security_line(WifiSecurityType.toString(root.password_target.security), "") : ""
@@ -668,8 +668,8 @@ Popup {
             id: password_pane
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.top: root.peak_layout ? join_header.bottom : parent.top
-            anchors.topMargin: root.peak_layout ? Style.px(8) : 0
+            anchors.top: root.reticle_layout ? join_header.bottom : parent.top
+            anchors.topMargin: root.reticle_layout ? Style.px(8) : 0
             visible: root.password_mode
             st: root.st
             target_name: root.password_target ? root.password_target.name : ""
@@ -705,9 +705,9 @@ Popup {
     }
 
     Component {
-        id: peak_row
+        id: reticle_row
 
-        PeakWifiRow {
+        ReticleWifiRow {
             id: net_row
             width: network_list.width
             selected: net_row.index === root.selected

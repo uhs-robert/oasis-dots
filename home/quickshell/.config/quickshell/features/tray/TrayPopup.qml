@@ -9,16 +9,16 @@ import qs.theme
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
-import "PeakTray.js" as Pt
+import "ReticleTray.js" as Pt
 
 Popup {
     id: root
 
     popup_name: "tray"
-    preferred_width: root.peak_layout ? 400 : 300
-    title_value: root.peak_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : ""
-    title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? (root.menu_inline ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : "h/j/k/l move · Enter activate · m menu · q close") : ""
+    preferred_width: root.reticle_layout ? 400 : 300
+    title_value: root.reticle_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : ""
+    title_status: root.reticle_layout || root.st.title_status
+    footer_override: root.reticle_layout ? (root.menu_inline ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : "h/j/k/l move · Enter activate · m menu · q close") : ""
     footer_hint: "j/k move · gg/G first/last · Enter open · m/l menu · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
@@ -43,7 +43,7 @@ Popup {
     }
     onSelectedChanged: if (root.items[root.selected] !== root.menu_item) root.menu_inline = false
 
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
     // Reticle lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
     // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
@@ -160,7 +160,7 @@ Popup {
 
     // Anchored to the row inside this popup so it opens next to it; the popup stays open underneath.
     function open_menu(item_data, source_item) {
-        if (root.peak_layout) {
+        if (root.reticle_layout) {
             root.open_menu_inline(root.items.indexOf(item_data));
             return;
         }
@@ -192,7 +192,7 @@ Popup {
         if (!row || !Pt.selectable(row)) return;
         ThemeAudio.play("confirm");
         if (row.submenu) {
-            root.open_native_menu(root.menu_item, peak_menu_view, row.entry);
+            root.open_native_menu(root.menu_item, reticle_menu_view, row.entry);
             return;
         }
         // Not Popups.after_close: closing the popup frees the dbusmenu item, so a trigger delayed past the close sends nothing.
@@ -207,7 +207,7 @@ Popup {
     }
 
     // Reticle's keys: the grid takes h/j/k/l and m, the open menu takes j/k, Enter, digits, l and h. Returns whether it took the key.
-    function peak_key(event) {
+    function reticle_key(event) {
         const plain = !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier));
         const key = event.key;
         const before = root.cursor_key();
@@ -254,11 +254,11 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.peak_layout ? peak_column.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.reticle_layout ? reticle_column.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
-            if (root.peak_layout && root.peak_key(event)) {
+            if (root.reticle_layout && root.reticle_key(event)) {
                 event.accepted = true;
                 return;
             }
@@ -283,8 +283,8 @@ Popup {
         }
 
         ColumnLayout {
-            id: peak_column
-            visible: root.peak_layout
+            id: reticle_column
+            visible: root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -302,11 +302,11 @@ Popup {
                 font.pixelSize: Style.fs(-1)
             }
 
-            PeakTrayGrid {
+            ReticleTrayGrid {
                 Layout.fillWidth: true
                 visible: root.items.length > 0
                 popup: root
-                full_width: peak_column.width
+                full_width: reticle_column.width
                 cells: root.items
                 selected: root.selected
                 cursor_shown: !root.menu_inline
@@ -325,8 +325,8 @@ Popup {
                 }
             }
 
-            PeakTrayMenu {
-                id: peak_menu_view
+            ReticleTrayMenu {
+                id: reticle_menu_view
                 Layout.fillWidth: true
                 visible: root.menu_inline
                 title: root.menu_title
@@ -338,7 +338,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.peak_layout
+            visible: !root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

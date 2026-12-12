@@ -17,12 +17,12 @@ Popup {
 
     popup_name: "start"
     // Reticle's start-C panel is 348 px of content plus 16 px side margins, 380 px in all: wider than the shared island width the other styles and the app picker use.
-    preferred_width: root.peak_active ? 348 : Pickers.island_min_width
+    preferred_width: root.reticle_active ? 348 : Pickers.island_min_width
     fit_island: true
-    min_width: root.peak_active ? 348 : Pickers.island_min_width
-    title_value: root.peak_active ? (root.confirm ? "CONFIRM" : root.actions.length + " ACTIONS") : ""
-    title_status: root.peak_active || root.st.title_status
-    footer_override: root.peak_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k h/l move · Enter run · 1-" + root.actions.length + " pick · q close") : ""
+    min_width: root.reticle_active ? 348 : Pickers.island_min_width
+    title_value: root.reticle_active ? (root.confirm ? "CONFIRM" : root.actions.length + " ACTIONS") : ""
+    title_status: root.reticle_active || root.st.title_status
+    footer_override: root.reticle_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k h/l move · Enter run · 1-" + root.actions.length + " pick · q close") : ""
     footer_hint: root.confirm ? "y/Enter confirm · n/Esc back" : "j/k move · gg/G first/last · Enter run · 1-" + root.actions.length + " pick · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: !root.confirm
@@ -44,7 +44,7 @@ Popup {
     readonly property real row_gap: 4
 
     // The console styles keep their own menus; Reticle's rows and session buttons show only where none is set.
-    readonly property bool peak_active: Style.popup_layout === "reticle" && root.st.console_views === ""
+    readonly property bool reticle_active: Style.popup_layout === "reticle" && root.st.console_views === ""
 
     property int selected: 0
     property bool confirm: false
@@ -80,7 +80,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.content_margin
-        implicitHeight: root.confirm ? confirm_row.implicitHeight : (root.peak_active ? peak_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
+        implicitHeight: root.confirm ? confirm_row.implicitHeight : (root.reticle_active ? reticle_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
         focus: true
 
         Loader {
@@ -109,7 +109,7 @@ Popup {
                 root.selected = root.wrap_index(root.selected, -1, 0, root.actions.length);
                 root.play_if_moved(before);
                 event.accepted = true;
-            } else if (root.peak_active && root.selected >= 2 && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+            } else if (root.reticle_active && root.selected >= 2 && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
                 // Along the session row only; the two launch rows have nothing beside them.
                 root.selected = Math.max(2, Math.min(root.actions.length - 1, root.selected + (event.key === Qt.Key_L ? 1 : -1)));
                 root.play_if_moved(before);
@@ -123,9 +123,9 @@ Popup {
             }
         }
 
-        PeakStart {
-            id: peak_view
-            visible: root.peak_active && !root.confirm
+        ReticleStart {
+            id: reticle_view
+            visible: root.reticle_active && !root.confirm
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -142,7 +142,7 @@ Popup {
             anchors.right: parent.right
             anchors.top: parent.top
             spacing: root.row_gap
-            visible: !root.confirm && !menu_view.active && !root.peak_active
+            visible: !root.confirm && !menu_view.active && !root.reticle_active
 
             Repeater {
                 model: root.actions
@@ -231,9 +231,9 @@ Popup {
 
         PowerConfirm {
             id: confirm_row
-            anchors.horizontalCenter: root.peak_active ? undefined : parent.horizontalCenter
-            anchors.left: root.peak_active ? parent.left : undefined
-            anchors.right: root.peak_active ? parent.right : undefined
+            anchors.horizontalCenter: root.reticle_active ? undefined : parent.horizontalCenter
+            anchors.left: root.reticle_active ? parent.left : undefined
+            anchors.right: root.reticle_active ? parent.right : undefined
             anchors.top: parent.top
             visible: root.confirm
             st: root.st

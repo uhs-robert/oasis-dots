@@ -7,14 +7,14 @@ Popup {
     id: root
 
     popup_name: "power"
-    preferred_width: root.peak_layout ? 360 : root.st.confirm_layout === "watch" ? 260 : 180
-    title_value: root.peak_layout ? "CONFIRM" : ""
-    title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? "y/Enter confirm · n/Esc cancel" : ""
+    preferred_width: root.reticle_layout ? 360 : root.st.confirm_layout === "watch" ? 260 : 180
+    title_value: root.reticle_layout ? "CONFIRM" : ""
+    title_status: root.reticle_layout || root.st.title_status
+    footer_override: root.reticle_layout ? "y/Enter confirm · n/Esc cancel" : ""
     footer_hint: "y/Enter confirm · n/Esc cancel"
     body_height: content.implicitHeight + 24
 
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
     Item {
         id: content
@@ -29,9 +29,9 @@ Popup {
 
         PowerConfirm {
             id: confirm_row
-            anchors.horizontalCenter: root.peak_layout ? undefined : parent.horizontalCenter
-            anchors.left: root.peak_layout ? parent.left : undefined
-            anchors.right: root.peak_layout ? parent.right : undefined
+            anchors.horizontalCenter: root.reticle_layout ? undefined : parent.horizontalCenter
+            anchors.left: root.reticle_layout ? parent.left : undefined
+            anchors.right: root.reticle_layout ? parent.right : undefined
             anchors.top: parent.top
             st: root.st
             action: Popups.power_action
