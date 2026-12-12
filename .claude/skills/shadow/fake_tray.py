@@ -195,8 +195,6 @@ def main():
             -1,
             None,
         )
-    print("registered", args.items, flush=True)
-
     loop = GLib.MainLoop()
 
     def on_relayout():
@@ -215,6 +213,8 @@ def main():
 
     GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, on_drop)
     GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: loop.quit() or GLib.SOURCE_REMOVE)
+    # shadow.sh waits for this line and may signal right after it, so it comes once the handlers are in.
+    print("registered", args.items, flush=True)
     loop.run()
     return 0
 
