@@ -1,9 +1,30 @@
 #!/usr/bin/env bash
 # Tracks a Quickshell session lock across qs restarts, so a new qs can take over a lock whose owner died.
-# Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock [<qs pid>]
+# Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock [<qs pid>] | restart-bar [<qs pid>]
 run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 flag="$run/qs-session-locked"
 sig=${HYPRLAND_INSTANCE_SIGNATURE:-}
+
+# Restarts a bar left handed-off after its hyprlock unlocked: the given one, else any default-config bar.
+# restart-bar.sh restarts only the default-config bars `qs list` shows. A test bar (`qs -n -p <dir>`) it would leave
+# running beside a new default bar, so such a bar is left handed-off and the next lock falls back to hyprlock.
+restart_handed_off() {
+  local bars pid
+  bars=$(qs list --json --any-display 2>/dev/null | jq -r 'if type == "array" then .[].pid else empty end' 2>/dev/null)
+  if [ -n "${1:-}" ]; then
+    if [[ $'\n'$bars$'\n' != *$'\n'$1$'\n'* ]]; then
+      logger -t lock-flag "bar $1 is not a default-config bar, so restart-bar.sh cannot restart it; left handed-off"
+      return 0
+    fi
+    bars=$1
+  fi
+  for pid in $bars; do
+    [ "$(timeout 1 qs ipc --pid "$pid" call lock state 2>/dev/null)" = handed-off ] || continue
+    "$HOME/.config/hypr/scripts/restart-bar.sh" stop && "$HOME/.config/hypr/scripts/restart-bar.sh" start
+    return 0
+  done
+  [ -n "$1" ] || logger -t lock-flag "no default-config bar reads handed-off; nothing restarted"
+}
 
 case "$1" in
 set)
@@ -25,8 +46,7 @@ check)
   echo relock
   ;;
 hyprlock)
-  # The bar whose pid is given hears of the takeover (Lock.hand_off). After a real unlock it is restarted if it still
-  # reads handed-off, the way lock-screen.sh does it.
+  # The bar whose pid is given hears of the takeover (Lock.hand_off), and after a real unlock gets restart_handed_off.
   bar_pid=${2:-}
   exec 9>"$run/qs-hyprlock.lock"
   flock -n 9 || exit 0
@@ -38,10 +58,9 @@ hyprlock)
   [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
   rm -f "$flag"
   exec 9>&-
-  [ -n "$bar_pid" ] || exit 0
-  restart_bar="$HOME/.config/hypr/scripts/restart-bar.sh"
-  [ "$(timeout 1 qs ipc --pid "$bar_pid" call lock state 2>/dev/null)" = handed-off ] && "$restart_bar" stop && "$restart_bar" start
+  [ -n "$bar_pid" ] && restart_handed_off "$bar_pid"
   exit 0
   ;;
+restart-bar) restart_handed_off "${2:-}" ;;
 *) exit 2 ;;
 esac
