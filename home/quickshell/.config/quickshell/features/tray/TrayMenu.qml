@@ -23,14 +23,6 @@ Singleton {
         submenu: e.hasChildren
     }))
 
-    // The pick waiting for the popup to close. Its own opener, so opening another app's menu meanwhile keeps this one.
-    property QtObject pending_item: null
-    property QtObject pending_entry: null
-    property int pending_index: -1
-    property string pending_text: ""
-    // Tells a stale after_close call (its pick already ran) from the current one.
-    property int pending_serial: 0
-
     signal flyout_closed
 
     QsMenuOpener {
@@ -38,38 +30,42 @@ Singleton {
         menu: root.shown_item ? root.shown_item.menu : null
     }
 
-    QsMenuOpener {
-        id: pending_opener
-        menu: root.pending_item ? root.pending_item.menu : null
+    // One per pick waiting for its popup to close: its own opener holds the app's menu, so the pick survives the
+    // popup's teardown and another app's menu opening meanwhile.
+    Component {
+        id: held_pick
+
+        QsMenuOpener {
+            property QtObject entry: null
+            property int index: -1
+            property string text: ""
+        }
     }
 
     function show(item_data) {
         root.shown_item = item_data && item_data.hasMenu ? item_data : null;
     }
 
-    // Closes the popup, then triggers `row` (a row of `rows`) once the popup's layer is gone. A second pick before the
-    // first has run fires the first at once: the popup it came from has already closed.
+    // Closes the popup, then triggers `row` (a row of `rows`) once the popup's layer is gone. Popups.after_close queues
+    // its calls, so a second pick from a reopened popup waits too, and the picks run in order.
     function trigger_after_close(row, index) {
         if (!root.shown_item || !row) return;
-        if (root.pending_index >= 0) root.run_pending(root.pending_serial);
-        root.pending_entry = row.entry;
-        root.pending_index = index;
-        root.pending_text = row.text;
-        root.pending_item = root.shown_item;
-        const serial = ++root.pending_serial;
-        Popups.after_close(() => root.run_pending(serial));
+        const pick = held_pick.createObject(root, {
+            menu: root.shown_item.menu,
+            entry: row.entry,
+            index: index,
+            text: row.text
+        });
+        Popups.after_close(() => root.run_pick(pick));
     }
 
-    function run_pending(serial) {
-        if (serial !== root.pending_serial || root.pending_index < 0) return;
-        // A tray item that left meanwhile nulls pending_item, and its opener then lists nothing.
-        const entries = root.pending_item && pending_opener.children ? pending_opener.children.values : [];
-        const entry = Pt.resolve_entry(entries, root.pending_entry, root.pending_index, root.pending_text);
+    function run_pick(pick) {
+        // A tray item that left meanwhile takes its menu with it, and the opener then lists nothing.
+        const entries = pick.children ? pick.children.values : [];
+        const entry = Pt.resolve_entry(entries, pick.entry, pick.index, pick.text);
         if (entry) entry.triggered();
-        else console.warn("TrayMenu: dropped the pick of '" + root.pending_text + "', the app no longer lists it");
-        root.pending_index = -1;
-        root.pending_item = null;
-        root.pending_entry = null;
+        else console.warn("TrayMenu: dropped the pick of '" + pick.text + "', the app no longer lists it");
+        pick.destroy();
     }
 
     // The native flyout, for the styles without the inline view and for submenus. `handle` is an app's menu or a
@@ -86,13 +82,16 @@ Singleton {
         }
     }
 
+    // The close handler clears the menu, so the new one is set right before open(), after any flyout it replaces has
+    // closed.
     function open_flyout(handle, source_item) {
         if (!handle || !source_item) return;
         if (flyout.visible) flyout.close();
-        flyout.menu = handle;
-        flyout.anchor.item = source_item;
         Qt.callLater(() => {
-            if (!flyout.visible && flyout.menu) flyout.open();
+            if (flyout.visible) flyout.close();
+            flyout.menu = handle;
+            flyout.anchor.item = source_item;
+            flyout.open();
         });
     }
 
