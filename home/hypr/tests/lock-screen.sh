@@ -168,7 +168,8 @@ done
 replies="ok pending failed" expect "pending, then failed: hyprlock" "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
 polls=()
 for _ in {1..24}; do polls+=("$state" "$wait_step"); done
-replies="ok pending" expect "pending to the end counts as locked" "$(lines "$ask" "${polls[@]}")"
+# The wait ends in hyprlock unless the bar confirmed: a bar frozen in its backdrop capture answers pending, then nothing.
+replies="ok pending" expect "pending to the end: hyprlock" "$(lines "$ask" "${polls[@]}" "$hyprlock")"
 
 # The bar did not answer in time: it may be busy taking the lock, so its state decides. A hyprlock started over a bar
 # that is locking replaces the bar's lock, and the bar then reads "secure" forever.
@@ -177,7 +178,10 @@ replies="- pending secure" expect "no answer, then pending and secure" "$(lines 
 replies="- unlocked" expect "no answer, then unlocked: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
 replies="- - secure" expect "slow answer, then secure: no hyprlock" "$(lines "$ask" "$state" "$wait_step" "$state")"
 replies="-" expect "no answer at all: hyprlock after 2 silent polls" "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
-replies="ok -" expect "ok, then no answer: counts as locked" "$(lines "$ask" "${polls[@]}")"
+replies="ok -" expect "ok, then no answer: hyprlock at the end" "$(lines "$ask" "${polls[@]}" "$hyprlock")"
+replies="- - pending -" expect "silence, pending, then silence: hyprlock at the end" \
+  "$(lines "$ask" "$state" "$wait_step" "${polls[@]:0:46}" "$hyprlock")"
+replies="ok pending -" expect "ok, pending, then silence: hyprlock at the end" "$(lines "$ask" "${polls[@]}" "$hyprlock")"
 
 # qs ipc prints its errors ("No instance found", "Target not found.") on stdout: anything but the lock's own words is a
 # bar that cannot lock.

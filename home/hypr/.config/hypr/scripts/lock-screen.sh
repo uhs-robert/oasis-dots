@@ -26,7 +26,8 @@ pgrep -x qs >/dev/null || fallback
 # the bar's lock without telling it, and the bar reads "secure" until it restarts. Hyprlock started by hand does the
 # same, and only a bar restart clears that.
 # A bar silent for the lock request and 2 polls (about 3.5s) counts as hung. Hypridle's before_sleep lock runs inside
-# logind's 5s sleep delay, so the fallback must start before that ends. One that answered once gets the full wait.
+# logind's 5s sleep delay, so the fallback must start before that ends. One that answered once gets the full wait, so
+# a bar that answers pending and then freezes before suspend can still let the machine sleep unlocked.
 reply=$(timeout 1 "$ipc" call lock "$lock_fn" 2>/dev/null)
 case "$reply" in
 locked | secure) exit 0 ;;
@@ -34,7 +35,8 @@ ok | pending | "") ;;
 *) fallback ;;
 esac
 
-# Hyprland confirms within 5s even when a surface never draws, so pending at the end counts as locked.
+# Hyprland confirms within 5s even when a surface never draws, so a wait that ends without "secure" gets hyprlock: the
+# bar froze before it asked for the lock (pending covers its backdrop capture).
 # qs ipc prints its own errors on stdout, so any other reply means the bar cannot lock.
 answered=$reply
 silent_polls=0
@@ -51,3 +53,4 @@ for _ in $(seq 24); do
   [ -z "$answered" ] && [ "$silent_polls" -ge 2 ] && fallback
   sleep 0.25
 done
+fallback
