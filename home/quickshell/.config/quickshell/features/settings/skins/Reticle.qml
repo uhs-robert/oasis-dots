@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
 
-// Peak: text-only section rows (the cursor mark, key cap and tinted outline come from the peak tokens through MenuRow)
+// Reticle: text-only section rows (the cursor mark, key cap and tinted outline come from the peak tokens through MenuRow)
 // and bracket corners on the help card. See Default.qml for the slot contract.
 QtObject {
     readonly property Component nav_item: Component {

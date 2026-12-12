@@ -4,7 +4,7 @@ import qs.theme
 import qs.ui.frames
 import qs.features.screenshot
 
-// Peak reticle: a 36px box of corner brackets around a gap crosshair, and a boxed X/Y readout beside it.
+// Reticle: a 36px box of corner brackets around a gap crosshair, and a boxed X/Y readout beside it.
 Item {
     id: root
 
@@ -30,7 +30,7 @@ Item {
         return (n < 0 ? "-" : "") + String(Math.abs(n)).padStart(4, "0");
     }
 
-    visible: Style.picker_skin === "peak" && root.shown && !root.target_mode
+    visible: Style.picker_skin === "reticle" && root.shown && !root.target_mode
 
     CornerBrackets {
         x: root.cx - root.box / 2

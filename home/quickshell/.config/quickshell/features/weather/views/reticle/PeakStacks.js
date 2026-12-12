@@ -1,6 +1,6 @@
 .pragma library
 
-// The sums behind Peak's hourly block stacks: which window of hours shows, the scale each sub-view fills its
+// The sums behind Reticle's hourly block stacks: which window of hours shows, the scale each sub-view fills its
 // stacks on, and the figure printed over a stack. Pure, so the node test can run it.
 
 const temp = 0;

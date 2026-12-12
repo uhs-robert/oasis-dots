@@ -16,7 +16,7 @@ MenuRow {
     property real value_x: -1
     readonly property bool in_column: root.value_x >= 0
     readonly property bool hovered: mouse_area.containsMouse
-    // Peak draws an on/off value as an outlined state box.
+    // Reticle draws an on/off value as an outlined state box.
     // The leading word decides, so "On", "off" and "on (needs the screen frame)" all box; a suffix reads beside the box.
     readonly property var toggle_parts: /^(on|off)\b\s*(.*)$/i.exec(root.value_text)
     readonly property bool boxed: root.st.toggle_box && root.toggle_parts !== null

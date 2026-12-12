@@ -1,6 +1,6 @@
 # Popups
 
-`popups/` holds the popup framework: `Popups` (which popup is open) and its IPC handler, the `Popup` base window with its title, keys, decor, key help, footer, title strip, style frames, `Slider`, `PeakSystemBody` (the column body of a Peak system popup) and `PeakSectionLabel` (its ruled section label) in `frames/`, `Tooltip` and `TooltipShelf`, `Confirm`, its IPC handler and `ConfirmPopup`, `LazyPopup`, `PopupScrim` and the `WhichKey` overlay.
+`popups/` holds the popup framework: `Popups` (which popup is open) and its IPC handler, the `Popup` base window with its title, keys, decor, key help, footer, title strip, style frames, `Slider`, `PeakSystemBody` (the column body of a Reticle system popup) and `PeakSectionLabel` (its ruled section label) in `frames/`, `Tooltip` and `TooltipShelf`, `Confirm`, its IPC handler and `ConfirmPopup`, `LazyPopup`, `PopupScrim` and the `WhichKey` overlay.
 
 ## Frame drawers
 

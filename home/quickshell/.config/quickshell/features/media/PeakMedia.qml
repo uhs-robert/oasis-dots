@@ -4,9 +4,9 @@ import Quickshell.Services.Mpris
 import qs.ui.menu
 import qs.theme
 import qs.features.audio
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// Peak's player body, the memory-card sheet: art beside the track rows, the elapsed and total time over a 30-block seek
+// Reticle's player body, the memory-card sheet: art beside the track rows, the elapsed and total time over a 30-block seek
 // bar, a row of square transport keys and, with two or more players, a chip per player. The popup owns the keys and the
 // header strip (player name and state); this is a view over MediaState.
 ColumnLayout {

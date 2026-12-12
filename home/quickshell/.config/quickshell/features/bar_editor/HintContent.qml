@@ -4,16 +4,16 @@ import qs.ui.keys
 import "HintData.js" as HintData
 
 // The hint bar's contents: a mode block on the left (mode, the bar's edge in VISUAL, the layout's sharing), then one column
-// per key group with a small heading over its keys. The keys come from HintData. Peak draws the shared PeakHintBar
+// per key group with a small heading over its keys. The keys come from HintData. Reticle draws the shared PeakHintBar
 // instead: Esc, q, i and ? (the `leave` group) become its footer block after a rule.
 Row {
     id: root
     property bool carrying: false
     property bool vertical: false
-    // The width the bar may take, for Peak's group wrapping: the screen less the plate's two edge gaps (24 each, as
+    // The width the bar may take, for Reticle's group wrapping: the screen less the plate's two edge gaps (24 each, as
     // HintDrawer.edge_gap) and its 28 of padding, the same as SubmapHintBar.room. The floating monitor box sets its own.
     property real room: Screen.width - 2 * 24 - 28
-    readonly property bool peak: Style.popup_layout === "peak"
+    readonly property bool peak: Style.popup_layout === "reticle"
     readonly property var groups: HintData.groups(BarEditor.mode, root.carrying, root.vertical, BarEditor.can_forget, BarEditor.mode === "visual" ? (BarEditor.bar_compact ? "on" : "off") : BarEditor.selected_compact, BarEditor.other_bar_edge)
     // The floating monitor box titles itself; in the drawer monitor select is a mode like the others.
     property bool box_titled: false

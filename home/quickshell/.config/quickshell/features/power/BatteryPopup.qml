@@ -52,8 +52,8 @@ Popup {
 
     readonly property bool ppd_available: Power.ppd_available
     readonly property bool nes: root.st.console_views === "nes"
-    readonly property bool peak_layout: Style.popup_layout === "peak"
-    // The console styles keep their own views; Peak's tiles show only where none is set.
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    // The console styles keep their own views; Reticle's tiles show only where none is set.
     readonly property bool peak_active: root.peak_layout && root.st.console_views === ""
     readonly property real status_indent: root.nes ? 22 : 0
     readonly property real percent_width: percent_metrics.height > 0 ? Math.max(32, Math.ceil(percent_metrics.advanceWidth("100%"))) : 32

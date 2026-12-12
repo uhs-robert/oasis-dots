@@ -17,12 +17,12 @@ Singleton {
     // The saved choice; `name` differs from it only while the style picker previews.
     property string saved_name: "oasis"
     // Everyday styles, then consoles by release year, then sci-fi.
-    readonly property var order: ["oasis", "modern", "neovim", "terminal", "crt", "nes", "gameboy", "snes", "ps1", "ff7", "goldeneye", "ps2", "tie", "halflife", "metroid", "reticle", "peak"]
+    readonly property var order: ["oasis", "modern", "neovim", "terminal", "crt", "nes", "gameboy", "snes", "ps1", "ff7", "goldeneye", "ps2", "tie", "halflife", "metroid", "reticle"]
     readonly property var names: root.order.filter(n => n in root.styles).concat(Object.keys(root.styles).filter(n => root.order.indexOf(n) < 0))
     // Picker skins any style can borrow (Theme options), drawn in the borrowing style's palette and fonts; "" is the plain look.
-    readonly property var picker_skins: ["", "goldeneye", "nvimfloat", "scanvisor", "pokemon", "scope", "duckhunt", "materia", "tmux", "tvosd", "jrpg", "tiecomp", "scopeitem", "peak"]
+    readonly property var picker_skins: ["", "goldeneye", "nvimfloat", "scanvisor", "pokemon", "scope", "duckhunt", "materia", "tmux", "tvosd", "jrpg", "tiecomp", "scopeitem", "reticle"]
     // Overview treatments any style can borrow (Theme options); "" is the plain look.
-    readonly property var overview_skins: ["", "goldeneye", "scope", "peak"]
+    readonly property var overview_skins: ["", "goldeneye", "scope", "reticle"]
     // Workspace indicator arts any style can borrow (Theme options); "" is the style's own pills.
     readonly property var workspace_arts: ["", "dots", "diamonds", "squares", "dial", "materia", "doors", "constellation", "buffers", "party", "slimes", "qblock", "map", "slots", "ps2", "cells"]
     // The style whose pills each named set draws; the set is that style's native workspace_art.
@@ -84,13 +84,13 @@ Singleton {
     // slot, none so far.
     readonly property var plain_frame_kit: ({ radius: 12, thickness: 6, ornament: "" })
     // OSD layouts any style can borrow (Theme options); "" is the plain OSD. "watch" also brings the dial header to the Volume and Battery popups, which read the same token.
-    readonly property var osd_layouts: ["", "ring", "hud", "rpg", "alert", "glow", "horizon", "tile", "watch", "peak"]
+    readonly property var osd_layouts: ["", "hud", "rpg", "alert", "glow", "horizon", "tile", "watch", "reticle"]
     // Weather layouts any style can borrow; the header token picks the header and every Daily view that goes with it, so one choice cannot mismatch. watch, battle, scan and hev also reword the alert banner and the Alerts tab in their style's fiction, which comes along when borrowed.
-    readonly property var weather_layouts: ["", "ring", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "peak"]
+    readonly property var weather_layouts: ["", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "reticle"]
     // KeepTabs popup layouts any style can borrow; the key is the weather layout of the same game or tool, and "" is the plain lists.
-    readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "ring", "oasis", "wttr", "lsp", "weatherstar", "hero", "peak"]
+    readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "oasis", "wttr", "lsp", "weatherstar", "hero", "reticle"]
     // Popup layouts any style can borrow (media, network, Bluetooth, system, battery, start, tray, updates, mail, screenshot); one token covers them all so they keep one look. The peak calendar also needs clock_layout "card", which only peak sets, and console styles keep their own battery, start and updates views.
-    readonly property var popup_layouts: ["", "peak"]
+    readonly property var popup_layouts: ["", "reticle"]
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]
     readonly property var wait_anims: ["bubble", "cursor", "pressanykey", "advance", "hand", "alert", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "exclaim", "atb", "mirage", "sweep"]
@@ -104,16 +104,16 @@ Singleton {
     readonly property var bar_meeting_markers: MarkerTokens.tokens
     // What each borrowable choice draws, by row then value; the first value of each row is the plain look. Labels add the styles that draw it natively.
     readonly property var borrow_names: ({
-            picker_skin: { "": "Crosshair", goldeneye: "Sniper Scope", nvimfloat: "Floating Window", scanvisor: "Scan Visor", pokemon: "Party Menu", scope: "MGS1 Scope", duckhunt: "Duck Hunt", materia: "Materia", tmux: "Tmux Panes", tvosd: "TV OSD", jrpg: "JRPG Menu", tiecomp: "Targeting Computer", scopeitem: "MGS2 Scope", peak: "Peak" },
-            overview_skin: { "": "Plain", goldeneye: "Night Vision", scope: "MGS1 Scope", peak: "Peak" },
+            picker_skin: { "": "Crosshair", goldeneye: "Sniper Scope", nvimfloat: "Floating Window", scanvisor: "Scan Visor", pokemon: "Party Menu", scope: "MGS1 Scope", duckhunt: "Duck Hunt", materia: "Materia", tmux: "Tmux Panes", tvosd: "TV OSD", jrpg: "JRPG Menu", tiecomp: "Targeting Computer", scopeitem: "MGS2 Scope", reticle: "Reticle" },
+            overview_skin: { "": "Plain", goldeneye: "Night Vision", scope: "MGS1 Scope", reticle: "Reticle" },
             workspace_art: { "": "Pills", dots: "Dots", diamonds: "Diamonds", squares: "Squares", dial: "Watch Dial", materia: "Materia", doors: "Doors", constellation: "Constellation", buffers: "Buffers", party: "Party", slimes: "Slime Party", qblock: "? Blocks", map: "World Map", slots: "Tactics Tiles", ps2: "Memory Cubes", cells: "Boxed Cells" },
-            osd_layout: { "": "Bar", ring: "Ring", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", peak: "Peak" },
-            weather_header: { "": "Plain", ring: "Ring", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", peak: "Peak" },
-            popup_layout: { "": "Plain", peak: "Peak" },
-            keeptabs_layout: { "": "Plain", battle: "Party", mode7: "Battle", pokedex: "Party", status: "Menu", memcard: "Condition Screen", towers: "Browser", watch: "Mission Status", scan: "Logbook", hev: "Weapon Select", scope: "Targeting", ring: "Roster", oasis: "Caravan", wttr: "htop", lsp: "Trouble", weatherstar: "Observations", hero: "Live Activities", peak: "Peak Saves" },
+            osd_layout: { "": "Bar", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", reticle: "Reticle" },
+            weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle" },
+            popup_layout: { "": "Plain", reticle: "Reticle" },
+            keeptabs_layout: { "": "Plain", battle: "Party", mode7: "Battle", pokedex: "Party", status: "Menu", memcard: "Condition Screen", towers: "Browser", watch: "Mission Status", scan: "Logbook", hev: "Weapon Select", scope: "Targeting", oasis: "Caravan", wttr: "htop", lsp: "Trouble", weatherstar: "Observations", hero: "Live Activities", reticle: "Reticle Saves" },
             done_anim: { hearts: "Hearts", pixel: "Pixel", lcd: "LCD", hev_pickup: "Health Pickup", levelup: "Level Up", fanfare: "Victory Fanfare", item: "Item Acquired", lock: "Target Lock", ring: "Ring Lock", shooting_star: "Shooting Star", sweep: "Scan Sweep" },
             wait_anim: { bubble: "Bubble", cursor: "Blinking Cursor", pressanykey: "Press Any Key", advance: "Text Advance", hand: "Pointing Hand", alert: "Alert", rumble: "Rumble", transmission: "Transmission", scan: "Scan", comms: "Comms", ping: "Radar Ping", hev_alert: "HEV Alert", exclaim: "Exclamation", atb: "ATB Gauge", mirage: "Mirage", sweep: "Scan Sweep" },
-            bar_icon_set: { "": "Nerd Font", gameboy: "Game Boy", nes: "NES", snes: "SNES", ps1: "PS1", oasis: "Oasis", goldeneye: "GoldenEye", metroid: "Metroid", ff7: "FF7", crt: "CRT", ps2: "PS2", halflife: "Half-Life", tie: "TIE", reticle: "Reticle", peak: "Peak", modern: "Modern", terminal: "Terminal" },
+            bar_icon_set: { "": "Nerd Font", gameboy: "Game Boy", nes: "NES", snes: "SNES", ps1: "PS1", oasis: "Oasis", goldeneye: "GoldenEye", metroid: "Metroid", ff7: "FF7", crt: "CRT", ps2: "PS2", halflife: "Half-Life", tie: "TIE", reticle: "Reticle", modern: "Modern", terminal: "Terminal" },
             bar_meeting_marker: MarkerTokens.labels,
             bar_island_shape: { slant: "Slant", octagon: "Octagon", watch: "Watch", window: "Window", rect: "Rectangle", capsule: "Capsule", visor: "Visor", chevron: "Chevron", lean: "Lean", hex: "Hex", ticket: "Ticket", tab: "Tab", pixel: "Pixel", notch: "Notch", none: "None", underline: "Underline", brackets: "Brackets", full: "Full bar", strip: "Floating strip" },
             toast_enter: { "": "Fade", type: "Typewriter", mode7: "Mode 7", wobble: "Wobble", bloom: "Bloom" },

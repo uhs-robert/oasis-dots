@@ -3,10 +3,10 @@ import QtQuick.Layouts
 import Quickshell.Networking
 import qs.ui.menu
 import qs.theme
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "PeakNetwork.js" as Pn
 
-// A network in Peak's list: the signal stair, the name, the percent, a lock for a secured network and a star for a
+// A network in Reticle's list: the signal stair, the name, the percent, a lock for a secured network and a star for a
 // saved one. The selected row is boxed by MenuRow. The "Advanced..." row has the name alone.
 MenuRow {
     id: root

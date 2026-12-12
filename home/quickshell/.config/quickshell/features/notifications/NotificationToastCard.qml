@@ -8,7 +8,7 @@ import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.ps1.widgets as Ps1
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import qs.ui.effects
 import qs.ui.frames
 import qs.ui.menu
@@ -37,8 +37,8 @@ Rectangle {
     readonly property bool tile: Style.card_layout === "tile"
     // An nvim-notify window: border and title line in the level color.
     readonly property bool notify: Style.card_layout === "notify"
-    // A mini bracket popup with keyed buttons (styles/peak/widgets/PeakToast.qml); it draws the whole card face.
-    readonly property bool peak: Style.card_layout === "peak"
+    // A mini bracket popup with keyed buttons (styles/reticle/widgets/PeakToast.qml); it draws the whole card face.
+    readonly property bool peak: Style.card_layout === "reticle"
     // Card layouts that draw their own surface behind the toast.
     readonly property bool own_surface: root.dq || root.oasis || root.tile || root.peak
     property real typed: 1

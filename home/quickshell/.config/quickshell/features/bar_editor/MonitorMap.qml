@@ -1,6 +1,6 @@
 import QtQuick
 import qs.theme
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
 // Monitor select's map: the screens that have a bar, as they sit, the picked one lit. Reads BarEditor, so it takes no
 // inputs but a height cap for a caller whose room is short.
@@ -22,12 +22,12 @@ Item {
     readonly property real map_height: Math.min(root.max_height, BarEditor.map_height(root.bounds.w, root.bounds.h))
     readonly property real tile_scale: Math.min(520 / root.bounds.w, root.map_height / root.bounds.h)
 
-    readonly property bool peak: Style.popup_layout === "peak"
+    readonly property bool peak: Style.popup_layout === "reticle"
 
     implicitWidth: 520
     implicitHeight: root.map_height
 
-    // Peak: each screen is a memory-card slot, a state label over the name and the bar tag under it, the pick in the accent.
+    // Reticle: each screen is a memory-card slot, a state label over the name and the bar tag under it, the pick in the accent.
     Repeater {
         model: root.peak ? BarEditor.monitors : []
         Peak.CardSlot {

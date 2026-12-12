@@ -28,7 +28,7 @@ Popup {
     footer_override: root.peak_layout ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
     title_value: root.peak_layout ? root.streams.length + (root.streams.length === 1 ? " APP" : " APPS") : ""
     title_status: root.peak_layout || root.st.title_status
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
     body_height: content.implicitHeight + 24
@@ -39,7 +39,7 @@ Popup {
     readonly property var input_devices: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.isSink && n.name !== ThemeAudio.fx_node_name)
 
-    // Peak lists the two level rows first, as its tiles, so j/k walks the sheet top to bottom.
+    // Reticle lists the two level rows first, as its tiles, so j/k walks the sheet top to bottom.
     readonly property var rows: {
         const list = [];
         if (root.peak_layout) {

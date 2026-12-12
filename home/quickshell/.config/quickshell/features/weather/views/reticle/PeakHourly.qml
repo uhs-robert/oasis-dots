@@ -4,7 +4,7 @@ import qs.theme
 import qs.features.weather
 import "PeakStacks.js" as Stacks
 
-// Hourly in Peak: twelve block stacks, one per hour, the value over each stack and the rain chance under it.
+// Hourly in Reticle: twelve block stacks, one per hour, the value over each stack and the rain chance under it.
 // sub: 0 temp, 1 precip (amount), 2 wind, 3 UV, 4 humidity. h/l move the hour cursor and the window slides with it.
 Item {
     id: root

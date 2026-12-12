@@ -13,7 +13,6 @@
 | `oasis` | oasis | Desert scenes: a dune ridge for Air, palms on the cursor hour, the moon pool |
 | `peak` | peak | Block gauges on a sheet: a three-row gauge header, days and hours as vertical stacks of square blocks, pollutant cards over the Air stacks, a 24-hour sun and moon timeline, alert cards with an onset-to-end block bar, an alert tag and a counted Alerts tab |
 | `pokedex` | gameboy | A Pokedex entry with a pixel photo and stat bars |
-| `ring` | reticle | A ticked ring gauge around the temperature, with leader-line callouts |
 | `scan` | metroid | A Metroid Scan Visor logbook, each alert a locked-on threat |
 | `scope` | tie | A sensor scope: wind bearing and precipitation as contacts, the temperature as the locked target |
 | `status` | ff7 | A Final Fantasy VII status menu with Materia slots |

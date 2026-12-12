@@ -23,11 +23,11 @@ Item {
     // For a column: a Nerd Font glyph's advance box is not symmetric around its ink (side bearings differ by glyph), so the glyph is shifted until its ink, not its advance box, is centred. Off on a top bar, whose glyphs stay where they were.
     property bool ink_centre: false
 
-    // The Peak set draws its outline in the bar's ink and its lit blocks in the module's tint, so a warn or alert tint colours only the value. An icon with no lit part (battery 0, bluetooth) takes the tint on its outline instead, or its states would all look alike.
-    readonly property bool ink_body: Style.bar_icon_set === "peak"
+    // The Reticle set draws its outline in the bar's ink and its lit blocks in the module's tint, so a warn or alert tint colours only the value. An icon with no lit part (battery 0, bluetooth) takes the tint on its outline instead, or its states would all look alike.
+    readonly property bool ink_body: Style.bar_icon_set === "reticle"
     readonly property color body_color: root.ink_body && root.vector && root.vector.accent ? Style.bar_fg : root.tint
     readonly property color lit_color: root.ink_body ? root.tint : root.highlight
-    // Peak's unlit blocks and its off-state slash.
+    // Reticle's unlit blocks and its off-state slash.
     readonly property color dim_color: Qt.alpha(Style.bar_fg, 0.3)
 
     readonly property var rows: IconSets.sprite(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)

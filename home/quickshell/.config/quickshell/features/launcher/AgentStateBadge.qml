@@ -2,14 +2,14 @@ import QtQuick
 import qs.theme
 import "AgentSessions.js" as AgentSessions
 
-// An agent session's state as a small pill, for its card and its list row (AgentSessions.badge_style). Peak drops the
+// An agent session's state as a small pill, for its card and its list row (AgentSessions.badge_style). Reticle drops the
 // pill for the state word alone, in spaced caps in the state's tone.
 Rectangle {
     id: root
 
     property string run_state: ""
     readonly property var look: AgentSessions.badge_style(root.run_state)
-    readonly property bool peak: Style.popup_layout === "peak"
+    readonly property bool peak: Style.popup_layout === "reticle"
     readonly property color tone: root.look.tone === "primary" ? Theme.theme_primary : root.look.tone === "ok" ? Theme.ok : root.look.tone === "warning" ? Theme.warning : Style.text_dim
 
     visible: root.run_state !== ""

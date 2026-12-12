@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 import qs.features.weather
 import qs.features.weather.views.shared
 
-// One day as a Peak column: its glyph, the high and low, the temperature range as a stack of square blocks on the
+// One day as a Reticle column: its glyph, the high and low, the temperature range as a stack of square blocks on the
 // week's scale, the rain chance as a five-block readout and the day label. The selected day takes a solid accent outline.
 // Wind, UV and Sunshine fill one stack from the foot, as MemCardDayColumn does.
 Item {

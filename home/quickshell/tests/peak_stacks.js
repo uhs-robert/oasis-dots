@@ -6,7 +6,7 @@ const path = require("path");
 const vm = require("vm");
 const assert = require("assert");
 
-const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/weather/views/peak/PeakStacks.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/weather/views/reticle/PeakStacks.js"), "utf8");
 const context = vm.createContext({});
 vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { temp, precip, wind, uv, humid, air, window_start, value_of, range_of, fraction, value_text };", context);
 const { temp, precip, wind, uv, humid, air, window_start, value_of, range_of, fraction, value_text } = context.api;

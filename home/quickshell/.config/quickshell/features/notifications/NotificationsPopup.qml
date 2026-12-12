@@ -25,7 +25,7 @@ Popup {
     key_help: "Tab tabs · 1-3 select · [ ] order · j/k move · gg/G first/last · h/l action · H/L or 0/$ body/last · Enter open · d/x dismiss · C clear all · t dnd"
 
     readonly property int content_height: Style.px(460)
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property string peak_footer: "J K MOVE / ENTER OPEN / D DISMISS / Q CLOSE"
     tabs: ["All", "Apps", "Critical"]
     // The sub-view is the tab's sort order; Popup keeps each tab's choice across tab switches.
@@ -241,7 +241,7 @@ Popup {
         }
     }
 
-    // --- Peak layout: the Apps tab is one row per app (NotificationRows.visible_rows), the chosen app open in place ---
+    // --- Reticle layout: the Apps tab is one row per app (NotificationRows.visible_rows), the chosen app open in place ---
 
     // The ids of what was unread when the popup opened, which mark_read then clears; the counts and markers use them.
     property var unread_ids: []

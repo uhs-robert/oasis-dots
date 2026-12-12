@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 
-// Recent mic levels, newest on the right, as hairline columns mirrored on a centre line (Peak's voice OSD).
+// Recent mic levels, newest on the right, as hairline columns mirrored on a centre line (Reticle's voice OSD).
 // Same contract as ui/gauges/Waveform.qml, which draws a line wave for the other styles and stays unchanged.
 Item {
     id: root

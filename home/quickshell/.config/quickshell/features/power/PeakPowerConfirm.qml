@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
 
-// Peak's confirm view: two tall tiles, the action (y) and Cancel (n), over an optional question line. It is a view
+// Reticle's confirm view: two tall tiles, the action (y) and Cancel (n), over an optional question line. It is a view
 // inside PowerConfirm, which keeps the keys and the confirm and cancel sounds, so the Power popup, the confirm card
 // and the Start menu all draw it. `action` names a Power action; a `question` replaces the action's wording.
 ColumnLayout {

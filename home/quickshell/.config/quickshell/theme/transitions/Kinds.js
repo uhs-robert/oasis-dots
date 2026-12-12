@@ -17,8 +17,7 @@ const by_style = {
     tie: "grid",
     halflife: "flicker",
     metroid: "visor",
-    reticle: "trace",
-    peak: "trace"
+    reticle: "trace"
 };
 
 // [cover, reveal] in ms: the old look is covered, the style swaps, then the new one is revealed.

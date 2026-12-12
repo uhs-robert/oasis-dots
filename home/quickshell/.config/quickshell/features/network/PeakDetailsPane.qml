@@ -5,7 +5,7 @@ import qs.theme
 import qs.features.popups.frames
 import "PeakNetwork.js" as Pn
 
-// Peak's Details screen: the network's large header, its facts in two columns (its own on the left, its address on
+// Reticle's Details screen: the network's large header, its facts in two columns (its own on the left, its address on
 // the right) and the Autoconnect, Metered and DNS rows full width below. Inputs and signals are those of
 // DetailsPane.qml, so NetworkPopup drives either one.
 ColumnLayout {

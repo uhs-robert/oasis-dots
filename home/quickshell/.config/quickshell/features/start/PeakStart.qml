@@ -5,7 +5,7 @@ import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
 
-// Peak's Start view: Apps and Settings as wide launch rows (glyph box, label, hint, key box), a SESSION label, then
+// Reticle's Start view: Apps and Settings as wide launch rows (glyph box, label, hint, key box), a SESSION label, then
 // one row of four tall buttons for the Power actions, Power Off with a red edge. A view over StartPopup's state: the
 // popup keeps the keys and the cursor (`selected` counts the two launch rows first), and a click calls `picked`.
 PeakSystemBody {

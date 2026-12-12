@@ -12,7 +12,6 @@
 .import "halflife/icons.js" as Halflife
 .import "tie/icons.js" as Tie
 .import "reticle/icons.js" as Reticle
-.import "peak/icons.js" as Peak
 .import "modern/icons.js" as Modern
 .import "terminal/icons.js" as Terminal
 
@@ -31,14 +30,13 @@ var sets = {
     "halflife": Halflife.vectors,
     "tie": Tie.vectors,
     "reticle": Reticle.vectors,
-    "peak": Peak.vectors,
     "modern": Modern.vectors,
     "terminal": Terminal.icons
 };
 
 var names = Object.keys(sets);
 
-// An entry is sprite rows (an array of strings), a vector { w, h, body, accent?, dim?, alert?, fill_rule? } (dim and alert are drawn by the Peak set only) drawn on a viewBox w wide and h (24) tall, or text { text, font? } such as an emoji.
+// An entry is sprite rows (an array of strings), a vector { w, h, body, accent?, dim?, alert?, fill_rule? } (dim and alert are drawn by the Reticle set only) drawn on a viewBox w wide and h (24) tall, or text { text, font? } such as an emoji.
 function entry(set, name, variant, fallback) {
     const table = sets[set];
     const icon = table ? table[name] : undefined;

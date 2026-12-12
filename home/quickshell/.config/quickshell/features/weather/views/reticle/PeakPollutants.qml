@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 import "PeakDetail.js" as Detail
 
 // Three pollutant cards in a row (PM2.5, PM10, ozone): the label, the reading in big digits, the unit, a 10-block bar

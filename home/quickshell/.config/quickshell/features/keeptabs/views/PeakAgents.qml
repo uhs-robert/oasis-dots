@@ -3,10 +3,10 @@ import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
 import qs.ui.frames
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "KeeptabsFormat.js" as Fmt
 
-// The Peak Agents tab: memory-card save rows. Each session is a state box, a state word and title, the context
+// The Reticle Agents tab: memory-card save rows. Each session is a state box, a state word and title, the context
 // percent in large digits and a 20-block gauge. A waiting row takes the warning color throughout, a standby (idle)
 // row shows the running icon dimmed. Inputs and callbacks are the contract in AgentsView.qml.
 Item {

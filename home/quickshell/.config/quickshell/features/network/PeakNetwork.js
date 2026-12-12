@@ -1,6 +1,6 @@
 .pragma library
 
-// The sums behind Peak's network popup: the stair steps a strength lights, the header's text lines and the split of
+// The sums behind Reticle's network popup: the stair steps a strength lights, the header's text lines and the split of
 // the detail rows into two columns. Pure, so the node test can run it.
 
 const stair_levels = 5;

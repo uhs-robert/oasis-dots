@@ -1,11 +1,11 @@
 import QtQuick
 import qs.theme
 
-// The Peak style's one linear gauge, `value` (0-1) of the way along. Two modes: "ticks" is an outlined bar with a
+// The Reticle style's one linear gauge, `value` (0-1) of the way along. Two modes: "ticks" is an outlined bar with a
 // tick every 10% and a 55%-alpha fill ending in a solid edge; "blocks" is the memory-card row, `blocks` square cells,
 // used ones tinted with a lighter edge, unused ones in bg_shadow.
 // Blocks mode is square at its default size. A caller that sets a wider `width` gets wider cells, whole pixels each.
-// Colors and counts are properties, so a caller can tint it (an alert reading passes `accent`) without Peak tokens.
+// Colors and counts are properties, so a caller can tint it (an alert reading passes `accent`) without Reticle tokens.
 // ps1's BlockGauge is not reused: it lives in features/weather (a layer above styles), fixes 15 rounded blocks and
 // takes its colors from Style.
 Item {

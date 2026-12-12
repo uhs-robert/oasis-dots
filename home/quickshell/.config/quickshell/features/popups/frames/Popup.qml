@@ -536,7 +536,7 @@ PanelWindow {
     readonly property real footer_height: (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
     property real line_progress: 0
     property real drop_progress: 0
-    // The bracket lock-on of a style with frame_lockon (Peak): both 1 at rest, so a style without it never moves them.
+    // The bracket lock-on of a style with frame_lockon (Reticle): both 1 at rest, so a style without it never moves them.
     property real lockon: 1
     property real lockon_content: 1
     // Off on battery (nothing animates there), for a tooltip, and for a drawer, whose panel layers draw no brackets.

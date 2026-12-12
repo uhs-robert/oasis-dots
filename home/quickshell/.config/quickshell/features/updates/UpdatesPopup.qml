@@ -19,7 +19,7 @@ Popup {
     title_status: root.peak_active || root.st.title_status
     footer_override: root.peak_active ? "Tab/[ ] views · hjkl move · gg/G ends · u update · r refresh · t reminders · q close" : ""
     fit_island: true
-    // A fit_island popup takes its width from min_width, not preferred_width. Peak's three action buttons and its
+    // A fit_island popup takes its width from min_width, not preferred_width. Reticle's three action buttons and its
     // two-column list need more than the narrow plain list does.
     min_width: root.peak_active ? 560 : 400
     body_height: content.implicitHeight + 24
@@ -27,7 +27,7 @@ Popup {
 
     readonly property int content_height: Style.px(320)
     readonly property bool nes: root.st.console_views === "nes"
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property bool peak_active: root.peak_layout && root.st.console_views === ""
     sub_views: root.nes ? ["Official x" + UpdatesState.official.length, "AUR x" + UpdatesState.aur.length] : ["Official (" + UpdatesState.official.length + ")", "AUR (" + UpdatesState.aur.length + ")"]
     jumps_enabled: true

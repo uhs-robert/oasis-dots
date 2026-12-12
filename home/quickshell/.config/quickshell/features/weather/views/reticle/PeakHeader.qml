@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 import qs.features.weather
 import qs.features.weather.views.shared
 
-// Peak's weather header, above every tab: a tinted location strip (with an "N ALERTS" tag when alerts are active),
+// Reticle's weather header, above every tab: a tinted location strip (with an "N ALERTS" tag when alerts are active),
 // the boxed condition glyph beside the big temperature, a WIND / UV / AQI readout row and three rows of 15 blocks.
 // TEMP runs today's low to high with the current reading as the lit last block; HUM and RAIN fill with their percent.
 ColumnLayout {

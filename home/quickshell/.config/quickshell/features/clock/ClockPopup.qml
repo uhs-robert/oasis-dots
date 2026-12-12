@@ -31,8 +31,8 @@ Popup {
 
     // peak: the time row and the countdown card above the zones, outlined chips and agenda rows below.
     readonly property bool card: root.st.clock_layout === "card"
-    // Peak's own calendar body, in place of the card's grid. The other card styles keep the body below.
-    readonly property bool peak_cal: root.card && Style.popup_layout === "peak"
+    // Reticle's own calendar body, in place of the card's grid. The other card styles keep the body below.
+    readonly property bool peak_cal: root.card && Style.popup_layout === "reticle"
     readonly property bool bios: root.st.console_views === "ps1"
     readonly property bool is_open: Popups.open_name === "clock"
     // A Dragon Quest adventure-log title, the day of the year ("DAY 284"), with the time at the right; the viewed month moves into the body.

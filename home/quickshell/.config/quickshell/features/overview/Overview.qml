@@ -105,7 +105,7 @@ PanelWindow {
     }
     readonly property var nav_order: Layout.flat(Layout.flat(Layout.bands(root.groups)).map(g => root.groups[g].tiles))
 
-    readonly property bool peak_skin: Style.overview_skin === "peak"
+    readonly property bool peak_skin: Style.overview_skin === "reticle"
     readonly property var metrics: ({
         gap: Style.px(10),
         pad: Style.px(10),

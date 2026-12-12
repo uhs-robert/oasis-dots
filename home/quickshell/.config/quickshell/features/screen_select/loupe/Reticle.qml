@@ -6,7 +6,7 @@ import qs.ui.frames
 import qs.features.screen_select
 import qs.features.screenshot
 
-// Peak loupe: the lens in a bracketed frame with an edge tick at each side, and a readout strip under it.
+// Reticle loupe: the lens in a bracketed frame with an edge tick at each side, and a readout strip under it.
 // The shared swatch row still samples the pixel (it is hidden, not removed), so Screenshot.pixel_hex stays live.
 Item {
     id: root

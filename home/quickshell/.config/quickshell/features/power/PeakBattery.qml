@@ -3,9 +3,9 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// Peak's battery view: charge, time left and rate as reading tiles, then the brightness and keyboard backlight tiles
+// Reticle's battery view: charge, time left and rate as reading tiles, then the brightness and keyboard backlight tiles
 // and the power profile buttons. A view over BatteryPopup's state: the popup keeps the keys and the cursor, `selected_kind`
 // and `selected_profile` say which tile or button is under it, and a click calls `picked` or `profile_picked`.
 PeakSystemBody {

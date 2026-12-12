@@ -22,8 +22,8 @@ Popup {
     property int selected: 0
     property bool stale: false
     property int pick_exit: 0
-    readonly property bool peak_layout: Style.keeptabs_layout === "peak"
-    // Peak's save rows are taller and the board shows six, so its content area is too.
+    readonly property bool peak_layout: Style.keeptabs_layout === "reticle"
+    // Reticle's save rows are taller and the board shows six, so its content area is too.
     readonly property int content_height: Style.px(root.peak_layout ? 392 : 300)
 
     tabs: ["Agents", "Usage"]
@@ -66,11 +66,9 @@ Popup {
 
         oasis: { prefix: "Caravan", views: ["Agents", "Usage"] },
 
-        peak: { prefix: "Peak", views: ["Agents", "Usage"] },
+        reticle: { prefix: "Peak", views: ["Agents", "Usage"] },
 
         pokedex: { prefix: "Pkmn", views: ["Agents", "Usage"] },
-
-        ring: { prefix: "Roster", views: ["Agents", "Usage"] },
 
         scan: { prefix: "Logbook", views: ["Agents", "Usage"] },
 

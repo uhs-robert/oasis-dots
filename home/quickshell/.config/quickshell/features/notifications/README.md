@@ -21,7 +21,7 @@ Transient notifications (`notify-send --transient`) are shown as toasts but neve
 - **Input:** the window's mask is the drawer body, so clicks and hover reach the cards while the rest of the window is click-through. Cards slide under a still cursor while the drawer moves, so hover is ignored then and settled once afterwards (`ToastExtent.hover_action`): a card still hovered pauses its countdown, and one the cursor has left resumes it from the full interval.
 - **Keys:** `toast_focus` holds the keyboard only while the window is shown; the fold ends it.
 
-### Peak toasts
+### Reticle toasts
 
 With `card_layout: "peak"` each toast is a mini bracket popup (`styles/peak/widgets/PeakToast.qml`): a title strip with the index, the app name and a level chip (NEW, LOW or CRITICAL), the summary, up to three lines of body, then `[Enter] Open`, `[D] Dismiss` and one keyed button per app action, with the time at the right. Every chip uses the accent and only a critical toast uses the error color, for its chip and its left edge. There is no timer bar. In the drawer the cards split on rules and draw no brackets; with the frame off each floats with its own four corner brackets.
 

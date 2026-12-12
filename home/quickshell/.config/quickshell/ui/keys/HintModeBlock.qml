@@ -7,7 +7,7 @@ Rectangle {
     id: root
     property string title: ""
     property bool inline: false
-    // Peak: an outlined accent box with the name in spaced caps, no fill.
+    // Reticle: an outlined accent box with the name in spaced caps, no fill.
     property bool outlined: false
     default property alias lines: block.data
     // The width it takes stacked, whatever `inline` is, so a caller can pick a layout without a binding loop.

@@ -4,7 +4,7 @@ import qs.theme
 import qs.features.weather
 import "PeakStacks.js" as Stacks
 
-// Hourly's Air sub-view in Peak: the next 24 hours as the same block stacks, filled to the hour's AQI and colored by
+// Hourly's Air sub-view in Reticle: the next 24 hours as the same block stacks, filled to the hour's AQI and colored by
 // its band. The air feed carries only the AQI, so each hour's glyph and rain chance come from the forecast hour of
 // the same date and hour. Three pollutant cards sit above the stacks and follow the cursor hour. h/l move the hour cursor.
 Item {

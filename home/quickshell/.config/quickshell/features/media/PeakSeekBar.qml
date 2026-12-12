@@ -1,7 +1,7 @@
 import QtQuick
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// The 30-block seek bar of Peak's player: click or drag to seek the given player, as SeekBar.qml does. A stream with
+// The 30-block seek bar of Reticle's player: click or drag to seek the given player, as SeekBar.qml does. A stream with
 // no length shows no lit block.
 Item {
     id: root

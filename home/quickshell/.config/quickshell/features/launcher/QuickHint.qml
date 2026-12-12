@@ -9,8 +9,8 @@ Rectangle {
 
     property int index: -1
     property var shown: ({ first: 0, end: 0 })
-    // Peak boxes the digit in an outline, like its key caps.
-    readonly property bool peak: Style.popup_layout === "peak"
+    // Reticle boxes the digit in an outline, like its key caps.
+    readonly property bool peak: Style.popup_layout === "reticle"
     readonly property string digit: BrowseLayout.hint_of(root.index, root.shown)
 
     visible: root.digit !== ""

@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "PeakNetwork.js" as Pn
 
-// Peak's large network header: a small label, the name large, an address line, and the signal stair with its percent
+// Reticle's large network header: a small label, the name large, an address line, and the signal stair with its percent
 // at the right, over a rule. With `show_toggle` the Wi-Fi switch row sits above it and a status line below, which is
 // the Networks screen; the Details and join screens reuse it without the switch, under their own label.
 ColumnLayout {

@@ -14,7 +14,7 @@ Popup {
     footer_hint: "y/Enter confirm · n/Esc cancel"
     body_height: content.implicitHeight + 24
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
 
     Item {
         id: content

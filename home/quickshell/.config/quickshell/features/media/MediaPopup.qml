@@ -29,7 +29,7 @@ Popup {
     readonly property var players: MediaState.players
     cursor_state: root.player_index(root.player)
     readonly property bool has_art: !!root.player && root.player.trackArtUrl !== ""
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property bool ps2: Style.console_views === "ps2"
 
     // The PS1 CD Player transport under the progress bar.
