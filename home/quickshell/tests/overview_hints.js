@@ -1,4 +1,4 @@
-// Runs features/overview/OverviewHints.js under node: the peak footer's title, key groups and closing keys for every
+// Runs features/overview/OverviewHints.js under node: the Reticle footer's title, key groups and closing keys for every
 // overview mode, and that the keys match the ones the matching Overview.footer_text branch lists.
 "use strict";
 const fs = require("fs");
@@ -45,7 +45,7 @@ for (const [name, over, title, keys] of modes) {
     return h.groups.length > 0 && h.groups.every(g => g.name && g.keys.length > 0 && g.keys.every(k => k.length === 2 && k[0] && k[1])) && Array.isArray(h.footer);
   }, true]);
 }
-// PeakHintBar wraps whole groups, so a group longer than this overflows a portrait monitor instead of wrapping.
+// ReticleHintBar wraps whole groups, so a group longer than this overflows a portrait monitor instead of wrapping.
 cases.push(["no group holds more than five caps", () => modes.filter(m => hints(m[1]).groups.some(g => g.keys.length > 5)).map(m => m[0]), []]);
 cases.push(["normal puts help and close in the view group", () => hints({}).groups.find(g => g.name === "view").keys.map(k => k[0]), ["/", "f", "Tab", "?", "Esc/q"]]);
 cases.push(["normal has no footer block", () => hints({}).footer, []]);

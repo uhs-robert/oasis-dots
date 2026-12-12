@@ -1,7 +1,7 @@
 .pragma library
 
-// The peak footer's contents for the overview's mode: the mode box title, the key groups and the closing keys, as
-// PeakHintBar takes them ({ name, keys: [[cap, label], ...] }). Each branch lists the keys the matching branch of
+// The Reticle footer's contents for the overview's mode: the mode box title, the key groups and the closing keys, as
+// ReticleHintBar takes them ({ name, keys: [[cap, label], ...] }). Each branch lists the keys the matching branch of
 // Overview.footer_text lists, in the same order of precedence, so the two stay in step by reading them side by side.
 // `f` holds the flags Overview already has: help_open, save_mode, naming, typing, share_mode, ws_mode, screen_pick,
 // swap_address (a string), carrying, marks (the count), esc_closes_search, ws_name.

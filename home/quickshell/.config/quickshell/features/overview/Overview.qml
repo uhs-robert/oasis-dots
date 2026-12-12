@@ -105,7 +105,7 @@ PanelWindow {
     }
     readonly property var nav_order: Layout.flat(Layout.flat(Layout.bands(root.groups)).map(g => root.groups[g].tiles))
 
-    readonly property bool peak_skin: Style.overview_skin === "reticle"
+    readonly property bool reticle_skin: Style.overview_skin === "reticle"
     readonly property var metrics: ({
         gap: Style.px(10),
         pad: Style.px(10),
@@ -1345,7 +1345,7 @@ PanelWindow {
             status: root.status_text
             status_color: root.screen_pick || root.carrying || root.marks.length > 0 || root.query !== "" ? Style.text_accent : Style.text_muted
             footer: root.footer_text
-            hints: root.peak_skin ? Hints.compute({ help_open: root.help_open, save_mode: root.save_mode, naming: root.naming, typing: root.typing, share_mode: root.share_mode, ws_mode: root.ws_mode, screen_pick: root.screen_pick, swap_address: root.swap_address, carrying: root.carrying, marks: root.marks.length, esc_closes_search: root.from_search && root.query === "", ws_name: root.ws_name }) : null
+            hints: root.reticle_skin ? Hints.compute({ help_open: root.help_open, save_mode: root.save_mode, naming: root.naming, typing: root.typing, share_mode: root.share_mode, ws_mode: root.ws_mode, screen_pick: root.screen_pick, swap_address: root.swap_address, carrying: root.carrying, marks: root.marks.length, esc_closes_search: root.from_search && root.query === "", ws_name: root.ws_name }) : null
 
             FocusScope {
                 id: keys
@@ -1414,7 +1414,7 @@ PanelWindow {
                     }
 
                     MonitorGroup {
-                        visible: root.peak_skin
+                        visible: root.reticle_skin
                         anchors.fill: parent
                         name: group.modelData.name + (group.modelData.focused ? " \u00b7 FOCUSED" : "")
                         meta: Math.round(group.modelData.w) + "X" + Math.round(group.modelData.h) + (group.modelData.w >= group.modelData.h ? " LANDSCAPE" : " PORTRAIT")
@@ -1425,7 +1425,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        visible: !root.peak_skin && !root.filmstrip
+                        visible: !root.reticle_skin && !root.filmstrip
                         anchors.fill: parent
                         radius: Style.radius(8)
                         color: Qt.alpha(Theme.bg_mantle, 0.5)
@@ -1434,7 +1434,7 @@ PanelWindow {
                     }
 
                     Dither {
-                        visible: !root.peak_skin && !root.filmstrip && color.a > 0
+                        visible: !root.reticle_skin && !root.filmstrip && color.a > 0
                         anchors.fill: parent
                         anchors.margins: 1
                         color: Style.dither
@@ -1443,7 +1443,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        visible: !root.peak_skin && root.filmstrip
+                        visible: !root.reticle_skin && root.filmstrip
                         y: root.metrics.label - Style.px(4)
                         width: parent.width
                         height: 1
@@ -1451,7 +1451,7 @@ PanelWindow {
                     }
 
                     Item {
-                        visible: !root.peak_skin
+                        visible: !root.reticle_skin
                         x: root.metrics.pad
                         y: root.filmstrip ? 0 : Style.px(6)
                         width: parent.width - root.metrics.pad * 2
@@ -1466,7 +1466,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        visible: !root.peak_skin && root.screen_pick && group.holds_selection
+                        visible: !root.reticle_skin && root.screen_pick && group.holds_selection
                         anchors.fill: parent
                         radius: Style.radius(8)
                         color: Qt.alpha(Style.caret_color, 0.08)

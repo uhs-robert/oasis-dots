@@ -1,4 +1,4 @@
-// Runs NotificationRows.js under node: the toast digit keys and the rows of the peak notification center.
+// Runs NotificationRows.js under node: the toast digit keys and the rows of the Reticle notification center.
 "use strict";
 const fs = require("fs");
 const path = require("path");

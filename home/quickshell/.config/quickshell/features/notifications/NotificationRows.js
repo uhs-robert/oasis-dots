@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure row logic for the peak notification center and the toast digit keys (NotificationsPeak.qml, NotificationState.qml),
+// Pure row logic for the Reticle notification center and the toast digit keys (NotificationsReticle.qml, NotificationState.qml),
 // kept here so node can test it.
 
 // The app action a digit key invokes: "1" is the first action. Anything else is null.
@@ -10,7 +10,7 @@ function action_for_digit(actions, digit) {
     return actions[n - 1] || null;
 }
 
-// The rows the peak center shows, from the popup's typed rows (day headers, app headers and entries, in order). The
+// The rows the Reticle center shows, from the popup's typed rows (day headers, app headers and entries, in order). The
 // Apps tab keeps one row per app, with its entries only under the expanded app; the other tabs are the entries alone.
 // An app row carries the unread count and whether one of its unread entries is critical, taken from all of its entries.
 function visible_rows(rows, grouped, expanded, is_critical, is_unread) {

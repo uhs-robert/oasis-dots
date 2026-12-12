@@ -11,15 +11,15 @@ Popup {
 
     popup_name: "screenshot"
     title: "Screenshot"
-    preferred_width: root.peak_layout ? 460 : 250
-    title_value: root.peak_layout ? (Screenshot.recording ? "REC" : "IDLE") : ""
-    title_status: root.peak_layout || root.st.title_status
+    preferred_width: root.reticle_layout ? 460 : 250
+    title_value: root.reticle_layout ? (Screenshot.recording ? "REC" : "IDLE") : ""
+    title_status: root.reticle_layout || root.st.title_status
     // Hands-off (Screenshot.open_menu): no keyboard focus, no mouse. The Screenshot submap presses the keys.
     footer_hint: "Esc close"
     key_help: ""
     body_height: content.implicitHeight + 24
 
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
     readonly property var rows: Screenshot.menu_rows
 
     function glyph_color(row) {
@@ -32,11 +32,11 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.peak_layout ? peak_view.implicitHeight : rows_col.implicitHeight
+        implicitHeight: root.reticle_layout ? reticle_view.implicitHeight : rows_col.implicitHeight
 
-        PeakScreenshot {
-            id: peak_view
-            visible: root.peak_layout
+        ReticleScreenshot {
+            id: reticle_view
+            visible: root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -45,7 +45,7 @@ Popup {
 
         ColumnLayout {
             id: rows_col
-            visible: !root.peak_layout
+            visible: !root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

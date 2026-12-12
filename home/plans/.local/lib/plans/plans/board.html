@@ -34,7 +34,7 @@
   html[data-theme="starlight_dark"] { --bg: #000000; --panel: #0C131C; --card: #1C2028; --line: #4D4528; --text: #F5F5DC; --dim: #A3ABB8; --accent: #5BADFF; --warn: #F0E68C; --bad: #FFA0A0; --good: #A3E39A; --error-bg: #532E2E; --assignee-orange: #F8B471; --assignee-teal: #69C3AA; --assignee-sky: #87CEEB; --assignee-iris: #A870F0; --assignee-magenta: #C695FF; --overlay: rgba(11, 14, 20, 0.6); }
   html[data-theme="twilight_dark"] { --bg: #1B1320; --panel: #261A32; --card: #362343; --line: #71609A; --text: #F5F5DC; --dim: #A3ABB8; --accent: #F7997D; --warn: #F0E68C; --bad: #FFA0A0; --good: #A3E39A; --error-bg: #532E2E; --assignee-orange: #F8B471; --assignee-teal: #69C3AA; --assignee-sky: #87CEEB; --assignee-iris: #A9A9ED; --assignee-magenta: #C695FF; --overlay: rgba(18, 13, 23, 0.6); }
   /* themes:end */
-  /* The Peak reticle look. Every colour comes from the theme roles above; the structure is one pale ink (the text
+  /* The Reticle look. Every colour comes from the theme roles above; the structure is one pale ink (the text
      with a little accent) mixed over the page at three strengths. The two fonts come from the server's /fonts/. */
   @font-face { font-family: "Jura"; src: url("/fonts/Jura.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
   @font-face { font-family: "Share Tech Mono"; src: url("/fonts/ShareTechMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
@@ -88,7 +88,7 @@
                 border: 1px solid var(--hair); border-radius: 0; font: 400 12px var(--mono); letter-spacing: 0.02em; }
   .combo-list.open { display: block; }
   .combo-list li { position: relative; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
-  /* The active row is the Peak sidebar row: accent text and a short accent tick at the left edge. */
+  /* The active row is the Reticle sidebar row: accent text and a short accent tick at the left edge. */
   .combo-list li.active { background: var(--tint-row); color: var(--accent); }
   .combo-list li.active::before { content: ""; position: absolute; left: 0; top: 50%; width: 0.4rem; height: 1px; background: var(--accent); }
   .combo-list li.chosen { color: var(--text); text-decoration: underline 1px var(--hair); text-underline-offset: 3px; }
@@ -274,7 +274,7 @@
   :is(#sheet-panel, #settings-panel, #confirm) button:not(.close-x) { min-height: 36px; padding: 0 12px; background: transparent; color: var(--text);
     border: 1px solid var(--hair); border-radius: 0; font: 400 12px var(--mono); letter-spacing: 0.02em; cursor: pointer; }
   :is(#sheet-panel, #settings-panel, #confirm) button:not(.close-x):hover { border-color: var(--hair-bright); background: var(--tint-btn); }
-  /* The current status is the Peak active row: an accent box and a short accent tick to its left. */
+  /* The current status is the Reticle active row: an accent box and a short accent tick to its left. */
   #sheet-panel button.current { position: relative; border-color: var(--accent); color: var(--accent); }
   #sheet-panel button.current::before { content: ""; position: absolute; left: -7px; top: 50%; width: 0.4rem; height: 1px; background: var(--accent); }
   #sheet-panel button:disabled { opacity: 0.4; cursor: default; }
@@ -358,7 +358,7 @@
     html:not(.phone) .combo-list.open { animation: menu-scan 240ms linear; }
     html:not(.phone) #help-frame, html:not(.phone) #confirm > div { animation: crt-unfold 420ms cubic-bezier(0.2, 0.7, 0.1, 1); }
     html:not(.phone) #help-frame::after, html:not(.phone) #confirm > div::after { animation: cool-bracket 600ms ease-out both; }
-    /* The Peak side panel: the width slides in 260ms and out in 120ms, and the board's padding follows it. The close
+    /* The Reticle side panel: the width slides in 260ms and out in 120ms, and the board's padding follows it. The close
        holds the wrapper visible until the slide ends. */
     html:not(.phone) { transition: --panel-w 120ms ease-in; }
     html.panel-open:not(.phone) { transition: --panel-w 260ms cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -393,7 +393,7 @@
     40% { clip-path: inset(0 0); transform: scaleY(0.006); }
     100% { clip-path: inset(0 0); transform: none; }
   }
-  /* Peak's edge glow, on the panel's left border: accent with a glow until 55%, then it cools to the hairline. */
+  /* Reticle's edge glow, on the panel's left border: accent with a glow until 55%, then it cools to the hairline. */
   @keyframes edge-glow { 0%, 55% { border-left-color: var(--accent); box-shadow: -2px 0 8px var(--accent); } }
   @keyframes cool-bracket { from { border-color: var(--accent); } }
 </style>

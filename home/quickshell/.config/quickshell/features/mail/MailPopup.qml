@@ -12,10 +12,10 @@ Popup {
     id: root
 
     popup_name: "mail"
-    preferred_width: root.peak_layout ? 480 : 320
-    title_value: root.peak_layout ? MailState.total + " UNREAD" : ""
-    title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? "j/k h/l move · i inbox · u next unread · r refresh · q close" : ""
+    preferred_width: root.reticle_layout ? 480 : 320
+    title_value: root.reticle_layout ? MailState.total + " UNREAD" : ""
+    title_status: root.reticle_layout || root.st.title_status
+    footer_override: root.reticle_layout ? "j/k h/l move · i inbox · u next unread · r refresh · q close" : ""
     footer_hint: "j/k move · gg/G first/last · i inbox · u next unread · r refresh · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
@@ -25,7 +25,7 @@ Popup {
         if (!horizontal) root.selected = root.clamp_index(root.selected, dir, 0, root.rows.length);
     }
 
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
     // The most rows drawn, so a mailbox with many unread folders cannot outgrow the popup.
     readonly property int max_rows: 12
@@ -56,14 +56,14 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.peak_layout ? peak_view.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.reticle_layout ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
             const before = root.cursor_key();
             const dy = event.key === Qt.Key_J ? 1 : event.key === Qt.Key_K ? -1 : 0;
-            const dx = root.peak_layout ? (event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0) : 0;
-            if (dy !== 0 && root.peak_layout) {
+            const dx = root.reticle_layout ? (event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0) : 0;
+            if (dy !== 0 && root.reticle_layout) {
                 root.selected = root.grid_index(root.selected, 0, dy, root.rows.length, 3, 0);
                 root.play_if_moved(before);
                 event.accepted = true;
@@ -92,9 +92,9 @@ Popup {
             }
         }
 
-        PeakMail {
-            id: peak_view
-            visible: root.peak_layout
+        ReticleMail {
+            id: reticle_view
+            visible: root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -121,7 +121,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.peak_layout
+            visible: !root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

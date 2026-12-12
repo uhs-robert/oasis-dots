@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.features.popups
-import qs.styles.reticle.widgets as Peak
+import qs.styles.reticle.widgets as Reticle
 import "../VerticalLayout.js" as VerticalLayout
 
 Item {
@@ -73,7 +73,7 @@ Item {
         // On a top or bottom bar the chip sets its own height, so no module's content makes it taller or shorter than its neighbours. A side bar fills instead, and the fill ignores this.
         height: !root.vertical && item ? item.implicitHeight : 0
         z: -1
-        sourceComponent: Peak.ModuleChip {
+        sourceComponent: Reticle.ModuleChip {
             hovered: root.hovered
             alert: root.chip_alert
             outline: Style.bar_module_outline

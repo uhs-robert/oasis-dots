@@ -12,7 +12,7 @@ Popup {
     id: root
 
     popup_name: "keeptabs"
-    preferred_width: root.peak_layout ? 440 : 340
+    preferred_width: root.reticle_layout ? 440 : 340
     body_height: content.implicitHeight + 24
     key_help: root.current_tab === 0
         ? "Tab tabs · 1-2 select · " + (root.view_moves_across ? "h/j/k/l move" : "j/k move") + " · gg/G first/last · Enter/click focus"
@@ -22,9 +22,9 @@ Popup {
     property int selected: 0
     property bool stale: false
     property int pick_exit: 0
-    readonly property bool peak_layout: Style.keeptabs_layout === "reticle"
+    readonly property bool reticle_layout: Style.keeptabs_layout === "reticle"
     // Reticle's save rows are taller and the board shows six, so its content area is too.
-    readonly property int content_height: Style.px(root.peak_layout ? 392 : 300)
+    readonly property int content_height: Style.px(root.reticle_layout ? 392 : 300)
 
     tabs: ["Agents", "Usage"]
     jumps_enabled: root.current_tab === 0
@@ -66,7 +66,7 @@ Popup {
 
         oasis: { prefix: "Caravan", views: ["Agents", "Usage"] },
 
-        reticle: { prefix: "Peak", views: ["Agents", "Usage"] },
+        reticle: { prefix: "Reticle", views: ["Agents", "Usage"] },
 
         pokedex: { prefix: "Pkmn", views: ["Agents", "Usage"] },
 

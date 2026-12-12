@@ -4,7 +4,7 @@ import qs.ui.keys
 import "HintData.js" as HintData
 
 // The hint bar's contents: a mode block on the left (mode, the bar's edge in VISUAL, the layout's sharing), then one column
-// per key group with a small heading over its keys. The keys come from HintData. Reticle draws the shared PeakHintBar
+// per key group with a small heading over its keys. The keys come from HintData. Reticle draws the shared ReticleHintBar
 // instead: Esc, q, i and ? (the `leave` group) become its footer block after a rule.
 Row {
     id: root
@@ -13,7 +13,7 @@ Row {
     // The width the bar may take, for Reticle's group wrapping: the screen less the plate's two edge gaps (24 each, as
     // HintDrawer.edge_gap) and its 28 of padding, the same as SubmapHintBar.room. The floating monitor box sets its own.
     property real room: Screen.width - 2 * 24 - 28
-    readonly property bool peak: Style.popup_layout === "reticle"
+    readonly property bool reticle: Style.popup_layout === "reticle"
     readonly property var groups: HintData.groups(BarEditor.mode, root.carrying, root.vertical, BarEditor.can_forget, BarEditor.mode === "visual" ? (BarEditor.bar_compact ? "on" : "off") : BarEditor.selected_compact, BarEditor.other_bar_edge)
     // The floating monitor box titles itself; in the drawer monitor select is a mode like the others.
     property bool box_titled: false
@@ -22,8 +22,8 @@ Row {
     readonly property string state_label: BarEditor.sharing ? "shared x" + BarEditor.sharing_count : "own layout"
     spacing: 18
 
-    PeakHintBar {
-        visible: root.peak
+    ReticleHintBar {
+        visible: root.reticle
         title: root.mode_label
         groups: root.groups.filter(g => g.name !== "leave")
         footer: (root.groups.find(g => g.name === "leave") || { keys: [] }).keys
@@ -52,7 +52,7 @@ Row {
         }
     }
     HintModeBlock {
-        visible: !root.peak && root.mode_label !== ""
+        visible: !root.reticle && root.mode_label !== ""
         anchors.verticalCenter: parent.verticalCenter
         title: root.mode_label
         Text {
@@ -78,7 +78,7 @@ Row {
         }
     }
     HintGroups {
-        visible: !root.peak
+        visible: !root.reticle
         anchors.verticalCenter: parent.verticalCenter
         groups: root.groups
     }

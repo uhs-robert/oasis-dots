@@ -31,6 +31,6 @@ With Show headers on (it also needs `bridge_share_headers` in DesertBird), the p
 - `MailSettings.qml`: `mail.json`, the interval and the skipped folders.
 - `MailPreviewState.qml`: the headers of the cursor folder, fetched on demand and gated by `MailParse.preview_allowed`. `MailActions.qml`: the two buttons (focus the mail window, then `run folder.open --special=inbox` or `run step.unread --next --all-folders`).
 - `MailPopup.qml`: the folder list, the headers and the buttons.
-- `PeakMail.qml`: Reticle's view of the same state, one reading tile per unread folder in a grid.
+- `ReticleMail.qml`: Reticle's view of the same state, one reading tile per unread folder in a grid.
 - `../bar/modules/Mail.qml`: the bar pill. `../settings/sections/MailSection.qml`: the settings page.
 - There is no unread event on the bridge, so this polls; a shorter interval makes Thunderbird read every folder's counts more often.

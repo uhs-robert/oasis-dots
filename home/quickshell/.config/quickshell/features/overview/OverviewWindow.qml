@@ -3,7 +3,7 @@ import qs.theme
 import qs.ui
 import qs.ui.frames
 
-// One window in the peak overview: an outlined rectangle with its class name at the top left, an optional mark badge
+// One window in the Reticle overview: an outlined rectangle with its class name at the top left, an optional mark badge
 // at the top right and a voice-number badge at the bottom right. The window's thumbnail fills the outline, with the
 // label and badges on chips above it. A ghost has no thumbnail: it marks where a carried window would land.
 Item {

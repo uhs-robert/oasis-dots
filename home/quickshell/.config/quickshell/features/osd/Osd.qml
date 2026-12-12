@@ -16,7 +16,7 @@ import qs.styles.oasis.widgets as Oasis
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
 import qs.styles.goldeneye.widgets as Goldeneye
-import qs.styles.reticle.widgets as Peak
+import qs.styles.reticle.widgets as Reticle
 import qs.ui.effects
 import qs.ui.frames
 import qs.ui.gauges
@@ -63,17 +63,17 @@ PanelWindow {
     // Metroid's volume meter is the visor level row with the default sink's live wave.
     readonly property bool visor_wave: Style.level_layout === "visor" && !root.showing_vox && root.kind === "volume"
     readonly property bool vox_recording: root.showing_vox && root.vox_phase === "recording"
-    readonly property bool peak_layout: Style.osd_layout === "reticle"
+    readonly property bool reticle_layout: Style.osd_layout === "reticle"
     readonly property bool banded: Style.show_title && Style.title_strip.a > 0
     readonly property bool hud_layout: Style.osd_layout === "hud" && !root.showing_vox
     // Console OSD art picked by osd_layout, with the default parts it replaces.
-    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.peak_layout ? { art: peak_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : null) : ({
+    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.reticle_layout ? { art: reticle_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : null) : ({
             rpg: { art: rpg_osd, hides: ["glyph", "meter", "percent"] },
             alert: { art: alert_osd, hides: ["glyph"] },
             glow: { art: glow_osd, hides: ["meter", "percent"], size: Style.px(84) },
             horizon: { art: horizon_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
             tile: { art: tile_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
-            reticle: { art: peak_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false },
+            reticle: { art: reticle_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false },
             watch: { art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true }
         })[Style.osd_layout] || null
 
@@ -82,15 +82,15 @@ PanelWindow {
     }
 
     readonly property string title: {
-        const sep = root.peak_layout ? " / " : " - ";
+        const sep = root.reticle_layout ? " / " : " - ";
         if (root.showing_vox) return root.vox_phase.toUpperCase() + (VoxSessionState.active ? sep + VoxSessionState.label.toUpperCase() : "");
-        if (root.peak_layout && root.kind === "volume" && root.muted) return "VOLUME / MUTED";
+        if (root.reticle_layout && root.kind === "volume" && root.muted) return "VOLUME / MUTED";
         return root.kind.toUpperCase();
     }
 
     // Reticle's strip text at the right end: the voice phase, or the last volume change. Empty for every other layout.
     readonly property string readout: {
-        if (!root.peak_layout) return "";
+        if (!root.reticle_layout) return "";
         if (root.showing_vox) return root.vox_recording ? "LIVE" : "FROZEN";
         if (root.kind !== "volume" || root.delta === 0) return "";
         return (root.delta > 0 ? "+" : "") + root.delta + "%";
@@ -617,8 +617,8 @@ PanelWindow {
             }
 
             Component {
-                id: peak_osd
-                Peak.SheetOsd {
+                id: reticle_osd
+                Reticle.SheetOsd {
                     level: root.level
                     muted: root.muted && root.kind === "volume"
                     number: root.muted && root.kind === "volume" ? "MUTE" : root.percent + "%"
@@ -639,8 +639,8 @@ PanelWindow {
             }
 
             Component {
-                id: peak_vox_osd
-                Peak.SheetOsd {
+                id: reticle_vox_osd
+                Reticle.SheetOsd {
                     level: 0
                     warm: !root.vox_recording
                     number: root.elapsed

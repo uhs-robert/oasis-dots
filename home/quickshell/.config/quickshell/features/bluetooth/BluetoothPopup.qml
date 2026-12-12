@@ -17,10 +17,10 @@ Popup {
     id: root
 
     popup_name: "bluetooth"
-    preferred_width: root.peak_layout ? 520 : 260
-    title_value: root.peak_layout && root.scanning ? "SCANNING" : ""
-    title_status: root.peak_layout || root.st.title_status
-    footer_override: root.peak_layout ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
+    preferred_width: root.reticle_layout ? 520 : 260
+    title_value: root.reticle_layout && root.scanning ? "SCANNING" : ""
+    title_status: root.reticle_layout || root.st.title_status
+    footer_override: root.reticle_layout ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
     footer_hint: root.forget_confirm ? "y forget · n keep" : "j/k move · gg/G first/last · Enter connect · s scan · T trust · x forget · t toggle · q close"
     body_height: Math.max(340, content.implicitHeight + 24)
     jumps_enabled: !root.forget_confirm
@@ -32,9 +32,9 @@ Popup {
         if (!horizontal && !root.slots_hidden) root.selected = root.clamp_index(root.selected, dir, min, root.rows.length - min);
     }
 
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
     // Reticle hides the device slots while the adapter is off or missing, so no key may act on a device then.
-    readonly property bool slots_hidden: root.peak_layout && (!root.has_adapter || !root.adapter.enabled)
+    readonly property bool slots_hidden: root.reticle_layout && (!root.has_adapter || !root.adapter.enabled)
     onSlots_hiddenChanged: if (root.slots_hidden) root.selected = root.has_adapter ? -1 : 0
     readonly property var adapter: QsBt.Bluetooth.defaultAdapter
     readonly property bool has_adapter: !!adapter
@@ -174,23 +174,23 @@ Popup {
         }
     }
 
-    readonly property int peak_columns: 2
+    readonly property int reticle_columns: 2
     // The device grids scroll past most of the screen height, as the volume list does; the power row stays above them.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
 
     // Keeps the selected card in view for every way the selection moves (keys, clicks, search, follow, wheel).
     onSelectedChanged: root.reveal_selected()
     function reveal_selected() {
-        if (root.peak_layout && !root.slots_hidden) peak_slots.reveal(root.selected);
+        if (root.reticle_layout && !root.slots_hidden) reticle_slots.reveal(root.selected);
     }
 
     // Reticle's keys over its two grids: the power row (-1), the paired grid, then the nearby grid, each a separate
     // grid, so the vertical step crosses between them here and grid_index handles the moves inside one.
-    function peak_step(dx, dy) {
+    function reticle_step(dx, dy) {
         const s = root.selected;
         const paired = root.devices.length;
         const total = root.rows.length;
-        const cols = root.peak_columns;
+        const cols = root.reticle_columns;
         if (s < 0) return dy > 0 && total > 0 ? 0 : s;
         if (s < paired) {
             const next = root.grid_index(s, dx, dy, paired, cols, root.has_adapter ? -1 : 0);
@@ -294,8 +294,8 @@ Popup {
                     ThemeAudio.play("confirm");
                 }
                 event.accepted = true;
-            } else if (root.peak_layout && (event.key === Qt.Key_H || event.key === Qt.Key_J || event.key === Qt.Key_K || event.key === Qt.Key_L)) {
-                root.selected = root.peak_step(event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0, event.key === Qt.Key_J ? 1 : event.key === Qt.Key_K ? -1 : 0);
+            } else if (root.reticle_layout && (event.key === Qt.Key_H || event.key === Qt.Key_J || event.key === Qt.Key_K || event.key === Qt.Key_L)) {
+                root.selected = root.reticle_step(event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0, event.key === Qt.Key_J ? 1 : event.key === Qt.Key_K ? -1 : 0);
                 root.play_if_moved(before);
                 event.accepted = true;
             } else if (event.key === Qt.Key_J) {
@@ -331,7 +331,7 @@ Popup {
             spacing: 4
 
             Loader {
-                active: root.link_watch && !root.peak_layout
+                active: root.link_watch && !root.reticle_layout
                 visible: active
                 Layout.fillWidth: true
                 Layout.bottomMargin: 4
@@ -358,15 +358,15 @@ Popup {
             }
 
             Rectangle {
-                visible: root.peak_layout
+                visible: root.reticle_layout
                 Layout.fillWidth: true
-                implicitHeight: peak_power.implicitHeight + Style.px(14)
+                implicitHeight: reticle_power.implicitHeight + Style.px(14)
                 color: root.selected === -1 ? Style.selection_bg : "transparent"
                 border.width: 1
                 border.color: root.selected === -1 ? Style.text_accent : Style.hairline
 
                 ToggleRow {
-                    id: peak_power
+                    id: reticle_power
                     toggle_key: ""
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -384,7 +384,7 @@ Popup {
             }
 
             ToggleRow {
-                visible: !root.peak_layout
+                visible: !root.reticle_layout
                 label: root.has_adapter ? root.adapter.name : "No adapter"
                 checked: root.has_adapter && root.adapter.enabled
                 show_state: root.has_adapter
@@ -395,16 +395,16 @@ Popup {
                 }
             }
 
-            PeakBluetoothSlots {
-                id: peak_slots
-                visible: root.peak_layout && root.has_adapter && root.adapter.enabled
+            ReticleBluetoothSlots {
+                id: reticle_slots
+                visible: root.reticle_layout && root.has_adapter && root.adapter.enabled
                 Layout.fillWidth: true
                 rows: root.rows
                 paired_count: root.devices.length
                 nearby_count: root.nearby.length
                 selected: root.selected
-                columns: root.peak_columns
-                max_height: root.max_list_height - (peak_power.implicitHeight + Style.px(14) + main_column.spacing)
+                columns: root.reticle_columns
+                max_height: root.max_list_height - (reticle_power.implicitHeight + Style.px(14) + main_column.spacing)
                 scanning: root.scanning
                 pair_target: root.pair_target
                 pair_phase: root.pair_phase
@@ -412,16 +412,16 @@ Popup {
             }
 
             Rectangle {
-                visible: root.forget_confirm && root.peak_layout
+                visible: root.forget_confirm && root.reticle_layout
                 Layout.fillWidth: true
                 Layout.topMargin: 6
-                implicitHeight: peak_forget.implicitHeight + Style.px(16)
+                implicitHeight: reticle_forget.implicitHeight + Style.px(16)
                 color: "transparent"
                 border.width: 1
                 border.color: Style.pal.error
 
                 Text {
-                    id: peak_forget
+                    id: reticle_forget
                     anchors.centerIn: parent
                     text: ("Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n").toUpperCase()
                     color: Style.pal.error
@@ -432,7 +432,7 @@ Popup {
             }
 
             Text {
-                visible: root.peak_layout && (!root.has_adapter || !root.adapter.enabled)
+                visible: root.reticle_layout && (!root.has_adapter || !root.adapter.enabled)
                 Layout.topMargin: 6
                 text: root.has_adapter ? "Bluetooth is off" : "No adapter"
                 color: root.st.text_dim
@@ -441,7 +441,7 @@ Popup {
             }
 
             Text {
-                visible: root.forget_confirm && !root.peak_layout
+                visible: root.forget_confirm && !root.reticle_layout
                 Layout.topMargin: 6
                 text: "Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n"
                 color: Style.pal.error
@@ -450,14 +450,14 @@ Popup {
             }
 
             MenuSection {
-                visible: root.link_watch && !root.peak_layout
+                visible: root.link_watch && !root.reticle_layout
                 Layout.fillWidth: true
                 Layout.topMargin: 6
                 label: root.has_adapter && root.adapter.enabled ? "GADGETS" : "GADGETS OFFLINE"
             }
 
             Text {
-                visible: root.devices.length === 0 && !root.peak_layout
+                visible: root.devices.length === 0 && !root.reticle_layout
                 Layout.topMargin: 6
                 text: "No paired devices"
                 color: root.st.text_dim
@@ -466,24 +466,24 @@ Popup {
             }
 
             Repeater {
-                model: root.party && !root.peak_layout ? root.devices : []
+                model: root.party && !root.reticle_layout ? root.devices : []
                 delegate: party_delegate
             }
 
             Repeater {
-                model: root.party || root.peak_layout ? [] : root.devices
+                model: root.party || root.reticle_layout ? [] : root.devices
                 delegate: row_delegate
             }
 
             MenuSection {
-                visible: (root.scanning || root.nearby.length > 0) && !root.peak_layout
+                visible: (root.scanning || root.nearby.length > 0) && !root.reticle_layout
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 label: root.link_watch ? (root.scanning ? "NEARBY · SCANNING..." : "NEARBY") : root.scanning ? "Nearby · scanning" : "Nearby"
             }
 
             Text {
-                visible: root.scanning && root.nearby.length === 0 && !root.peak_layout
+                visible: root.scanning && root.nearby.length === 0 && !root.reticle_layout
                 text: "Looking for devices"
                 color: root.st.text_dim
                 font.family: root.st.font_family
@@ -491,12 +491,12 @@ Popup {
             }
 
             Repeater {
-                model: root.party && !root.peak_layout ? root.nearby : []
+                model: root.party && !root.reticle_layout ? root.nearby : []
                 delegate: party_delegate
             }
 
             Repeater {
-                model: root.party || root.peak_layout ? [] : root.nearby
+                model: root.party || root.reticle_layout ? [] : root.nearby
                 delegate: row_delegate
             }
         }

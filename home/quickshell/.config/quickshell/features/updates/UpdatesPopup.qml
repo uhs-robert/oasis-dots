@@ -15,20 +15,20 @@ Popup {
 
     popup_name: "updates"
     preferred_width: 520
-    title_value: root.peak_active ? UpdatesState.total + " PENDING" : ""
-    title_status: root.peak_active || root.st.title_status
-    footer_override: root.peak_active ? "Tab/[ ] views · hjkl move · gg/G ends · u update · r refresh · t reminders · q close" : ""
+    title_value: root.reticle_active ? UpdatesState.total + " PENDING" : ""
+    title_status: root.reticle_active || root.st.title_status
+    footer_override: root.reticle_active ? "Tab/[ ] views · hjkl move · gg/G ends · u update · r refresh · t reminders · q close" : ""
     fit_island: true
     // A fit_island popup takes its width from min_width, not preferred_width. Reticle's three action buttons and its
     // two-column list need more than the narrow plain list does.
-    min_width: root.peak_active ? 560 : 400
+    min_width: root.reticle_active ? 560 : 400
     body_height: content.implicitHeight + 24
     key_help: "Tab/[ ] views · " + (root.grid_columns > 0 ? "hjkl" : "j/k") + " move · gg/G ends · r refresh · u upgrade · t " + (UpdatesState.reminders_off ? "reminders on" : "reminders off") + " · q close"
 
     readonly property int content_height: Style.px(320)
     readonly property bool nes: root.st.console_views === "nes"
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
-    readonly property bool peak_active: root.peak_layout && root.st.console_views === ""
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_active: root.reticle_layout && root.st.console_views === ""
     sub_views: root.nes ? ["Official x" + UpdatesState.official.length, "AUR x" + UpdatesState.aur.length] : ["Official (" + UpdatesState.official.length + ")", "AUR (" + UpdatesState.aur.length + ")"]
     jumps_enabled: true
     cursor_state: root.selected
@@ -43,7 +43,7 @@ Popup {
     property int selected: 0
 
     function reveal(index) {
-        if (root.peak_active) peak_view.reveal(index);
+        if (root.reticle_active) reticle_view.reveal(index);
         else if (list_view.item && list_view.item.reveal) list_view.item.reveal(index);
         else row_list.positionViewAtIndex(index, ListView.Contain);
     }
@@ -68,7 +68,7 @@ Popup {
     onJump_last: root.go_last()
 
     // A console grid view exposes its column count; with more than one column, j/k move by rows and h/l along a row.
-    readonly property int grid_columns: root.peak_active ? peak_view.columns : list_view.item && list_view.item.columns > 1 ? list_view.item.columns : 0
+    readonly property int grid_columns: root.reticle_active ? reticle_view.columns : list_view.item && list_view.item.columns > 1 ? list_view.item.columns : 0
 
     // The step itself is grid_index, which stops at the edges and lands on the last item from the row above a short last row.
     function move_in_grid(dx, dy) {
@@ -137,14 +137,14 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.peak_active ? peak_view.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.reticle_active ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => root.handle_key(event)
 
-        PeakUpdates {
-            id: peak_view
-            visible: root.peak_active
+        ReticleUpdates {
+            id: reticle_view
+            visible: root.reticle_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -161,7 +161,7 @@ Popup {
             onSub_picked: index => {
                 root.current_sub = index;
                 root.selected = 0;
-                peak_view.reveal(0);
+                reticle_view.reveal(0);
                 ThemeAudio.play("cursor");
             }
             onItem_picked: index => {
@@ -181,7 +181,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.peak_active
+            visible: !root.reticle_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

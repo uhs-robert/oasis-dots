@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 import qs.ui.frames
 
-// One monitor in the peak overview: a hairline panel with small corner ticks, a label row (a dash tick, the name, the
+// One monitor in the Reticle overview: a hairline panel with small corner ticks, a label row (a dash tick, the name, the
 // size and orientation at the right) and, in a screen pick, the accent edge and brackets of the whole-monitor pick.
 // The filmstrip view draws only the label and the rule under it.
 Item {

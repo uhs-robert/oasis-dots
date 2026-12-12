@@ -23,12 +23,12 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: root.peak_layout ? 520 : 320
+    preferred_width: root.reticle_layout ? 520 : 320
     footer_hint: "j/k move · gg/G first/last · 1-9 device · h/l adjust · m mute · M mic · Enter default · q close"
-    footer_override: root.peak_layout ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
-    title_value: root.peak_layout ? root.streams.length + (root.streams.length === 1 ? " APP" : " APPS") : ""
-    title_status: root.peak_layout || root.st.title_status
-    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    footer_override: root.reticle_layout ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
+    title_value: root.reticle_layout ? root.streams.length + (root.streams.length === 1 ? " APP" : " APPS") : ""
+    title_status: root.reticle_layout || root.st.title_status
+    readonly property bool reticle_layout: Style.popup_layout === "reticle"
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
     body_height: content.implicitHeight + 24
@@ -42,7 +42,7 @@ Popup {
     // Reticle lists the two level rows first, as its tiles, so j/k walks the sheet top to bottom.
     readonly property var rows: {
         const list = [];
-        if (root.peak_layout) {
+        if (root.reticle_layout) {
             if (Pipewire.defaultAudioSink) list.push({ type: "sink_slider", node: Pipewire.defaultAudioSink });
             if (Pipewire.defaultAudioSource) list.push({ type: "source_slider", node: Pipewire.defaultAudioSource });
             for (const d of output_devices) list.push({ type: "sink_device", node: d });
@@ -84,7 +84,7 @@ Popup {
     function select_row(index) {
         root.selected = index;
         rows_list.positionViewAtIndex(index, ListView.Contain);
-        if (peak_body.item) peak_body.item.reveal(index);
+        if (reticle_body.item) reticle_body.item.reveal(index);
     }
 
     function section_of(type) {
@@ -167,7 +167,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.peak_layout ? peak_body.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.reticle_layout ? reticle_body.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -204,13 +204,13 @@ Popup {
         }
 
         Loader {
-            id: peak_body
-            active: root.peak_layout
+            id: reticle_body
+            active: root.reticle_layout
             visible: active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            sourceComponent: PeakVolume {
+            sourceComponent: ReticleVolume {
                 rows: root.rows
                 selected: root.selected
                 max_height: root.max_list_height
@@ -229,7 +229,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.peak_layout
+            visible: !root.reticle_layout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -298,10 +298,10 @@ Popup {
                 id: rows_list
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, root.max_list_height)
-                visible: !root.peak_layout
+                visible: !root.reticle_layout
                 clip: true
                 spacing: 2
-                model: root.peak_layout ? [] : root.rows
+                model: root.reticle_layout ? [] : root.rows
                 currentIndex: root.selected
 
                 delegate: Column {
@@ -493,7 +493,7 @@ Popup {
             }
 
             Text {
-                visible: !root.peak_layout && root.streams.length === 0
+                visible: !root.reticle_layout && root.streams.length === 0
                 Layout.topMargin: 6
                 text: "No apps playing"
                 color: root.st.text_dim

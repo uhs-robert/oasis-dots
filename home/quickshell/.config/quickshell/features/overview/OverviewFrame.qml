@@ -220,7 +220,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Style.px(8) + Style.inset_pad + Style.slant_room
-        sourceComponent: PeakHintBar {
+        sourceComponent: ReticleHintBar {
             title: root.hints.title
             groups: root.hints.groups
             footer: root.hints.footer

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
-import qs.styles.reticle.widgets as Peak
+import qs.styles.reticle.widgets as Reticle
 import qs.features.bar
 import qs.ui.menu
 import qs.features.popups.frames
@@ -260,22 +260,22 @@ PanelWindow {
     // HIDDEN: the hidden modules and the argument variants not on the bar, away from the hint bar.
     Rectangle {
         id: tray
-        readonly property bool peak: Style.popup_layout === "reticle"
+        readonly property bool reticle: Style.popup_layout === "reticle"
         // Reticle's header line over the chips.
-        readonly property real header_height: tray.peak ? tray_title.implicitHeight + 12 : 0
+        readonly property real header_height: tray.reticle ? tray_title.implicitHeight + 12 : 0
         visible: root.keyboard_owner && BarEditor.mode === "hidden" && BarEditor.picked === ""
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.hints_on_top ? hint_box.y + hint_box.height + 10 : hint_box.y - height - 10
         // Reticle keeps room for the two header texts on a short row of chips.
-        width: Math.min(parent.width - 64, Math.max(tray_row.implicitWidth, tray.peak ? tray_title.implicitWidth + tray_leave.implicitWidth + 24 : 0) + 24)
+        width: Math.min(parent.width - 64, Math.max(tray_row.implicitWidth, tray.reticle ? tray_title.implicitWidth + tray_leave.implicitWidth + 24 : 0) + 24)
         height: tray_row.implicitHeight + 16 + tray.header_height
-        radius: tray.peak ? 0 : Style.frame_radius
+        radius: tray.reticle ? 0 : Style.frame_radius
         color: Style.frame_color
-        border.width: tray.peak ? 1 : Style.frame_border_width
-        border.color: tray.peak ? Qt.alpha(Style.text_fg, 0.4) : Style.frame_border_color
+        border.width: tray.reticle ? 1 : Style.frame_border_width
+        border.color: tray.reticle ? Qt.alpha(Style.text_fg, 0.4) : Style.frame_border_color
         clip: true
         Item {
-            visible: tray.peak
+            visible: tray.reticle
             x: 12
             y: 6
             width: parent.width - 24
@@ -316,24 +316,24 @@ PanelWindow {
             }
             // Reticle: each module is a module chip, the current one with the hover look (accent edge and corner ticks).
             Repeater {
-                model: tray.peak ? BarEditor.hidden_list : []
-                Peak.ModuleChip {
-                    id: peak_chip
+                model: tray.reticle ? BarEditor.hidden_list : []
+                Reticle.ModuleChip {
+                    id: reticle_chip
                     required property string modelData
                     readonly property bool current: modelData === BarEditor.hidden_selected
-                    hovered: peak_chip.current
-                    width: peak_chip_text.implicitWidth + 24
-                    height: peak_chip_text.implicitHeight + 12
+                    hovered: reticle_chip.current
+                    width: reticle_chip_text.implicitWidth + 24
+                    height: reticle_chip_text.implicitHeight + 12
                     Binding {
                         target: tray_row
                         property: "selected_center"
-                        value: peak_chip.x + peak_chip.width / 2
-                        when: peak_chip.current
+                        value: reticle_chip.x + reticle_chip.width / 2
+                        when: reticle_chip.current
                     }
                     Text {
-                        id: peak_chip_text
+                        id: reticle_chip_text
                         anchors.centerIn: parent
-                        text: peak_chip.modelData
+                        text: reticle_chip.modelData
                         color: Style.text_fg
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-3)
@@ -343,7 +343,7 @@ PanelWindow {
                 }
             }
             Repeater {
-                model: tray.peak ? [] : BarEditor.hidden_list
+                model: tray.reticle ? [] : BarEditor.hidden_list
                 Rectangle {
                     id: chip
                     required property string modelData
@@ -389,7 +389,7 @@ PanelWindow {
         visible: root.keyboard_owner && BarEditor.mode === "monitor" && !root.hints_in_drawer && !SubmapState.hints_hidden
         anchors.centerIn: parent
         // Reticle's hint bar has its footer keys beside the pick keys, so the box is wider.
-        width: Math.min(parent.width - 16, monitor_hints.peak ? 720 : 560)
+        width: Math.min(parent.width - 16, monitor_hints.reticle ? 720 : 560)
         height: monitor_map.map_height + 130
         Rectangle {
             anchors.fill: parent
