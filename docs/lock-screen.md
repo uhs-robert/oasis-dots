@@ -36,7 +36,7 @@ The lock uses vim-style keys. While nothing is typed, `h`, `j`, `k` and `l` move
 
 ## Locking
 
-Hypridle and the Power menu lock through `~/.config/hypr/scripts/lock-screen.sh`. When the bar is not running, it falls back to hyprlock. If the bar restarts while locked, the new one takes the lock over.
+Hypridle and the Power menu lock through `~/.config/hypr/scripts/lock-screen.sh`. When the bar is not running, cannot lock or stays silent for about 6 seconds, it falls back to hyprlock. If the bar restarts while locked, the new one takes the lock over.
 
 ## When a skin breaks
 

@@ -148,11 +148,16 @@ polls=()
 for _ in {1..24}; do polls+=("$state" "$wait_step"); done
 replies="ok pending" expect "pending to the end counts as locked" "$(lines "$ask" "${polls[@]}")"
 
-# The bar did not answer in time: its state decides.
+# The bar did not answer in time: it may be busy taking the lock, so its state decides. A hyprlock started over a bar
+# that is locking replaces the bar's lock, and the bar then reads "secure" forever.
 replies="- locked" expect "no answer, then locked" "$(lines "$ask" "$state")"
-replies="- pending secure" expect "no answer, then pending and secure" "$(lines "$ask" "$state" "$state")"
+replies="- pending secure" expect "no answer, then pending and secure" "$(lines "$ask" "$state" "$wait_step" "$state")"
 replies="- unlocked" expect "no answer, then unlocked: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
-replies="-" expect "no answer at all: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
+replies="- - - - secure" expect "slow answer, then secure: no hyprlock" \
+  "$(lines "$ask" "$state" "$wait_step" "$state" "$wait_step" "$state" "$wait_step" "$state")"
+replies="-" expect "no answer at all: hyprlock after 4 silent polls" \
+  "$(lines "$ask" "$state" "$wait_step" "$state" "$wait_step" "$state" "$wait_step" "$state" "$hyprlock")"
+replies="ok -" expect "ok, then no answer: counts as locked" "$(lines "$ask" "${polls[@]}")"
 
 # Only one hyprlock.
 exec 8>"$work/runtime/qs-hyprlock.lock"
