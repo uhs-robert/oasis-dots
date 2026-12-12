@@ -612,6 +612,8 @@ answers_ship secure
 check "secure skips the restart and prints the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'secure')\" '$e2e/out'"
 answers_ship pending secure
 check "pending is retried, then secure skips" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"lock state 'secure'\" '$e2e/out' && [[ \$(<$e2e/calls) == 2 ]]"
+answers_ship handed-off
+check "handed-off skips the restart at once and prints the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'handed-off')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
 answers_ship pending unlocked
 check "pending is retried, then unlocked restarts" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 2 ]]"
 answers_ship weird

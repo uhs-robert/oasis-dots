@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tracks a Quickshell session lock across qs restarts, so a new qs can take over a lock whose owner died.
-# Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock
+# Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock [<qs pid>]
 run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 flag="$run/qs-session-locked"
 sig=${HYPRLAND_INSTANCE_SIGNATURE:-}
@@ -25,12 +25,19 @@ check)
   echo relock
   ;;
 hyprlock)
+  # The bar whose pid is given hears of the takeover (Lock.hand_off) and of a successful unlock (Lock.release).
+  bar_pid=${2:-}
   exec 9>"$run/qs-hyprlock.lock"
   flock -n 9 || exit 0
   pidof hyprlock >/dev/null && exit 0
+  [ -n "$bar_pid" ] && timeout 1 qs ipc --pid "$bar_pid" call lock handoff >/dev/null 2>&1
   start=$(date +%s%N)
   hyprlock --immediate-render --no-fade-in || exit 0
-  [ $(($(date +%s%N) - start)) -gt 1000000000 ] && rm -f "$flag"
+  # A hyprlock that ran over 1s held the lock, so its exit is a real unlock.
+  [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
+  rm -f "$flag"
+  [ -n "$bar_pid" ] && timeout 1 qs ipc --pid "$bar_pid" call lock released >/dev/null 2>&1
+  exit 0
   ;;
 *) exit 2 ;;
 esac

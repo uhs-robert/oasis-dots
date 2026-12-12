@@ -10,21 +10,26 @@ lock_fn=lock
 pidof hyprlock >/dev/null && exit 0
 
 # Serialized with lock-flag's hyprlock; a hyprlock that ran over 1s held the lock, so its exit is a real unlock.
+# Hyprlock replaces a lock the bar holds without Hyprland telling the bar, so the bar hears it from here: handoff before
+# hyprlock starts, released only after a real unlock. A failed or killed hyprlock sends nothing and the bar stays locked.
+# The handoff gets half the usual limit, so a hung bar's fallback still starts inside logind's 5s sleep delay.
 fallback() {
   exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/qs-hyprlock.lock"
   flock -n 9 || exit 0
   pidof hyprlock >/dev/null && exit 0
+  timeout 0.5 "$ipc" call lock handoff >/dev/null 2>&1
   start=$(date +%s%N)
   hyprlock --immediate-render --no-fade-in || exit 0
-  if [ $(($(date +%s%N) - start)) -gt 1000000000 ] && [ -x "$flag_script" ]; then "$flag_script" clear; fi
+  [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
+  [ -x "$flag_script" ] && "$flag_script" clear
+  timeout 1 "$ipc" call lock released >/dev/null 2>&1
   exit 0
 }
 
 pgrep -x qs >/dev/null || fallback
 
 # A bar taking the lock under load can miss the 1s limit, so silence is not a failure: a hyprlock started then replaces
-# the bar's lock without telling it, and the bar reads "secure" until it restarts. Hyprlock started by hand does the
-# same, and only a bar restart clears that.
+# the bar's lock, and only the handoff in fallback tells the bar.
 # A bar silent for the lock request and 2 polls (about 3.5s) counts as hung. Hypridle's before_sleep lock runs inside
 # logind's 5s sleep delay, so the fallback must start before that ends. One that answered once gets the full wait, so
 # a bar that answers pending and then freezes before suspend can still let the machine sleep unlocked.
@@ -43,7 +48,7 @@ silent_polls=0
 for _ in $(seq 24); do
   reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
   case "$reply" in
-  locked | secure) exit 0 ;;
+  locked | secure | handed-off) exit 0 ;;
   pending) answered=$reply ;;
   "") silent_polls=$((silent_polls + 1)) ;;
   *) fallback ;;

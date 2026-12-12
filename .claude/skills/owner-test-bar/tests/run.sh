@@ -28,6 +28,22 @@ owner_file=$XDG_CACHE_HOME/dotfiles/test-bars/.owner
 sock_a=$root/a.sock
 touch "$sock_a"
 
+echo "== the restart waits for an unlocked bar"
+# The stub qs-ipc answers $LOCK_ANSWER; a bar in a lock that hyprlock took over answers handed-off.
+# shellcheck disable=SC2016 # expanded by the stub
+printf '#!/bin/sh\necho "$LOCK_ANSWER"\n' >"$root/qs-ipc"
+chmod +x "$root/qs-ipc"
+for answer in unlocked secure handed-off pending ""; do
+  # shellcheck disable=SC2016 # expanded by the sourced script
+  out=$(LOCK_ANSWER=$answer bash -c 'source "$1"; ipc=$2; pgrep() { return 0; }; require_unlocked' _ "$here/../owner-test-bar.sh" "$root/qs-ipc" 2>&1)
+  code=$?
+  if [[ $answer == unlocked ]]; then
+    check "restarts on unlocked" "[[ $code == 0 ]]"
+  else
+    check "refuses on '${answer:-no answer}'" "[[ $code != 0 ]] && grep -qF \"lock state is '${answer:-unknown}'\" <<<\"\$out\""
+  fi
+done
+
 echo "== no claim"
 out=$(as b "$root/b.sock" guard_owner 0)
 code=$?

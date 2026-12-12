@@ -14,7 +14,8 @@ import qs.features.popups
 import qs.features.audio
 import "skins/ui/SkinWatch.js" as SkinRules
 
-// The session lock: one surface per screen, unlocked only by a PAM success.
+// The session lock: one surface per screen, unlocked only by a PAM success, or by release() once a hyprlock that took it
+// over exited with success.
 Singleton {
     id: root
 
@@ -27,8 +28,13 @@ Singleton {
         property bool held: false
         property bool heal_checked: false
         property bool healing: false
+        // Set just before a script's hyprlock replaces this lock (misc:allow_session_lock_restore). Hyprland sends the
+        // replaced lock no event, so only the script that starts hyprlock knows.
+        property bool handed_off: false
         // JSON map of output name to backdrop screenshot, kept so a reload while locked still draws it.
         property string backdrops: ""
+
+        onLockedChanged: if (!persist.locked) persist.handed_off = false
 
         onLoaded: {
             if (persist.heal_checked) return;
@@ -144,13 +150,27 @@ Singleton {
 
     function heal_fallback() {
         persist.healing = false;
-        Quickshell.execDetached([root.flag_script, "hyprlock"]);
+        Quickshell.execDetached([root.flag_script, "hyprlock", String(Quickshell.processId)]);
     }
 
     function state() {
         if (capture.running) return "pending";
         if (!persist.locked) return "unlocked";
+        if (persist.handed_off) return "handed-off";
         return session_lock.secure ? "secure" : "pending";
+    }
+
+    // lock-flag and lock-screen.sh call this just before their hyprlock replaces the lock; a bar holding none ignores it.
+    function hand_off() {
+        if (persist.locked) persist.handed_off = true;
+        return root.state();
+    }
+
+    // Called once that hyprlock exited with success. The drop itself waits for release_check.
+    function release() {
+        if (!persist.locked || !persist.handed_off) return "refused";
+        release_check.running = true;
+        return "checking";
     }
 
     function reset_input() {
@@ -519,6 +539,28 @@ Singleton {
         active: (root.engaging || persist.locked) && root.skin_is_styled && !root.skin_failed && !root.granted
         skin_file: LockSkins.file_for(Style.lock_name)
         onFailed: first_line => root.skin_fail(first_line)
+    }
+
+    // Dropping a replaced lock while hyprlock still holds the session unlocks the whole session: Hyprland clears its global
+    // locked flag on any unlock_and_destroy. So the drop needs a check run now, never an earlier answer or an event.
+    Process {
+        id: release_check
+        command: ["pgrep", "-x", "hyprlock"]
+        onExited: code => {
+            // pgrep exits 1 only when it found no match: 0 is a running hyprlock, anything else an error.
+            if (code !== 1 || !persist.locked || !persist.handed_off) {
+                console.warn("Lock: kept the handed-off lock (pgrep exit " + code + ", locked " + persist.locked + ", handed off " + persist.handed_off + ")");
+                return;
+            }
+            console.info("Lock: hyprlock unlocked the session it took over; dropping the replaced lock");
+            pam.abort();
+            root.reset_input();
+            root.disarm_music();
+            key_grace_timer.stop();
+            persist.locked = false;
+            root.drop_backdrop();
+            Quickshell.execDetached([root.flag_script, "clear"]);
+        }
     }
 
     Process {
