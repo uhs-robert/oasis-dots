@@ -120,6 +120,10 @@ Just a few example bars:
     <td width="15%" align="center"><strong>PSX</strong><br><em>Retro PSX</em></td>
     <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/bar-ps1-1080.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/bar-ps1-1080.webp" width="100%" alt="PSX bar"></a></td>
   </tr>
+  <tr>
+    <td width="15%" align="center"><strong>Reticle</strong><br><em>Quiet instrument</em></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/bar-reticle-1080.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/bar-reticle-1080.webp" width="100%" alt="Reticle bar"></a></td>
+  </tr>
 </table>
 
 ### 🌦️ Weather Module Examples
