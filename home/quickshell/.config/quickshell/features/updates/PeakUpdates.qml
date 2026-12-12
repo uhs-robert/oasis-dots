@@ -4,9 +4,9 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// Peak's updates view: Total, Official and AUR tiles (the two sources pick the sub view), the current list as a
+// Reticle's updates view: Total, Official and AUR tiles (the two sources pick the sub view), the current list as a
 // two-column grid of name and new version, and the Update all, Refresh and Reminders buttons. A view over
 // UpdatesPopup's state: the popup keeps every key, `columns` is the grid width its h/j/k/l step uses, and the list
 // scrolls to `reveal`.

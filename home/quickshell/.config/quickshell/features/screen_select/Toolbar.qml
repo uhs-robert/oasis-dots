@@ -20,8 +20,8 @@ Rectangle {
     signal run(int index)
 
     visible: root.shown
-    // Peak draws the tools as outlined key caps in a bracketed strip; every other skin keeps the menu rows.
-    readonly property bool peak: Style.picker_skin === "peak"
+    // Reticle draws the tools as outlined key caps in a bracketed strip; every other skin keeps the menu rows.
+    readonly property bool peak: Style.picker_skin === "reticle"
     readonly property real gap: 10
     readonly property bool below: root.sel.y + root.sel.height + gap + height <= parent.height
     readonly property bool over: !root.below && root.sel.y >= height + gap + root.readout_height + 12

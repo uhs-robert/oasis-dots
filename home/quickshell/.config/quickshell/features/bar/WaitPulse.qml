@@ -604,7 +604,7 @@ Item {
         }
     }
 
-    // sweep (Peak): a lit cell steps across the eight-cell strip the module draws under the glyph. The strip itself belongs to Keeptabs.qml, so this draws only the lit cell.
+    // sweep (Reticle): a lit cell steps across the eight-cell strip the module draws under the glyph. The strip itself belongs to Keeptabs.qml, so this draws only the lit cell.
     Component {
         id: sweep_c
 

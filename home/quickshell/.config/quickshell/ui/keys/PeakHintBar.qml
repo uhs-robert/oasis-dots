@@ -3,7 +3,7 @@ import qs.theme
 import qs.ui.keys
 import "KeyHints.js" as KeyHints
 
-// The hint bar's contents in Peak: the mode as an outlined box, every key as a key-capped button, grouped under small
+// The hint bar's contents in Reticle: the mode as an outlined box, every key as a key-capped button, grouped under small
 // headings, and the footer keys (Esc, quit, help) as a last block, optionally after a vertical rule. The submap hint bar
 // and the bar editor share it. Sizes to its content (`width`, `implicitHeight`) for HintPlate and the frame drawer; the
 // caller centers it. Status lines go in as children and stack under the title in the box.

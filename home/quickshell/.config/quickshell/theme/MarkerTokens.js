@@ -16,7 +16,6 @@ var labels = {
     "memory_card": "Memory card",
     "atb_gauge": "ATB gauge",
     "energy_tanks": "Energy tanks",
-    "ring_gauge": "Ring gauge",
     "lcd_subdial": "LCD subdial",
     "twinkle_star": "Twinkle star",
     "block_count": "Block count"

@@ -19,7 +19,7 @@ Popup {
     key_help: ""
     body_height: content.implicitHeight + 24
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property var rows: Screenshot.menu_rows
 
     function glyph_color(row) {

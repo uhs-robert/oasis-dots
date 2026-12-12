@@ -3,10 +3,10 @@ import QtQuick.Layouts
 import qs.theme
 import qs.features.keeptabs
 import qs.features.clock
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "KeeptabsFormat.js" as Fmt
 
-// The Peak Usage tab: one memory-card block per limit, the percent in large digits over a 20-block gauge.
+// The Reticle Usage tab: one memory-card block per limit, the percent in large digits over a 20-block gauge.
 // A card at 85% or more takes an error outline. Contract as in UsageView.qml.
 Item {
     id: root

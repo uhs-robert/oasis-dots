@@ -16,7 +16,7 @@ import qs.styles.oasis.widgets as Oasis
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
 import qs.styles.goldeneye.widgets as Goldeneye
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import qs.ui.effects
 import qs.ui.frames
 import qs.ui.gauges
@@ -63,8 +63,7 @@ PanelWindow {
     // Metroid's volume meter is the visor level row with the default sink's live wave.
     readonly property bool visor_wave: Style.level_layout === "visor" && !root.showing_vox && root.kind === "volume"
     readonly property bool vox_recording: root.showing_vox && root.vox_phase === "recording"
-    readonly property bool ring_layout: Style.osd_layout === "ring" && !root.showing_vox
-    readonly property bool peak_layout: Style.osd_layout === "peak"
+    readonly property bool peak_layout: Style.osd_layout === "reticle"
     readonly property bool banded: Style.show_title && Style.title_strip.a > 0
     readonly property bool hud_layout: Style.osd_layout === "hud" && !root.showing_vox
     // Console OSD art picked by osd_layout, with the default parts it replaces.
@@ -74,7 +73,7 @@ PanelWindow {
             glow: { art: glow_osd, hides: ["meter", "percent"], size: Style.px(84) },
             horizon: { art: horizon_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
             tile: { art: tile_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
-            peak: { art: peak_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false },
+            reticle: { art: peak_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false },
             watch: { art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true }
         })[Style.osd_layout] || null
 
@@ -89,7 +88,7 @@ PanelWindow {
         return root.kind.toUpperCase();
     }
 
-    // Peak's strip text at the right end: the voice phase, or the last volume change. Empty for every other layout.
+    // Reticle's strip text at the right end: the voice phase, or the last volume change. Empty for every other layout.
     readonly property string readout: {
         if (!root.peak_layout) return "";
         if (root.showing_vox) return root.vox_recording ? "LIVE" : "FROZEN";
@@ -474,21 +473,6 @@ PanelWindow {
                 spacing: Style.px(10)
 
                 Loader {
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.preferredWidth: Style.px(84)
-                    Layout.preferredHeight: Style.px(84)
-                    Layout.rightMargin: Style.px(6)
-                    active: root.ring_layout
-                    visible: root.ring_layout
-                    sourceComponent: RingGauge {
-                        value: root.level
-                        label: String(root.percent)
-                        unit: "%"
-                        opacity: root.muted ? 0.5 : 1
-                    }
-                }
-
-                Loader {
                     id: console_osd_loader
                     active: !!root.console_osd
                     visible: active
@@ -552,7 +536,7 @@ PanelWindow {
                 }
 
                 Text {
-                    visible: !root.ring_layout && !root.replaced("percent")
+                    visible: !root.replaced("percent")
                     Layout.alignment: Qt.AlignVCenter
                     Layout.preferredWidth: percent_metrics.width
                     horizontalAlignment: Text.AlignRight

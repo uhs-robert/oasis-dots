@@ -25,7 +25,7 @@ Popup {
         if (!horizontal) root.selected = root.clamp_index(root.selected, dir, 0, root.rows.length);
     }
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
 
     // The most rows drawn, so a mailbox with many unread folders cannot outgrow the popup.
     readonly property int max_rows: 12

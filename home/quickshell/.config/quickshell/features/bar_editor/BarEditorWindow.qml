@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import qs.features.bar
 import qs.ui.menu
 import qs.features.popups.frames
@@ -260,13 +260,13 @@ PanelWindow {
     // HIDDEN: the hidden modules and the argument variants not on the bar, away from the hint bar.
     Rectangle {
         id: tray
-        readonly property bool peak: Style.popup_layout === "peak"
-        // Peak's header line over the chips.
+        readonly property bool peak: Style.popup_layout === "reticle"
+        // Reticle's header line over the chips.
         readonly property real header_height: tray.peak ? tray_title.implicitHeight + 12 : 0
         visible: root.keyboard_owner && BarEditor.mode === "hidden" && BarEditor.picked === ""
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.hints_on_top ? hint_box.y + hint_box.height + 10 : hint_box.y - height - 10
-        // Peak keeps room for the two header texts on a short row of chips.
+        // Reticle keeps room for the two header texts on a short row of chips.
         width: Math.min(parent.width - 64, Math.max(tray_row.implicitWidth, tray.peak ? tray_title.implicitWidth + tray_leave.implicitWidth + 24 : 0) + 24)
         height: tray_row.implicitHeight + 16 + tray.header_height
         radius: tray.peak ? 0 : Style.frame_radius
@@ -314,7 +314,7 @@ PanelWindow {
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-1)
             }
-            // Peak: each module is a module chip, the current one with the hover look (accent edge and corner ticks).
+            // Reticle: each module is a module chip, the current one with the hover look (accent edge and corner ticks).
             Repeater {
                 model: tray.peak ? BarEditor.hidden_list : []
                 Peak.ModuleChip {
@@ -388,7 +388,7 @@ PanelWindow {
         id: monitor_box
         visible: root.keyboard_owner && BarEditor.mode === "monitor" && !root.hints_in_drawer && !SubmapState.hints_hidden
         anchors.centerIn: parent
-        // Peak's hint bar has its footer keys beside the pick keys, so the box is wider.
+        // Reticle's hint bar has its footer keys beside the pick keys, so the box is wider.
         width: Math.min(parent.width - 16, monitor_hints.peak ? 720 : 560)
         height: monitor_map.map_height + 130
         Rectangle {

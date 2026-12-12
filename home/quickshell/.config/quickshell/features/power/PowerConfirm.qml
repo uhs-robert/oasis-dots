@@ -18,8 +18,8 @@ RowLayout {
 
     spacing: 12
 
-    // Console styles keep their own views even when they borrow the Peak layout, as the callers gate it.
-    readonly property bool peak_layout: Style.popup_layout === "peak" && root.st.console_views === ""
+    // Console styles keep their own views even when they borrow the Reticle layout, as the callers gate it.
+    readonly property bool peak_layout: Style.popup_layout === "reticle" && root.st.console_views === ""
     readonly property bool watch: root.st.confirm_layout === "watch" && !root.peak_layout
     readonly property var words: ({ lock: "LOCK", logout: "LOG OUT", reboot: "RESTART", poweroff: "POWER OFF" })
 

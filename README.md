@@ -93,7 +93,7 @@ Pick a style in `Settings > Style` (`SUPER + SPACE` then `S`) and it swaps live.
 More guides, including the bar, styles and the lock screen, are listed in [docs/README.md](docs/README.md).
 
 > [!NOTE]
-> **Styles include:** Oasis, Modern, Neovim, Terminal, CRT, NES, Game Boy, SNES, PSX, FF7, GoldenEye, PS2, TIE Fighter, Half-Life, Metroid, Reticle and Peak.
+> **Styles include:** Oasis, Modern, Neovim, Terminal, CRT, NES, Game Boy, SNES, PSX, FF7, GoldenEye, PS2, TIE Fighter, Half-Life, Metroid and Reticle.
 
 ### 🍫 Bar Style Examples
 
@@ -194,7 +194,7 @@ Styles influence every popup. Each card below shows a different popup and a diff
 
 ## 🔒 Lock screens
 
-Each style can bring its own lock screen, and the login screen reuses it. The skins are Oasis Gear Solid 2, The Legend of Oasis, Final Fantasy VII, GoldenEye 007 (the pause watch), CRT terminal, TIE Fighter and Peak.
+Each style can bring its own lock screen, and the login screen reuses it. The skins are Oasis Gear Solid 2, The Legend of Oasis, Final Fantasy VII, GoldenEye 007 (the pause watch), CRT terminal, TIE Fighter and Reticle.
 
 Password entry works like Vim. While nothing is typed you are in NORMAL mode, where `h`/`j`/`k`/`l` move through a skin's menus. `i` or any other printable key starts typing and shows `-- INSERT --` bottom-left; `Esc` on an empty password goes back to NORMAL.
 

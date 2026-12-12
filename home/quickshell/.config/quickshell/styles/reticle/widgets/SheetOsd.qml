@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.core
 import qs.theme
 
-// Peak's OSD card, the sheet memory card: a boxed glyph, a big readout and its label, then 15 blocks over a scale row.
+// Reticle's OSD card, the sheet memory card: a boxed glyph, a big readout and its label, then 15 blocks over a scale row.
 // One card serves volume, brightness and voice. Transcribing sweeps a lit run across the blocks. A voice recording
 // (`wave`) is board variant B instead: a bare mic, the elapsed time, a note on the right and the mic's columns below.
 ColumnLayout {

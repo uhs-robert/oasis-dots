@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 
-// One boxed workspace cell for Peak's bar: an outline that holds the workspace's app icons (the host
+// One boxed workspace cell for Reticle's bar: an outline that holds the workspace's app icons (the host
 // pill draws those and the click, drop and hover handling). The edge and fill say the state:
 // focused is ink with an accent tint and a tick left of the box, urgent is the alert colour, hover
 // is accent, occupied is ink-40 and empty is ink-22.

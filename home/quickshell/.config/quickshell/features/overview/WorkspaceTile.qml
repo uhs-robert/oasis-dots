@@ -6,7 +6,7 @@ import qs.ui.effects
 import qs.ui.frames
 import qs.theme
 import qs.features.windows
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 import "Layout.js" as Layout
 
 // One workspace as a small monitor: its windows at their real places, scaled into the tile.
@@ -65,7 +65,7 @@ Item {
     readonly property color chip_fill: root.chip_low_contrast ? Style.selection_bg : Style.caret_color
     readonly property color chip_text: root.chip_low_contrast ? Style.selection_fg : Theme.bg_crust
     // The peak skin draws the tile as a memory-card slot with outlined windows; every gate below keeps today's look otherwise.
-    readonly property bool peak: Style.overview_skin === "peak"
+    readonly property bool peak: Style.overview_skin === "reticle"
     // A workspace given a real name; plain numbers and special workspaces already read in the label row.
     readonly property bool named: !!root.entry && !root.is_new && !/^\d+$/.test(root.entry.name) && !String(root.entry.key || "").startsWith("sp:")
     readonly property real label_px: Math.max(9, Math.min(Style.fs(-3), root.height * 0.16))

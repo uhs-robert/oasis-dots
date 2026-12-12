@@ -21,7 +21,7 @@ Popup {
     footer_hint: "b/Enter btop · q close"
     body_height: content.implicitHeight + 24
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property bool any_hot: root.stat_rows.some(r => r.kind !== "btop" && root.meter_hot(r.kind))
     // The peak tiles read the same text and meters as the rows; the number and unit split at the first non-digit.
     readonly property var peak_stats: root.stat_rows.filter(r => r.kind !== "btop").map(r => {

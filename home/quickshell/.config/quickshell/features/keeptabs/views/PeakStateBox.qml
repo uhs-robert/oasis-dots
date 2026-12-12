@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import qs.theme
 import "../../../styles/IconSets.js" as IconSets
 
-// A bordered square holding one Peak KeepTabs vector (running, wait or done) in `tint`.
+// A bordered square holding one Reticle KeepTabs vector (running, wait or done) in `tint`.
 // It reads the "peak" set by name, not Style.bar_icon_set as BarIcon does, so a style that borrows the peak
 // layout still draws these icons instead of falling back to a font glyph.
 Item {
@@ -14,7 +14,7 @@ Item {
     // Dims the icon only, for a row that is not doing anything.
     property real icon_opacity: 1
 
-    readonly property var vector: IconSets.vector("peak", "keeptabs", root.variant)
+    readonly property var vector: IconSets.vector("reticle", "keeptabs", root.variant)
     readonly property real unit: root.height * 0.5 / 24
 
     implicitWidth: Style.px(44)

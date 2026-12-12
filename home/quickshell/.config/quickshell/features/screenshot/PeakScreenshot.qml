@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.features.popups.frames
 
-// Peak's screenshot view: the menu rows as three bordered columns, Capture, Record and Tools, each row a glyph, a
+// Reticle's screenshot view: the menu rows as three bordered columns, Capture, Record and Tools, each row a glyph, a
 // label and its key box. The popup is hands-off and the Screenshot submap presses the keys, so the rows only show them.
 PeakSystemBody {
     id: root

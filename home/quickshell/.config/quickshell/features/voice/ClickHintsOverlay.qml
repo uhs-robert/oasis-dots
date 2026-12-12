@@ -85,8 +85,8 @@ PanelWindow {
             readonly property real box_y: hint.modelData.y - root.modelData.y
             readonly property bool on_screen: hint.box_x + hint.modelData.w > 0 && hint.box_x < root.width && hint.box_y + hint.modelData.h > 0 && hint.box_y < root.height
 
-            // Peak swaps the rimmed accent outline and the keycap above it for a hairline and a boxed digit on the box.
-            readonly property bool peak: Style.picker_skin === "peak"
+            // Reticle swaps the rimmed accent outline and the keycap above it for a hairline and a boxed digit on the box.
+            readonly property bool peak: Style.picker_skin === "reticle"
             readonly property bool picked: hint.peak && pointer_area.containsMouse && root.box_at(root.mouse_point.x, root.mouse_point.y) === hint.index
 
             visible: hint.on_screen

@@ -8,7 +8,7 @@ import qs.features.weather
 import "../../Astro.js" as Astro
 import "PeakDetail.js" as Detail
 
-// Daily's Sun & Moon sub-view in Peak: a five-day strip, one 24-hour timeline holding the sun and moon rows with a
+// Daily's Sun & Moon sub-view in Reticle: a five-day strip, one 24-hour timeline holding the sun and moon rows with a
 // now marker (today only) and a three-hour axis, a line with the phase, day length and next full moon, and a row of
 // the eight phases with the selected day's boxed. WeatherState.moon_times_for_date returns formatted strings, so the
 // moon's rise and set are read from Astro here as instants and placed on the track.

@@ -5,10 +5,10 @@ import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
 import qs.features.clock
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "MailParse.js" as Parse
 
-// Peak's mail view: one tile per unread folder in three columns, the Latest headers of the chosen folder, and the
+// Reticle's mail view: one tile per unread folder in three columns, the Latest headers of the chosen folder, and the
 // Inbox and Next unread buttons. A view over MailPopup's state: the popup keeps the keys and the cursor, a click on a
 // tile calls `folder_picked`. The tiles wrap into rows of a third of the width each, so one folder does not stretch
 // across the popup.

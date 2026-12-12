@@ -32,8 +32,8 @@ Popup {
         if (!horizontal && !root.slots_hidden) root.selected = root.clamp_index(root.selected, dir, min, root.rows.length - min);
     }
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
-    // Peak hides the device slots while the adapter is off or missing, so no key may act on a device then.
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
+    // Reticle hides the device slots while the adapter is off or missing, so no key may act on a device then.
     readonly property bool slots_hidden: root.peak_layout && (!root.has_adapter || !root.adapter.enabled)
     onSlots_hiddenChanged: if (root.slots_hidden) root.selected = root.has_adapter ? -1 : 0
     readonly property var adapter: QsBt.Bluetooth.defaultAdapter
@@ -184,7 +184,7 @@ Popup {
         if (root.peak_layout && !root.slots_hidden) peak_slots.reveal(root.selected);
     }
 
-    // Peak's keys over its two grids: the power row (-1), the paired grid, then the nearby grid, each a separate
+    // Reticle's keys over its two grids: the power row (-1), the paired grid, then the nearby grid, each a separate
     // grid, so the vertical step crosses between them here and grid_index handles the moves inside one.
     function peak_step(dx, dy) {
         const s = root.selected;

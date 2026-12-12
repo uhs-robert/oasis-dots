@@ -43,9 +43,9 @@ Popup {
     }
     onSelectedChanged: if (root.items[root.selected] !== root.menu_item) root.menu_inline = false
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
 
-    // Peak lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
+    // Reticle lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
     // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
     // holding a destroyed entry, so a row that opens a submenu hands over to the native flyout.
     property bool menu_inline: false
@@ -206,7 +206,7 @@ Popup {
         root.menu_inline = false;
     }
 
-    // Peak's keys: the grid takes h/j/k/l and m, the open menu takes j/k, Enter, digits, l and h. Returns whether it took the key.
+    // Reticle's keys: the grid takes h/j/k/l and m, the open menu takes j/k, Enter, digits, l and h. Returns whether it took the key.
     function peak_key(event) {
         const plain = !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier));
         const key = event.key;

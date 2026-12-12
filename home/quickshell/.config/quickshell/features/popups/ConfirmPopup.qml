@@ -22,7 +22,7 @@ Popup {
     // the picker still closing behind it, and Hyprland passed it on to a window when that picker unmapped.
     hold_keyboard: true
 
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property bool watch: root.st.confirm_layout === "watch"
 
     TextMetrics {

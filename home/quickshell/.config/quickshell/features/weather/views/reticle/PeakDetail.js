@@ -1,6 +1,6 @@
 .pragma library
 
-// The sums behind Peak's pollutant cards, alert time bars and sun and moon timeline. Pure, so the node test can run
+// The sums behind Reticle's pollutant cards, alert time bars and sun and moon timeline. Pure, so the node test can run
 // it. Times of day are minutes from the location's midnight (0 to 1440).
 
 const day_minutes = 1440;

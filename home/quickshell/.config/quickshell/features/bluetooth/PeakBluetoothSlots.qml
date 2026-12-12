@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth as QsBt
 import qs.theme
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "PeakBluetooth.js" as Pb
 
-// Peak's device view: the paired devices as memory-card slots in two columns, then the nearby ones under a rule. A
+// Reticle's device view: the paired devices as memory-card slots in two columns, then the nearby ones under a rule. A
 // slot has a state label, the name, a shield when trusted and a 10-block battery. The popup owns selection and
 // pairing; `rows` is its devices-then-nearby list, and a click calls `activated` with the device. The view is a
 // Flickable capped at `max_height`, so a long list scrolls and `reveal` brings a row into view.

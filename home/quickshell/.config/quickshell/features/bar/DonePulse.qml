@@ -46,7 +46,7 @@ Item {
     readonly property bool target_lock: root.mode === "lock"
     readonly property bool ring_lock: root.mode === "ring"
     readonly property bool shooting: root.mode === "shooting_star"
-    // sweep (Peak): cells fill left to right in the module's strip, then it fades. The module's own glyph stays, so none of the other effects draw.
+    // sweep (Reticle): cells fill left to right in the module's strip, then it fades. The module's own glyph stays, so none of the other effects draw.
     readonly property bool sweep: root.mode === "sweep"
     readonly property bool hides_glyph: !root.sweep
     // lcd reuses the pixel stepping/snapping machinery, just on a coarser refresh.

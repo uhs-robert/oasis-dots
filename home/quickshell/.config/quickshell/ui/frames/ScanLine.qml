@@ -2,7 +2,7 @@ import QtQuick
 import qs.core
 import qs.theme
 
-// A 1px line that sweeps along one edge of its parent area while an item runs (Peak's scan_line token). Fill the
+// A 1px line that sweeps along one edge of its parent area while an item runs (Reticle's scan_line token). Fill the
 // area whose edge it marks. The line exists only while it runs: the loader drops it, and its loop with it, the
 // moment the token, the item, the item's visibility or AC power ends, so a stopped scan leaves no frozen line.
 Item {

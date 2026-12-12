@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.ui.menu
 import qs.theme
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
@@ -36,7 +36,7 @@ Popup {
     tabs: root.provider ? root.provider.tabs : []
 
     // The peak look: an outlined search line, card slots and dash-and-rule group labels. Other styles keep the plain one.
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property var provider: Pickers.provider
     readonly property string verb: root.provider ? root.provider.verb : "open"
     readonly property string nesting_hint: !root.provider ? "" : root.provider.expands ? " · Tab expand" : root.provider.can_go_back ? " · Backspace back" : ""

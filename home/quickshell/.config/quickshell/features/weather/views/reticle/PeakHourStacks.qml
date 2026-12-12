@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 import qs.features.weather.views.shared
 import "PeakStacks.js" as Stacks
 

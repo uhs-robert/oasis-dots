@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// The body of a Peak system popup: the caller's content in a column. The title
+// The body of a Reticle system popup: the caller's content in a column. The title
 // strip above it is the frame's own, so this is a plain Item and never touches the frame. PeakSectionLabel is the
 // ruled section label that splits the column.
 Item {

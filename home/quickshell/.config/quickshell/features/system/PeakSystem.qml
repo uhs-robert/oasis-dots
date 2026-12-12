@@ -3,9 +3,9 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// Peak's system view: CPU, RAM and Temp as reading tiles with block gauges, then the Open btop button. A view over
+// Reticle's system view: CPU, RAM and Temp as reading tiles with block gauges, then the Open btop button. A view over
 // SystemPopup's readings: `stats` is its list of { kind, label, value, unit, sub, gauge, hot }, built by the popup
 // from SysStats so the numbers stay the same as the old rows show.
 PeakSystemBody {

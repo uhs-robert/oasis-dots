@@ -34,9 +34,9 @@ HintDrawer {
     // A second line under the submap name; empty hides it.
     readonly property string status_text: WindowTargetState.active && WindowTargetState.selected.length > 0 ? WindowTargetState.selected.length + " selected" : ""
     readonly property int gap: 18
-    // Peak draws the bar as the shared PeakHintBar: the name as an outlined box, every key key-capped, Esc and ? as a
+    // Reticle draws the bar as the shared PeakHintBar: the name as an outlined box, every key key-capped, Esc and ? as a
     // third block after the groups.
-    readonly property bool peak: Style.popup_layout === "peak"
+    readonly property bool peak: Style.popup_layout === "reticle"
     // The room the plate's contents have on this screen: its width less the edge gaps and the plate's padding.
     readonly property real room: (root.screen ? root.screen.width : 1920) - 2 * root.edge_gap - 28
     // The name chip goes above the groups, on one line, when that saves the groups a row: on a narrow screen or with a

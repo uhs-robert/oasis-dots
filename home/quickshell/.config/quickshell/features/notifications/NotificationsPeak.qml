@@ -3,9 +3,9 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
 import qs.features.audio
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// Peak's notification center body (board variant C): Do Not Disturb and Clear all, the tab buttons, the apps with their
+// Reticle's notification center body (board variant C): Do Not Disturb and Clear all, the tab buttons, the apps with their
 // count boxes (the chosen app open in place) and the sort toggle. The popup owns the keys, the rows and the header strip;
 // this is a view over `popup.peak_rows` and `popup.peak_cursor`.
 ColumnLayout {

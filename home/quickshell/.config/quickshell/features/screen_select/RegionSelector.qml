@@ -22,7 +22,7 @@ PanelWindow {
     property bool waited: false
     // Buffer pixels per logical pixel, so the loupe magnifies real screen pixels.
     readonly property real buffer_scale: frozen_view.sourceSize.width > 0 ? frozen_view.sourceSize.width / root.width : root.modelData.devicePixelRatio
-    readonly property color dim_color: Style.picker_skin === "peak" ? Qt.alpha(Theme.bg_crust, 0.74) : Qt.alpha(Theme.bg_shadow, 0.6)
+    readonly property color dim_color: Style.picker_skin === "reticle" ? Qt.alpha(Theme.bg_crust, 0.74) : Qt.alpha(Theme.bg_shadow, 0.6)
     readonly property bool pixel_mode: Screenshot.mode === "pixel"
     readonly property bool target_mode: Screenshot.mode === "window" || Screenshot.mode === "screen"
     // A region for the share overview's pending request: Esc goes back there instead of cancelling.

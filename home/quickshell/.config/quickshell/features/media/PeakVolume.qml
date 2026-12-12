@@ -4,9 +4,9 @@ import Quickshell.Services.Pipewire
 import qs.theme
 import qs.ui.menu
 import qs.features.popups.frames
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 
-// Peak's volume sheet: the default output and input as reading tiles, the devices as numbered memory-card slots, then
+// Reticle's volume sheet: the default output and input as reading tiles, the devices as numbered memory-card slots, then
 // one gauge row per app. A view over VolumePopup's rows: the popup keeps the keys and the cursor, `selected` is the row
 // index under it, and a click, drag or wheel is reported back as a signal.
 PeakSystemBody {

@@ -5,7 +5,7 @@ import qs.ui.frames
 import qs.features.screen_select
 import qs.features.screenshot
 
-// Peak dressing for the window, screen and region target: hairline outlines on the rest, and on the pick
+// Reticle dressing for the window, screen and region target: hairline outlines on the rest, and on the pick
 // a faint accent edge with corner brackets outside it and a size tag above the top-left corner.
 Item {
     id: root

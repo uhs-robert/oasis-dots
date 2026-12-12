@@ -34,7 +34,7 @@ A pack is a folder holding up to eight files, one per situation:
 
 No pack ships an `alarm`, so each plays its closest sound until you add one: `notify` (codec rings for `ps1` and `mgs2`, the X-Wing urgent alert for `tie`), and the pause watch's chirp, `lock`, for `goldeneye`. With Interface sounds and Notification sound both off the pack is not loaded, so the alarm is the shipped `sounds/alarm.ogg`, a digital watch beep; a future style without a pack rings with it too.
 
-Each style has a pack of the same name: `oasis`, `modern`, `neovim`, `terminal`, `crt`, `nes`, `gameboy`, `snes`, `ps1`, `ff7`, `goldeneye`, `ps2`, `tie`, `halflife`, `metroid` and `reticle`. `peak` has no pack of its own yet and plays reticle's. There is one extra pack that belongs to no style, `mgs2`.
+Each style has a pack of the same name: `oasis`, `modern`, `neovim`, `terminal`, `crt`, `nes`, `gameboy`, `snes`, `ps1`, `ff7`, `goldeneye`, `ps2`, `tie`, `halflife`, `metroid` and `reticle`. There is one extra pack that belongs to no style, `mgs2`.
 
 The Effects pack row picks one pack for every style. Its first option, Follow style, uses each style's own pack and is the default.
 

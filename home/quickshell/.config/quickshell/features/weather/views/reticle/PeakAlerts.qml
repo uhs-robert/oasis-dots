@@ -2,12 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import qs.core
 import qs.theme
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 import qs.features.weather
 import "PeakDetail.js" as Detail
 import "PeakStacks.js" as Stacks
 
-// The Alerts tab in Peak: one card per alert with a severity tag, the event, the urgency word, and a 24-block bar
+// The Alerts tab in Reticle: one card per alert with a severity tag, the event, the urgency word, and a 24-block bar
 // from onset to end (lit to the share of the window that has passed, at the location clock). The selected card opens
 // to the description, a DO line and the area and sender; the others stay collapsed to the header and the bar.
 // h/l select an alert and j/k scroll the open card (the popup calls scroll_detail); with one alert both scroll it.

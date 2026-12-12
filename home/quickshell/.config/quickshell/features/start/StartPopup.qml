@@ -16,7 +16,7 @@ Popup {
     id: root
 
     popup_name: "start"
-    // Peak's start-C panel is 348 px of content plus 16 px side margins, 380 px in all: wider than the shared island width the other styles and the app picker use.
+    // Reticle's start-C panel is 348 px of content plus 16 px side margins, 380 px in all: wider than the shared island width the other styles and the app picker use.
     preferred_width: root.peak_active ? 348 : Pickers.island_min_width
     fit_island: true
     min_width: root.peak_active ? 348 : Pickers.island_min_width
@@ -43,8 +43,8 @@ Popup {
     readonly property real row_height: Style.px(28)
     readonly property real row_gap: 4
 
-    // The console styles keep their own menus; Peak's rows and session buttons show only where none is set.
-    readonly property bool peak_active: Style.popup_layout === "peak" && root.st.console_views === ""
+    // The console styles keep their own menus; Reticle's rows and session buttons show only where none is set.
+    readonly property bool peak_active: Style.popup_layout === "reticle" && root.st.console_views === ""
 
     property int selected: 0
     property bool confirm: false

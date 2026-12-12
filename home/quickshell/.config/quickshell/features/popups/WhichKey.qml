@@ -33,8 +33,8 @@ PanelWindow {
     readonly property string footer_hint: (root.payload.footer || []).map(f => ({ ESC: "Esc", BS: "Backspace", RET: "Enter", TAB: "Tab", SPACE: "space" }[f.key] || f.key) + " " + f.desc).join(" · ")
     // goldeneye draws the HUD as a watch panel with boxed keys.
     readonly property bool watch: Style.frame_watch
-    // Peak marks a group with a trailing "+" and names it like any other key, where the plain look dims or bolds it.
-    readonly property bool peak_layout: Style.popup_layout === "peak"
+    // Reticle marks a group with a trailing "+" and names it like any other key, where the plain look dims or bolds it.
+    readonly property bool peak_layout: Style.popup_layout === "reticle"
     readonly property real group_mark_space: root.peak_layout ? Style.px(22) : 0
     readonly property bool has_footer: Style.show_footer && root.footer_hint !== ""
 

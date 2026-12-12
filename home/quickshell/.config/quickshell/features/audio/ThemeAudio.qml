@@ -48,8 +48,8 @@ Singleton {
         })
     // Shipped packs that belong to no style.
     readonly property var extra_packs: ({ mgs2: { label: "MGS2" } })
-    // The style's default pack when it is not its own; peak borrows reticle's until the swap renames the folder.
-    readonly property var presets: ({ ff7: "game:ff7", peak: "reticle" })
+    // The style's default pack when it is not its own.
+    readonly property var presets: ({ ff7: "game:ff7" })
     readonly property var game_urls: {
         const out = {};
         for (let i = 0; i < game_dirs.count; i++) {
@@ -108,10 +108,10 @@ Singleton {
         return style_name;
     }
 
-    // "" is follow the style; an imported game hides the style pack it replaces, and peak has no folder to pick until the swap.
+    // "" is follow the style; an imported game hides the style pack it replaces.
     function pack_options() {
         const hidden = root.imported_games.map(key => root.games[key].replaces).filter(name => name);
-        return [""].concat(Style.names.filter(name => hidden.indexOf(name) < 0 && name !== "peak"), Object.keys(root.extra_packs), root.imported_games);
+        return [""].concat(Style.names.filter(name => hidden.indexOf(name) < 0), Object.keys(root.extra_packs), root.imported_games);
     }
 
     function pack_label(name) {

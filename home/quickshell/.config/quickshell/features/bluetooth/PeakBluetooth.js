@@ -1,6 +1,6 @@
 .pragma library
 
-// The sums behind Peak's Bluetooth card slots: a slot's state label, its battery blocks and the order the slots
+// The sums behind Reticle's Bluetooth card slots: a slot's state label, its battery blocks and the order the slots
 // are read in. Pure, so the node test can run it.
 
 const battery_block_count = 10;

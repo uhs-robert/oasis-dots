@@ -29,7 +29,7 @@ BarModule {
     readonly property bool wait_hides_glyph: wait_loader.item ? wait_loader.item.hides_glyph : false
     // Half the island's module spacing, which is also its edge padding.
     readonly property real edge_room: 8
-    // Peak's sweep pulses run on an eight-cell track under each glyph. Only the pulses draw cells, so the glyph stays centred in its chip; a side bar goes without.
+    // Reticle's sweep pulses run on an eight-cell track under each glyph. Only the pulses draw cells, so the glyph stays centred in its chip; a side bar goes without.
     readonly property bool strip_on: (Style.wait_anim === "sweep" || Style.done_anim === "sweep") && !root.vertical
     readonly property real strip_gap: 1
     readonly property real strip_height: 2

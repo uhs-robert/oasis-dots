@@ -14,7 +14,7 @@ import qs.features.bar.neovim as Neovim
 import qs.styles.nes.widgets as Nes
 import qs.styles.oasis.widgets as Oasis
 import qs.styles.ps1.widgets as Ps1
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import qs.styles.ps2.widgets as Ps2
 import qs.styles.snes.widgets as Snes
 import qs.features.windows
@@ -44,7 +44,7 @@ Item {
     readonly property bool stars: !root.vertical && Style.workspace_art === "constellation"
     // Dragon Quest slime party: a slime leads each workspace's apps, a crowned king on the focused one.
     readonly property bool slimes: !root.vertical && Style.workspace_art === "slimes"
-    // Peak boxed cells: an outlined 26px box per workspace holding its apps, edge and tint by state.
+    // Reticle boxed cells: an outlined 26px box per workspace holding its apps, edge and tint by state.
     readonly property bool cells: !root.vertical && Style.workspace_art === "cells"
     // Pixel art drops to 1x on a bar too short for the 2x pill, e.g. Neovim's fixed 24px bar borrowing it.
     readonly property bool small_art: compact || (Style.bar_height > 0 && Style.bar_height < 32)

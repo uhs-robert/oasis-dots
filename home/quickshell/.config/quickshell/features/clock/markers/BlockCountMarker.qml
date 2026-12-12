@@ -1,6 +1,6 @@
 import QtQuick
 import qs.theme
-import qs.styles.peak.widgets
+import qs.styles.reticle.widgets
 
 // peak: the minutes to the meeting ("12m", "MTG" in a meeting) beside a 5-block gauge, one block per 3 minutes of the lead-in.
 MarkerBase {

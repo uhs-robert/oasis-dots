@@ -5,7 +5,7 @@ import Quickshell.Widgets
 import qs.theme
 import "PeakTray.js" as Pt
 
-// Peak's tray grid: boxed icon cells in three columns, the way a phone dock reads, with the app name and its status
+// Reticle's tray grid: boxed icon cells in three columns, the way a phone dock reads, with the app name and its status
 // under the icon. A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a
 // changing icon or tooltip updates its cell instead of rebuilding them all, and the popup keeps the cursor and the
 // keys. Cells keep a third of the width, so one app does not stretch across the popup. A left click calls `activated`, a right click `menu_requested`, a middle click `secondary`.

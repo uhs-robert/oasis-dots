@@ -1,6 +1,6 @@
 .pragma library
 
-// The maths behind Peak's tray grid and its inline menu list. Pure, so the node test can run it. The grid is a fixed
+// The maths behind Reticle's tray grid and its inline menu list. Pure, so the node test can run it. The grid is a fixed
 // number of columns of icon cells; a menu row is { separator, enabled } (more fields ride along untouched).
 
 const columns = 3;

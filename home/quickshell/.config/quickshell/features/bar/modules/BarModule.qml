@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.features.popups
-import qs.styles.peak.widgets as Peak
+import qs.styles.reticle.widgets as Peak
 import "../VerticalLayout.js" as VerticalLayout
 
 Item {
