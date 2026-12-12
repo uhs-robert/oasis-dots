@@ -35,7 +35,7 @@ const cases = [
   ["digit zero and ten pick nothing", () => [api.pick_row(menu, 0), api.pick_row(menu, 10)], [-1, -1]],
   ["row numbers follow the selectable count", () => menu.map((r, i) => api.row_number(menu, i)), [1, 0, 2, 0, 3, 4]],
   ["resolve finds the same entry wherever it moved", () => api.resolve_entry([entry_b, entry_a], entry_a, 0, "Open"), entry_a],
-  ["resolve falls back to the same text at the index", () => api.resolve_entry([entry_c, entry_b], entry_a, 0, "Open"), entry_c],
+  ["resolve finds a rebuilt entry by the same text at the index", () => api.resolve_entry([entry_c, entry_b], entry_a, 0, "Open"), entry_c],
   ["resolve drops a pick whose entry and text are gone", () => [api.resolve_entry([entry_b], entry_a, 0, "Open"), api.resolve_entry([], null, 0, "Open")], [null, null]],
   ["resolve drops a disabled entry", () => api.resolve_entry([{ text: "Open", enabled: false }], null, 0, "Open"), null],
   ["row numbers stop after nine", () => api.row_number(Array.from({ length: 12 }, () => row()), 10), 0],

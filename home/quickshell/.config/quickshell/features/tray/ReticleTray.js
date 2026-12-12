@@ -46,10 +46,13 @@ function row_number(rows, index) {
     return seen <= 9 ? seen : 0;
 }
 
-// The entry a delayed pick runs, looked up again when it runs: the same entry if the menu still lists it, else the
-// entry now at its index if it has the same text (a layout refresh that rebuilt it), else null, so the pick is dropped.
-// A disabled entry is null too.
+// The entry a delayed pick runs, looked up again when it runs; null drops the pick, as does a disabled entry. Quickshell
+// exposes no dbusmenu id, but it keeps one entry object per id across layout refreshes, so the same object is the
+// same id. Failing that, the entry now at the same index with the same text: an app that gives its entries new ids
+// on each refresh rebuilds every object, and this still finds the pick.
 function resolve_entry(entries, entry, index, text) {
-    const found = entry && entries.indexOf(entry) >= 0 ? entry : entries[index] && entries[index].text === text ? entries[index] : null;
+    let found = null;
+    if (entry && entries.indexOf(entry) >= 0) found = entry;
+    else if (entries[index] && entries[index].text === text) found = entries[index];
     return found && found.enabled ? found : null;
 }

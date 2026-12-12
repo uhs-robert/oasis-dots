@@ -205,6 +205,7 @@ def main():
         return GLib.SOURCE_CONTINUE
 
     GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, on_relayout)
+
     def on_drop():
         if items:
             item = items.pop(0)
