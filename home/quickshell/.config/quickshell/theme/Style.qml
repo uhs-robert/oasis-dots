@@ -91,7 +91,7 @@ Singleton {
     readonly property var weather_layouts: ["", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "reticle"]
     // KeepTabs popup layouts any style can borrow; the key is the weather layout of the same game or tool, and "" is the plain lists.
     readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "oasis", "wttr", "lsp", "weatherstar", "hero", "reticle"]
-    // Popup layouts any style can borrow (media, network, Bluetooth, system, battery, start, tray, updates, mail, screenshot); one token covers them all so they keep one look. The peak calendar also needs clock_layout "card", which only peak sets, and console styles keep their own battery, start and updates views.
+    // Popup layouts any style can borrow (media, network, Bluetooth, system, battery, start, tray, updates, mail, screenshot); one token covers them all so they keep one look. The reticle calendar also needs clock_layout "card", which only reticle sets, and console styles keep their own battery, start and updates views.
     readonly property var popup_layouts: ["", "reticle"]
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]

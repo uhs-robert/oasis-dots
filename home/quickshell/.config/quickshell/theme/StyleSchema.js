@@ -152,7 +152,7 @@ var tokens = [
     tok("weather_header", "string", "", ""),
     tok("popup_layout", "string", "", 'Media, network, Bluetooth, notification center, system, battery, power, start, tray, updates, mail, screenshot and calendar popups, one of Style.popup_layouts: "" keeps the plain lists, "reticle" draws the memory-card player, the connected-network header, the card slots, the center grouped by app and the tiled system, battery, start, tray, updates, mail, screenshot and calendar views.'),
     tok("keeptabs_layout", "string", "", 'KeepTabs popup layout, one of Style.keeptabs_layouts: "" keeps the plain Agents and Usage lists.'),
-    tok("clock_layout", "string", "", 'Clock popup layout: "" keeps the console clock slot; "card" (peak) draws the time row and the countdown card.'),
+    tok("clock_layout", "string", "", 'Clock popup layout: "" keeps the console clock slot; "card" (reticle) draws the time row and the countdown card.'),
     tok("picker_skin", "string", "", 'Picker and region cursor/loupe/target treatment, one of Style.picker_skins: "" keeps the shared look, "scope" swaps in the MGS binocular skin, "reticle" a bracket reticle, bracketed selection and loupe, key-capped toolbar and boxed click hints.'),
     tok("picker_hud", "color", t => t.theme_secondary, ""),
     tok("picker_hint_keys", "string", "", "Keys that pick a target by position, live only under the skins that draw them (a borrowed keyless skin would leave them as invisible shortcuts); those fall back to the digits 1-9.", {expr: '["nvimfloat", "tmux", "tvosd"].indexOf(root.active.picker_skin) >= 0 ? (root.active.picker_hint_keys || "123456789") : ""'}),

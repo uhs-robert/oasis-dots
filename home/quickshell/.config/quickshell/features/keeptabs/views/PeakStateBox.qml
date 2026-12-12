@@ -4,7 +4,7 @@ import qs.theme
 import "../../../styles/IconSets.js" as IconSets
 
 // A bordered square holding one Reticle KeepTabs vector (running, wait or done) in `tint`.
-// It reads the "peak" set by name, not Style.bar_icon_set as BarIcon does, so a style that borrows the peak
+// It reads the "reticle" set by name, not Style.bar_icon_set as BarIcon does, so a style that borrows the reticle
 // layout still draws these icons instead of falling back to a font glyph.
 Item {
     id: root
