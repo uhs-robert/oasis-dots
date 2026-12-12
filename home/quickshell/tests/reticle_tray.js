@@ -18,6 +18,7 @@ const menu = [row(), row(true, true), row(), row(false), row(), row()];
 const entry_a = { id: "a", text: "Open", enabled: true };
 const entry_b = { id: "b", text: "Quit", enabled: true };
 const entry_c = { id: "c", text: "Open", enabled: true };
+const entry_d = { id: "d", text: "Open", enabled: true };
 
 const cases = [
   ["three columns", () => api.columns, 3],
@@ -36,6 +37,8 @@ const cases = [
   ["row numbers follow the selectable count", () => menu.map((r, i) => api.row_number(menu, i)), [1, 0, 2, 0, 3, 4]],
   ["resolve finds the same entry wherever it moved", () => api.resolve_entry([entry_b, entry_a], entry_a, 0, "Open"), entry_a],
   ["resolve finds a rebuilt entry by the same text at the index", () => api.resolve_entry([entry_c, entry_b], entry_a, 0, "Open"), entry_c],
+  ["resolve drops a look-alike when the text is not unique", () => api.resolve_entry([entry_c, entry_d], entry_a, 0, "Open"), null],
+  ["resolve finds the one entry with that text at the index", () => api.resolve_entry([entry_b, entry_c], entry_a, 1, "Open"), entry_c],
   ["resolve drops a pick whose entry and text are gone", () => [api.resolve_entry([entry_b], entry_a, 0, "Open"), api.resolve_entry([], null, 0, "Open")], [null, null]],
   ["resolve drops a disabled entry", () => api.resolve_entry([{ text: "Open", enabled: false }], null, 0, "Open"), null],
   ["row numbers stop after nine", () => api.row_number(Array.from({ length: 12 }, () => row()), 10), 0],
