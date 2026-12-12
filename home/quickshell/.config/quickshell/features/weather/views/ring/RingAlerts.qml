@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.theme
-import qs.styles.reticle.widgets
+import qs.ui.glyphs
 import qs.features.weather
 
 // Active NWS alerts as a HUD list: a severity ring per alert, the selected one framed by the reticle, its text below.

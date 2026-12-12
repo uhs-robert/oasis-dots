@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.styles.reticle.widgets
+import qs.ui.glyphs
 import qs.features.clock
 import qs.features.weather
 import qs.features.popups

@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 import qs.ui.effects
 import qs.ui.frames
-import qs.styles.reticle.widgets
+import qs.ui.glyphs
 
 Item {
     id: root

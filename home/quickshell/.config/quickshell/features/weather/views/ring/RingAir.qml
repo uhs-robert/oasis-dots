@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.theme
-import qs.styles.reticle.widgets
+import qs.ui.glyphs
 import qs.features.weather
 
 // Hourly's Air sub-view: the US AQI as a ring gauge split into its category bands, a small ring per pollutant,
