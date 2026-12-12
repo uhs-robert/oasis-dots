@@ -22,19 +22,32 @@ fallback() {
 
 pgrep -x qs >/dev/null || fallback
 
+# A bar taking the lock under load can miss the 1s limit, so silence is not a failure: a hyprlock started then replaces
+# the bar's lock without telling it, and the bar reads "secure" until it restarts. Hyprlock started by hand does the
+# same; only a bar restart clears that.
+# A bar silent for the lock request and 4 polls (about 6s) counts as hung; one that answered once gets the full wait.
 reply=$(timeout 1 "$ipc" call lock "$lock_fn" 2>/dev/null)
-[ -z "$reply" ] && reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
 case "$reply" in
 locked | secure) exit 0 ;;
-ok | pending) ;;
+ok | pending | "") ;;
 *) fallback ;;
 esac
 
 # Hyprland confirms within 5s even when a surface never draws, so pending at the end counts as locked.
+answered=$reply
+silent_polls=0
 for _ in $(seq 24); do
-  case "$(timeout 1 "$ipc" call lock state 2>/dev/null)" in
-  secure) exit 0 ;;
+  reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
+  case "$reply" in
+  locked | secure) exit 0 ;;
   unlocked | failed) fallback ;;
+  "")
+    if [ -z "$answered" ]; then
+      silent_polls=$((silent_polls + 1))
+      [ "$silent_polls" -ge 4 ] && fallback
+    fi
+    ;;
+  *) answered=$reply ;;
   esac
   sleep 0.25
 done
