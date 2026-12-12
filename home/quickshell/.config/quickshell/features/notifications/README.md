@@ -23,7 +23,7 @@ Transient notifications (`notify-send --transient`) are shown as toasts but neve
 
 ### Reticle toasts
 
-With `card_layout: "peak"` each toast is a mini bracket popup (`styles/peak/widgets/PeakToast.qml`): a title strip with the index, the app name and a level chip (NEW, LOW or CRITICAL), the summary, up to three lines of body, then `[Enter] Open`, `[D] Dismiss` and one keyed button per app action, with the time at the right. Every chip uses the accent and only a critical toast uses the error color, for its chip and its left edge. There is no timer bar. In the drawer the cards split on rules and draw no brackets; with the frame off each floats with its own four corner brackets.
+With `card_layout: "peak"` each toast is a mini bracket popup (`styles/reticle/widgets/PeakToast.qml`): a title strip with the index, the app name and a level chip (NEW, LOW or CRITICAL), the summary, up to three lines of body, then `[Enter] Open`, `[D] Dismiss` and one keyed button per app action, with the time at the right. Every chip uses the accent and only a critical toast uses the error color, for its chip and its left edge. There is no timer bar. In the drawer the cards split on rules and draw no brackets; with the frame off each floats with its own four corner brackets.
 
 On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and `l` move between Open and the actions, `Enter` runs the focused button and `d` dismisses.
 
@@ -39,4 +39,4 @@ On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and 
 - `NotificationToasts.qml`, `NotificationToastCard.qml`, `ToastExtent.js`: the toast window, one card, and the drawer's depth math. The card loads `PeakToast` for the peak layout.
 - `NotificationsPopup.qml`: the center, its rows, keys and clear sequence. `NotificationsPeak.qml` is its peak body.
 - `NotificationRows.js`: the digit-key action lookup and the peak center's rows, tested by `tests/notification_rows.js`.
-- `styles/peak/widgets/`: `PeakToast`, `AppGroupRow` and `PeakNote`.
+- `styles/reticle/widgets/`: `PeakToast`, `AppGroupRow` and `PeakNote`.

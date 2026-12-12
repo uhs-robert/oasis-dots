@@ -105,4 +105,4 @@ What you set here is saved as state under `~/.local/state` (or `$XDG_STATE_HOME`
 
 ## Code
 
-`SettingsPopup` is the panel, with its row and picker widgets (`ChoiceRow`, `PickerList`), `Sections.js`, `WallpaperHero` with its `WallpaperStrip.js` cursor math, and the `sections/`. `SettingsNav` and its IPC handler open it. `SettingsSkins` lists the skins, and `skins/Default.qml` and `skins/Peak.qml` draw the section rows, the backdrop and the panel art. The settings services are `DefaultAppsSettings`, `WallpaperSettings`, `HotCornersSettings`, `HyprInputSettings` and `WorkspaceSettings`.
+`SettingsPopup` is the panel, with its row and picker widgets (`ChoiceRow`, `PickerList`), `Sections.js`, `WallpaperHero` with its `WallpaperStrip.js` cursor math, and the `sections/`. `SettingsNav` and its IPC handler open it. `SettingsSkins` lists the skins, and `skins/Default.qml` and `skins/Reticle.qml` draw the section rows, the backdrop and the panel art. The settings services are `DefaultAppsSettings`, `WallpaperSettings`, `HotCornersSettings`, `HyprInputSettings` and `WorkspaceSettings`.
