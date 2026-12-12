@@ -1,5 +1,6 @@
-// Runs the pure maths in features/tray/ReticleTray.js: the grid's rows and cells and the menu list's row stepping and
-// digit picks. The grid's own h/j/k/l step is Popup.qml's grid_index, covered by grid_index.js.
+// Runs the pure maths in features/tray/ReticleTray.js: the grid's rows and cells, the menu list's row stepping and
+// digit picks, and how a delayed pick finds its entry again. The grid's own h/j/k/l step is Popup.qml's grid_index, covered by
+// grid_index.js.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -8,12 +9,15 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/tray/ReticleTray.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, selectable, step_row, first_row, pick_row, row_number };", context);
+vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, selectable, step_row, first_row, pick_row, row_number, resolve_entry };", context);
 const api = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 const row = (enabled = true, separator = false) => ({ enabled, separator });
 const menu = [row(), row(true, true), row(), row(false), row(), row()];
+const entry_a = { id: "a", text: "Open", enabled: true };
+const entry_b = { id: "b", text: "Quit", enabled: true };
+const entry_c = { id: "c", text: "Open", enabled: true };
 
 const cases = [
   ["three columns", () => api.columns, 3],
@@ -30,6 +34,10 @@ const cases = [
   ["digits pick the nth selectable row", () => [1, 2, 3, 4, 5].map(d => api.pick_row(menu, d)), [0, 2, 4, 5, -1]],
   ["digit zero and ten pick nothing", () => [api.pick_row(menu, 0), api.pick_row(menu, 10)], [-1, -1]],
   ["row numbers follow the selectable count", () => menu.map((r, i) => api.row_number(menu, i)), [1, 0, 2, 0, 3, 4]],
+  ["resolve finds the same entry wherever it moved", () => api.resolve_entry([entry_b, entry_a], entry_a, 0, "Open"), entry_a],
+  ["resolve falls back to the same text at the index", () => api.resolve_entry([entry_c, entry_b], entry_a, 0, "Open"), entry_c],
+  ["resolve drops a pick whose entry and text are gone", () => [api.resolve_entry([entry_b], entry_a, 0, "Open"), api.resolve_entry([], null, 0, "Open")], [null, null]],
+  ["resolve drops a disabled entry", () => api.resolve_entry([{ text: "Open", enabled: false }], null, 0, "Open"), null],
   ["row numbers stop after nine", () => api.row_number(Array.from({ length: 12 }, () => row()), 10), 0],
 ];
 

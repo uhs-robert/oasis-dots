@@ -45,3 +45,11 @@ function row_number(rows, index) {
     for (let i = 0; i <= index; i++) if (selectable(rows[i])) seen++;
     return seen <= 9 ? seen : 0;
 }
+
+// The entry a delayed pick runs, looked up again when it runs: the same entry if the menu still lists it, else the
+// entry now at its index if it has the same text (a layout refresh that rebuilt it), else null, so the pick is dropped.
+// A disabled entry is null too.
+function resolve_entry(entries, entry, index, text) {
+    const found = entry && entries.indexOf(entry) >= 0 ? entry : entries[index] && entries[index].text === text ? entries[index] : null;
+    return found && found.enabled ? found : null;
+}
