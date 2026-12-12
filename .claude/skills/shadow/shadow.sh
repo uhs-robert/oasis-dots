@@ -865,7 +865,11 @@ tray() {
   : >"$logs/tray.log"
   setsid "${shadow_env[@]}" python3 "$skill_dir/fake_tray.py" "${opts[@]}" >>"$logs/tray.log" 2>&1 </dev/null &
   echo "$!" >"$base/tray.sid"
-  wait_for 100 tray_registered || die "the fake tray apps did not register on the shadow's bus within 5 s; see $logs/tray.log"
+  if ! wait_for 100 tray_registered; then
+    # Stopped first, so it cannot finish registering after the failure is reported.
+    kill_session tray
+    die "the fake tray apps did not register on the shadow's bus within 5 s; see $logs/tray.log"
+  fi
 }
 
 # The fake app's audio: stereo 48 kHz s16 on stdout, a sine swept from <base> to 5x <base> and back every 6 s under a

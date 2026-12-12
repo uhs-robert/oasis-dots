@@ -64,7 +64,7 @@ Singleton {
         const entries = pick.children ? pick.children.values : [];
         const entry = Pt.resolve_entry(entries, pick.entry, pick.index, pick.text);
         if (entry) entry.triggered();
-        else console.warn("TrayMenu: dropped the pick of '" + pick.text + "', the app no longer lists it");
+        else console.warn("TrayMenu: dropped the pick of '" + pick.text + "': its entry is gone and no single entry has its label");
         pick.destroy();
     }
 
