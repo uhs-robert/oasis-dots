@@ -73,7 +73,9 @@ Singleton {
     // Saved shapes renamed since, applied once to a theme_options.json older than version 2: "octagon" drew
     // the lugs and ticks that are "watch" now, so a bar saved with it keeps them.
     readonly property var renamed_island_shapes: ({ octagon: "watch" })
-    readonly property int options_version: 5
+    // Styles renamed since, applied once to style.json, theme_options.json (version 6) and lock.json: Peak became Reticle.
+    readonly property var renamed_styles: ({ peak: "reticle" })
+    readonly property int options_version: 6
     // Shape sizes every kit resets before laying its own on, so leaving the capsule drops its inset.
     readonly property var plain_island_shape: ({ bar_capsule: 0, bar_capsule_pad: 0, bar_strip_inset: 0, bar_strip_side: 0 })
     // The corner profiles a style offers (Corners.js), the Corner style row's choices.
@@ -867,6 +869,10 @@ Singleton {
         const reads_old_frame = stored < 4;
         const reads_glyph_modes = stored < 5;
         let migrated = false;
+        if (stored < 6) {
+            data = Migrations.peak_to_reticle(data);
+            migrated = true;
+        }
         if (reads_old_frame) {
             // Saved before the per-style flush key became one setting, so a file stamped 4 never overrides it.
             if (!Migrations.flush_from_styles(data)) root.carry_flush_off();
@@ -902,6 +908,15 @@ Singleton {
         if (migrated) root.save_options();
     }
 
+    // Adopts a saved style name, under its current name if it was renamed, and writes the new name back once.
+    function adopt_saved_style(saved) {
+        const current = Migrations.renamed_style(saved, root.renamed_styles);
+        if (typeof current !== "string" || !(current in root.styles)) return;
+        root.name = current;
+        root.saved_name = current;
+        if (current !== saved) root.save();
+    }
+
     function save() {
         state_file.setText(JSON.stringify({ style: root.saved_name, flush_single: root.flush_single }));
     }
@@ -911,10 +926,14 @@ Singleton {
     }
 
     function load_lock(data) {
-        if (typeof data.lock_style === "string" && root.valid_lock_style(data.lock_style)) root.lock_style = data.lock_style;
+        const lock_style = Migrations.renamed_style(data.lock_style, root.renamed_styles);
+        const lock_renamed = lock_style !== data.lock_style;
+        if (typeof lock_style === "string" && root.valid_lock_style(lock_style)) root.lock_style = lock_style;
         if (root.lock_tint_named(data.lock_tint) !== "") root.lock_tint = root.lock_tint_named(data.lock_tint);
         if (root.lock_backdrops.indexOf(data.lock_backdrop) >= 0) root.lock_backdrop = data.lock_backdrop;
         root.lock_music = data.lock_music !== false;
+        // After the other fields are read, so the file is written whole.
+        if (lock_renamed && root.lock_style === lock_style) root.save_lock();
     }
 
     // The migration's off, kept until style.json has been read: save() writes the style name too, which is only
@@ -965,10 +984,7 @@ Singleton {
                 // Only ever turns it off: load_options may already have carried an older per-style off over.
                 if (data.flush_single === false) root.flush_single = false;
                 root.legacy_lock = data;
-                if (typeof saved === "string" && saved in root.styles) {
-                    root.name = saved;
-                    root.saved_name = saved;
-                }
+                root.adopt_saved_style(saved);
             } catch (e) {
                 console.warn("Style: invalid style.json (" + e + ")");
             }

@@ -274,7 +274,7 @@ for (const [name, saved, want] of [
   expect(got === want, "migration: glyphs " + name + ": got " + got + ", want " + want);
 }
 const load = style.slice(style.indexOf("function load_options"));
-expect(/options_version: 5/.test(style), "options_version is not 5");
+expect(/options_version: 6/.test(style), "options_version is not 6");
 expect(load.indexOf("screen_frame_from_plain") > 0 && load.indexOf("screen_frame_from_plain") < load.indexOf("valid_option"), "the frame migration does not run before valid_option");
 expect(load.indexOf("frame_to_bool") > load.indexOf("screen_frame_from_plain") && load.indexOf("frame_to_bool") < load.indexOf("valid_option"), "the frame split does not run after plain and before valid_option");
 
@@ -369,10 +369,10 @@ expect(!("screen_frame_flush" in saved_of({ version: 3, ps2: { screen_frame: "ro
 
 // Idempotent: the migrated file, loaded again, gives the same values and does not migrate or save again.
 const once = run_load(owner_v3());
-const again = run_load(Object.assign({ version: 4 }, plain(once.theme_values)));
+const again = run_load(Object.assign({ version: 6 }, plain(once.theme_values)));
 expect(JSON.stringify(plain(again.theme_values)) === JSON.stringify(plain(once.theme_values)), "loading the migrated file changed it");
 expect(again.options_saves === 0 && again.saves === 0, "the migrated file saved again on load");
-expect(effective(Object.assign({ version: 4 }, plain(once.theme_values)), "tie").corner === "chamfer", "tie lost its corner on the second load");
+expect(effective(Object.assign({ version: 6 }, plain(once.theme_values)), "tie").corner === "chamfer", "tie lost its corner on the second load");
 // A new version 4 file with the frame on and a corner loads as saved.
 const v4 = effective({ version: 4, ps2: { screen_frame: true, corner_style: "pixel" } }, "ps2");
 expect(v4.frame === true && v4.corner === "pixel", "a version 4 file did not load as saved");
@@ -634,6 +634,43 @@ for (const f of ["features/popups/frames/StyledFrame.qml", "features/popups/fram
 for (const f of ["features/popups/frames/StyledFrame.qml", "features/popups/frames/CustomFrame.qml"]) {
   expect((read(f).match(/square: root\.square/g) || []).length >= 2, f + " does not pass square on to every outline");
 }
+
+// Peak became Reticle: a saved "peak" style, its options row and a "peak" lock style are rewritten once, by name.
+const options_of = (data, name) => saved_of(data, name);
+const peak_options = () => ({ version: 5, peak: { corner_style: "pixel" }, reticle: { corner_style: "round" }, tie: { corner_style: "chamfer" } });
+expect(options_of(peak_options(), "reticle").corner_style === "pixel", "the peak options row did not replace the old reticle row");
+expect(!("peak" in load_saved(peak_options())), "a peak options row survived the rename");
+expect(options_of(peak_options(), "tie").corner_style === "chamfer", "the rename touched another style's row");
+expect(run_load(peak_options()).options_saves === 1, "the renamed options were not written back");
+expect(options_of({ version: 5, peak: { corner_style: "pixel" } }, "reticle").corner_style === "pixel", "a lone peak row did not become reticle's");
+expect(options_of({ version: 5, reticle: { corner_style: "round" } }, "reticle").corner_style === "round", "an old reticle row with no peak row was changed");
+const renamed_once = plain(run_load(peak_options()).theme_values);
+const renamed_twice = run_load(Object.assign({ version: 6 }, renamed_once));
+expect(JSON.stringify(plain(renamed_twice.theme_values)) === JSON.stringify(renamed_once) && renamed_twice.options_saves === 0, "loading the renamed file again changed or saved it");
+expect(JSON.stringify(load_saved({ version: 6, peak: { corner_style: "pixel" } })) === "{}", "a version 6 file read a peak row");
+for (const [name, data] of [["an empty file", {}], ["only a version", { version: 5 }], ["a null peak row", { version: 5, peak: null }], ["a string peak row", { version: 5, peak: "x" }], ["an empty peak row", { version: 5, peak: {}, reticle: { corner_style: "round" } }]]) {
+  let ok = true;
+  try { run_load(data); } catch (e) { ok = false; }
+  expect(ok, "load_options threw on " + name);
+}
+const borrowed = M.peak_to_reticle({ version: 5, tie: { popup_layout: "peak", osd_layout: "hud", bar_icon_set: "peak" }, peak: { corner_style: "pixel" } });
+expect(borrowed.tie.popup_layout === "reticle" && borrowed.tie.bar_icon_set === "reticle" && borrowed.tie.osd_layout === "hud", "a borrowed peak layout value was not renamed");
+expect(M.renamed_style("peak", { peak: "reticle" }) === "reticle" && M.renamed_style("reticle", { peak: "reticle" }) === "reticle", "renamed_style maps peak once and leaves reticle");
+expect(M.renamed_style("constructor", { peak: "reticle" }) === "constructor" && M.renamed_style(undefined, { peak: "reticle" }) === undefined, "renamed_style reads the prototype or a missing name");
+
+// style.json and lock.json: the real Style functions, run on a stub root.
+const fn_src = name => style.slice(style.indexOf("    function " + name + "("), style.indexOf("\n    }\n", style.indexOf("    function " + name + "(")) + 6).replace(/^\s*function /, "(function ") + ")";
+const run_fn = (name, r, ...args) => vm.runInNewContext(fn_src(name), { root: r, Migrations: M })(...args);
+const style_root = () => ({ styles: { oasis: {}, reticle: {} }, renamed_styles: { peak: "reticle" }, name: "oasis", saved_name: "oasis", saves: 0, save() { this.saves++; } });
+const adopt = saved => { const r = style_root(); run_fn("adopt_saved_style", r, saved); return r; };
+expect(adopt("peak").name === "reticle" && adopt("peak").saved_name === "reticle", "a saved peak style did not load as reticle");
+expect(adopt("peak").saves === 1, "the renamed style was not written back to style.json");
+expect(adopt("reticle").name === "reticle" && adopt("reticle").saves === 0, "a saved reticle style was rewritten");
+expect(adopt("gone").name === "oasis" && adopt("gone").saves === 0 && adopt(undefined).name === "oasis" && adopt(5).saves === 0, "an unknown or missing saved style was not ignored");
+const lock_root = () => ({ renamed_styles: { peak: "reticle" }, lock_style: "follow", lock_tint: "primary", lock_backdrop: "pixelate", lock_music: true, lock_backdrops: ["pixelate"], lock_tint_named: () => "", saves: 0, valid_lock_style: n => ["follow", "simple", "reticle"].indexOf(n) >= 0, save_lock() { this.saves++; } });
+const lock_load = data => { const r = lock_root(); run_fn("load_lock", r, data); return r; };
+expect(lock_load({ lock_style: "peak" }).lock_style === "reticle" && lock_load({ lock_style: "peak" }).saves === 1, "a saved peak lock style was not renamed and written back");
+expect(lock_load({ lock_style: "reticle" }).saves === 0 && lock_load({}).lock_style === "follow" && lock_load({}).saves === 0, "an unchanged lock file was rewritten");
 
 if (failed) process.exit(1);
 console.log("island shapes: " + (cases.length + shapes.length * 3 + strip_kits.length + 1 + frame_checks + end_checks + pane_checks) + " checks passed");

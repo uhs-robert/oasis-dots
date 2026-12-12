@@ -37,3 +37,38 @@ function glyphs_to_bool(saved) {
     if (typeof v !== "string") return {};
     return { controller_glyphs: v !== "off" };
 }
+
+// Version 6 folded the Peak style into Reticle. The peak options row replaces the old reticle row (that one set the
+// look Peak replaced), and a layout or skin value "peak" saved under any other style is now "reticle". Returns a new
+// object; a file with no peak row, or a peak row that is not an object, keeps its reticle row.
+const borrowed_peak_keys = ["picker_skin", "overview_skin", "osd_layout", "weather_header", "popup_layout", "keeptabs_layout", "bar_icon_set"];
+function peak_to_reticle(data) {
+    const out = {};
+    for (const name in data) {
+        const row = data[name];
+        if (name === "peak" || row === null || typeof row !== "object" || Array.isArray(row)) {
+            out[name] = row;
+            continue;
+        }
+        out[name] = Object.assign({}, row);
+        for (const key of borrowed_peak_keys) {
+            if (out[name][key] === "peak") out[name][key] = "reticle";
+        }
+    }
+    const peak = out.peak;
+    delete out.peak;
+    if (peak !== null && typeof peak === "object" && !Array.isArray(peak)) {
+        const mine = Object.assign({}, peak);
+        for (const key of borrowed_peak_keys) {
+            if (mine[key] === "peak") mine[key] = "reticle";
+        }
+        out.reticle = mine;
+    }
+    return out;
+}
+
+// A saved style name under its current name. `renamed` maps old names to new ones; a name it lacks, or that is not a
+// string, comes back unchanged.
+function renamed_style(name, renamed) {
+    return typeof name === "string" && Object.prototype.hasOwnProperty.call(renamed, name) ? renamed[name] : name;
+}
