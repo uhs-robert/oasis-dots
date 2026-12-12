@@ -38,7 +38,7 @@ The lock uses vim-style keys. While nothing is typed, `h`, `j`, `k` and `l` move
 
 Hypridle and the Power menu lock through `~/.config/hypr/scripts/lock-screen.sh`. When the bar is not running, cannot lock, exits before the lock holds, never confirms it or stays silent for about 3.5 seconds, it falls back to hyprlock. The short wait keeps a lock before suspend inside the 5 seconds logind waits for one. If the bar restarts while locked, the new one takes the lock over.
 
-When that hyprlock replaces a lock the bar already holds, the bar reports `handed-off` (`qs-ipc call lock state`) until you unlock hyprlock. Once hyprlock exits after a real unlock, the bar drops its replaced lock and reports `unlocked`. If hyprlock fails or crashes instead, the session stays locked and the bar keeps reporting `handed-off`.
+When that hyprlock replaces a lock the bar already holds, the bar reports `handed-off` (`qs-ipc call lock state`) until you unlock hyprlock. Once hyprlock exits after a real unlock, the script restarts the bar, and the new bar reports `unlocked`. If hyprlock fails or crashes instead, the session stays locked and the bar keeps reporting `handed-off`. A later idle or Power menu lock then starts hyprlock again, so locking keeps working.
 
 ## When a skin breaks
 

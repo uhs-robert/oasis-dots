@@ -25,7 +25,8 @@ check)
   echo relock
   ;;
 hyprlock)
-  # The bar whose pid is given hears of the takeover (Lock.hand_off) and of a successful unlock (Lock.release).
+  # The bar whose pid is given hears of the takeover (Lock.hand_off). After a real unlock it is restarted if it still
+  # reads handed-off, the way lock-screen.sh does it.
   bar_pid=${2:-}
   exec 9>"$run/qs-hyprlock.lock"
   flock -n 9 || exit 0
@@ -36,7 +37,10 @@ hyprlock)
   # A hyprlock that ran over 1s held the lock, so its exit is a real unlock.
   [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
   rm -f "$flag"
-  [ -n "$bar_pid" ] && timeout 1 qs ipc --pid "$bar_pid" call lock released >/dev/null 2>&1
+  exec 9>&-
+  [ -n "$bar_pid" ] || exit 0
+  restart_bar="$HOME/.config/hypr/scripts/restart-bar.sh"
+  [ "$(timeout 1 qs ipc --pid "$bar_pid" call lock state 2>/dev/null)" = handed-off ] && "$restart_bar" stop && "$restart_bar" start
   exit 0
   ;;
 *) exit 2 ;;

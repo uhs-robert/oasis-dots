@@ -5,13 +5,16 @@
 
 ipc="$HOME/.config/hypr/scripts/qs-ipc"
 flag_script="$HOME/.config/quickshell/scripts/lock-flag"
+restart_bar="$HOME/.config/hypr/scripts/restart-bar.sh"
 lock_fn=lock
 [ "${1:-}" = "--auto" ] && lock_fn=lock_auto
 pidof hyprlock >/dev/null && exit 0
 
 # Serialized with lock-flag's hyprlock; a hyprlock that ran over 1s held the lock, so its exit is a real unlock.
 # Hyprlock replaces a lock the bar holds without Hyprland telling the bar, so the bar hears it from here: handoff before
-# hyprlock starts, released only after a real unlock. A failed or killed hyprlock sends nothing and the bar stays locked.
+# hyprlock starts. After a real unlock a bar still handed-off holds a dead lock, so it is restarted, never told to drop
+# the lock: an IPC call that unlocks would let any process unlock the session. A failed or killed hyprlock restarts
+# nothing, so the session and the bar stay locked.
 # The handoff gets half the usual limit, so a hung bar's fallback still starts inside logind's 5s sleep delay.
 fallback() {
   exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/qs-hyprlock.lock"
@@ -22,7 +25,9 @@ fallback() {
   hyprlock --immediate-render --no-fade-in || exit 0
   [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
   [ -x "$flag_script" ] && "$flag_script" clear
-  timeout 1 "$ipc" call lock released >/dev/null 2>&1
+  # Released first, so a lock during the restart can still start its own hyprlock.
+  exec 9>&-
+  [ "$(timeout 1 "$ipc" call lock state 2>/dev/null)" = handed-off ] && "$restart_bar" stop && "$restart_bar" start
   exit 0
 }
 
@@ -36,6 +41,8 @@ pgrep -x qs >/dev/null || fallback
 reply=$(timeout 1 "$ipc" call lock "$lock_fn" 2>/dev/null)
 case "$reply" in
 locked | secure) exit 0 ;;
+# The bar holds a lock a hyprlock replaced, which guards nothing once that hyprlock exited.
+handed-off) fallback ;;
 ok | pending | "") ;;
 *) fallback ;;
 esac
