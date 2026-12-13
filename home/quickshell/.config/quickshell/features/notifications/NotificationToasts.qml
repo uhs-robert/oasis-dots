@@ -201,7 +201,6 @@ PanelWindow {
                     Layout.fillWidth: true
                     required property var modelData
                     required property int index
-                    position: toast_card.index
                     entry: root.visible_toasts.find(e => e.id === toast_card.modelData) || null
                     in_drawer: root.drawer
                     moving: root.moving

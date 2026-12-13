@@ -515,7 +515,6 @@ Singleton {
     readonly property string snes_edition: root.active.snes_edition
     readonly property string key_cap: root.active.key_cap
     readonly property bool pill_chips: root.active.pill_chips
-    readonly property var title_index: root.active.title_index
     readonly property int title_weight: root.active.title_weight
     readonly property color title_trail: root.active.title_trail
     readonly property color bar_ticks: root.bar.bar_ticks

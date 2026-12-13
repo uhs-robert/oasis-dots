@@ -4,7 +4,7 @@ import qs.features.popups
 import qs.ui.frames
 
 // A VGUI window title strip: tracked caps on a tinted band over a hairline, with a close box at the right.
-// A style with title_index numbers the title and a title_readout fills the right end when no live value does.
+// A style's title_readout fills the right end when no live value does.
 Item {
     id: root
 
@@ -14,8 +14,6 @@ Item {
     property bool closable: true
     // The style's static title_readout, for a caller that does not draw it itself.
     property bool show_readout: false
-    // Dropped for a popup with no name in the style's title_index.
-    property string popup_name: ""
     // Overrides the title colour when set, e.g. with the active submap's.
     property color title_color: "transparent"
 
@@ -37,18 +35,9 @@ Item {
         color: root.st.hairline.a > 0 ? root.st.hairline : root.st.frame_border_color
     }
 
-    TitleIndex {
-        id: title_index
-        x: 12
-        anchors.verticalCenter: parent.verticalCenter
-        st: root.st
-        name: root.popup_name
-        size: root.st.fs(-3)
-    }
-
     Text {
         id: title_text
-        x: 12 + title_index.space
+        x: 12
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(0, Math.min(implicitWidth, (value_text.visible ? value_text.x : root.has_close ? close_box.x : root.width) - x - 8))
         elide: Text.ElideRight

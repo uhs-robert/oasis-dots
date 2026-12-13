@@ -426,8 +426,8 @@ PanelWindow {
                 opacity: root.banded || root.float_title ? 0 : 1
                 x: (Style.fade_fills || Style.rounded ? frame.radius : 0) + Style.inset_pad
                 y: (Style.fade_fills ? Style.frame_border_width : 0) + frame.top_rule + Style.inset_pad
-                width: Style.fade_fills ? Math.max(title_text.implicitWidth + 20 + title_index.space, body.implicitWidth + frame.pad_x * 2 - frame.radius * 2) : title_text.implicitWidth + 20 + title_index.space
-                height: Math.max(title_text.implicitHeight, title_index.space > 0 ? title_index.implicitHeight : 0) + 4
+                width: Style.fade_fills ? Math.max(title_text.implicitWidth + 20, body.implicitWidth + frame.pad_x * 2 - frame.radius * 2) : title_text.implicitWidth + 20
+                height: title_text.implicitHeight + 4
                 color: Style.fade_fills ? "transparent" : Style.title_bg
 
                 FadeFill {
@@ -435,18 +435,10 @@ PanelWindow {
                     fill: Style.title_bg
                 }
 
-                TitleIndex {
-                    id: title_index
-                    x: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: root.showing_vox ? "" : root.kind
-                }
-
                 Text {
                     id: title_text
                     anchors.centerIn: Style.fade_fills ? undefined : parent
-                    anchors.horizontalCenterOffset: title_index.space / 2
-                    x: 10 + title_index.space
+                    x: 10
                     y: (parent.height - height) / 2
                     text: Style.title_prefix + Style.title_text(root.title) + Style.title_suffix
                     color: Style.title_fg

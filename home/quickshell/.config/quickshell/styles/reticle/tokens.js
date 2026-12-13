@@ -151,7 +151,6 @@ function frame_overrides(ink, accent, accent_tint) {
         section_fade: "transparent",
         title_strip: Qt.alpha(accent, 0.18),
         title_close: false,
-        title_index: ["start", "volume", "notifications", "weather", "media", "clock", "battery", "network", "bluetooth", "system", "updates", "tray", "keeptabs", "settings"],
         title_trail: "transparent",
         title_readout: "{code} · LINK"
     };
