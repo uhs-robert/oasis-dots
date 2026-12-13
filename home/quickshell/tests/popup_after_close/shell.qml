@@ -6,7 +6,8 @@ import qs.features.popups
 
 // Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/Popups.qml. No
 // Hyprland runs here, so `closelayer` stands for the event Hyprland sends when a popup window unmaps. Every queued
-// action notes its tag, its time in ms from start, the popup open when it ran and whether that popup took the keyboard. The events are saved to result.json
+// action notes its tag, its time in ms from start, the popup open when it ran and whether that popup held the
+// keyboard. The events are saved to result.json
 // under $XDG_STATE_HOME at the scenario's `end`, then qs quits.
 ShellRoot {
     id: root
@@ -20,8 +21,8 @@ ShellRoot {
         root.events = root.events.concat([event]);
     }
 
-    // Each plan: `actions` as [ms from start, name, argument] (open, open_hands_off, close, after_close, closelayer) and
-    // `end`.
+    // Each plan: `actions` as [ms from start, name, argument] (open, open_hands_off, hover_open, pin,
+    // close, after_close, closelayer) and `end`.
     readonly property var plans: ({
         // Reopened during the fold, so Hyprland sends no closelayer. The fallback at 1100 finds A open and waits.
         reopen_in_fold: {
@@ -62,6 +63,22 @@ ShellRoot {
         },
         // A hands-off popup over the fold with no closelayer at all: the fallback runs the queue with it open.
         hands_off_fallback: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open_hands_off", "b"]], end: 1800 },
+        // A keyboard popup reopened in the fold swaps to a hands-off one with no closelayer: letting go of the keyboard
+        // re-arms the fallback, though open_name never clears.
+        swap_to_hands_off: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open", "a"], [1500, "open_hands_off", "b"]], end: 3200 },
+        // A hover-opened popup over the fold takes no keyboard (keyboard_off), so the outgoing closelayer runs the queue.
+        hover_closelayer: {
+            actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "hover_open", "b"], [300, "closelayer"]],
+            end: 800
+        },
+        // The same popup pinned before the closelayer takes the keyboard back, so the queue waits for its close.
+        hover_pinned: {
+            actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "hover_open", "b"], [250, "pin"], [300, "closelayer"], [600, "close"], [800, "closelayer"]],
+            end: 1300
+        },
+        // A keyboard popup reopened in the fold hover-swaps to another with no closelayer: keyboard_off going on re-arms
+        // the fallback.
+        swap_to_hover: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open", "a"], [1500, "hover_open", "b"]], end: 3200 },
         // With nothing open and nothing queued, the action runs at once.
         nothing_open: { actions: [[100, "after_close", "x"]], end: 400 }
     })
@@ -89,8 +106,11 @@ ShellRoot {
                 // A popup with no screen takes no keyboard, so each open names one.
                 if (name === "open") Popups.open(arg, undefined, undefined, "TEST-1");
                 else if (name === "open_hands_off") Popups.open(arg, undefined, undefined, "TEST-1", "", true);
+                // As HoverPopup does: a hover open drops the keyboard after the open, a pin hands it back.
+                else if (name === "hover_open") { Popups.open(arg, undefined, undefined, "TEST-1"); Popups.keyboard_off = true; }
+                else if (name === "pin") Popups.keyboard_off = false;
                 else if (name === "close") Popups.close();
-                else if (name === "after_close") Popups.after_close(() => root.note("ran", { tag: arg, open_name: Popups.open_name, takes_keyboard: Popups.takes_keyboard }));
+                else if (name === "after_close") Popups.after_close(() => root.note("ran", { tag: arg, open_name: Popups.open_name, holds_keyboard: Popups.holds_after_close }));
                 // Before the fix the handler ran the queue directly; calling that keeps the test able to show the bug.
                 else if (name === "closelayer") Popups.layer_closed ? Popups.layer_closed() : Popups.run_after_close_queue();
             }
