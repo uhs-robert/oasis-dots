@@ -109,6 +109,7 @@ Popup {
     }
     onMenu_inlineChanged: {
         scroller.contentY = 0;
+        root.reveal_later();
         root.menu_selected = -1;
         TrayMenu.show(root.menu_inline ? root.menu_item : null);
     }
