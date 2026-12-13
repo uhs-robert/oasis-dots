@@ -12,21 +12,51 @@ pidof hyprlock >/dev/null && exit 0
 # Serialized with lock-flag's hyprlock; a hyprlock that ran over 1s held the lock, so its exit is a real unlock.
 # Hyprlock replaces a lock the bar holds without Hyprland telling the bar, so the bar hears it from here: handoff before
 # hyprlock starts. After a real unlock a bar still handed-off holds a dead lock, so it is restarted, never told to drop
-# the lock: an IPC call that unlocks would let any process unlock the session. A failed or killed hyprlock restarts
-# nothing, so the session and the bar stay locked.
-# The handoff gets half the usual limit, so a hung bar's fallback still starts inside logind's 5s sleep delay.
+# the lock: an IPC call that unlocks would let any process unlock the session. A hyprlock that exits non-zero (crash,
+# kill) restarts the bar too, but keeps the lock flag, so the new bar locks again: the session never opens without PAM.
+# A short hyprlock that exits 0 restarts nothing.
+
+# The bar's reply to `lock handoff` is its state afterwards: handed-off, or unlocked when it holds no lock to hand over.
+# The first try is short so a fast bar costs nothing; a second one tells a slow bar apart from a silent one. Both stay
+# small because a hung bar's fallback must still start inside logind's 5s sleep delay. Hyprlock starts either way.
+handoff_bar() {
+  local limit reply
+  for limit in 0.5 0.75; do
+    reply=$(timeout "$limit" "$ipc" call lock handoff 2>/dev/null)
+    case "$reply" in handed-off | unlocked) return 0 ;; esac
+  done
+  logger -t lock-screen "handoff got no confirmation (last reply '$reply'); hyprlock starts anyway, the bar may read secure"
+}
+
+# The bar state once hyprlock exited. A bar busy right after an unlock can miss one read, which would skip the restart.
+bar_state() {
+  local reply
+  for _ in 1 2 3; do
+    reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
+    [ -n "$reply" ] && break
+  done
+  [ -n "$reply" ] || logger -t lock-screen "no lock state from the bar after hyprlock; no restart"
+  printf '%s' "$reply"
+}
+
 fallback() {
+  local start status
   exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/qs-hyprlock.lock"
   flock -n 9 || exit 0
   pidof hyprlock >/dev/null && exit 0
-  timeout 0.5 "$ipc" call lock handoff >/dev/null 2>&1
+  handoff_bar
   start=$(date +%s%N)
-  hyprlock --immediate-render --no-fade-in || exit 0
-  [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
-  [ -x "$flag_script" ] && "$flag_script" clear
+  hyprlock --immediate-render --no-fade-in
+  status=$?
+  if [ "$status" -eq 0 ]; then
+    [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
+    [ -x "$flag_script" ] && "$flag_script" clear
+  else
+    logger -t lock-screen "hyprlock exited with status $status; flag kept, so a restarted bar locks again"
+  fi
   # Released first, so a lock during the restart can still start its own hyprlock.
   exec 9>&-
-  [ "$(timeout 1 "$ipc" call lock state 2>/dev/null)" = handed-off ] && [ -x "$flag_script" ] && "$flag_script" restart-bar
+  [ "$(bar_state)" = handed-off ] && [ -x "$flag_script" ] && "$flag_script" restart-bar
   exit 0
 }
 
