@@ -3,7 +3,7 @@
 Each scenario runs shell.qml with SCENARIO set against the real features/popups/Popups.qml (with stub Theme and
 BarSettings singletons) and is judged here from the timed list of runs the shell saves. The queue must run exactly
 once per action, in order, and never while a popup holds the keyboard: the window an action opens is then left
-unfocused. A hands-off popup takes no keyboard and does not hold the queue.
+unfocused. A hands-off or hover-opened popup takes no keyboard and does not hold the queue.
 
   python3 -B run.py [scenario...]
 """
@@ -77,7 +77,7 @@ def judge(events, tags, after, delay=0):
     start = at(events, *after) + delay
     low = start - (100 if delay else 0)
     for r in runs:
-        if r["takes_keyboard"]:
+        if r.get("holds_keyboard"):
             p.append("%s ran while popup %r held the keyboard" % (r["tag"], r["open_name"]))
         if not low <= r["t"] <= start + SLACK:
             p.append("%s ran at %d ms, want %d..%d" % (r["tag"], r["t"], low, start + SLACK))
@@ -95,6 +95,10 @@ SCENARIOS = {
     "rearm_early_close": lambda e: judge(e, ["x"], ("close",), 1000),
     "hands_off_closelayer": lambda e: judge(e, ["x"], ("closelayer",)),
     "hands_off_fallback": lambda e: judge(e, ["x"], ("open_hands_off",), 1000),
+    "swap_to_hands_off": lambda e: judge(e, ["x"], ("open_hands_off",), 1000),
+    "hover_closelayer": lambda e: judge(e, ["x"], ("closelayer",)),
+    "hover_pinned": lambda e: judge(e, ["x"], ("closelayer", 1)),
+    "swap_to_hover": lambda e: judge(e, ["x"], ("hover_open",), 1000),
     "nothing_open": lambda e: judge(e, ["x"], ("after_close",)),
 }
 

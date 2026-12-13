@@ -24,6 +24,9 @@ Singleton {
     property bool hands_off: false
     // Whether the open popup holds the keyboard: Popup.qml gives a hands-off popup none. A passive popup is never the open one.
     readonly property bool takes_keyboard: open_name !== "" && open_screen_name !== "" && !hands_off
+    // Whether the open popup has the keyboard: a hover-opened one (keyboard_off) takes none. A window an after_close
+    // action opens while this holds is left unfocused, so the queue waits for it to clear.
+    readonly property bool holds_after_close: root.takes_keyboard && !root.keyboard_off
     // Asks the open popup for the keyboard; it holds it Exclusive until the window is active, then lets go.
     property bool grab_keyboard: false
     // focus_open asks the open popup to drop its grab at once when its window already has the keyboard.
@@ -64,7 +67,7 @@ Singleton {
         root.keyboard_off = false;
     }
     // A queue held by a popup with the keyboard waits for it to let go, so the safety net counts from here.
-    onTakes_keyboardChanged: if (!root.takes_keyboard && root.after_close_queue.length > 0) after_close_fallback.restart()
+    onHolds_after_closeChanged: if (!root.holds_after_close && root.after_close_queue.length > 0) after_close_fallback.restart()
     // A press inside the open popup: a hover-opened popup is then pinned (HoverPopup listens).
     signal popup_pressed(string name)
     function set_popup_hover(name, hovered) {
@@ -315,9 +318,9 @@ Singleton {
 
     // Every popup window shares the layer namespace, so a closelayer can also be the outgoing window of a swap or of a
     // popup reopened over its own fold. Then another popup holds the keyboard, and the queue waits for its close. A
-    // hands-off popup holds no keyboard, so it never holds the queue.
+    // hands-off or hover-opened popup holds no keyboard, so it never holds the queue.
     function layer_closed() {
-        if (!root.takes_keyboard) root.run_after_close_queue();
+        if (!root.holds_after_close) root.run_after_close_queue();
     }
 
     function run_after_close_queue() {
@@ -350,11 +353,11 @@ Singleton {
     }
 
     // In case the closelayer event never arrives, the action still runs, just without the focus guarantee. It never
-    // runs over a popup that holds the keyboard, which onTakes_keyboardChanged re-arms it for.
+    // runs over a popup that holds the keyboard, which onHolds_after_closeChanged re-arms it for.
     Timer {
         id: after_close_fallback
         interval: 1000
-        onTriggered: if (!root.takes_keyboard) root.run_after_close_queue()
+        onTriggered: if (!root.holds_after_close) root.run_after_close_queue()
     }
 
     // Keybind workspace switches never touch the scrim, so close here too.
