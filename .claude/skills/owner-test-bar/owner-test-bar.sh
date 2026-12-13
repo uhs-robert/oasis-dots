@@ -119,11 +119,15 @@ owner_status() {
   echo "owner: session ${session:-unknown} at ${address:-no address}, test bar '$(owner_field bar)' since $(owner_field since), $liveness"
 }
 
+# A locked bar ("secure", or "handed-off" while hyprlock holds the session) is restarted: the restart sends no unlock,
+# the compositor keeps the session locked while no client holds it, and the new bar relocks from the lock flag.
+# "pending" and unknown answers stay refused: the flag is written only once the compositor confirms the lock, so a
+# restart in the pending window would come back unlocked.
 require_unlocked() {
   pgrep -x qs >/dev/null || return 0
   local state
   state=$(timeout 3 "$ipc" call lock state 2>/dev/null || true)
-  [[ $state == unlocked ]] || die "lock state is '${state:-unknown}'; Quickshell runs the lock screen, so it is not restarted until it reports 'unlocked'"
+  [[ $state == unlocked || $state == secure || $state == handed-off ]] || die "lock state is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked', 'secure' or 'handed-off'"
 }
 
 # The owner may be mid-test on another bar; refuse to replace it unless asked to.
