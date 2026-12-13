@@ -81,10 +81,12 @@ def label(text):
     return {"label": V("s", text)}
 
 
-def new_menu(open_id):
-    """id -> (properties, child ids). Id 0 is the root; "Status" is a submenu."""
+def new_menu(open_id, extra=0):
+    """id -> (properties, child ids). Id 0 is the root; "Status" is a submenu. `extra` adds that many "Entry N" rows."""
+    more = list(range(100, 100 + extra))
     return {
-        0: ({"children-display": V("s", "submenu")}, [open_id, 2, 3, 4, 5, 8]),
+        **{i: (label(f"Entry {i - 99}"), []) for i in more},
+        0: ({"children-display": V("s", "submenu")}, [open_id, 2, 3, 4, 5, *more, 8]),
         open_id: (label("Open"), []),
         2: ({"type": V("s", "separator")}, []),
         3: (label("Write message"), []),
@@ -100,7 +102,7 @@ def new_menu(open_id):
 
 
 class Item:
-    def __init__(self, conn, index, ident, title, icon, has_menu):
+    def __init__(self, conn, index, ident, title, icon, has_menu, extra=0):
         self.conn = conn
         self.path = f"/item{index}"
         self.ident = ident
@@ -108,7 +110,8 @@ class Item:
         self.icon = icon
         self.has_menu = has_menu
         self.revision = 1
-        self.menu = new_menu(1)
+        self.extra = extra
+        self.menu = new_menu(1, extra)
         item_info = Gio.DBusNodeInfo.new_for_xml(ITEM_XML)
         conn.register_object(self.path, item_info.interfaces[0], self.item_call, self.item_get, None)
         if has_menu:
@@ -161,7 +164,7 @@ class Item:
         if not self.has_menu:
             return
         open_id = 9 if 1 in self.menu else 1
-        self.menu = new_menu(open_id)
+        self.menu = new_menu(open_id, self.extra)
         self.revision += 1
         self.conn.emit_signal(
             None, self.path + "/Menu", "com.canonical.dbusmenu", "LayoutUpdated", V("(ui)", (self.revision, 0))
@@ -172,6 +175,7 @@ class Item:
 def main():
     parser = argparse.ArgumentParser(description="Fake tray apps for the shadow bar")
     parser.add_argument("--items", type=int, default=6, choices=range(1, len(APPS) + 1), help="how many apps")
+    parser.add_argument("--long", type=int, default=0, help="extra menu entries on the first app, for a menu taller than the screen")
     args = parser.parse_args()
 
     # The one thing this script must never do is register tray apps on the owner's session bus.
@@ -182,7 +186,7 @@ def main():
         return 2
 
     flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
-    items = [Item(Gio.DBusConnection.new_for_address_sync(bus, flags, None, None), i, *APPS[i]) for i in range(args.items)]
+    items = [Item(Gio.DBusConnection.new_for_address_sync(bus, flags, None, None), i, *APPS[i], extra=args.long if i == 0 else 0) for i in range(args.items)]
     for item in items:
         item.conn.call_sync(
             "org.kde.StatusNotifierWatcher",

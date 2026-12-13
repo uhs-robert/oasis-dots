@@ -839,7 +839,7 @@ tray_registered() { grep -q '^registered' "$logs/tray.log" 2>/dev/null; }
 tray() {
   set_name "${1:-}"
   local action=${2:-}
-  [[ $action =~ ^(start|stop|relayout|drop)$ ]] || die "usage: shadow.sh tray <name> {start [--items N]|stop|relayout|drop}"
+  [[ $action =~ ^(start|stop|relayout|drop)$ ]] || die "usage: shadow.sh tray <name> {start [--items N] [--long N]|stop|relayout|drop}"
   shift 2
   case $action in
   stop)
@@ -855,7 +855,7 @@ tray() {
   local -a opts=()
   while (($# > 0)); do
     case $1 in
-    --items) opts+=("$1" "${2?$1 needs a value}") ;;
+    --items | --long) opts+=("$1" "${2?$1 needs a value}") ;;
     *) die "unknown tray option '$1'" ;;
     esac
     shift 2
@@ -1069,7 +1069,7 @@ down() {
   fi
 }
 
-usage="usage: shadow.sh {up <name> [--size WxH] [--desktop] [--no-audio] [--from DIR|<branch>...]|spawn <name> [<command>...]|ipc <name> <ipc call args>|action <name> <action id> [params...]|player <name> {start|stop} [--title T] [--artist A]|tray <name> {start [--items N]|stop|relayout|drop}|audio <name> {start|stop} [--freq HZ]|volume <name> {0-100|mute|unmute}|brightness <name> <1-100>|keys <name> <wtype args>|voxtype <name> {idle|recording|transcribing}|hyprctl <name> <args>|wait <name> {popup|osd|clickhints} {<what>|open|closed} [--timeout SECONDS]|shot <name> [<layer namespace>] [--pad N] [--out PATH]|status [<name>]|down <name> [--keep]}"
+usage="usage: shadow.sh {up <name> [--size WxH] [--desktop] [--no-audio] [--from DIR|<branch>...]|spawn <name> [<command>...]|ipc <name> <ipc call args>|action <name> <action id> [params...]|player <name> {start|stop} [--title T] [--artist A]|tray <name> {start [--items N] [--long N]|stop|relayout|drop}|audio <name> {start|stop} [--freq HZ]|volume <name> {0-100|mute|unmute}|brightness <name> <1-100>|keys <name> <wtype args>|voxtype <name> {idle|recording|transcribing}|hyprctl <name> <args>|wait <name> {popup|osd|clickhints} {<what>|open|closed} [--timeout SECONDS]|shot <name> [<layer namespace>] [--pad N] [--out PATH]|status [<name>]|down <name> [--keep]}"
 cmd=${1:-}
 (($# > 0)) && shift
 # Sourced by the tests, it only defines the functions.
