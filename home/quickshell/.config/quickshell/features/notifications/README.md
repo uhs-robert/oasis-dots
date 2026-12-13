@@ -25,7 +25,7 @@ Transient notifications (`notify-send --transient`) are shown as toasts but neve
 
 With `card_layout: "reticle"` each toast is a mini bracket popup (`styles/reticle/widgets/ReticleToast.qml`): a title strip with the index, the app name and a level chip (NEW, LOW or CRITICAL), the summary, up to three lines of body, then `[Enter] Open`, `[D] Dismiss` and one keyed button per app action, with the time at the right. Every chip uses the accent and only a critical toast uses the error color, for its chip and its left edge. There is no timer bar. In the drawer the cards split on rules and draw no brackets; with the frame off each floats with its own four corner brackets.
 
-An app action takes a color by its meaning (`NotificationActionKind.js`, tested by `tests/notification_action_kind.js`): green on the border and label for accept, ok, yes, confirm, allow, approve, join and answer, red for reject, cancel, decline, deny, dismiss, no, ignore, block, delete and remove, plain otherwise. Words match whole and without case. The label decides and the identifier counts only when the label matches no list. Red wins on a mixed label, and a negation (`not`, `n't`, `never`) makes the label red, so "Don't allow" is red. A focused button keeps its accent border. Reticle only; the other styles keep plain chips.
+An app action takes a color by its meaning (`ui/keys/ActionKind.js`, tested by `tests/action_kind.js`): green on the border and label for accept, ok, yes, confirm, allow, approve, join and answer, red for reject, cancel, decline, deny, dismiss, no, ignore, block, delete and remove, plain otherwise. Words match whole and without case. The label decides and the identifier counts only when the label matches no list. Red wins on a mixed label. A negation (`not`, `never`, `n't` with a straight or curly apostrophe, `dont`) makes the whole text red, so "Don't allow", "Not now" and "Don't block" are red. A focused button keeps its accent border. Reticle only; the other styles keep plain chips.
 
 On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and `l` move between Open and the actions, `Enter` runs the focused button and `d` dismisses.
 
@@ -41,5 +41,5 @@ On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and 
 - `NotificationToasts.qml`, `NotificationToastCard.qml`, `ToastExtent.js`: the toast window, one card, and the drawer's depth math. The card loads `ReticleToast` for the Reticle layout.
 - `NotificationsPopup.qml`: the center, its rows, keys and clear sequence. `NotificationsReticle.qml` is its Reticle body.
 - `NotificationRows.js`: the digit-key action lookup and the Reticle center's rows, tested by `tests/notification_rows.js`.
-- `NotificationActionKind.js`: the action color kind for the Reticle buttons.
+- `ui/keys/ActionKind.js`: the action color kind for the Reticle buttons, shared with the style layer.
 - `styles/reticle/widgets/`: `ReticleToast`, `AppGroupRow` and `ReticleNote`.

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.ui.keys
-import "../../../features/notifications/NotificationActionKind.js" as ActionKind
+import "../../../ui/keys/ActionKind.js" as ActionKind
 
 // One notification in the Reticle center: the summary and its time over a one-line body, split from the next by a rule. A
 // selected note shows the accent outline and, when the app gave actions, a button for each (no key caps: the digit keys
@@ -127,9 +127,8 @@ Item {
                     required property int index
                     label: action_button.modelData.text
                     max_width: buttons.width
-                    readonly property string kind: ActionKind.classify(action_button.modelData.identifier, action_button.modelData.text)
                     // Green for an accepting action, red for a refusing one, plain otherwise.
-                    edge: action_button.kind === "positive" ? Style.pal.green : action_button.kind === "negative" ? Style.pal.red : "transparent"
+                    edge: ActionKind.edge_for(action_button.modelData.identifier, action_button.modelData.text, Style.pal)
                     focused: root.focused_action === action_button.index
                     onActivated: root.action(action_button.index)
                 }
