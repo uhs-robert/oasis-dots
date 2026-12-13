@@ -107,16 +107,46 @@ Item {
         border.color: Style.text_accent
     }
 
-    // Below these tile heights the name row, then the mark and the label text, make way for the windows. The bare
-    // workspace number stays down to the height the old chip showed it at.
+    // The header parts that leave the windows at least px(24): the name row goes first, then the mark and the window
+    // count, then the label. The text heights are measured so the gate follows font_size.
+    TextMetrics {
+        id: state_row
+        font.family: Style.number_font
+        font.pixelSize: Style.fs(-5)
+        text: "Ag"
+    }
+    TextMetrics {
+        id: mark_row
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-2)
+        text: "Ag"
+    }
+    TextMetrics {
+        id: name_row
+        font.family: Style.title_font_family
+        font.pixelSize: Style.fs(root.is_new ? 0 : 1)
+        text: "Ag"
+    }
+    readonly property var header: Layout.header_parts(root.height, {
+        margin: 2 * Style.px(7),
+        gap: Style.px(2),
+        row_h: state_row.height,
+        row_mark_h: Math.max(state_row.height, mark_row.height),
+        name_h: name_row.height,
+        floor: Style.px(24),
+        want_name: root.is_new || root.named,
+        want_mark: !root.is_new,
+        want_count: !root.is_new
+    })
+
     CardSlot {
         id: card
         visible: root.reticle
         anchors.fill: parent
         clip: true
-        label: !root.entry || root.height < Style.px(28) ? "" : root.height < Style.px(64) ? root.label : root.is_new ? root.label : root.label + " \u00b7 " + root.windows.length + " WIN"
-        mark: root.height < Style.px(64) || root.is_new ? "" : root.entry && root.entry.shown_on_monitor ? "\u25a0" : "\u25a1"
-        name: root.is_new ? (root.height >= Style.px(64) ? "NEW" : "") : root.named && root.height >= Style.px(120) ? root.entry.name : ""
+        label: !root.entry || !root.header.label ? "" : root.header.count ? root.label + " \u00b7 " + root.windows.length + " WIN" : root.label
+        mark: !root.header.mark ? "" : root.entry && root.entry.shown_on_monitor ? "\u25a0" : "\u25a1"
+        name: !root.header.name ? "" : root.is_new ? "NEW" : root.entry.name
         selected: root.selected && !root.is_new
         dashed: root.is_new
     }

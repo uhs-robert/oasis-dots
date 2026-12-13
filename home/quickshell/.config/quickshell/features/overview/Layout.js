@@ -97,7 +97,9 @@ function minimap(groups, area_w, area_h, m) {
 function filmstrip(groups, area_w, area_h, m, tiles, selected) {
     const order = flat(bands(groups));
     const strip_h = Math.max(48, Math.min(m.strip, area_h * 0.22));
-    const th = strip_h - m.label - m.pad;
+    // At a big font the label and padding can eat the whole strip; a tile keeps this share of it, drawn up into the
+    // label band, so it never gets zero or negative height.
+    const th = Math.max(strip_h * 0.35, strip_h - m.label - m.pad);
     const out = empty(groups, tiles);
     let x = 0;
     const spans = {};
@@ -127,6 +129,24 @@ function filmstrip(groups, area_w, area_h, m, tiles, selected) {
         out.big = { x: (area_w - bw) / 2, y: Math.max(0, (room_h - bh) / 2), w: bw, h: bh };
     }
     return out;
+}
+
+// Which header parts a Reticle tile of height h can show and still leave the window canvas at least k.floor tall.
+// k: margin (top plus bottom), gap (between header rows and canvas), row_h and row_mark_h (the state row without and
+// with the mark), name_h, floor, want_name, want_mark and want_count. Parts go in this order: name, then mark and
+// count, then the label; a tile too short for the label shows none.
+function header_parts(h, k) {
+    const levels = [
+        { name: k.want_name, mark: k.want_mark, count: k.want_count, row: true },
+        { name: false, mark: k.want_mark, count: k.want_count, row: true },
+        { name: false, mark: false, count: false, row: true },
+        { name: false, mark: false, count: false, row: false },
+    ];
+    for (const lv of levels) {
+        const row_h = lv.row ? (lv.mark ? k.row_mark_h : k.row_h) + k.gap : 0;
+        const canvas = h - k.margin - row_h - (lv.name ? k.name_h + k.gap : 0);
+        if (canvas >= k.floor || !lv.row) return { name: lv.name, mark: lv.mark, count: lv.count, label: lv.row, canvas: canvas };
+    }
 }
 
 function compute(strip, groups, tiles, area_w, area_h, m, selected) {
