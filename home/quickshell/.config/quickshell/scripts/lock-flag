@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tracks a Quickshell session lock across qs restarts, so a new qs can take over a lock whose owner died.
-# Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock [<qs pid>] | restart-bar [<qs pid>]
+# Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock [<qs pid>] | restart-bar [<qs pid>] | restart-locked [<qs pid>]
 run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 flag="$run/qs-session-locked"
 sig=${HYPRLAND_INSTANCE_SIGNATURE:-}
@@ -44,6 +44,9 @@ restart_handed_off() {
   for pid in $bars; do
     state=$(bar_state "$pid")
     [ "$state" = handed-off ] || continue
+    # After a hyprlock that crashed the session is still locked, but a flag cleared earlier leaves the new bar nothing to
+    # heal from. The old pid is dead after the restart, so `check` then answers relock. Never an unlock.
+    [ -n "${keep_lock:-}" ] && [ ! -f "$flag" ] && [ -n "$sig" ] && printf '%s %s\n' "$sig" "$pid" >"$flag"
     "$HOME/.config/hypr/scripts/restart-bar.sh" stop && "$HOME/.config/hypr/scripts/restart-bar.sh" start
     return 0
   done
@@ -84,13 +87,17 @@ hyprlock)
     [ $(($(date +%s%N) - start)) -gt 1000000000 ] || exit 0
     rm -f "$flag"
   else
-    # A crash or kill leaves the session locked and the flag set, so the restarted bar locks again; nothing unlocks.
-    logger -t lock-flag "hyprlock exited with status $status; flag kept, so a restarted bar locks again"
+    # A crash or kill leaves the session locked, so the restarted bar must lock again: the flag is kept, or written by
+    # the restart if it was missing. Nothing unlocks.
+    logger -t lock-flag "hyprlock exited with status $status; the restarted bar locks again"
+    keep_lock=1
   fi
   exec 9>&-
   [ -n "$bar_pid" ] && restart_handed_off "$bar_pid"
   exit 0
   ;;
 restart-bar) restart_handed_off "${2:-}" ;;
+# For lock-screen.sh after a hyprlock that exited non-zero: the same restart, with the lock flag guaranteed.
+restart-locked) keep_lock=1 restart_handed_off "${2:-}" ;;
 *) exit 2 ;;
 esac

@@ -184,7 +184,7 @@ run_case() {
   rm -f "$work/hyprlock-at"
   echo "$EPOCHREALTIME" >"$work/started-at"
   env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
-    QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_MS="$hyprlock_ms" HYPRLOCK_EXIT="$hyprlock_exit" \
+    QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_MS="$hyprlock_ms" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE=sig \
     BAR_STATE="$bar_state" HANDOFF_REPLIES="$handoff_replies" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
     bash "$target" "$@" </dev/null >/dev/null 2>&1
   code=$?
@@ -253,15 +253,15 @@ qs="up up down" replies="- pending -" expect "no answer, pending, then the bar e
 
 # The hung-bar fallback must start inside logind's 5s sleep delay, which hypridle's before_sleep lock runs under.
 real_time=1 replies=hang handoff_replies=hang expect "hung bar, real time: hyprlock after 2 silent polls" \
-  "$(lines "$ask" "$state" "$wait_step" "$state" "$handoff" "$handoff" "$handoff_gap_hung" "$hyprlock_only")"
+  "$(lines "$ask" "$state" "$wait_step" "$state" "$handoff" "$handoff_gap_hung" "$hyprlock_only")"
 read -r started <"$work/started-at"
 fell_back=$started
 [ -f "$work/hyprlock-at" ] && read -r fell_back <"$work/hyprlock-at"
 elapsed_ms=$(((${fell_back/./} - ${started/./}) / 1000))
 checks=$((checks + 1))
-if [ ! -f "$work/hyprlock-at" ] || [ "$elapsed_ms" -ge 5000 ]; then
+if [ ! -f "$work/hyprlock-at" ] || [ "$elapsed_ms" -ge 4300 ]; then
   failures=$((failures + 1))
-  echo "FAIL hung bar: hyprlock started after ${elapsed_ms} ms, not under 5000" >&2
+  echo "FAIL hung bar: hyprlock started after ${elapsed_ms} ms, not under 4300" >&2
 else
   echo "hung bar: hyprlock after ${elapsed_ms} ms"
 fi
@@ -293,9 +293,9 @@ qs=down hyprlock_ms=1500 replies="-" expect "a silent bar in the restart gate: 3
 for status in 1 crash; do
   code_text=$status
   [ "$status" = crash ] && code_text=139
-  gap="logger [-t] [lock-screen] [hyprlock exited with status $code_text; flag kept, so a restarted bar locks again]"
-  qs=down hyprlock_ms=1500 hyprlock_exit=$status replies=handed-off expect "hyprlock status $code_text: restart, flag kept" \
-    "$(lines "$hyprlock" "$gap" "$state" 'lock-flag [restart-bar]')"
+  gap="logger [-t] [lock-screen] [hyprlock exited with status $code_text; the restarted bar locks again]"
+  qs=down hyprlock_ms=1500 hyprlock_exit=$status replies=handed-off expect "hyprlock status $code_text: restart with the lock flag guaranteed" \
+    "$(lines "$hyprlock" "$gap" "$state" 'lock-flag [restart-locked]')"
   qs=down hyprlock_ms=1500 hyprlock_exit=$status replies=secure expect "hyprlock status $code_text, bar not handed-off: no restart" \
     "$(lines "$hyprlock" "$gap" "$state")"
 done
@@ -310,7 +310,6 @@ qs=down handoff_replies="-" expect "handoff never lands: hyprlock after 2 tries,
 qs=down handoff_replies="secure" expect "handoff answered with a wrong state: hyprlock after 2 tries, a log line" \
   "$(lines "$handoff" "$handoff" "logger [-t] [lock-screen] [handoff got no confirmation (last reply 'secure'); hyprlock starts anyway, the bar may read secure]" "$hyprlock_only")"
 # Two lock requests at once (idle lock and the lock key): one hyprlock, one handoff.
-race_log=$work/race-log
 race_pids=()
 : >"$log"
 for _ in 1 2; do
@@ -336,10 +335,12 @@ list_call='qs [list] [--json] [--any-display]'
 flag_expect() {
   local name=$1 expected=$2 flag_left=$3 out left=no
   shift 3
-  echo "sig 42" >"$flag_file"
+  rm -f "$flag_file"
+  [ -n "${flag_absent:-}" ] || echo "sig 42" >"$flag_file"
   run_case "$real_flag_script" "$@"
   out=$(cat "$log")
   [ -e "$flag_file" ] && left=yes
+  [ -z "${flag_content:-}" ] || [ "$(cat "$flag_file" 2>/dev/null)" = "$flag_content" ] || left="$left (content: $(cat "$flag_file" 2>/dev/null))"
   checks=$((checks + 1))
   if [ "$out" != "$expected" ] || [ "$code" -ne 0 ] || [ "$left" != "$flag_left" ]; then
     failures=$((failures + 1))
@@ -381,12 +382,20 @@ qs_list='[{"pid":42}]' bar_state=secure flag_expect "restart-bar, default bar se
 for status in 1 crash; do
   code_text=$status
   [ "$status" = crash ] && code_text=139
-  exit_gap="logger [-t] [lock-flag] [hyprlock exited with status $code_text; flag kept, so a restarted bar locks again]"
-  hyprlock_ms=1500 hyprlock_exit=$status bar_state=handed-off flag_expect "hyprlock status $code_text: restart, flag kept" \
+  exit_gap="logger [-t] [lock-flag] [hyprlock exited with status $code_text; the restarted bar locks again]"
+  hyprlock_ms=1500 hyprlock_exit=$status bar_state=handed-off flag_expect "hyprlock status $code_text: restart with the lock flag guaranteed" \
+    "$(lines "$bar_handoff" "$hyprlock_only" "$exit_gap" "$list_call" "$bar_state_call" "$restart")" yes hyprlock 42
+  # The flag was cleared earlier (the stale-bar case): the restart writes it, so the new bar relocks.
+  flag_absent=1 flag_content="sig 42" hyprlock_ms=1500 hyprlock_exit=$status bar_state=handed-off \
+    flag_expect "hyprlock status $code_text, flag missing: written before the restart" \
     "$(lines "$bar_handoff" "$hyprlock_only" "$exit_gap" "$list_call" "$bar_state_call" "$restart")" yes hyprlock 42
   hyprlock_ms=1500 hyprlock_exit=$status bar_state=secure flag_expect "hyprlock status $code_text, bar not handed-off: no restart" \
     "$(lines "$bar_handoff" "$hyprlock_only" "$exit_gap" "$list_call" "$bar_state_call")" yes hyprlock 42
 done
+flag_absent=1 flag_content="sig 42" qs_list='[{"pid":42}]' bar_state=handed-off flag_expect \
+  "restart-locked, flag missing: written, restart" "$(lines "$list_call" "$bar_state_call" "$restart")" yes restart-locked
+flag_absent=1 qs_list='[{"pid":42}]' bar_state=secure flag_expect "restart-locked, bar not handed-off: no flag written" \
+  "$(lines "$list_call" "$bar_state_call" "logger [-t] [lock-flag] [no default-config bar reads handed-off; nothing restarted]")" no restart-locked
 hyprlock_ms=500 bar_state=handed-off flag_expect "short hyprlock: no restart" "$(lines "$bar_handoff" "$hyprlock_only")" yes hyprlock 42
 hyprlock_ms=1500 bar_state=handed-off flag_expect "no bar pid: no ipc, no restart" "$hyprlock_only" no hyprlock
 hyprlock_from=1 flag_expect "hyprlock already running: nothing" "" yes hyprlock 42
