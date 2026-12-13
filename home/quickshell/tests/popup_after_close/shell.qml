@@ -6,7 +6,7 @@ import qs.features.popups
 
 // Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/Popups.qml. No
 // Hyprland runs here, so `closelayer` stands for the event Hyprland sends when a popup window unmaps. Every queued
-// action notes its tag, its time in ms from start and the popup open when it ran. The events are saved to result.json
+// action notes its tag, its time in ms from start, the popup open when it ran and whether that popup took the keyboard. The events are saved to result.json
 // under $XDG_STATE_HOME at the scenario's `end`, then qs quits.
 ShellRoot {
     id: root
@@ -20,7 +20,8 @@ ShellRoot {
         root.events = root.events.concat([event]);
     }
 
-    // Each plan: `actions` as [ms from start, name, argument] (open, close, after_close, closelayer) and `end`.
+    // Each plan: `actions` as [ms from start, name, argument] (open, open_hands_off, close, after_close, closelayer) and
+    // `end`.
     readonly property var plans: ({
         // Reopened during the fold, so Hyprland sends no closelayer. The fallback at 1100 finds A open and waits.
         reopen_in_fold: {
@@ -49,6 +50,18 @@ ShellRoot {
             actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open", "b"], [300, "closelayer"], [600, "close"], [800, "closelayer"]],
             end: 2000
         },
+        // Reopened in the fold and closed after the first fallback lapsed, with no closelayer: the close re-arms the
+        // fallback, so the action runs about 1000 ms after the close.
+        rearm_late_close: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open", "a"], [1700, "close"]], end: 3300 },
+        // The same close before the first fallback fires: the re-arm moves it to about 1000 ms after the close.
+        rearm_early_close: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open", "a"], [600, "close"]], end: 2300 },
+        // A hands-off popup opened over the fold takes no keyboard, so the outgoing window's closelayer runs the queue.
+        hands_off_closelayer: {
+            actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open_hands_off", "b"], [300, "closelayer"]],
+            end: 800
+        },
+        // A hands-off popup over the fold with no closelayer at all: the fallback runs the queue with it open.
+        hands_off_fallback: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open_hands_off", "b"]], end: 1800 },
         // With nothing open and nothing queued, the action runs at once.
         nothing_open: { actions: [[100, "after_close", "x"]], end: 400 }
     })
@@ -73,9 +86,11 @@ ShellRoot {
                 const name = modelData[1];
                 const arg = modelData[2];
                 root.note("action", { name: name, arg: arg || "" });
-                if (name === "open") Popups.open(arg, undefined);
+                // A popup with no screen takes no keyboard, so each open names one.
+                if (name === "open") Popups.open(arg, undefined, undefined, "TEST-1");
+                else if (name === "open_hands_off") Popups.open(arg, undefined, undefined, "TEST-1", "", true);
                 else if (name === "close") Popups.close();
-                else if (name === "after_close") Popups.after_close(() => root.note("ran", { tag: arg, open_name: Popups.open_name }));
+                else if (name === "after_close") Popups.after_close(() => root.note("ran", { tag: arg, open_name: Popups.open_name, takes_keyboard: Popups.takes_keyboard }));
                 // Before the fix the handler ran the queue directly; calling that keeps the test able to show the bug.
                 else if (name === "closelayer") Popups.layer_closed ? Popups.layer_closed() : Popups.run_after_close_queue();
             }
