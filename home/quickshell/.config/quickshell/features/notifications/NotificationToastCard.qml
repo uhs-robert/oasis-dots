@@ -27,8 +27,6 @@ Rectangle {
     // The drawer is growing or folding; see `reconcile_hover`.
     property bool moving: false
     property bool hover_held: false
-    // This card's place in the stack, for the reticle title strip's index.
-    property int position: 0
     readonly property bool highlighted: root.selected || hover_handler.hovered
     readonly property var notification: root.entry ? root.entry.notification : null
     // A Dragon Quest window; toast_enter "type" types its summary out once.
@@ -382,7 +380,6 @@ Rectangle {
             summary: root.summary
             body: root.notification ? NotificationState.clean_body(root.notification.body) : ""
             level: root.notification && root.notification.urgency === NotificationUrgency.Critical ? "critical" : root.notification && root.notification.urgency === NotificationUrgency.Low ? "low" : "normal"
-            position: root.position
             actions: root.actions
             relative_time: root.relative_time
             selected: root.selected

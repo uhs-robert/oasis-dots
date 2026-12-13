@@ -12,7 +12,6 @@ Item {
     required property string shown_title
     required property string title_value
     required property bool title_status
-    required property string popup_name
     required property bool passive
     required property bool has_title
     required property bool banded
@@ -36,7 +35,6 @@ Item {
             title: root.title
             readout_value: root.title_value
             closable: !root.passive
-            popup_name: root.popup_name
             show_readout: true
         }
     }
@@ -47,9 +45,9 @@ Item {
         x: (root.st.fade_fills ? root.st.frame_border_width : 0) + root.st.inset_pad + root.st.lcd_margin * 2 + root.device_side
         y: (root.st.fade_fills ? root.st.frame_border_width : 0) + root.st.inset_pad + root.st.lcd_margin * 2 + root.device_top
         readonly property real reticle_space: root.st.title_reticle.a > 0 ? title_text.implicitHeight + 4 : 0
-        readonly property real lead_space: title_tab.reticle_space + title_index.space
+        readonly property real lead_space: title_tab.reticle_space
         width: root.st.fade_fills ? parent.width - root.st.frame_border_width * 2 : Math.min(Math.ceil(Math.max(title_metrics.width, title_metrics.advanceWidth)) + 20 + title_tab.lead_space, parent.width - title_tab.x * 2)
-        height: Math.max(title_text.implicitHeight, title_index.space > 0 ? title_index.implicitHeight : 0) + 4
+        height: title_text.implicitHeight + 4
         color: root.st.fade_fills ? "transparent" : root.st.title_bg
 
         Reticle {
@@ -65,14 +63,6 @@ Item {
         FadeFill {
             visible: root.st.fade_fills
             fill: root.st.title_bg
-        }
-
-        TitleIndex {
-            id: title_index
-            x: 10 + title_tab.reticle_space
-            anchors.verticalCenter: parent.verticalCenter
-            st: root.st
-            name: root.popup_name
         }
 
         TextMetrics {

@@ -4,7 +4,7 @@ import qs.theme
 import qs.ui.keys
 import qs.ui.frames
 
-// Reticle's toast face: a mini bracket popup with a title strip (index, app, level chip), the summary and body, and a row of
+// Reticle's toast face: a mini bracket popup with a title strip (app, level chip), the summary and body, and a row of
 // keyed buttons (Open, Dismiss, then one per app action) with the time. It is a view: NotificationToastCard owns the
 // entry, the timer and the close animation and listens to the three signals. In the screen-frame drawer the card has no
 // brackets of its own, so the stack reads as cards split by rules; floating, each card is bracketed and filled.
@@ -17,7 +17,6 @@ Item {
     property string body: ""
     // "normal", "low" or "critical".
     property string level: "normal"
-    property int position: 0
     // The app's own actions, each with a `text`; the digit keys 1 to 9 invoke them.
     property var actions: []
     property string relative_time: ""
@@ -87,14 +86,6 @@ Item {
                 anchors.leftMargin: Style.px(10)
                 anchors.rightMargin: Style.px(6)
                 spacing: Style.px(10)
-
-                Text {
-                    text: String(root.position + 1).padStart(2, "0")
-                    color: root.muted
-                    font.family: Style.number_font
-                    font.pixelSize: Style.fs(-3)
-                    font.letterSpacing: 2
-                }
 
                 Text {
                     Layout.fillWidth: true

@@ -935,7 +935,6 @@ PanelWindow {
                 shown_title: root.shown_title
                 title_value: root.title_value
                 title_status: root.title_status
-                popup_name: root.popup_name
                 passive: root.passive
                 has_title: root.has_title
                 banded: root.banded
