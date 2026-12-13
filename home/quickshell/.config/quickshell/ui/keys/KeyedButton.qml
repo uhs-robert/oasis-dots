@@ -7,7 +7,8 @@ import qs.ui.keys
 // switch that is on, the current tab) turn it to the accent. A style with chip_outline off paints a focused button
 // solid instead, as its other action chips do. Without a `key` the cap is left out. With `tall` it is a tile instead:
 // a glyph over the label and a hint line, the key cap in the corner, a selection fill when focused or active, and an
-// `edge` color for a danger action (power confirm, the start sessions).
+// `edge` color for a danger action (power confirm, the start sessions). The thin form takes an `edge` too: it colors
+// the resting border and the label, while a lit button still shows the accent border or the solid fill.
 Item {
     id: root
 
@@ -47,7 +48,7 @@ Item {
         anchors.fill: parent
         color: root.solid ? Style.chip_pick : root.active ? Style.selection_bg : "transparent"
         border.width: 1
-        border.color: root.lit || root.active ? (root.solid ? Style.chip_pick : Style.text_accent) : Qt.alpha(Style.text_fg, 0.4)
+        border.color: root.lit || root.active ? (root.solid ? Style.chip_pick : Style.text_accent) : root.has_edge ? root.edge : Qt.alpha(Style.text_fg, 0.4)
     }
 
     RowLayout {
@@ -69,7 +70,7 @@ Item {
             Layout.minimumWidth: 0
             elide: Text.ElideRight
             text: root.label
-            color: root.solid ? Style.pal.bg_crust : root.inverted ? Style.selection_fg : root.active && !root.lit ? Style.text_accent : Style.text_fg
+            color: root.solid ? Style.pal.bg_crust : root.inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active && !root.lit ? Style.text_accent : Style.text_fg
             font.family: Style.number_font
             font.pixelSize: Style.fs(-3)
             font.letterSpacing: 1.5

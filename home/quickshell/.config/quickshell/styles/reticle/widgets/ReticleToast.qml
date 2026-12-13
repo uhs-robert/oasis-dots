@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.ui.keys
 import qs.ui.frames
+import "../../../features/notifications/NotificationActionKind.js" as ActionKind
 
 // Reticle's toast face: a mini bracket popup with a title strip (app, level chip), the summary and body, and a row of
 // keyed buttons (Open, Dismiss, then one per app action) with the time. It is a view: NotificationToastCard owns the
@@ -185,6 +186,9 @@ Item {
                         key: action_button.index < 9 ? String(action_button.index + 1) : ""
                         label: action_button.modelData.text
                         max_width: buttons.width
+                        readonly property string kind: ActionKind.classify(action_button.modelData.identifier, action_button.modelData.text)
+                        // Green for an accepting action, red for a refusing one, plain otherwise.
+                        edge: action_button.kind === "positive" ? Style.pal.green : action_button.kind === "negative" ? Style.pal.red : "transparent"
                         focused: root.selected && root.focused_action === action_button.index
                         onActivated: root.action(action_button.index)
                     }
