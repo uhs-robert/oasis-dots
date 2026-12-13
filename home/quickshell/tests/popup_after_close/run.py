@@ -1,0 +1,128 @@
+"""Checks when Popups.after_close runs its queue, in a headless qs.
+
+Each scenario runs shell.qml with SCENARIO set against the real features/popups/Popups.qml (with stub Theme and
+BarSettings singletons) and is judged here from the timed list of runs the shell saves. The queue must run exactly
+once per action, in order, and never while a popup is open: a popup that holds the keyboard leaves the window an
+action opens unfocused.
+
+  python3 -B run.py [scenario...]
+"""
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+POPUPS = os.path.join(HERE, "..", "..", ".config", "quickshell", "features", "popups")
+
+
+def socket_base_dir():
+    """Short base for a test root: qs binds its socket below it and unix socket paths stop at 107 bytes, which
+    the long check TMPDIR leaves little room for. Inlined in each run.py because they run under python3 -I."""
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", "")
+    if runtime_dir and os.path.isdir(runtime_dir) and os.access(runtime_dir, os.W_OK):
+        return runtime_dir
+    return "/tmp"
+
+
+def run_qs(scenario, root_dir):
+    """Runs the harness shell once; returns (event list or None, qs output)."""
+    cfg = os.path.join(root_dir, "cfg")
+    shutil.copytree(os.path.join(HERE, "stubs"), cfg)
+    os.makedirs(os.path.join(cfg, "features", "popups"))
+    for name in ("Popups.qml", "HoverPolicy.js"):
+        shutil.copy(os.path.join(POPUPS, name), os.path.join(cfg, "features", "popups"))
+    shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
+    env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
+    env.update(
+        QT_QPA_PLATFORM="offscreen",
+        SCENARIO=scenario,
+        XDG_STATE_HOME=os.path.join(root_dir, "state"),
+        XDG_RUNTIME_DIR=os.path.join(root_dir, "run"),
+        HOME=os.path.join(root_dir, "home"),
+    )
+    for name in ("state", "run", "home"):
+        os.makedirs(os.path.join(root_dir, name), mode=0o700, exist_ok=True)
+    proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
+    out = "qs exit code %d\n" % proc.returncode + proc.stdout + proc.stderr
+    try:
+        with open(os.path.join(root_dir, "state", "result.json")) as f:
+            return json.load(f), out
+    except (FileNotFoundError, ValueError):
+        return None, out
+
+
+def at(events, name, nth=0):
+    """Time of the nth action called name."""
+    return [e["t"] for e in events if e["kind"] == "action" and e["name"] == name][nth]
+
+
+# A run must land within SLACK ms of the action it waits for, so a run from the 1000 ms fallback fails.
+SLACK = 250
+
+
+def judge(events, tags, after):
+    """Problems unless the runs are `tags` in order, none with a popup open, each just after the action `after`
+    names as (name, nth), when given."""
+    runs = [e for e in events if e["kind"] == "ran"]
+    p = []
+    if [r["tag"] for r in runs] != tags:
+        p.append("runs: got %r, want %r" % ([r["tag"] for r in runs], tags))
+    for r in runs:
+        if r["open_name"] != "":
+            p.append("%s ran while popup %r was open" % (r["tag"], r["open_name"]))
+        start = at(events, *after) if after else None
+        if start is not None and not start <= r["t"] <= start + SLACK:
+            p.append("%s ran at %d ms, want %d..%d" % (r["tag"], r["t"], start, start + SLACK))
+    return p
+
+
+def fallback(events):
+    """The fallback runs the queue about 1000 ms after the call."""
+    p = judge(events, ["x"], None)
+    runs = [e for e in events if e["kind"] == "ran"]
+    call = at(events, "after_close")
+    if runs and not call + 900 <= runs[0]["t"] <= call + 1000 + SLACK:
+        p.append("fallback ran at %d ms, want about %d" % (runs[0]["t"], call + 1000))
+    return p
+
+
+SCENARIOS = {
+    "reopen_in_fold": lambda e: judge(e, ["x"], ("closelayer",)),
+    "reopen_close_again": lambda e: judge(e, ["x"], ("closelayer",)),
+    "fallback_nothing_open": fallback,
+    "several_queued": lambda e: judge(e, ["x", "y", "z"], ("closelayer",)),
+    "swap_no_closelayer": lambda e: judge(e, ["x"], ("closelayer",)),
+    "swap_outgoing_closelayer": lambda e: judge(e, ["x"], ("closelayer", 1)),
+    "nothing_open": lambda e: judge(e, ["x"], ("after_close",)),
+}
+
+
+def main():
+    # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    names = sys.argv[1:] or list(SCENARIOS)
+    failed = 0
+    for name in names:
+        root_dir = tempfile.mkdtemp(prefix="df-pac-", dir=socket_base_dir())
+        try:
+            events, out = run_qs(name, root_dir)
+        finally:
+            shutil.rmtree(root_dir, ignore_errors=True)
+        problems = ["no result saved"] if events is None else SCENARIOS[name](events)
+        print(("FAIL " if problems else "ok   ") + name)
+        for problem in problems:
+            print("     " + problem)
+        if problems:
+            print("     events: " + json.dumps(events))
+            print("     " + out.replace("\n", "\n     "))
+        failed += bool(problems)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
