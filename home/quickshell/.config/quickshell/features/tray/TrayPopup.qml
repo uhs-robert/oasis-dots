@@ -27,7 +27,9 @@ Popup {
     cursor_state: root.selected
     wheel_steps: true
     onWheel_stepped: (dir, horizontal) => {
-        if (!horizontal && !root.menu_inline) root.selected = root.clamp_index(root.selected, dir, 0, root.items.length);
+        if (horizontal) return;
+        if (root.menu_inline) root.menu_selected = Pt.step_row(root.menu_rows, root.menu_selected, dir);
+        else root.selected = root.clamp_index(root.selected, dir, 0, root.items.length);
     }
 
     readonly property var items: SystemTray.items.values
@@ -45,7 +47,7 @@ Popup {
     }
     onSelectedChanged: {
         if (root.items[root.selected] !== root.menu_item) root.menu_inline = false;
-        Qt.callLater(root.reveal_selected);
+        root.reveal_later();
     }
 
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
@@ -65,15 +67,25 @@ Popup {
         if (root.menu_selected < 0 || root.menu_selected >= root.menu_rows.length || !Pt.selectable(root.menu_rows[root.menu_selected])) root.menu_selected = Pt.first_row(root.menu_rows);
     }
 
-    // Where the selected row sits in the scrolled column (the open menu's row, or an app row in the classic list), kept
+    // The delegate under the cursor: the open menu's row, a grid cell, or an app row in the classic list.
+    function selected_row() {
+        if (!root.reticle_layout) return item_repeater.itemAt(root.selected);
+        if (root.menu_inline) return root.menu_selected >= 0 ? reticle_menu_view.row_item(root.menu_selected) : null;
+        return reticle_grid.cell_item(root.selected);
+    }
+
+    // Where the selected row sits in the scrolled column (see selected_row), kept
     // clear of the scroll cue's fades. A short list never scrolls: the target clamps to 0.
     function reveal_selected() {
-        const row = root.reticle_layout ? (root.menu_inline && root.menu_selected >= 0 ? reticle_menu_view.row_item(root.menu_selected) : null) : item_repeater.itemAt(root.selected);
+        const row = root.selected_row();
         if (!row || scroller.height >= scroller.contentHeight) return;
         const top = row.mapToItem(scroller.contentItem, 0, 0).y;
         scroller.contentY = Cue.reveal_target(top, row.height, scroller.contentY, scroller.height, scroller.contentHeight, 0, scroll_cue.fade_height);
     }
-    onMenu_selectedChanged: Qt.callLater(root.reveal_selected)
+    function reveal_later() {
+        if (root.is_open) Qt.callLater(root.reveal_selected);
+    }
+    onMenu_selectedChanged: root.reveal_later()
 
     onMenu_itemChanged: TrayMenu.show(root.menu_inline ? root.menu_item : null)
     Component.onDestruction: {
@@ -200,7 +212,7 @@ Popup {
         if (!row || !Pt.selectable(row)) return;
         ThemeAudio.play("confirm");
         if (row.submenu) {
-            root.open_native_menu(root.menu_item, reticle_menu_view, row.entry);
+            root.open_native_menu(root.menu_item, reticle_menu_view.row_item(index) || reticle_menu_view, row.entry);
             return;
         }
         TrayMenu.trigger_after_close(row, index);
@@ -300,137 +312,138 @@ Popup {
             // Keys and the wheel step the popup's cursor; the Flickable only follows it.
             interactive: false
 
-        ColumnLayout {
-            id: reticle_column
-            visible: root.reticle_layout
-            width: scroller.width
-            spacing: Math.round(Style.px(10))
+            ColumnLayout {
+                id: reticle_column
+                visible: root.reticle_layout
+                width: scroller.width
+                spacing: Math.round(Style.px(10))
 
-            Text {
-                Layout.fillWidth: true
-                Layout.topMargin: Math.round(Style.px(14))
-                Layout.bottomMargin: Math.round(Style.px(14))
-                visible: root.items.length === 0
-                horizontalAlignment: Text.AlignHCenter
-                text: "No tray apps"
-                color: Style.text_dim
-                font.family: Style.font_family
-                font.pixelSize: Style.fs(-1)
-            }
-
-            ReticleTrayGrid {
-                Layout.fillWidth: true
-                visible: root.items.length > 0
-                popup: root
-                full_width: reticle_column.width
-                cells: root.items
-                selected: root.selected
-                cursor_shown: !root.menu_inline
-                onActivated: index => {
-                    root.selected = index;
-                    root.activate_row(root.items[index]);
-                }
-                onMenu_requested: index => {
-                    root.open_menu_inline(index);
-                    ThemeAudio.play("confirm");
-                }
-                onSecondary: index => {
-                    root.items[index].secondaryActivate();
-                    ThemeAudio.play("confirm");
-                    Popups.close();
-                }
-            }
-
-            ReticleTrayMenu {
-                id: reticle_menu_view
-                Layout.fillWidth: true
-                visible: root.menu_inline
-                title: root.menu_title
-                rows: root.menu_rows
-                selected: root.menu_selected
-                onActivated: index => root.menu_activate(index)
-            }
-        }
-
-        ColumnLayout {
-            id: main_column
-            visible: !root.reticle_layout
-            width: scroller.width
-            spacing: 2
-
-            Text {
-                visible: root.items.length === 0
-                text: "No tray apps"
-                color: root.st.text_dim
-                font.family: root.st.font_family
-                font.pixelSize: root.st.fs(-2)
-            }
-
-            Repeater {
-                id: item_repeater
-                model: root.items
-
-                MenuRow {
-                    id: item_row
-                    required property var modelData
-                    required property int index
-
+                Text {
                     Layout.fillWidth: true
-                    height: Style.px(26)
-                    selected: item_row.index === root.selected
+                    Layout.topMargin: Math.round(Style.px(14))
+                    Layout.bottomMargin: Math.round(Style.px(14))
+                    visible: root.items.length === 0
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "No tray apps"
+                    color: Style.text_dim
+                    font.family: Style.font_family
+                    font.pixelSize: Style.fs(-1)
+                }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 6 + item_row.inset
-                        anchors.rightMargin: 6 + item_row.key_space
-                        spacing: 8
-
-                        IconImage {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            implicitSize: 16
-                            source: item_row.modelData.icon
-                        }
-
-                        RowLabel {
-                            label: root.app_name(item_row.modelData)
-                            color: item_row.fg(root.st.text_fg)
-                            font.family: root.st.font_family
-                            font.pixelSize: root.st.fs(-1)
-                        }
-
-                        RowLabel {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                            wrapMode: Text.NoWrap
-                            label: root.detail(item_row.modelData)
-                            color: item_row.fg(root.st.text_dim)
-                            font.family: root.st.font_family
-                            font.pixelSize: root.st.fs(-3)
-                        }
+                ReticleTrayGrid {
+                    id: reticle_grid
+                    Layout.fillWidth: true
+                    visible: root.items.length > 0
+                    popup: root
+                    full_width: reticle_column.width
+                    cells: root.items
+                    selected: root.selected
+                    cursor_shown: !root.menu_inline
+                    onActivated: index => {
+                        root.selected = index;
+                        root.activate_row(root.items[index]);
                     }
+                    onMenu_requested: index => {
+                        root.open_menu_inline(index);
+                        ThemeAudio.play("confirm");
+                    }
+                    onSecondary: index => {
+                        root.items[index].secondaryActivate();
+                        ThemeAudio.play("confirm");
+                        Popups.close();
+                    }
+                }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onClicked: mouse => {
-                            root.selected = item_row.index;
-                            if (mouse.button === Qt.RightButton) {
-                                root.open_menu(item_row.modelData, item_row);
-                                ThemeAudio.play("confirm");
-                            } else if (mouse.button === Qt.MiddleButton) {
-                                item_row.modelData.secondaryActivate();
-                                ThemeAudio.play("confirm");
-                                Popups.close();
-                            } else {
-                                root.activate_row(item_row.modelData);
+                ReticleTrayMenu {
+                    id: reticle_menu_view
+                    Layout.fillWidth: true
+                    visible: root.menu_inline
+                    title: root.menu_title
+                    rows: root.menu_rows
+                    selected: root.menu_selected
+                    onActivated: index => root.menu_activate(index)
+                }
+            }
+
+            ColumnLayout {
+                id: main_column
+                visible: !root.reticle_layout
+                width: scroller.width
+                spacing: 2
+
+                Text {
+                    visible: root.items.length === 0
+                    text: "No tray apps"
+                    color: root.st.text_dim
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-2)
+                }
+
+                Repeater {
+                    id: item_repeater
+                    model: root.items
+
+                    MenuRow {
+                        id: item_row
+                        required property var modelData
+                        required property int index
+
+                        Layout.fillWidth: true
+                        height: Style.px(26)
+                        selected: item_row.index === root.selected
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6 + item_row.inset
+                            anchors.rightMargin: 6 + item_row.key_space
+                            spacing: 8
+
+                            IconImage {
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                implicitSize: 16
+                                source: item_row.modelData.icon
+                            }
+
+                            RowLabel {
+                                label: root.app_name(item_row.modelData)
+                                color: item_row.fg(root.st.text_fg)
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-1)
+                            }
+
+                            RowLabel {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                wrapMode: Text.NoWrap
+                                label: root.detail(item_row.modelData)
+                                color: item_row.fg(root.st.text_dim)
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-3)
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onClicked: mouse => {
+                                root.selected = item_row.index;
+                                if (mouse.button === Qt.RightButton) {
+                                    root.open_menu(item_row.modelData, item_row);
+                                    ThemeAudio.play("confirm");
+                                } else if (mouse.button === Qt.MiddleButton) {
+                                    item_row.modelData.secondaryActivate();
+                                    ThemeAudio.play("confirm");
+                                    Popups.close();
+                                } else {
+                                    root.activate_row(item_row.modelData);
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         }
 
         ScrollCue {

@@ -28,7 +28,13 @@ GridLayout {
     columnSpacing: Math.round(Style.px(8))
     rowSpacing: Math.round(Style.px(8))
 
+    // The cell for an app, so the popup can scroll it into view.
+    function cell_item(index) {
+        return cells_repeater.itemAt(index);
+    }
+
     Repeater {
+        id: cells_repeater
         model: root.cells
 
         Item {

@@ -4,6 +4,8 @@ The tray popup lists the apps in the system tray (StatusNotifierItems). Enter ac
 
 Most styles show an app's menu as a native flyout beside its row. Reticle lists the menu under its icon grid instead: `j`/`k` move, Enter or a number key picks a row, and `h` goes back to the grid. A row with a submenu (`›`) opens that submenu in the native flyout.
 
+The popup is never taller than 60% of the screen height (header and footer included, with a 120 px floor for the list on a small screen). A longer list scrolls: the cursor keeps its row in view as `j`/`k` or the mouse wheel move it, and a fade and caret mark the hidden edge. This covers the Reticle grid and its inline menu and the classic app list. The classic layout's native flyout menus do not scroll.
+
 A picked menu row runs once the popup has closed, like every popup action that can open a window, so the app's window gets the focus.
 
 ## Code
