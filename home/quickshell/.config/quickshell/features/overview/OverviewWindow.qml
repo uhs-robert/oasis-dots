@@ -45,6 +45,9 @@ Item {
     readonly property bool has_thumb: !root.ghost && root.width >= 12 && root.height >= 10
     // Lit windows keep a mat of selection fill around the picture so the selection cue survives over it.
     readonly property real thumb_inset: root.selected || root.swap ? 3 : 1
+    readonly property bool mark_shown: !root.ghost && root.mark > 0 && root.height >= 16 && root.width >= 12
+    // The label stops before the mark badge, which would otherwise sit over its right end.
+    readonly property real label_reserve: root.mark_shown ? Math.max(mark_text.implicitHeight + Style.px(2), mark_text.implicitWidth + Style.px(6)) + root.badge_gap : 0
     readonly property bool label_shown: root.label !== "" && root.height >= Style.px(18) && root.width >= Style.px(30)
 
     opacity: root.picked ? 0.45 : root.dimmed ? 0.2 : 1
@@ -117,7 +120,7 @@ Item {
         visible: root.label_shown && !root.ghost
         x: Style.px(6) - Style.px(3)
         y: Style.px(4) - 1
-        width: Math.min(label_text.contentWidth + Style.px(6), root.width - x - 1)
+        width: Math.min(label_text.contentWidth + Style.px(6), root.width - x - root.label_reserve - 1)
         height: label_text.implicitHeight + 2
         color: root.inverted ? Style.selection_bg : Qt.alpha(Style.pal.bg_crust, 0.8)
     }
@@ -129,7 +132,7 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.leftMargin: Style.px(6)
-        anchors.rightMargin: Style.px(6)
+        anchors.rightMargin: Style.px(6) + root.label_reserve
         anchors.topMargin: Style.px(4)
         elide: Text.ElideRight
         text: root.label
@@ -141,7 +144,7 @@ Item {
 
     // The check stands alone while voice numbers show: the order would be a second number on the window.
     Rectangle {
-        visible: !root.ghost && root.mark > 0 && root.height >= 16 && root.width >= 12
+        visible: root.mark_shown
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.badge_gap
