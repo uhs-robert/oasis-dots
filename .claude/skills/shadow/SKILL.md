@@ -14,7 +14,7 @@ description: Run the full Quickshell bar in an invisible, isolated nested Hyprla
 .claude/skills/shadow/shadow.sh action <name> popup.open weather   # the same call by hypr-act action id, with its parameter checks
 .claude/skills/shadow/shadow.sh wait <name> popup weather    # until it is fully drawn; also `osd voxtype`, `popup closed`, or `clickhints open`/`closed`; default --timeout 5
 .claude/skills/shadow/shadow.sh player <name> start [--title T] [--artist A]   # a fake MPRIS player on the shadow's bus, so the media popup has a track; `--artist ""` for none; `player <name> stop`; `playerctl` works against it
-.claude/skills/shadow/shadow.sh tray <name> start [--items N]   # fake tray apps (1 to 6, default 6) with dbusmenus on the shadow's bus; each menu Event they get is a line in logs/tray.log; `tray <name> relayout` re-ids their "Open" entry, `drop` removes the first app, `stop`
+.claude/skills/shadow/shadow.sh tray <name> start [--items N] [--long N]   # fake tray apps (1 to 6, default 6; --long N adds N menu entries to the first) with dbusmenus on the shadow's bus; each menu Event they get is a line in logs/tray.log; `tray <name> relayout` re-ids their "Open" entry, `drop` removes the first app, `stop`
 .claude/skills/shadow/shadow.sh audio <name> start|stop [--freq HZ]   # a fake playing app ("Shadow Fake App", a swept tone, default 200 Hz base) in the shadow's PipeWire: the volume popup gets an app row with live meters and cava moves the media popup's piano roll
 .claude/skills/shadow/shadow.sh volume <name> {0-100|mute|unmute}   # the shadow's private sink; raises the volume OSD (`wait <name> osd volume`)
 .claude/skills/shadow/shadow.sh brightness <name> <1-100>   # the fake backlight; raises the brightness OSD

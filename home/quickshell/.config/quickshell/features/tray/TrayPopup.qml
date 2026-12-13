@@ -10,6 +10,8 @@ import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
 import "ReticleTray.js" as Pt
+import "../../ui/scroll/ScrollCue.js" as Cue
+import qs.ui.scroll
 
 Popup {
     id: root
@@ -41,7 +43,10 @@ Popup {
         }
         if (selected >= items.length) selected = Math.max(0, items.length - 1);
     }
-    onSelectedChanged: if (root.items[root.selected] !== root.menu_item) root.menu_inline = false
+    onSelectedChanged: {
+        if (root.items[root.selected] !== root.menu_item) root.menu_inline = false;
+        Qt.callLater(root.reveal_selected);
+    }
 
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
@@ -60,6 +65,16 @@ Popup {
         if (root.menu_selected < 0 || root.menu_selected >= root.menu_rows.length || !Pt.selectable(root.menu_rows[root.menu_selected])) root.menu_selected = Pt.first_row(root.menu_rows);
     }
 
+    // Where the selected row sits in the scrolled column (the open menu's row, or an app row in the classic list), kept
+    // clear of the scroll cue's fades. A short list never scrolls: the target clamps to 0.
+    function reveal_selected() {
+        const row = root.reticle_layout ? (root.menu_inline && root.menu_selected >= 0 ? reticle_menu_view.row_item(root.menu_selected) : null) : item_repeater.itemAt(root.selected);
+        if (!row || scroller.height >= scroller.contentHeight) return;
+        const top = row.mapToItem(scroller.contentItem, 0, 0).y;
+        scroller.contentY = Cue.reveal_target(top, row.height, scroller.contentY, scroller.height, scroller.contentHeight, 0, scroll_cue.fade_height);
+    }
+    onMenu_selectedChanged: Qt.callLater(root.reveal_selected)
+
     onMenu_itemChanged: TrayMenu.show(root.menu_inline ? root.menu_item : null)
     Component.onDestruction: {
         // The flyout first: a submenu flyout holds only its entry, which goes with the menu that show(null) lets go.
@@ -76,10 +91,12 @@ Popup {
 
     readonly property bool is_open: Popups.open_name === "tray"
     onIs_openChanged: if (is_open) {
+        scroller.contentY = 0;
         root.selected = 0;
         root.menu_inline = false;
     }
     onMenu_inlineChanged: {
+        scroller.contentY = 0;
         root.menu_selected = -1;
         TrayMenu.show(root.menu_inline ? root.menu_item : null);
     }
@@ -243,7 +260,9 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.reticle_layout ? reticle_column.implicitHeight : main_column.implicitHeight
+        // The whole popup stays within 60% of the screen height, so a long menu scrolls instead of running past the
+        // screen edge. The floor keeps a few rows visible on a very small screen.
+        implicitHeight: Math.min(scroller.contentHeight, Math.max(Style.px(120), (root.screen ? root.screen.height : 1080) * 0.6 - root.header_height - root.footer_height - root.drop_room - 24))
         focus: true
 
         Keys.onPressed: event => {
@@ -271,12 +290,20 @@ Popup {
             }
         }
 
+        Flickable {
+            id: scroller
+            anchors.fill: parent
+            contentWidth: width
+            contentHeight: root.reticle_layout ? reticle_column.implicitHeight : main_column.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            // Keys and the wheel step the popup's cursor; the Flickable only follows it.
+            interactive: false
+
         ColumnLayout {
             id: reticle_column
             visible: root.reticle_layout
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
+            width: scroller.width
             spacing: Math.round(Style.px(10))
 
             Text {
@@ -328,9 +355,7 @@ Popup {
         ColumnLayout {
             id: main_column
             visible: !root.reticle_layout
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
+            width: scroller.width
             spacing: 2
 
             Text {
@@ -405,6 +430,12 @@ Popup {
                     }
                 }
             }
+        }
+        }
+
+        ScrollCue {
+            id: scroll_cue
+            target: scroller
         }
     }
 }

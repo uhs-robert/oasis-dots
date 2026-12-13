@@ -23,7 +23,13 @@ ColumnLayout {
         label: root.title
     }
 
+    // The delegate for a row, so the popup can scroll it into view.
+    function row_item(index) {
+        return rows_repeater.itemAt(index);
+    }
+
     Repeater {
+        id: rows_repeater
         model: root.rows
 
         Item {
