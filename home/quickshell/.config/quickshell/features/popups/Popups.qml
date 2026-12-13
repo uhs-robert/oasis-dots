@@ -62,9 +62,9 @@ Singleton {
     onOpen_nameChanged: {
         root.hover_name = "";
         root.keyboard_off = false;
-        // A queue held by a reopened popup waits for this close, so the safety net counts from here.
-        if (root.open_name === "" && root.after_close_queue.length > 0) after_close_fallback.restart();
     }
+    // A queue held by a popup with the keyboard waits for it to let go, so the safety net counts from here.
+    onTakes_keyboardChanged: if (!root.takes_keyboard && root.after_close_queue.length > 0) after_close_fallback.restart()
     // A press inside the open popup: a hover-opened popup is then pinned (HoverPopup listens).
     signal popup_pressed(string name)
     function set_popup_hover(name, hovered) {
@@ -314,9 +314,10 @@ Singleton {
     }
 
     // Every popup window shares the layer namespace, so a closelayer can also be the outgoing window of a swap or of a
-    // popup reopened over its own fold. Then another popup holds the keyboard, and the queue waits for its close.
+    // popup reopened over its own fold. Then another popup holds the keyboard, and the queue waits for its close. A
+    // hands-off popup holds no keyboard, so it never holds the queue.
     function layer_closed() {
-        if (root.open_name === "") root.run_after_close_queue();
+        if (!root.takes_keyboard) root.run_after_close_queue();
     }
 
     function run_after_close_queue() {
@@ -349,11 +350,11 @@ Singleton {
     }
 
     // In case the closelayer event never arrives, the action still runs, just without the focus guarantee. It never
-    // runs over an open popup, which onOpen_nameChanged re-arms it for.
+    // runs over a popup that holds the keyboard, which onTakes_keyboardChanged re-arms it for.
     Timer {
         id: after_close_fallback
         interval: 1000
-        onTriggered: if (root.open_name === "") root.run_after_close_queue()
+        onTriggered: if (!root.takes_keyboard) root.run_after_close_queue()
     }
 
     // Keybind workspace switches never touch the scrim, so close here too.
