@@ -404,13 +404,13 @@ done
 
 echo "== only an owner test bar blocks the bar restart"
 # pgrep greps the command lines in STUB_QS_PROCS with the pattern ship-batch passes. A restart would kill the real qs,
-# so the stub qs-ipc reports a locked screen ("secure"): reaching that failure shows the test-bar check let the restart proceed.
+# so the stub qs-ipc reports a "pending" lock, which is still refused: reaching that failure shows the test-bar check let the restart proceed.
 mkdir -p "$fake_home/.config/hypr/scripts" "$e2e/cache"
 # shellcheck disable=SC2016 # expanded by the stub
 printf '#!/bin/sh\nfor a; do :; done; grep -E -- "$a" "$STUB_QS_PROCS"\n' >"$stubs/pgrep"
 # shellcheck disable=SC2016 # expanded by the stub
 printf '#!/bin/sh\nif grep -qx "qs -n" "$STUB_QS_PROCS" 2>/dev/null; then echo "[{\\"pid\\": 4242}]"; else echo "No instances"; fi\n' >"$stubs/qs"
-printf '#!/bin/sh\necho secure\n' >"$fake_home/.config/hypr/scripts/qs-ipc"
+printf '#!/bin/sh\necho pending\n' >"$fake_home/.config/hypr/scripts/qs-ipc"
 chmod +x "$stubs/pgrep" "$stubs/qs" "$fake_home/.config/hypr/scripts/qs-ipc"
 export STUB_QS_PROCS=$e2e/qs_procs XDG_CACHE_HOME=$e2e/cache
 bar_ship() {
@@ -423,7 +423,7 @@ bar_ship() {
 }
 echo "qs -p /tmp/json_store_x/cfg" >"$STUB_QS_PROCS"
 bar_ship
-check "an unrelated qs -p instance does not block the restart" "grep -q \"lock state 'secure'\" '$e2e/out'"
+check "an unrelated qs -p instance does not block the restart" "grep -q \"last answer 'pending'\" '$e2e/out'"
 echo "qs -n -p $e2e/cache/dotfiles/test-bars/x/home/quickshell/.config/quickshell" >"$STUB_QS_PROCS"
 bar_ship
 check "an owner test bar still blocks it" "grep -q 'a test bar is running' '$e2e/out'"
@@ -609,11 +609,14 @@ answers_ship() {
 answers_ship "Not ready to accept queries yet." weird unlocked
 check "an odd answer, then unlocked, restarts the bar" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 3 ]]"
 answers_ship secure
-check "secure skips the restart and prints the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'secure')\" '$e2e/out'"
+check "secure restarts the bar and says the screen is locked" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && grep -q \"screen is locked (lock state 'secure')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
 answers_ship pending secure
-check "pending is retried, then secure skips" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"lock state 'secure'\" '$e2e/out' && [[ \$(<$e2e/calls) == 2 ]]"
+check "pending is retried, then secure restarts" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 2 ]]"
 answers_ship handed-off
-check "handed-off skips the restart at once and prints the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'handed-off')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
+check "handed-off restarts the bar at once" "[[ $? == 0 ]] && logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'handed-off')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
+# The pending window: the lock flag is written only after the compositor confirms the lock, so a restart there would come back unlocked.
+answers_ship pending
+check "pending that never settles still refuses the restart, naming the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"never settled (last answer 'pending')\" '$e2e/out' && [[ \$(<$e2e/calls) == 15 ]]"
 answers_ship pending unlocked
 check "pending is retried, then unlocked restarts" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 2 ]]"
 answers_ship weird
@@ -667,11 +670,7 @@ echo "qs -n" >"$STUB_QS_PROCS"
 printf '#!/bin/sh\necho secure\n' >"$fake_home/.config/hypr/scripts/qs-ipc"
 pm_commit home/quickshell/bar
 pm
-check "locked screen: the run fails without restarting the bar" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q 'screen is locked' '$e2e/out'"
-check "and says main is not recorded as applied, leaving the record alone" "grep -q 'not recorded as applied' '$e2e/out' && [[ \$(pm_applied) == '$e2e_base' ]]"
-printf '#!/bin/sh\necho unlocked\n' >"$fake_home/.config/hypr/scripts/qs-ipc"
-pm
-check "once unlocked the next run restarts the bar and records main" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && [[ \$(pm_applied) == \$(pm_head) ]]"
+check "locked screen: the run restarts the bar and records main" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && grep -q 'screen is locked' '$e2e/out' && [[ \$(pm_applied) == \$(pm_head) ]]"
 check "without leaking the lock descriptor to the bar scripts" "! grep -q 'fd9 leaked' '$SHIP_LOG'"
 
 e2e_setup
