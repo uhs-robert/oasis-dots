@@ -89,10 +89,9 @@ compositor-locked) compositor_locked ;;
 # itself, so at worst a bar restarted behind it does not relock if that hyprlock later crashes (lock-flag hyprlock
 # rewrites the flag in that case).
 clear-stale)
-  # The mutex of the hyprlock starters: one starting now may be about to hold the lock, so the check could be stale by the
-  # time the flag goes. Held means cannot tell, and the flag stays.
-  exec 9>"$run/qs-hyprlock.lock"
-  flock -n 9 || exit 2
+  # No qs-hyprlock.lock here: holding it would make a concurrent lock-screen.sh fallback exit without locking. The gap that
+  # leaves: a hyprlock that crashes before it locks, during a merge, leaves the new bar no flag. That hyprlock never locked
+  # the session, so the outcome is a failed lock request with the desktop open. The same crash fails the lock without this PR.
   compositor_locked
   case $? in
   1) rm -f "$flag" ;;

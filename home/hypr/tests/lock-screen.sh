@@ -56,6 +56,7 @@ cat >"$stubs/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 printf -v args ' [%s]' "$@"
 echo "hyprctl$args sig=$HYPRLAND_INSTANCE_SIGNATURE" >>"$LOG"
+[ -z "${HYPRCTL_SLEEP:-}" ] || "$REAL_SLEEP" "$HYPRCTL_SLEEP"
 [ "${HYPRCTL_STATUS:-0}" = 0 ] || exit "$HYPRCTL_STATUS"
 printf '%s\n' "$HYPRCTL_JSON"
 STUB
@@ -498,14 +499,13 @@ hyprctl_json=$lock_json compositor_expect "LOCK: flag kept, exit 1" 1 yes clear-
 hypr_live_status=1 compositor_expect "no live instance: flag kept, exit 2" 2 yes clear-stale
 hyprctl_status=1 compositor_expect "hyprctl fails: flag kept, exit 2" 2 yes clear-stale
 hyprctl_json='[{"name":"A"}]' compositor_expect "the field is gone: flag kept, exit 2" 2 yes clear-stale
-# A hyprlock starter holds qs-hyprlock.lock: the check is skipped, the flag stays, and Hyprland is not asked.
-exec 8>"$work/runtime/qs-hyprlock.lock"
-flock -n 8
-hyprctl_json=$unlocked_json compositor_expect "a hyprlock starter holds the mutex: flag kept, exit 2" 2 yes clear-stale
-checks=$((checks + 1))
-[ ! -s "$log" ] || { failures=$((failures + 1)); printf 'FAIL clear-stale asked Hyprland while the mutex was held\n%s\n' "$(cat "$log")" >&2; }
-exec 8>&-
-hyprctl_json=$unlocked_json compositor_expect "mutex released: flag cleared again" 0 no clear-stale
+# clear-stale takes no qs-hyprlock.lock: a lock-screen.sh fallback running while it checks still starts hyprlock.
+env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$work/runtime" LOG="$work/bg.log" WORK="$work" HYPRLAND_INSTANCE_SIGNATURE=sig \
+  HYPRCTL_JSON="$unlocked_json" HYPRCTL_SLEEP=1 REAL_SLEEP="$real_sleep" bash "$real_flag_script" clear-stale </dev/null >/dev/null 2>&1 &
+bg_pid=$!
+"$real_sleep" 0.3
+qs=down expect "a fallback while clear-stale runs still starts hyprlock" "$hyprlock"
+wait "$bg_pid"
 
 echo "$((checks - failures))/$checks passed"
 exit $((failures ? 1 : 0))
