@@ -13,6 +13,12 @@ function rim_width(panes, bar_border_width) {
     return panes ? 1 : bar_border_width;
 }
 
+// Whether the tray popup draws its icon grid: "grid" always, "list" never, and "" (the default) where the popup layout is
+// Reticle. The value is "grid", not "reticle", so no style's own tray_layout has to name another style.
+function tray_grid_on(tray_layout, popup_layout) {
+    return tray_layout === "grid" || (tray_layout !== "list" && popup_layout === "reticle");
+}
+
 // The Corner style row's choices: the one corner a style is fixed to (`only`), else every corner.
 function row_choices(only, all) {
     return only ? [only] : all;

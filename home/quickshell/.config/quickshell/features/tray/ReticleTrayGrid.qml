@@ -1,12 +1,16 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.theme
+import qs.ui.frames
 import "ReticleTray.js" as Pt
+import "../../ui/frames/Corners.js" as Corners
 
-// Reticle's tray grid: boxed icon cells in three columns, the way a phone dock reads, with the app name and its status
-// under the icon. A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a
+// The tray grid: boxed icon cells in three columns (two where a cell would fall under Pt.min_cell_width), the way a phone
+// dock reads, with the app name and its status under the icon. Each cell takes the style's own frame look: its border,
+// corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset). A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a
 // changing icon or tooltip updates its cell instead of rebuilding them all, and the popup keeps the cursor and the
 // keys. Cells keep a third of the width, so one app does not stretch across the popup. A left click calls `activated`, a right click `menu_requested`, a middle click `secondary`.
 GridLayout {
@@ -24,9 +28,24 @@ GridLayout {
     signal menu_requested(int index)
     signal secondary(int index)
 
-    columns: Pt.columns
+    // A style's inner ring (NES, SNES, FF7) eats into a small cell on both sides.
+    readonly property real ring: Style.frame_inset_width > 0 ? Style.inset_pad : 0
+    readonly property real cell_margin: Math.round(Style.px(6)) + root.ring
+    // A cell is wide enough when a ten-letter app name fits in the style's own font between its margins; a wide pixel
+    // font (NES) needs more room than a narrow one, so the minimum follows the font and not a fixed width.
+    columns: Pt.columns_for(root.full_width, root.columnSpacing, name_probe.advanceWidth + 2 * root.cell_margin)
     columnSpacing: Math.round(Style.px(8))
     rowSpacing: Math.round(Style.px(8))
+    // Cells share the width in equal parts and never ask for more than their share, so the last column cannot run past the
+    // edge when the scaled sizes below do not add up.
+    uniformCellWidths: true
+
+    TextMetrics {
+        id: name_probe
+        text: "Betterbird"
+        font.family: Style.font_family
+        font.pixelSize: Style.fs(-2)
+    }
 
     // The cell for an app, so the popup can scroll it into view.
     function cell_item(index) {
@@ -45,19 +64,45 @@ GridLayout {
             readonly property bool picked: root.cursor_shown && cell.index === root.selected
             readonly property bool inverted: cell.picked && Style.selection_inverse
 
-            Layout.preferredWidth: (root.full_width - (Pt.columns - 1) * root.columnSpacing) / Pt.columns
+            Layout.fillWidth: true
+            Layout.preferredWidth: 0
             implicitHeight: Math.round(Style.px(84))
 
-            Rectangle {
+            // The style's border, or a faint line where it has none and no inner ring either (ps2, gameboy).
+            readonly property real edge: Style.frame_border_width > 0 ? Style.frame_border_width : root.ring > 0 ? 0 : 1
+            // The cursor needs a line of its own where the style draws none (NES keeps only its inner ring).
+            readonly property real line: cell.picked ? Math.max(cell.edge, 2) : cell.edge
+            readonly property color edge_color: cell.picked ? Style.text_accent : area.containsMouse ? Style.text_fg : Style.frame_border_width > 0 && Style.frame_border_color.a > 0 ? Style.frame_border_color : Qt.alpha(Style.text_fg, 0.4)
+            // The frame's corner profile where it is drawn or one was picked, else the style's own rounding (frame_radius), so
+            // Reticle's boxes stay square until a Corner style is chosen. Small cells cap the radius.
+            readonly property bool profiled: Style.screen_frame_on || Style.corner_style_chosen
+            readonly property real radius: Math.min(Style.frame_radius > 0 ? Style.frame_radius : cell.profiled && (Style.corner_style === "pixel" || Style.corner_style === "chamfer") ? 8 : 0, Math.round(Style.px(10)))
+            readonly property string corner: cell.radius > 0 ? (cell.profiled ? Style.corner_style : "round") : "square"
+            // The outline runs half a pixel inside the item: on the edge itself the outer half of the stroke is clipped.
+            readonly property var outline: Corners.box_outline(cell.corner, cell.radius, Style.corner_profile.step, cell.width - cell.line, cell.height - cell.line).map(p => Qt.point(p[0] + cell.line / 2, p[1] + cell.line / 2))
+
+            Shape {
                 anchors.fill: parent
-                color: cell.picked ? Style.selection_bg : "transparent"
-                border.width: 1
-                border.color: cell.picked ? Style.text_accent : area.containsMouse ? Style.text_fg : Qt.alpha(Style.text_fg, 0.4)
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeWidth: cell.line > 0 ? cell.line : -1
+                    strokeColor: cell.edge_color
+                    fillColor: cell.picked ? Style.selection_bg : "transparent"
+                    joinStyle: ShapePath.MiterJoin
+                    PathPolyline { path: cell.outline }
+                }
+            }
+
+            FrameInset {
+                edge: cell.edge
+                top_radius: cell.corner === "round" ? cell.radius : 0
+                bottom_radius: cell.corner === "round" ? cell.radius : 0
             }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Math.round(Style.px(6))
+                anchors.margins: root.cell_margin
                 spacing: Math.round(Style.px(3))
 
                 Item {

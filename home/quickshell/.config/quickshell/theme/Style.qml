@@ -93,6 +93,10 @@ Singleton {
     readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "oasis", "wttr", "lsp", "weatherstar", "hero", "reticle"]
     // Popup layouts any style can borrow (media, network, Bluetooth, system, battery, start, tray, updates, mail, screenshot); one token covers them all so they keep one look. The reticle calendar also needs clock_layout "card", which only reticle sets, and console styles keep their own battery, start and updates views.
     readonly property var popup_layouts: ["", "reticle"]
+    // Tray popup layouts any style can borrow: "" follows popup_layout, "list" keeps the list, "grid" draws the icon grid in the style's own frame look.
+    readonly property var tray_layouts: ["", "list", "grid"]
+    // Whether the tray popup draws its icon grid (FrameTokens.tray_grid_on).
+    readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.active.popup_layout)
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]
     readonly property var wait_anims: ["bubble", "cursor", "pressanykey", "advance", "hand", "alert", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "exclaim", "atb", "mirage", "sweep"]
@@ -112,6 +116,7 @@ Singleton {
             osd_layout: { "": "Bar", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", reticle: "Reticle" },
             weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle" },
             popup_layout: { "": "Plain", reticle: "Reticle" },
+            tray_layout: { "": "Follow popup layout", list: "List", grid: "Grid" },
             keeptabs_layout: { "": "Plain", battle: "Party", mode7: "Battle", pokedex: "Party", status: "Menu", memcard: "Condition Screen", towers: "Browser", watch: "Mission Status", scan: "Logbook", hev: "Weapon Select", scope: "Targeting", oasis: "Caravan", wttr: "htop", lsp: "Trouble", weatherstar: "Observations", hero: "Live Activities", reticle: "Reticle Saves" },
             done_anim: { hearts: "Hearts", pixel: "Pixel", lcd: "LCD", hev_pickup: "Health Pickup", levelup: "Level Up", fanfare: "Victory Fanfare", item: "Item Acquired", lock: "Target Lock", ring: "Ring Lock", shooting_star: "Shooting Star", sweep: "Scan Sweep" },
             wait_anim: { bubble: "Bubble", cursor: "Blinking Cursor", pressanykey: "Press Any Key", advance: "Text Advance", hand: "Pointing Hand", alert: "Alert", rumble: "Rumble", transmission: "Transmission", scan: "Scan", comms: "Comms", ping: "Radar Ping", hev_alert: "HEV Alert", exclaim: "Exclamation", atb: "ATB Gauge", mirage: "Mirage", sweep: "Scan Sweep" },
@@ -430,6 +435,7 @@ Singleton {
     readonly property string card_layout: root.active.card_layout
     readonly property string weather_header: root.active.weather_header
     readonly property string popup_layout: root.active.popup_layout
+    readonly property string tray_layout: root.active.tray_layout
     readonly property string keeptabs_layout: root.active.keeptabs_layout
     readonly property string clock_layout: root.active.clock_layout
     readonly property string picker_skin: root.active.picker_skin
@@ -724,6 +730,7 @@ Singleton {
         out.push({ key: "osd_layout", label: "OSD layout", type: "choice", default: b.osd_layout || "", choices: root.osd_layouts, labels: root.borrow_labels("osd_layout", root.osd_layouts) });
         out.push({ key: "weather_header", label: "Weather layout", type: "choice", default: b.weather_header || "", choices: root.weather_layouts, labels: root.borrow_labels("weather_header", root.weather_layouts) });
         out.push({ key: "popup_layout", label: "Popup layout", type: "choice", default: b.popup_layout || "", choices: root.popup_layouts, labels: root.borrow_labels("popup_layout", root.popup_layouts) });
+        out.push({ key: "tray_layout", label: "Tray layout", type: "choice", default: b.tray_layout || "", choices: root.tray_layouts, labels: root.borrow_labels("tray_layout", root.tray_layouts) });
         out.push({ key: "keeptabs_layout", label: "KeepTabs layout", type: "choice", default: b.keeptabs_layout || "", choices: root.keeptabs_layouts, labels: root.borrow_labels("keeptabs_layout", root.keeptabs_layouts) });
         out.push({ key: "done_anim", label: "Done animation", type: "choice", default: b.done_anim || "hearts", choices: root.done_anims, labels: root.borrow_labels("done_anim", root.done_anims) });
         out.push({ key: "wait_anim", label: "Waiting animation", type: "choice", default: b.wait_anim || "bubble", choices: root.wait_anims, labels: root.borrow_labels("wait_anim", root.wait_anims) });
