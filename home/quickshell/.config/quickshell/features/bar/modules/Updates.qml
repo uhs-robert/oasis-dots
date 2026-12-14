@@ -43,11 +43,11 @@ BarModule {
             Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
             vertical: root.vertical
             cross: root.cross
-            visible: !root.off && root.official_count > 0
+            visible: !root.off && (root.compact ? UpdatesState.total > 0 : root.official_count > 0)
             icon_name: "updates"
             icon_variant: "official"
             glyph: "󰮯"
-            count: String(root.official_count)
+            count: String(root.compact ? UpdatesState.total : root.official_count)
             icon_body: Style.bar_updates_body
             icon_accent: Style.bar_updates_accent
         }
@@ -56,7 +56,7 @@ BarModule {
             Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
             vertical: root.vertical
             cross: root.cross
-            visible: !root.off && root.aur_count > 0
+            visible: !root.off && !root.compact && root.aur_count > 0
             icon_name: "updates"
             icon_variant: "aur"
             glyph: "󰏗"

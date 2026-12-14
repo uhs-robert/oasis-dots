@@ -52,7 +52,7 @@ Every island fill (the base colour, shade, dither, scanlines and the lualine sec
 | Key | Meaning |
 | --- | --- |
 | `match` | `"*"` for every monitor, or `{ "name": "DP-*", "description": "*Dell*" }`. Both keys are optional globs (`*`, `?`) and must all match. `{}` or any string other than `"*"` never matches. `name` is the connector, `description` is Hyprland's monitor description (`hyprctl monitors`) |
-| `compact` | Tighter bar that hides every `system` module. Defaults to false. The bar's height stays; only modules with a compact form (`start`, `workspaces`, `clock`, `volume`, `system`, `recording`, `media`) change |
+| `compact` | Tighter bar that hides every `system` module. Defaults to false. The bar's height stays; only modules with a compact form (`start`, `workspaces`, `clock`, `volume`, `system`, `keeptabs`, `updates`, `recording`, `media`) change |
 | `compact_modules` | Per-module override of `compact`, keyed by the full entry: `{ "clock": false, "system:memory": true }`. A module not named follows `compact`. `system` and `system:cpu` share one key (`system`) |
 | `height` | Bar height in pixels. Defaults to the style's bar height, else 34 |
 | `position` | Screen edge the bar sits on: `"top"` (default), `"bottom"`, `"left"` or `"right"`. A bottom bar mirrors its islands' decoration and its popups, tooltips and submap tab rise from it; the OSD moves to the top (a frame drawer on the edge opposite the bar) and the hot corner to the bottom-left. A left or right bar is a column, see Side bars. Any other value falls back to top with a warning |
