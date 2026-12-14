@@ -12,6 +12,11 @@ function columns_for(full_width, spacing, min_cell) {
     return (full_width - (columns - 1) * spacing) / columns >= min_cell ? columns : columns - 1;
 }
 
+// One cell's width: the column's share of `full_width` with `spacing` between the `count` columns.
+function cell_width(full_width, spacing, count) {
+    return Math.max(0, (full_width - (count - 1) * spacing) / count);
+}
+
 // Whether a menu row can be moved to and triggered.
 function selectable(row) {
     return !row.separator && row.enabled;

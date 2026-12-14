@@ -9,7 +9,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/tray/ReticleTray.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, columns_for, selectable, step_row, first_row, pick_row, row_number, resolve_entry, norm, find_window };", context);
+vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, columns_for, cell_width, selectable, step_row, first_row, pick_row, row_number, resolve_entry, norm, find_window };", context);
 const api = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -27,6 +27,8 @@ const cases = [
   ["a cell one pixel under the minimum drops to two columns", () => api.columns_for(3 * 100 + 2 * 8 - 3, 8, 100), 2],
   ["a narrow popup drops to two columns", () => api.columns_for(270, 8, 100), 2],
   ["a grid not laid out yet keeps three columns", () => api.columns_for(0, 8, 100), 3],
+  ["a cell is a column's share, so three cells and their gaps fill the width", () => 3 * api.cell_width(400, 8, 3) + 2 * 8, 400],
+  ["two columns split the width in halves", () => api.cell_width(300, 8, 2), 146],
   ["a separator and a disabled row are not selectable", () => menu.map(api.selectable), [true, false, true, false, true, true]],
   ["step down skips a separator", () => api.step_row(menu, 0, 1), 2],
   ["step down skips a disabled row", () => api.step_row(menu, 2, 1), 4],
