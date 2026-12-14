@@ -237,6 +237,10 @@ for (const f of frame_corners) {
 const FT = vm.createContext({});
 vm.runInContext(read("theme/FrameTokens.js").replace(/^\.pragma.*$/gm, ""), FT);
 const kit_for = vm.runInNewContext("(function(root) { return function" + style.match(/function frame_kit_for(\([^)]*\) \{[^}]*\})/)[1] + "; })", { FrameTokens: FT })({ frame_corners, plain_frame_kit: frame_kit });
+// The tray grid follows popup_layout only while tray_layout is empty; "grid" and "list" decide it alone.
+const tray_cases = [["", "reticle", true], ["", "", false], ["grid", "", true], ["grid", "reticle", true], ["list", "reticle", false], ["list", "", false]];
+for (const [tray, popup, want] of tray_cases) expect(vm.runInContext("tray_grid_on", FT)(tray, popup) === want, "tray_grid_on(" + JSON.stringify(tray) + ", " + JSON.stringify(popup) + ") is not " + want);
+expect(/readonly property bool tray_grid: FrameTokens\.tray_grid_on\(root\.active\.tray_layout, root\.active\.popup_layout\)/.test(style), "Style.tray_grid does not call tray_grid_on on the active tray_layout and popup_layout");
 expect(kit_for({ bar_lualine: true, screen_frame: true }) !== null, "a lualine style with the frame on gets no frame kit");
 expect(kit_for({ bar_lualine: true, screen_frame: false }) === null, "a lualine style with the frame off gets a kit");
 expect(kit_for({ screen_frame: true, screen_frame_offered: false }) === null, "screen_frame_offered false does not opt out");

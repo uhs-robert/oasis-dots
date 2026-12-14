@@ -19,7 +19,7 @@ RowsSection {
     // lands in Effects rather than vanishing.
     readonly property var group_keys: ({
             "Frame & bar": ["screen_frame", "corner_style", "bar_island_shape", "bar_island_opacity", "workspace_art", "bar_icon_set", "bar_meeting_marker"],
-            "Skins": ["picker_skin", "overview_skin", "osd_layout", "weather_header", "popup_layout", "keeptabs_layout", "done_anim", "wait_anim", "toast_enter", "dir_anim"],
+            "Skins": ["picker_skin", "overview_skin", "osd_layout", "weather_header", "popup_layout", "tray_layout", "keeptabs_layout", "done_anim", "wait_anim", "toast_enter", "dir_anim"],
             "Fonts": ["font_family", "bar_font_family", "font_size"]
         })
 
@@ -55,7 +55,8 @@ RowsSection {
             overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, MGS1 Scope's reticle, or Reticle's memory-card slots.",
             osd_layout: "Volume and brightness OSD. Watch Dial also adds dials to Volume and Battery.",
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
-            popup_layout: "Media, network, Bluetooth, system, battery, start, tray, updates, mail and screenshot popups, from any style, drawn in your palette. Console styles keep their own battery, start and updates views. The calendar popup needs the Reticle clock layout (card).",
+            popup_layout: "Media, network, Bluetooth, system, battery, start, updates, mail and screenshot popups, from any style, drawn in your palette. Console styles keep their own battery, start and updates views. The calendar popup needs the Reticle clock layout (card). The tray grid has its own Tray layout row.",
+            tray_layout: "The tray popup as a list or as a grid of boxed icons, in the style's own frame look. Follow popup layout draws the grid only under the Reticle popup layout.",
             keeptabs_layout: "KeepTabs Agents and Usage screens, from any style, drawn in your palette.",
             done_anim: "The keeptabs celebration when a session finishes, from any style.",
             wait_anim: "The keeptabs cue when a session waits on you, from any style.",

@@ -5,6 +5,13 @@
 
 const columns = 3;
 
+// The columns that fit `full_width` with `spacing` between them: three, or two when a third-width cell would fall under
+// `min_cell`. A zero width (not laid out yet) keeps three, so the grid does not flicker through two on its first frame.
+function columns_for(full_width, spacing, min_cell) {
+    if (!(full_width > 0)) return columns;
+    return (full_width - (columns - 1) * spacing) / columns >= min_cell ? columns : columns - 1;
+}
+
 // Whether a menu row can be moved to and triggered.
 function selectable(row) {
     return !row.separator && row.enabled;

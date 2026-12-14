@@ -16,10 +16,10 @@ Popup {
     id: root
 
     popup_name: "tray"
-    preferred_width: root.reticle_layout ? 400 : 300
+    preferred_width: root.grid_layout ? 400 : 300
     title_value: root.reticle_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : ""
     title_status: root.reticle_layout || root.st.title_status
-    footer_override: root.menu_shown ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : root.reticle_layout ? "h/j/k/l move · Enter activate · m menu · q close" : ""
+    footer_override: root.menu_shown ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : root.grid_layout ? "h/j/k/l move · Enter activate · m menu · q close" : ""
     footer_hint: "j/k move · gg/G first/last · Enter open · m/l menu · q close"
     body_height: content.implicitHeight + 24
     // The surface stays at the cap while the drawn panel grows to its content, so opening a menu never resizes the layer.
@@ -51,7 +51,10 @@ Popup {
         root.reveal_later();
     }
 
+    // The Reticle title, footers and the inline menu's look follow the popup layout; the icon grid, its keys and its width
+    // follow the tray layout (Style.tray_grid), which a style can set to a grid without the rest of Reticle.
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    readonly property bool grid_layout: Style.tray_grid
 
     // Both layouts list an app's menu under the grid or app list in place of the native flyout, which stays for
     // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
@@ -75,7 +78,7 @@ Popup {
     function selected_row() {
         // A menu with nothing selectable has no selected row; its first row keeps the menu in view.
         if (root.menu_shown) return menu_view.row_item(Math.max(0, root.menu_selected));
-        if (!root.reticle_layout) return item_repeater.itemAt(root.selected);
+        if (!root.grid_layout) return item_repeater.itemAt(root.selected);
         return reticle_grid.cell_item(root.selected);
     }
 
@@ -227,7 +230,7 @@ Popup {
         const dx = key === Qt.Key_L ? 1 : key === Qt.Key_H ? -1 : 0;
         const dy = key === Qt.Key_J ? 1 : key === Qt.Key_K ? -1 : 0;
         if (plain && (dx !== 0 || dy !== 0)) {
-            root.selected = root.grid_index(root.selected, dx, dy, root.items.length, Pt.columns, 0);
+            root.selected = root.grid_index(root.selected, dx, dy, root.items.length, reticle_grid.columns, 0);
             root.play_if_moved(before);
             return true;
         }
@@ -253,7 +256,7 @@ Popup {
         focus: true
 
         Keys.onPressed: event => {
-            if (root.menu_inline ? root.menu_key(event) : root.reticle_layout && root.reticle_key(event)) {
+            if (root.menu_inline ? root.menu_key(event) : root.grid_layout && root.reticle_key(event)) {
                 event.accepted = true;
                 return;
             }
@@ -295,8 +298,8 @@ Popup {
 
                 ColumnLayout {
                     id: reticle_column
-                    visible: root.reticle_layout
-                    width: scroller.width
+                    visible: root.grid_layout
+                    Layout.fillWidth: true
                     spacing: Math.round(Style.px(10))
 
                     Text {
@@ -338,7 +341,7 @@ Popup {
 
                 ColumnLayout {
                     id: main_column
-                    visible: !root.reticle_layout
+                    visible: !root.grid_layout
                     width: scroller.width
                     spacing: 2
 
