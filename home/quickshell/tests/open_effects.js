@@ -105,6 +105,13 @@ t("the boot fade is a posterize shader over the frame's content layer, and the s
   assert.match(read("features/popups/WhichKey.qml"), /open_inset: 5/);
 });
 
+t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
+  for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml"))) {
+    const src = read("ui/frames/open/" + file);
+    for (const prop of ["progress", "st", "inset", "source_item"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+  }
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

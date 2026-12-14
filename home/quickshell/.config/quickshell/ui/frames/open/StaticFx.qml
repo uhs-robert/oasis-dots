@@ -8,6 +8,8 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
+    // Part of the host contract; this effect draws its own noise and reads no picture.
+    property Item source_item: null
 
     // Ramp 25 ms, hold 100, ramp 25 of the 150 ms run.
     readonly property real level: Math.min(1, root.progress * 6, (1 - root.progress) * 6)
