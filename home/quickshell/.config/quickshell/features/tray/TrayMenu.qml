@@ -7,14 +7,14 @@ import qs.features.popups
 import "ReticleTray.js" as Pt
 
 // The tray's app menus, held here and not in TrayPopup because LazyPopup destroys the popup once it has closed, and a
-// dbusmenu frees its entries as soon as nothing holds its handle. A leaf picked in Reticle's inline menu runs through
+// dbusmenu frees its entries as soon as nothing holds its handle. A leaf picked in the inline menu runs through
 // Popups.after_close, so it fires after that teardown: the pick holds the app's menu until the trigger has run, then
 // lets it go. The refocus after a left-click activation lives here for the same reason: its timer must outlive the
 // popup. With no menu shown, no pick waiting, no flyout open and no refocus pending, it runs nothing.
 Singleton {
     id: root
 
-    // The app whose menu Reticle's inline view lists; TrayPopup sets it and clears it when the view or the popup goes.
+    // The app whose menu the inline view lists; TrayPopup sets it and clears it when the view or the popup goes.
     property QtObject shown_item: null
     readonly property var rows: !shown_opener.children ? [] : shown_opener.children.values.map(e => ({
         entry: e,
@@ -132,7 +132,7 @@ Singleton {
         }
     }
 
-    // The native flyout, for the styles without the inline view and for submenus. `handle` is an app's menu or a
+    // The native flyout, for submenus only: the inline view lists an app's own menu. `handle` is an app's menu or a
     // submenu entry, `source_item` the row it opens beside.
     QsMenuAnchor {
         id: flyout
