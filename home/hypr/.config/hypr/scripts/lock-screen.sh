@@ -68,7 +68,12 @@ silent_polls=0
 for _ in $(seq 24); do
   reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
   case "$reply" in
-  locked | secure) exit 0 ;;
+  locked) exit 0 ;;
+  # A bar silent on the lock request may never have taken it, and a stale bar reads secure too.
+  secure)
+    [ -n "$answered" ] && exit 0
+    stale_lock_or_exit
+    ;;
   pending) answered=$reply ;;
   "") silent_polls=$((silent_polls + 1)) ;;
   *) fallback ;;
