@@ -13,8 +13,19 @@ Singleton {
     property string submap_name: ""
     readonly property bool active: submap_name !== ""
 
-    // Every named submap is the theme primary; per-submap colours told nothing the label does not. HyprVim's own modes (NORMAL, INSERT, VISUAL, R-CHAR) take their lualine colours in every style.
-    readonly property color submap_color: root.active ? Modes.color(root.submap_name, Theme, Theme.theme_primary) : Theme.theme_secondary
+    // HyprVim's operator-pending modes keep their own colours, as its NORMAL, INSERT, VISUAL and R-CHAR do in Modes.js.
+    readonly property var hyprvim_operator_colors: ({
+        "YANK": Theme.syntax_special,
+        "CHANGE": Theme.syntax_string,
+        "DELETE": Theme.syntax_exception,
+        "REGISTERS": Theme.syntax_builtin_const,
+        "MARKS": Theme.syntax_operator,
+        "SET-MARK": Theme.syntax_operator,
+        "DELETE-MARK": Theme.syntax_operator,
+    })
+
+    // Every other named submap is the theme primary: per-submap colours told nothing the label does not. HyprVim's own modes (NORMAL, INSERT, VISUAL, R-CHAR) take their lualine colours in every style.
+    readonly property color submap_color: root.active ? Modes.color(root.submap_name, Theme, root.hyprvim_operator_colors[root.submap_name] || Theme.theme_primary) : Theme.theme_secondary
     // The colour the bar shows for the current submap: the lualine mode colour (chip, z, buffers), else the submap tab's.
     readonly property color bar_color: Style.bar_lualine ? Modes.color(root.submap_name, Theme, root.submap_color) : root.submap_color
 
