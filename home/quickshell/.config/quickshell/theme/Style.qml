@@ -96,7 +96,7 @@ Singleton {
     // Tray popup layouts any style can borrow: "" follows popup_layout, "list" keeps the list, "grid" draws the icon grid in the style's own frame look.
     readonly property var tray_layouts: ["", "list", "grid"]
     // Open effects any style can borrow (Theme options); "" plays nothing. Each kind is a row of ui/frames/OpenEffects.js.
-    readonly property var open_effects: ["", "lockon", "bootfade", "static"]
+    readonly property var open_effects: ["", "lockon", "static"]
     // Whether the tray popup draws its icon grid (FrameTokens.tray_grid_on).
     readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.active.popup_layout)
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
@@ -119,7 +119,7 @@ Singleton {
             weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle" },
             popup_layout: { "": "Plain", reticle: "Reticle" },
             tray_layout: { "": "Follow popup layout", list: "List", grid: "Grid" },
-            open_effect: { "": "None", lockon: "Lock-on", bootfade: "Boot fade", static: "Static" },
+            open_effect: { "": "None", lockon: "Lock-on", static: "Static" },
             keeptabs_layout: { "": "Plain", battle: "Party", mode7: "Battle", pokedex: "Party", status: "Menu", memcard: "Condition Screen", towers: "Browser", watch: "Mission Status", scan: "Logbook", hev: "Weapon Select", scope: "Targeting", oasis: "Caravan", wttr: "htop", lsp: "Trouble", weatherstar: "Observations", hero: "Live Activities", reticle: "Reticle Saves" },
             done_anim: { hearts: "Hearts", pixel: "Pixel", lcd: "LCD", hev_pickup: "Health Pickup", levelup: "Level Up", fanfare: "Victory Fanfare", item: "Item Acquired", lock: "Target Lock", ring: "Ring Lock", shooting_star: "Shooting Star", sweep: "Scan Sweep" },
             wait_anim: { bubble: "Bubble", cursor: "Blinking Cursor", pressanykey: "Press Any Key", advance: "Text Advance", hand: "Pointing Hand", alert: "Alert", rumble: "Rumble", transmission: "Transmission", scan: "Scan", comms: "Comms", ping: "Radar Ping", hev_alert: "HEV Alert", exclaim: "Exclamation", atb: "ATB Gauge", mirage: "Mirage", sweep: "Scan Sweep" },
