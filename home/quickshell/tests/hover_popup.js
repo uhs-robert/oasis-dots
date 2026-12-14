@@ -1069,6 +1069,16 @@ t("Settings forwards every navigation key it accepts to the open effect settle p
     const settles = (h.match(/root\.settle_open_effect\(\);\s*event\.accepted = true;/g) || []).length;
     assert.ok(accepts > 0 && settles === accepts, "every accepted key settles: " + settles + " of " + accepts);
   }
+  // A section takes keys before the popup sees them, so each section handler settles through the pane's helper.
+  const dir = path.join(__dirname, "../.config/quickshell/features/settings/");
+  const rows = fs.readFileSync(dir + "RowsSection.qml", "utf8");
+  const pane = fs.readFileSync(dir + "SettingsPane.qml", "utf8");
+  const bar_modules = fs.readFileSync(dir + "sections/BarModulesSection.qml", "utf8");
+  assert.match(pane, /function settle_open_effect\(\): void \{\s*if \(root\.popup\) root\.popup\.settle_open_effect\(\);/);
+  assert.match(rows, /root\.first_key\(event\);\s*if \(event\.accepted\) \{\s*root\.settle_open_effect\(\);/, "a key a section takes first settles");
+  assert.match(rows, /root\.settle_open_effect\(\);\s*event\.accepted = true;/, "j, k, headings, steps and activation settle");
+  assert.match(rows, /root\.extra_key\(event\);\s*if \(event\.accepted\) root\.settle_open_effect\(\);/);
+  assert.match(bar_modules, /else return;\s*root\.settle_open_effect\(\);\s*event\.accepted = true;/);
   assert.match(settings, /Key_J\)[\s\S]*?Key_Tab\) root\.enter_pane\(\);[\s\S]*?else return;\s*root\.settle_open_effect\(\);/, "j, k, l, Enter, Tab and 1-9 reach it");
 });
 
