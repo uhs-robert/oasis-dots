@@ -29,7 +29,7 @@ Popup {
     wheel_steps: true
     onWheel_stepped: (dir, horizontal) => {
         if (horizontal) return;
-        if (root.menu_shown) root.menu_selected = Pt.step_row(root.menu_rows, root.menu_selected, dir);
+        if (root.menu_inline) root.menu_selected = Pt.step_row(root.menu_rows, root.menu_selected, dir);
         else root.selected = root.clamp_index(root.selected, dir, 0, root.items.length);
     }
 
@@ -190,33 +190,31 @@ Popup {
     function menu_key(event) {
         const plain = !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier));
         const key = event.key;
-        {
-            const rows = root.menu_rows;
-            if (key === Qt.Key_J || key === Qt.Key_Down) {
-                root.menu_selected = Pt.step_row(rows, root.menu_selected, 1);
-                ThemeAudio.play("cursor");
-            } else if (key === Qt.Key_K || key === Qt.Key_Up) {
-                root.menu_selected = Pt.step_row(rows, root.menu_selected, -1);
-                ThemeAudio.play("cursor");
-            } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
-                root.menu_activate(root.menu_selected);
-            } else if (key === Qt.Key_L || key === Qt.Key_Right) {
-                if (rows[root.menu_selected] && rows[root.menu_selected].submenu) root.menu_activate(root.menu_selected);
-            } else if (key === Qt.Key_H || key === Qt.Key_Left || key === Qt.Key_Escape) {
-                root.menu_back();
-            } else if (plain && key >= Qt.Key_1 && key <= Qt.Key_9) {
-                // Revealed before the activation, which anchors a submenu flyout to the row.
-                const index = Pt.pick_row(rows, key - Qt.Key_0);
-                if (index >= 0) {
-                    root.menu_selected = index;
-                    root.reveal_selected();
-                }
-                root.menu_activate(index);
-            } else {
-                return false;
+        const rows = root.menu_rows;
+        if (key === Qt.Key_J || key === Qt.Key_Down) {
+            root.menu_selected = Pt.step_row(rows, root.menu_selected, 1);
+            ThemeAudio.play("cursor");
+        } else if (key === Qt.Key_K || key === Qt.Key_Up) {
+            root.menu_selected = Pt.step_row(rows, root.menu_selected, -1);
+            ThemeAudio.play("cursor");
+        } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+            root.menu_activate(root.menu_selected);
+        } else if (key === Qt.Key_L || key === Qt.Key_Right) {
+            if (rows[root.menu_selected] && rows[root.menu_selected].submenu) root.menu_activate(root.menu_selected);
+        } else if (key === Qt.Key_H || key === Qt.Key_Left || key === Qt.Key_Escape) {
+            root.menu_back();
+        } else if (plain && key >= Qt.Key_1 && key <= Qt.Key_9) {
+            // Revealed before the activation, which anchors a submenu flyout to the row.
+            const index = Pt.pick_row(rows, key - Qt.Key_0);
+            if (index >= 0) {
+                root.menu_selected = index;
+                root.reveal_selected();
             }
-            return true;
+            root.menu_activate(index);
+        } else {
+            return false;
         }
+        return true;
     }
 
     // Reticle's grid keys: h/j/k/l and m. Returns whether it took the key.
@@ -254,7 +252,7 @@ Popup {
         focus: true
 
         Keys.onPressed: event => {
-            if (root.menu_shown ? root.menu_key(event) : root.reticle_layout && root.reticle_key(event)) {
+            if (root.menu_inline ? root.menu_key(event) : root.reticle_layout && root.reticle_key(event)) {
                 event.accepted = true;
                 return;
             }
@@ -362,7 +360,7 @@ Popup {
 
                             Layout.fillWidth: true
                             height: Style.px(26)
-                            selected: item_row.index === root.selected
+                            selected: item_row.index === root.selected && !root.menu_shown
 
                             RowLayout {
                                 anchors.fill: parent
@@ -417,17 +415,17 @@ Popup {
                     }
                 }
 
-                    TrayInlineMenu {
-                        id: menu_view
-                        Layout.fillWidth: true
-                        visible: root.menu_shown
-                        classic: !root.reticle_layout
-                        st: root.st
-                        title: root.menu_title
-                        rows: root.menu_rows
-                        selected: root.menu_selected
-                        onActivated: index => root.menu_activate(index)
-                    }
+                TrayInlineMenu {
+                    id: menu_view
+                    Layout.fillWidth: true
+                    visible: root.menu_shown
+                    classic: !root.reticle_layout
+                    st: root.st
+                    title: root.menu_title
+                    rows: root.menu_rows
+                    selected: root.menu_selected
+                    onActivated: index => root.menu_activate(index)
+                }
             }
         }
 
