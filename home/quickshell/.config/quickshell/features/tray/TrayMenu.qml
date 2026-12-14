@@ -1,13 +1,15 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.features.popups
 import "ReticleTray.js" as Pt
 
 // The tray's app menus, held here and not in TrayPopup because LazyPopup destroys the popup once it has closed, and a
 // dbusmenu frees its entries as soon as nothing holds its handle. A leaf picked in Reticle's inline menu runs through
 // Popups.after_close, so it fires after that teardown: the pick holds the app's menu until the trigger has run, then
-// lets it go. With no menu shown, no pick waiting and no flyout open, it holds no menu and runs nothing.
+// lets it go. The refocus after a left-click activation lives here for the same reason: its timer must outlive the
+// popup. With no menu shown, no pick waiting, no flyout open and no refocus pending, it runs nothing.
 Singleton {
     id: root
 
@@ -66,6 +68,54 @@ Singleton {
         if (entry) entry.triggered();
         else console.warn("TrayMenu: dropped the pick of '" + pick.text + "': its entry is gone and no single entry has its label");
         pick.destroy();
+    }
+
+    // The window of a tray item, or null. Tray ids and window classes rarely match exactly (Betterbird_systray_icon vs
+    // eu.betterbird.Betterbird), so Pt does the fuzzy match.
+    function window_for(item_data) {
+        const toplevels = Hyprland.toplevels.values;
+        const classes = toplevels.map(t => t.lastIpcObject && t.lastIpcObject.class ? t.lastIpcObject.class : (t.wayland ? t.wayland.appId : ""));
+        const at = Pt.find_window(classes, item_data.id, item_data.title);
+        return at >= 0 ? toplevels[at] : null;
+    }
+
+    function focus_window(t) {
+        Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + t.address + "' })");
+    }
+
+    // Runs once the tray popup's layer is gone (the caller goes through Popups.after_close): focuses the app's window,
+    // or activates the app and refocuses when it has none yet.
+    function activate_or_focus(item_data) {
+        // A tray item that left while the popup closed is a null reference here.
+        if (!item_data) return;
+        const win = root.window_for(item_data);
+        if (win) {
+            root.focus_window(win);
+            return;
+        }
+        item_data.activate();
+        root.refocus_after(item_data);
+    }
+
+    // An app hidden to the tray has no window until activate() maps it, so look again after a delay. A second click
+    // before this fires replaces the target: the last app clicked gets the focus.
+    function refocus_after(item_data) {
+        refocus_timer.item_data = item_data;
+        refocus_timer.restart();
+    }
+
+    Timer {
+        id: refocus_timer
+        // A QtObject property, so it reads null if the tray item goes away before the timer fires.
+        property QtObject item_data: null
+        interval: 400
+        onTriggered: {
+            if (!item_data) return;
+            Hyprland.refreshToplevels();
+            const win = root.window_for(item_data);
+            if (win) root.focus_window(win);
+            else console.log("TrayMenu: no window for '" + item_data.id + "' after its activation, nothing to focus");
+        }
     }
 
     // The native flyout, for the styles without the inline view and for submenus. `handle` is an app's menu or a

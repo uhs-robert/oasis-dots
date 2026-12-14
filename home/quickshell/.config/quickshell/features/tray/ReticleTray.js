@@ -57,3 +57,21 @@ function resolve_entry(entries, entry, index, text) {
     else if (entries[index] && entries[index].text === text && entries.filter(e => e.text === text).length === 1) found = entries[index];
     return found && found.enabled ? found : null;
 }
+
+function norm(str) {
+    return (str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+// The index of the window class that belongs to a tray item, or -1. `classes` is one window class per window. Tray ids
+// carry a suffix the class lacks (Betterbird_systray_icon), so it is cut before comparing; a short id only matches a
+// class exactly, so "a" does not claim every window.
+function find_window(classes, item_id, item_title) {
+    const id = norm(item_id).replace(/systrayicon$|trayicon$|tray$/, "");
+    const title = norm(item_title);
+    for (let i = 0; i < classes.length; i++) {
+        const cls = norm(classes[i]);
+        if (!cls) continue;
+        if (cls === id || cls === title || (id.length >= 3 && (cls.includes(id) || id.includes(cls)))) return i;
+    }
+    return -1;
+}
