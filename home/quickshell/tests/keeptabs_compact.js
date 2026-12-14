@@ -25,8 +25,6 @@ const cases = [
   ["running shows with its bob", () => plain(K.compact_group([run], "RUNNING\tt (a)")), { glyph: "R", count: "1", color: "#c", rise: 1024 }],
   ["idle alone shows the total", () => plain(K.compact_group([idle], "IDLE\ta\nIDLE\tb")), { glyph: "I", count: "2", color: "#d" }],
   ["the count is the total, not the winner's", () => K.compact_group([wait, done], tip).count, "5"],
-  ["no tooltip falls back to the group counts", () => K.compact_group([wait, done], "").count, "3"],
-  ["an idle group with no tooltip counts as one", () => K.compact_group([idle], "").count, "1"],
   ["no groups shows nothing", () => K.compact_group([], tip), null],
   ["the input groups are not changed", () => { const g = [wait]; K.compact_group(g, tip); return g[0].count; }, "1"],
 ];

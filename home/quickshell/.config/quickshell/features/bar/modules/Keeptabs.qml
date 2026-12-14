@@ -132,6 +132,13 @@ BarModule {
         return one ? [one] : [];
     }
 
+    // A pulse whose glyph the compact pick dropped mid-play would linger over the glyph that won.
+    onGroupsChanged: {
+        if (!root.compact) return;
+        if (!root.groups.some(g => g.glyph === KeeptabsState.wait_glyph)) wait_loader.active = false;
+        if (!root.groups.some(g => g.glyph === KeeptabsState.done_glyph)) pulse_loader.active = false;
+    }
+
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter

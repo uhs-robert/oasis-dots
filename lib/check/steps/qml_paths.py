@@ -174,6 +174,7 @@ OUTSIDE_REFS = [
     ("home/quickshell/tests/hover_popup.js", "features/popups/HoverPolicy.js"),
     ("home/quickshell/tests/position_poll.js", "features/media/PositionPoll.js"),
     ("home/quickshell/tests/media_text.js", "features/bar/MediaText.js"),
+    ("home/quickshell/tests/keeptabs_compact.js", "features/bar/KeeptabsCompact.js"),
     ("home/quickshell/tests/media_settings.js", "features/media/MediaSettings.js"),
     ("home/quickshell/tests/media_jump.js", "features/media/MediaJump.js"),
     ("home/quickshell/tests/settings_scale.js", "features/settings/SettingsScale.js"),
