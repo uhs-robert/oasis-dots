@@ -8,11 +8,8 @@ function total_sessions(tooltip) {
 }
 
 // keeptabs-status emits its glyph groups in priority order (waiting, done, running), with the idle glyph alone when
-// nothing else is active, so the first group is the winner. The count is every session, idle included; the group sums
-// stand in when the tooltip lists none (an idle group has no number, so it counts as one).
+// nothing else is active, so the first group is the winner. The count is every session, idle included.
 function compact_group(groups, tooltip) {
     if (groups.length === 0) return null;
-    let total = total_sessions(tooltip);
-    if (total === 0) total = groups.reduce((n, g) => n + (parseInt(g.count) || 1), 0);
-    return Object.assign({}, groups[0], { count: String(total) });
+    return Object.assign({}, groups[0], { count: String(total_sessions(tooltip)) });
 }
