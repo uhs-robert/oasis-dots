@@ -93,7 +93,7 @@ t("the boot fade is a posterize shader over the frame's content layer, and the s
   assert.match(fade, /brightness: \[0\.35, 0\.55, 0\.75, 0\.9, 1\]/);
   assert.match(fade, /Math\.floor\(root\.progress \* root\.depths\.length\)/, "stepped, no smooth ramp");
   assert.doesNotMatch(fade, /Animation|Timer/);
-  assert.match(read("ui/frames/open/posterize.frag"), /floor\(rgb \* levels\) \/ levels/);
+  assert.match(read("ui/frames/open/posterize.frag"), /floor\(rgb \* \(levels - 1\.0\) \+ 0\.5\) \/ \(levels - 1\.0\)/);
   assert.ok(fs.existsSync(path.join(root, "ui/frames/open/posterize.frag.qsb")));
   assert.match(read("features/popups/frames/StyledFrame.qml"), /source_item: glow_layer/, "the host hands the effect the content layer");
   assert.ok(!fs.existsSync(path.join(root, "ui/frames/open/MemcardFx.qml")), "memcard is gone");

@@ -17,6 +17,7 @@ layout(binding = 1) uniform sampler2D source;
 void main() {
     vec4 px = texture(source, qt_TexCoord0);
     vec3 rgb = px.rgb + base.rgb * (1.0 - px.a);
-    if (levels > 0.0) rgb = floor(rgb * levels) / levels;
+    // Rounded to the nearest of `levels` evenly spaced values per channel, so white stays white.
+    if (levels > 0.0) rgb = floor(rgb * (levels - 1.0) + 0.5) / (levels - 1.0);
     fragColor = vec4(mix(base.rgb, rgb, bright), 1.0) * qt_Opacity;
 }

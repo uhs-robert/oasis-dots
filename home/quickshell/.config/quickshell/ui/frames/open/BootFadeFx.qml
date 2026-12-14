@@ -24,6 +24,14 @@ Item {
         sourceItem: root.source_item
         hideSource: false
         live: true
+        // The content layer fills the whole frame and this item sits inside the frame border, so the picture is
+        // cut to this item's own rectangle in the layer's coordinates, or it would scale and shift.
+        sourceRect: {
+            root.parent.x;
+            root.parent.y;
+            const origin = root.source_item ? root.mapToItem(root.source_item, 0, 0) : Qt.point(0, 0);
+            return Qt.rect(origin.x, origin.y, root.width, root.height);
+        }
     }
 
     ShaderEffect {
