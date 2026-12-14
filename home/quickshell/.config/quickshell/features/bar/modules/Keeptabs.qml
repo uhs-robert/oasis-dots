@@ -5,6 +5,7 @@ import qs.core
 import qs.theme
 import qs.features.keeptabs
 import qs.features.bar
+import "../KeeptabsCompact.js" as KeeptabsCompact
 
 BarModule {
     id: root
@@ -110,7 +111,7 @@ BarModule {
     }
 
     // Folds keeptabs' "glyph count" runs into {glyph, count} groups so the count can sit as a badge.
-    readonly property var groups: {
+    readonly property var all_groups: {
         const out = [];
         for (const r of KeeptabsState.runs) {
             const text = r.text;
@@ -122,6 +123,13 @@ BarModule {
             else out.push({ glyph: text.trim(), count: "", color: r.color, rise: r.rise });
         }
         return out;
+    }
+
+    // Compact draws only the top state's glyph, so pulses and nudges for any other state have nothing to play on.
+    readonly property var groups: {
+        if (!root.compact) return root.all_groups;
+        const one = KeeptabsCompact.compact_group(root.all_groups, KeeptabsState.tooltip);
+        return one ? [one] : [];
     }
 
     Row {
