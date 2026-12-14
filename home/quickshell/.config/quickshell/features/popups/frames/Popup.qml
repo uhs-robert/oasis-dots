@@ -33,7 +33,8 @@ PanelWindow {
     readonly property real shown_body_height: root.help_open ? Math.max(root.body_height, key_help_view.content_height) : root.body_height
     property real drawn_body_height: root.shown_body_height
     Behavior on drawn_body_height {
-        enabled: root.reserving && root.visible && root.drop_progress === 1
+        // Nothing animates on battery (README, Development): the panel then jumps to its new height.
+        enabled: root.reserving && PowerSource.on_ac && root.visible && root.drop_progress === 1
         NumberAnimation { id: body_grow; duration: 150; easing.type: Easing.OutCubic }
     }
     // A drawer sizes its panel from the content, not from its window, which also holds the cover strip and the fillets.

@@ -19,15 +19,17 @@ Popup {
     preferred_width: root.reticle_layout ? 400 : 300
     title_value: root.reticle_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : ""
     title_status: root.reticle_layout || root.st.title_status
-    footer_override: root.reticle_layout ? (root.menu_inline ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : "h/j/k/l move · Enter activate · m menu · q close") : ""
+    footer_override: root.menu_shown ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : root.reticle_layout ? "h/j/k/l move · Enter activate · m menu · q close" : ""
     footer_hint: "j/k move · gg/G first/last · Enter open · m/l menu · q close"
     body_height: content.implicitHeight + 24
+    // The surface stays at the cap while the drawn panel grows to its content, so opening a menu never resizes the layer.
+    reserve_height: root.content_cap + 24
     jumps_enabled: true
     cursor_state: root.selected
     wheel_steps: true
     onWheel_stepped: (dir, horizontal) => {
         if (horizontal) return;
-        if (root.menu_inline) root.menu_selected = Pt.step_row(root.menu_rows, root.menu_selected, dir);
+        if (root.menu_shown) root.menu_selected = Pt.step_row(root.menu_rows, root.menu_selected, dir);
         else root.selected = root.clamp_index(root.selected, dir, 0, root.items.length);
     }
 
@@ -51,10 +53,12 @@ Popup {
 
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
-    // Reticle lists an app's menu under the grid in place of the native flyout, which stays for the other styles and for
+    // Both layouts list an app's menu under the grid or app list in place of the native flyout, which stays for
     // submenus: Quickshell replaces a submenu's entry objects while it is open, which left an inline submenu list
     // holding a destroyed entry, so a row that opens a submenu hands over to the native flyout. TrayMenu holds both.
     property bool menu_inline: false
+    // The menu is drawn once its entries have loaded, so the body height changes once and not first by the empty title.
+    readonly property bool menu_shown: root.menu_inline && root.menu_rows.length > 0
     property int menu_selected: -1
     property var menu_item: null
     readonly property var menu_rows: root.menu_inline ? TrayMenu.rows : []
@@ -69,8 +73,8 @@ Popup {
 
     // The delegate under the cursor: the open menu's row, a grid cell, or an app row in the classic list.
     function selected_row() {
+        if (root.menu_shown) return root.menu_selected >= 0 ? menu_view.row_item(root.menu_selected) : null;
         if (!root.reticle_layout) return item_repeater.itemAt(root.selected);
-        if (root.menu_inline) return root.menu_selected >= 0 ? reticle_menu_view.row_item(root.menu_selected) : null;
         return reticle_grid.cell_item(root.selected);
     }
 
@@ -137,7 +141,7 @@ Popup {
         if (!item_data) return;
         ThemeAudio.play("confirm");
         if (item_data.onlyMenu) {
-            root.open_menu(item_data, item_repeater.itemAt(root.items.indexOf(item_data)));
+            root.open_menu(item_data);
             return;
         }
         // The popup is destroyed once it has closed, so the focus work runs from the singleton.
@@ -145,12 +149,8 @@ Popup {
     }
 
     // Anchored to the row inside this popup so it opens next to it; the popup stays open underneath.
-    function open_menu(item_data, source_item) {
-        if (root.reticle_layout) {
-            root.open_menu_inline(root.items.indexOf(item_data));
-            return;
-        }
-        root.open_native_menu(item_data, source_item);
+    function open_menu(item_data) {
+        root.open_menu_inline(root.items.indexOf(item_data));
     }
 
     function open_native_menu(item_data, source_item, menu_handle) {
@@ -174,7 +174,7 @@ Popup {
         if (!row || !Pt.selectable(row)) return;
         ThemeAudio.play("confirm");
         if (row.submenu) {
-            root.open_native_menu(root.menu_item, reticle_menu_view.row_item(index) || reticle_menu_view, row.entry);
+            root.open_native_menu(root.menu_item, menu_view.row_item(index) || menu_view, row.entry);
             return;
         }
         TrayMenu.trigger_after_close(row, index);
@@ -186,12 +186,11 @@ Popup {
         root.menu_inline = false;
     }
 
-    // Reticle's keys: the grid takes h/j/k/l and m, the open menu takes j/k, Enter, digits, l and h. Returns whether it took the key.
-    function reticle_key(event) {
+    // The open menu's keys: j/k, Enter, digits, l and h. Returns whether it took the key.
+    function menu_key(event) {
         const plain = !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier));
         const key = event.key;
-        const before = root.cursor_key();
-        if (root.menu_inline) {
+        {
             const rows = root.menu_rows;
             if (key === Qt.Key_J || key === Qt.Key_Down) {
                 root.menu_selected = Pt.step_row(rows, root.menu_selected, 1);
@@ -218,6 +217,13 @@ Popup {
             }
             return true;
         }
+    }
+
+    // Reticle's grid keys: h/j/k/l and m. Returns whether it took the key.
+    function reticle_key(event) {
+        const plain = !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier));
+        const key = event.key;
+        const before = root.cursor_key();
         if (root.items.length === 0) return false;
         const dx = key === Qt.Key_L ? 1 : key === Qt.Key_H ? -1 : 0;
         const dy = key === Qt.Key_J ? 1 : key === Qt.Key_K ? -1 : 0;
@@ -234,6 +240,8 @@ Popup {
         return false;
     }
 
+    readonly property real content_cap: Math.max(Style.px(120), (root.screen ? root.screen.height : 1080) * 0.6 - root.header_height - root.footer_height - root.drop_room - 24)
+
     Item {
         id: content
         anchors.left: parent.left
@@ -242,11 +250,11 @@ Popup {
         anchors.margins: 12
         // The whole popup stays within 60% of the screen height, so a long menu scrolls instead of running past the
         // screen edge. The floor keeps a few rows visible on a very small screen.
-        implicitHeight: Math.min(scroller.contentHeight, Math.max(Style.px(120), (root.screen ? root.screen.height : 1080) * 0.6 - root.header_height - root.footer_height - root.drop_room - 24))
+        implicitHeight: Math.min(scroller.contentHeight, root.content_cap)
         focus: true
 
         Keys.onPressed: event => {
-            if (root.reticle_layout && root.reticle_key(event)) {
+            if (root.menu_shown ? root.menu_key(event) : root.reticle_layout && root.reticle_key(event)) {
                 event.accepted = true;
                 return;
             }
@@ -264,7 +272,7 @@ Popup {
                 root.activate_row(item_data);
                 event.accepted = true;
             } else if (event.key === Qt.Key_M || event.key === Qt.Key_L) {
-                root.open_menu(item_data, item_repeater.itemAt(root.selected));
+                root.open_menu(item_data);
                 ThemeAudio.play("confirm");
                 event.accepted = true;
             }
@@ -274,7 +282,7 @@ Popup {
             id: scroller
             anchors.fill: parent
             contentWidth: width
-            contentHeight: root.reticle_layout ? reticle_column.implicitHeight : main_column.implicitHeight
+            contentHeight: stack.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             // Keys and the wheel step the popup's cursor; the Flickable only follows it.
@@ -282,136 +290,144 @@ Popup {
             onContentHeightChanged: root.reveal_later()
 
             ColumnLayout {
-                id: reticle_column
-                visible: root.reticle_layout
+                id: stack
                 width: scroller.width
                 spacing: Math.round(Style.px(10))
 
-                Text {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Math.round(Style.px(14))
-                    Layout.bottomMargin: Math.round(Style.px(14))
-                    visible: root.items.length === 0
-                    horizontalAlignment: Text.AlignHCenter
-                    text: "No tray apps"
-                    color: Style.text_dim
-                    font.family: Style.font_family
-                    font.pixelSize: Style.fs(-1)
-                }
+                ColumnLayout {
+                    id: reticle_column
+                    visible: root.reticle_layout
+                    width: scroller.width
+                    spacing: Math.round(Style.px(10))
 
-                ReticleTrayGrid {
-                    id: reticle_grid
-                    Layout.fillWidth: true
-                    visible: root.items.length > 0
-                    popup: root
-                    full_width: reticle_column.width
-                    cells: root.items
-                    selected: root.selected
-                    cursor_shown: !root.menu_inline
-                    onActivated: index => {
-                        root.selected = index;
-                        root.activate_row(root.items[index]);
-                    }
-                    onMenu_requested: index => {
-                        root.open_menu_inline(index);
-                        ThemeAudio.play("confirm");
-                    }
-                    onSecondary: index => {
-                        root.items[index].secondaryActivate();
-                        ThemeAudio.play("confirm");
-                        Popups.close();
-                    }
-                }
-
-                ReticleTrayMenu {
-                    id: reticle_menu_view
-                    Layout.fillWidth: true
-                    visible: root.menu_inline
-                    title: root.menu_title
-                    rows: root.menu_rows
-                    selected: root.menu_selected
-                    onActivated: index => root.menu_activate(index)
-                }
-            }
-
-            ColumnLayout {
-                id: main_column
-                visible: !root.reticle_layout
-                width: scroller.width
-                spacing: 2
-
-                Text {
-                    visible: root.items.length === 0
-                    text: "No tray apps"
-                    color: root.st.text_dim
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-2)
-                }
-
-                Repeater {
-                    id: item_repeater
-                    model: root.items
-
-                    MenuRow {
-                        id: item_row
-                        required property var modelData
-                        required property int index
-
+                    Text {
                         Layout.fillWidth: true
-                        height: Style.px(26)
-                        selected: item_row.index === root.selected
+                        Layout.topMargin: Math.round(Style.px(14))
+                        Layout.bottomMargin: Math.round(Style.px(14))
+                        visible: root.items.length === 0
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "No tray apps"
+                        color: Style.text_dim
+                        font.family: Style.font_family
+                        font.pixelSize: Style.fs(-1)
+                    }
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 6 + item_row.inset
-                            anchors.rightMargin: 6 + item_row.key_space
-                            spacing: 8
-
-                            IconImage {
-                                Layout.preferredWidth: 16
-                                Layout.preferredHeight: 16
-                                implicitSize: 16
-                                source: item_row.modelData.icon
-                            }
-
-                            RowLabel {
-                                label: root.app_name(item_row.modelData)
-                                color: item_row.fg(root.st.text_fg)
-                                font.family: root.st.font_family
-                                font.pixelSize: root.st.fs(-1)
-                            }
-
-                            RowLabel {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                wrapMode: Text.NoWrap
-                                label: root.detail(item_row.modelData)
-                                color: item_row.fg(root.st.text_dim)
-                                font.family: root.st.font_family
-                                font.pixelSize: root.st.fs(-3)
-                            }
+                    ReticleTrayGrid {
+                        id: reticle_grid
+                        Layout.fillWidth: true
+                        visible: root.items.length > 0
+                        popup: root
+                        full_width: reticle_column.width
+                        cells: root.items
+                        selected: root.selected
+                        cursor_shown: !root.menu_shown
+                        onActivated: index => {
+                            root.selected = index;
+                            root.activate_row(root.items[index]);
                         }
+                        onMenu_requested: index => {
+                            root.open_menu_inline(index);
+                            ThemeAudio.play("confirm");
+                        }
+                        onSecondary: index => {
+                            root.items[index].secondaryActivate();
+                            ThemeAudio.play("confirm");
+                            Popups.close();
+                        }
+                    }
+                }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                            onClicked: mouse => {
-                                root.selected = item_row.index;
-                                if (mouse.button === Qt.RightButton) {
-                                    root.open_menu(item_row.modelData, item_row);
-                                    ThemeAudio.play("confirm");
-                                } else if (mouse.button === Qt.MiddleButton) {
-                                    item_row.modelData.secondaryActivate();
-                                    ThemeAudio.play("confirm");
-                                    Popups.close();
-                                } else {
-                                    root.activate_row(item_row.modelData);
+                ColumnLayout {
+                    id: main_column
+                    visible: !root.reticle_layout
+                    width: scroller.width
+                    spacing: 2
+
+                    Text {
+                        visible: root.items.length === 0
+                        text: "No tray apps"
+                        color: root.st.text_dim
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-2)
+                    }
+
+                    Repeater {
+                        id: item_repeater
+                        model: root.items
+
+                        MenuRow {
+                            id: item_row
+                            required property var modelData
+                            required property int index
+
+                            Layout.fillWidth: true
+                            height: Style.px(26)
+                            selected: item_row.index === root.selected
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 6 + item_row.inset
+                                anchors.rightMargin: 6 + item_row.key_space
+                                spacing: 8
+
+                                IconImage {
+                                    Layout.preferredWidth: 16
+                                    Layout.preferredHeight: 16
+                                    implicitSize: 16
+                                    source: item_row.modelData.icon
+                                }
+
+                                RowLabel {
+                                    label: root.app_name(item_row.modelData)
+                                    color: item_row.fg(root.st.text_fg)
+                                    font.family: root.st.font_family
+                                    font.pixelSize: root.st.fs(-1)
+                                }
+
+                                RowLabel {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    wrapMode: Text.NoWrap
+                                    label: root.detail(item_row.modelData)
+                                    color: item_row.fg(root.st.text_dim)
+                                    font.family: root.st.font_family
+                                    font.pixelSize: root.st.fs(-3)
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                onClicked: mouse => {
+                                    root.selected = item_row.index;
+                                    if (mouse.button === Qt.RightButton) {
+                                        root.open_menu(item_row.modelData);
+                                        ThemeAudio.play("confirm");
+                                    } else if (mouse.button === Qt.MiddleButton) {
+                                        item_row.modelData.secondaryActivate();
+                                        ThemeAudio.play("confirm");
+                                        Popups.close();
+                                    } else {
+                                        root.activate_row(item_row.modelData);
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
+                    TrayInlineMenu {
+                        id: menu_view
+                        Layout.fillWidth: true
+                        visible: root.menu_shown
+                        classic: !root.reticle_layout
+                        st: root.st
+                        title: root.menu_title
+                        rows: root.menu_rows
+                        selected: root.menu_selected
+                        onActivated: index => root.menu_activate(index)
+                    }
             }
         }
 
