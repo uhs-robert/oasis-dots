@@ -244,6 +244,7 @@ Item {
         st: root.st
         progress: root.open_progress
         running: root.open_running
+        source_item: glow_layer
         inset: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
     }
 }

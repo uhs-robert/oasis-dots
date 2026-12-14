@@ -36,7 +36,7 @@ def run_qs(scenario, root_dir):
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
     # The same layout as the real tree, so LockOn's relative import of OpenEffects.js and the host's open/ folder resolve.
-    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/OpenFx.qml", "ui/frames/open/MemcardFx.qml"):
+    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/OpenFx.qml", "ui/frames/open/BootFadeFx.qml", "ui/frames/open/posterize.frag.qsb"):
         os.makedirs(os.path.dirname(os.path.join(cfg, rel)), exist_ok=True)
         shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
@@ -139,13 +139,12 @@ def judge_fx_out(playing_at, rest_at):
     ]
 
 
-def judge_memcard_runs(samples):
+def judge_bootfade_runs(samples):
     early, mid, end = sample(samples, 20), sample(samples, 150), sample(samples, 450)
-    # 354 x 500 px: the cell grows past its 24 px floor, so the grid stays near the 220 block cap.
+    # 360 ms in five steps: the first step is the darkest, and by 150 ms the run is in the second or third.
     return (
-        expect("playing at 20 ms", fx_playing(early), early)
-        + expect("playing at 150 ms", fx_playing(mid) and 0.2 < mid["open"] < 0.8, mid)
-        + expect("near 220 blocks", 150 <= mid["blocks"] <= 260, mid)
+        expect("first step at 20 ms", fx_playing(early) and early["step"] == 0, early)
+        + expect("a later step at 150 ms", fx_playing(mid) and 1 <= mid["step"] <= 3, mid)
         + expect("at rest at 450 ms", at_rest(end), end)
     )
 
@@ -201,11 +200,11 @@ SCENARIOS = {
     "fx_drawer_ok": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 100)), sample(samples, 100)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
     "fx_drawer_excluded": judge_fx_rests([100, 300]),
     "fx_drawer_appears": judge_fx_out(60, [150, 500]),
-    "memcard_runs": judge_memcard_runs,
-    "memcard_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 100)), sample(samples, 100)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
-    "memcard_battery": judge_fx_rests([100, 450]),
-    "memcard_scale_zero": judge_fx_rests([100, 450]),
-    "memcard_hidden": judge_fx_rests([100, 450]),
+    "bootfade_runs": judge_bootfade_runs,
+    "bootfade_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 100)), sample(samples, 100)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "bootfade_battery": judge_fx_rests([100, 450]),
+    "bootfade_scale_zero": judge_fx_rests([100, 450]),
+    "bootfade_hidden": judge_fx_rests([100, 450]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
