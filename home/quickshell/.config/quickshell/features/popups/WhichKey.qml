@@ -121,12 +121,11 @@ PanelWindow {
         }
     }
 
-    // Floating only: a drawer draws no brackets. Runs faster than a module popup, which has more to take in.
+    // Floating only: a drawer draws no brackets. Plays at a module popup's timing.
     LockOn {
         id: lockon_state
         st: Style
         eligible: !root.drawer
-        anim_scale: 0.4
     }
     // A window that is not mapped always rests settled.
     onVisibleChanged: if (!root.visible) lockon_state.finish()
