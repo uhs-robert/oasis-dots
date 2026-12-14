@@ -855,7 +855,10 @@ tray() {
   local -a opts=()
   while (($# > 0)); do
     case $1 in
-    --items | --long) opts+=("$1" "${2?$1 needs a value}") ;;
+    --items | --long)
+      [[ ${2?$1 needs a value} =~ ^[0-9]+$ ]] || die "$1 needs a whole number, got '$2'"
+      opts+=("$1" "$2")
+      ;;
     *) die "unknown tray option '$1'" ;;
     esac
     shift 2
