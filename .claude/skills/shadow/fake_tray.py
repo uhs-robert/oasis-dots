@@ -8,13 +8,19 @@ a menu pick reached the app. Only shadow.sh starts it, with the shadow's private
 Each app has its own bus connection, as real apps do: Quickshell drops only one item when a connection that
 registered several goes away, so a shared connection would leave stale items behind.
 
+With --window, Activate maps a small foot window whose app id is the item id, the way a real app hidden to the tray
+shows its window when activated, so the bar's refocus has a window to find. A second Activate while it lives does
+nothing, as a real app that already has a window would not map another.
+
 SIGUSR1 gives every "Open" entry a new id and announces a new layout, so the bar rebuilds that entry the way a real
 app's menu refresh does. SIGUSR2 closes the first app's connection, so its item leaves the tray as when an app quits.
 """
 
 import argparse
 import os
+import shutil
 import signal
+import subprocess
 import sys
 
 import gi
@@ -77,6 +83,9 @@ APPS = [
 ]
 
 
+WITH_WINDOW = False
+
+
 def label(text):
     return {"label": V("s", text)}
 
@@ -111,6 +120,7 @@ class Item:
         self.has_menu = has_menu
         self.revision = 1
         self.extra = extra
+        self.window = None
         self.menu = new_menu(1, extra)
         item_info = Gio.DBusNodeInfo.new_for_xml(ITEM_XML)
         conn.register_object(self.path, item_info.interfaces[0], self.item_call, self.item_get, None)
@@ -131,7 +141,20 @@ class Item:
 
     def item_call(self, _conn, _sender, _path, _iface, method, _params, invocation):
         print("item", self.ident, method, flush=True)
+        if method == "Activate" and WITH_WINDOW:
+            self.map_window()
         invocation.return_value(None)
+
+    def map_window(self):
+        if self.window and self.window.poll() is None:
+            return
+        self.window = subprocess.Popen(
+            ["foot", "--app-id", self.ident, "--title", self.title, "sleep", "infinity"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        print("window", self.ident, "mapped by foot pid", self.window.pid, flush=True)
 
     def layout(self, node):
         props, kids = self.menu[node]
@@ -176,7 +199,13 @@ def main():
     parser = argparse.ArgumentParser(description="Fake tray apps for the shadow bar")
     parser.add_argument("--items", type=int, default=6, choices=range(1, len(APPS) + 1), help="how many apps")
     parser.add_argument("--long", type=int, default=0, help="extra menu entries on the first app, for a menu taller than the screen")
+    parser.add_argument("--window", action="store_true", help="Activate maps a foot window with the item id as app id")
     args = parser.parse_args()
+    global WITH_WINDOW
+    WITH_WINDOW = args.window
+    if WITH_WINDOW and not shutil.which("foot"):
+        print("fake_tray: --window needs foot on PATH", file=sys.stderr)
+        return 2
 
     # The one thing this script must never do is register tray apps on the owner's session bus.
     runtime = os.environ.get("XDG_RUNTIME_DIR", "")
