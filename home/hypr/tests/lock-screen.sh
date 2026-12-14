@@ -489,7 +489,8 @@ for odd in '4' 'null' '{"LOCK":true}' '"LOCK"' 'true'; do
 done
 hyprctl_json='{"LOCK":true}' compositor_expect "monitors is an object" 2 yes compositor-locked
 hyprctl_json='[4]' compositor_expect "a monitor that is a number" 2 yes compositor-locked
-hyprctl_json='[{"name":"A","solitaryBlockedBy":[4,5]}]' compositor_expect "blockers that are numbers hold no LOCK" 1 yes compositor-locked
+hyprctl_json='[{"name":"A","solitaryBlockedBy":[4,5]}]' compositor_expect "blockers that are numbers" 2 yes compositor-locked
+hyprctl_json='[{"name":"A","solitaryBlockedBy":["LOCK",4]}]' compositor_expect "a number among the blockers" 2 yes compositor-locked
 # clear-stale: the flag goes only on the clear "no lock" answer. The race with a lock starting between the check and the
 # clear is closed by the bar being stale (it cannot start one) and by the one check deciding the clear; nothing here unlocks.
 hyprctl_json=$unlocked_json compositor_expect "no LOCK: flag cleared" 0 no clear-stale
@@ -497,6 +498,14 @@ hyprctl_json=$lock_json compositor_expect "LOCK: flag kept, exit 1" 1 yes clear-
 hypr_live_status=1 compositor_expect "no live instance: flag kept, exit 2" 2 yes clear-stale
 hyprctl_status=1 compositor_expect "hyprctl fails: flag kept, exit 2" 2 yes clear-stale
 hyprctl_json='[{"name":"A"}]' compositor_expect "the field is gone: flag kept, exit 2" 2 yes clear-stale
+# A hyprlock starter holds qs-hyprlock.lock: the check is skipped, the flag stays, and Hyprland is not asked.
+exec 8>"$work/runtime/qs-hyprlock.lock"
+flock -n 8
+hyprctl_json=$unlocked_json compositor_expect "a hyprlock starter holds the mutex: flag kept, exit 2" 2 yes clear-stale
+checks=$((checks + 1))
+[ ! -s "$log" ] || { failures=$((failures + 1)); printf 'FAIL clear-stale asked Hyprland while the mutex was held\n%s\n' "$(cat "$log")" >&2; }
+exec 8>&-
+hyprctl_json=$unlocked_json compositor_expect "mutex released: flag cleared again" 0 no clear-stale
 
 echo "$((checks - failures))/$checks passed"
 exit $((failures ? 1 : 0))

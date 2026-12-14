@@ -68,7 +68,7 @@ compositor_locked() {
   # shellcheck disable=SC2163 # each line is NAME=value, which export takes whole
   while IFS= read -r line; do export "$line"; done <<<"$live"
   monitors=$(timeout 3 hyprctl -j monitors 2>/dev/null) || return 2
-  jq -e 'type == "array" and length > 0 and all(.[]; (.solitaryBlockedBy | type) == "array")' <<<"$monitors" >/dev/null 2>&1 || return 2
+  jq -e 'type == "array" and length > 0 and all(.[]; (.solitaryBlockedBy | type) == "array" and all(.solitaryBlockedBy[]; type == "string"))' <<<"$monitors" >/dev/null 2>&1 || return 2
   # jq -e: 0 true, 1 false or null, anything else is an error, which must not read as "not locked".
   local status=0
   jq -e 'any(.[]; .solitaryBlockedBy | index("LOCK") != null)' <<<"$monitors" >/dev/null 2>&1 || status=$?
@@ -89,6 +89,10 @@ compositor-locked) compositor_locked ;;
 # itself, so at worst a bar restarted behind it does not relock if that hyprlock later crashes (lock-flag hyprlock
 # rewrites the flag in that case).
 clear-stale)
+  # The mutex of the hyprlock starters: one starting now may be about to hold the lock, so the check could be stale by the
+  # time the flag goes. Held means cannot tell, and the flag stays.
+  exec 9>"$run/qs-hyprlock.lock"
+  flock -n 9 || exit 2
   compositor_locked
   case $? in
   1) rm -f "$flag" ;;
