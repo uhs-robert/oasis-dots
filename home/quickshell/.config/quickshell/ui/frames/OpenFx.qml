@@ -12,7 +12,7 @@ Loader {
     property real progress: 1
     property bool running: false
     property real inset: 0
-    // The item whose picture a posterizing or distorting effect reads (the frame's content layer).
+    // The item whose picture an effect reads, the frame's content layer.
     property Item source_item: null
     property var registry: OpenEffects.rows
 

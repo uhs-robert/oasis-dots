@@ -68,18 +68,16 @@ t("the host is the last child of the frame and sits inside its clip, margin 0 in
   assert.match(host, /active: root\.running && root\.visible && root\.file !== ""/, "inactive at rest, hidden or without a file");
 });
 
-t("bootfade and static are registered with their own length, drawer play and start time", () => {
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.bootfade)), { file: "BootFadeFx.qml", ms: 360, drawer: true, at_open: false });
+t("the static is registered with its own length, drawer play and start time", () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.static)), { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true });
   assert.strictEqual(O.at_open("static"), true);
-  assert.strictEqual(O.at_open("bootfade"), false);
   assert.strictEqual(O.at_open("lockon"), false);
   assert.strictEqual(O.at_open("nope"), false);
-  assert.match(style, /open_effect: \{[^}]*bootfade: "Boot fade"[^}]*static: "Static"/);
+  assert.match(style, /open_effect: \{[^}]*static: "Static"/);
 });
 
-t("PS1 sets bootfade, GoldenEye sets static and open_fx is gone", () => {
-  assert.match(read("styles/ps1/tokens.js"), /open_effect: "bootfade"/);
+t("GoldenEye sets static, PS1 sets none and open_fx is gone", () => {
+  assert.doesNotMatch(read("styles/ps1/tokens.js"), /open_effect/);
   assert.match(read("styles/goldeneye/tokens.js"), /open_effect: "static"/);
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
   const left = walk(root).concat(walk(__dirname)).filter(f => /\.(qml|js|py)$/.test(f) && f !== __filename && /\bopen_fx\b/.test(fs.readFileSync(f, "utf8")));
@@ -87,16 +85,9 @@ t("PS1 sets bootfade, GoldenEye sets static and open_fx is gone", () => {
   assert.doesNotMatch(read("ui/frames/OpenFx.qml"), /qs-path: optional/, "the open/ folder holds effect files now");
 });
 
-t("the boot fade is a posterize shader over the frame's content layer, and the static effect covers the panel's inner screen", () => {
-  const fade = read("ui/frames/open/BootFadeFx.qml");
-  assert.match(fade, /depths: \[2, 3, 4, 8, 0\]/, "colour depth rises 2, 3, 4, 8 levels, then the full depth");
-  assert.match(fade, /brightness: \[0\.35, 0\.55, 0\.75, 0\.9, 1\]/);
-  assert.match(fade, /Math\.floor\(root\.progress \* root\.depths\.length\)/, "stepped, no smooth ramp");
-  assert.doesNotMatch(fade, /Animation|Timer/);
-  assert.match(read("ui/frames/open/posterize.frag"), /floor\(rgb \* \(levels - 1\.0\) \+ 0\.5\) \/ \(levels - 1\.0\)/);
-  assert.ok(fs.existsSync(path.join(root, "ui/frames/open/posterize.frag.qsb")));
-  assert.match(read("features/popups/frames/StyledFrame.qml"), /source_item: glow_layer/, "the host hands the effect the content layer");
-  assert.ok(!fs.existsSync(path.join(root, "ui/frames/open/MemcardFx.qml")), "memcard is gone");
+t("the static effect covers the panel's inner screen, and the host hands effects the content layer", () => {
+  assert.match(read("features/popups/frames/StyledFrame.qml"), /source_item: glow_layer/);
+  assert.match(read("ui/frames/OpenFx.qml"), /property: "source_item"/);
   const burst = read("ui/frames/open/StaticFx.qml");
   assert.match(burst, /anchors\.margins: root\.inset/);
   assert.doesNotMatch(burst, /Animation|Timer/);
