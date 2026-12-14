@@ -8,11 +8,13 @@ import qs.ui.frames
 import "ReticleTray.js" as Pt
 import "../../ui/frames/Corners.js" as Corners
 
-// The tray grid: boxed icon cells in three columns (two where a cell would fall under Pt.min_cell_width), the way a phone
-// dock reads, with the app name and its status under the icon. Each cell takes the style's own frame look: its border,
-// corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset). A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a
-// changing icon or tooltip updates its cell instead of rebuilding them all, and the popup keeps the cursor and the
-// keys. Cells keep a third of the width, so one app does not stretch across the popup. A left click calls `activated`, a right click `menu_requested`, a middle click `secondary`.
+// The tray grid: boxed icon cells in three columns (two where a cell cannot fit an app name, see `columns`), the way a
+// phone dock reads, with the app name and its status under the icon. Each cell takes the style's own frame look: its
+// border, corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset).
+// A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a changing icon or
+// tooltip updates its cell instead of rebuilding them all, and the popup keeps the cursor and the keys.
+// Cells keep a third of the width, so one app does not stretch across the popup.
+// A left click calls `activated`, a right click `menu_requested`, a middle click `secondary`.
 GridLayout {
     id: root
 
@@ -70,9 +72,11 @@ GridLayout {
 
             // The style's border, or a faint line where it has none and no inner ring either (ps2, gameboy).
             readonly property real edge: Style.frame_border_width > 0 ? Style.frame_border_width : root.ring > 0 ? 0 : 1
-            // The cursor needs a line of its own where the style draws none (NES keeps only its inner ring).
-            readonly property real line: cell.picked ? Math.max(cell.edge, 2) : cell.edge
-            readonly property color edge_color: cell.picked ? Style.text_accent : area.containsMouse ? Style.text_fg : Style.frame_border_width > 0 && Style.frame_border_color.a > 0 ? Style.frame_border_color : Qt.alpha(Style.text_fg, 0.4)
+            // The cursor needs a line of its own only where the style draws no border (NES keeps just its inner ring).
+            readonly property real line: cell.picked && cell.edge === 0 ? 2 : cell.edge
+            // Reticle keeps its faint ink line: its frame_border_color is fainter than the boxes always drew.
+            readonly property bool own_border: Style.frame_border_width > 0 && Style.frame_border_color.a > 0 && Style.popup_layout !== "reticle"
+            readonly property color edge_color: cell.picked ? Style.text_accent : area.containsMouse ? Style.text_fg : cell.own_border ? Style.frame_border_color : Qt.alpha(Style.text_fg, 0.4)
             // The frame's corner profile where it is drawn or one was picked, else the style's own rounding (frame_radius), so
             // Reticle's boxes stay square until a Corner style is chosen. Small cells cap the radius.
             readonly property bool profiled: Style.screen_frame_on || Style.corner_style_chosen
