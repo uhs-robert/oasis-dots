@@ -45,7 +45,10 @@ def run_qs(scenario, root_dir):
     )
     for name in ("state", "run", "home"):
         os.makedirs(os.path.join(root_dir, name), mode=0o700, exist_ok=True)
-    proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
+    try:
+        proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30, check=False)
+    except subprocess.TimeoutExpired:
+        return None, "qs did not finish within 30 s"
     out = "qs exit code %d\n" % proc.returncode + proc.stdout + proc.stderr
     try:
         with open(os.path.join(root_dir, "state", "result.json")) as f:
