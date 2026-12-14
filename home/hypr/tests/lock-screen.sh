@@ -49,13 +49,14 @@ for name in pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl log
   ln -s "$work/logger" "$stubs/$name"
 done
 # The lock-flag lock-screen.sh calls: $COMPOSITOR_STATUS answers compositor-locked (0 locked, 1 not locked, 2 cannot
-# tell), and hyprlock-running answers like the pidof stub, unlogged. Its hyprlock run is timed by the real-time case.
+# tell, after $COMPOSITOR_SLEEP real seconds, the 3s limit of the real one), and hyprlock-running answers like the pidof stub, unlogged. Its hyprlock run is timed by the real-time case.
 cat >"$flag_script" <<'STUB'
 #!/usr/bin/env bash
 [ "$1" = hyprlock-running ] && exec pidof hyprlock >/dev/null
 printf -v args ' [%s]' "$@"
 echo "${0##*/}$args" >>"$LOG"
 [ "$1" = hyprlock ] && echo "$EPOCHREALTIME" >"$WORK/hyprlock-at"
+[ "$1" = compositor-locked ] && [ -n "${COMPOSITOR_SLEEP:-}" ] && "$REAL_SLEEP" "$COMPOSITOR_SLEEP"
 [ "$1" = compositor-locked ] && exit "$COMPOSITOR_STATUS"
 exit 0
 STUB
@@ -227,7 +228,7 @@ run_case() {
   env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
     QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE="$hypr_sig" \
     WAYLAND_DISPLAY=wayland-1 HYPRLOCK_PIDS="$hyprlock_pids" \
-    COMPOSITOR_STATUS="$compositor_status" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
+    COMPOSITOR_STATUS="$compositor_status" COMPOSITOR_SLEEP="${compositor_sleep:-}" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
     BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
     LOCK_DURING_RESTART="${lock_during_restart:-}" bash "$target" "$@" </dev/null >"$work/stdout" 2>/dev/null
   code=$?
@@ -320,6 +321,32 @@ if [ ! -f "$work/hyprlock-at" ] || [ "$elapsed_ms" -ge 4300 ]; then
 else
   echo "hung bar: hyprlock after ${elapsed_ms} ms"
 fi
+
+# Before sleep (--auto) the whole lock must reach hyprlock inside logind's 5s delay, so a query whose limit no longer
+# fits the 4s budget is skipped. A slow bar (2.25s spent) plus a slow Hyprland check (3s limit) is that case.
+# slow_bar_case <name> <expected log> [args]: times the start of hyprlock into $elapsed_ms.
+slow_bar_case() {
+  local name=$1
+  real_time=1 compositor_status=1 compositor_sleep=3 replies="hang hang secure secure" expect "$@"
+  read -r started <"$work/started-at"
+  fell_back=$started
+  [ -f "$work/hyprlock-at" ] && read -r fell_back <"$work/hyprlock-at"
+  elapsed_ms=$(((${fell_back/./} - ${started/./}) / 1000))
+  echo "$name: hyprlock after ${elapsed_ms} ms"
+}
+slow_log=("$ask" "$state" "$wait_step" "$state" "$state")
+slow_bar_case "slow bar, slow Hyprland, before sleep: hyprlock without the Hyprland check" \
+  "$(lines "ipc call lock lock_auto" "${slow_log[@]:1}" "$hyprlock")" --auto
+checks=$((checks + 1))
+if [ ! -f "$work/hyprlock-at" ] || [ "$elapsed_ms" -ge 4000 ]; then
+  failures=$((failures + 1))
+  echo "FAIL before sleep: hyprlock started after ${elapsed_ms} ms, not under 4000" >&2
+fi
+slow_bar_case "same slow path, not before sleep: no budget, Hyprland asked" \
+  "$(lines "${slow_log[@]}" "$compositor" "$no_lock_log" "$hyprlock")"
+# A fast bar leaves the whole budget, so the Hyprland check runs before sleep as well.
+real_time=1 compositor_status=1 compositor_sleep=3 replies="locked secure" expect "fast bar, slow Hyprland, before sleep: checked as before" \
+  "$(lines "ipc call lock lock_auto" "$state" "$compositor" "$no_lock_log" "$hyprlock")" --auto
 
 # Without Quickshell's lock-flag there is no bar to restart: hyprlock runs from lock-screen.sh, still only one.
 "$real_mv" "$flag_script" "$flag_script.off"
