@@ -65,6 +65,7 @@ Popup {
     onMenu_rowsChanged: {
         if (!root.menu_inline) return;
         if (root.menu_selected < 0 || root.menu_selected >= root.menu_rows.length || !Pt.selectable(root.menu_rows[root.menu_selected])) root.menu_selected = Pt.first_row(root.menu_rows);
+        root.reveal_later();
     }
 
     // The delegate under the cursor: the open menu's row, a grid cell, or an app row in the classic list.
@@ -245,7 +246,13 @@ Popup {
             } else if (key === Qt.Key_H || key === Qt.Key_Left || key === Qt.Key_Escape) {
                 root.menu_back();
             } else if (plain && key >= Qt.Key_1 && key <= Qt.Key_9) {
-                root.menu_activate(Pt.pick_row(rows, key - Qt.Key_0));
+                // Revealed before the activation, which anchors a submenu flyout to the row.
+                const index = Pt.pick_row(rows, key - Qt.Key_0);
+                if (index >= 0) {
+                    root.menu_selected = index;
+                    root.reveal_selected();
+                }
+                root.menu_activate(index);
             } else {
                 return false;
             }
@@ -312,6 +319,7 @@ Popup {
             boundsBehavior: Flickable.StopAtBounds
             // Keys and the wheel step the popup's cursor; the Flickable only follows it.
             interactive: false
+            onContentHeightChanged: root.reveal_later()
 
             ColumnLayout {
                 id: reticle_column
