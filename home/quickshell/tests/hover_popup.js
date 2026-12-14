@@ -1043,6 +1043,15 @@ t("the bracket lock-on is gated, skipped on a swap and always ends at the settle
   assert.match(popup.match(/id: open_anim[\s\S]*?\n    \}\n/)[0], /ScriptAction \{ script: root\.start_lockon\(\) \}/);
 });
 
+t("the which-key lock-on settles on hide_now, onClosed and a payload on an open overlay, and is floating only", () => {
+  const wk = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/WhichKey.qml"), "utf8");
+  assert.match(wk, /id: lockon_state\s*st: Style\s*eligible: !root\.drawer/, "a drawer draws no brackets");
+  assert.match(wk.match(/function hide_now\(\)[\s\S]*?\n    \}\n/)[0], /lockon_state\.finish\(\)/);
+  assert.match(wk.match(/onClosed: \{[\s\S]*?\n        \}/)[0], /lockon_state\.finish\(\)/);
+  const open = wk.match(/function open_now\(\)[\s\S]*?\n    \}\n/)[0];
+  assert.match(open, /if \(was_open\) lockon_state\.finish\(\);\s*else lockon_state\.start\(false\);/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }
