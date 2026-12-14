@@ -6,7 +6,7 @@
 // "lockon" is drawn by FrameTicks and the content fade, and keeps its timing in the style's lockon_ms.
 var rows = {
     lockon: { file: "", ms: 0, drawer: false, at_open: false },
-    memcard: { file: "MemcardFx.qml", ms: 300, drawer: true, at_open: false },
+    bootfade: { file: "BootFadeFx.qml", ms: 360, drawer: true, at_open: false },
     static: { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true }
 };
 

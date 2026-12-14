@@ -25,10 +25,8 @@ ShellRoot {
         property int lockon_ms: 400
         property int lockon_content_delay: 100
         property int lockon_content_ms: 200
-        // What the memcard effect reads.
-        property color accent_color: "#7fa3c9"
+        // What the bootfade effect reads.
         property color frame_color: "#060d16"
-        property color frame_shade: "#101c2d"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
@@ -107,12 +105,12 @@ ShellRoot {
         fx_drawer_ok: { open_effect: "probe", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
         fx_drawer_excluded: { open_effect: "probe_flat", drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
         // A drawer appearing mid-play on a kind that does not draw in one settles it.
-        // The shipped memcard kind in a drawer and out of one, with its block count capped near 220.
-        memcard_runs: { open_effect: "memcard", actions: [[0, "start"]], sample: [20, 150, 450], end: 500 },
-        memcard_drawer: { open_effect: "memcard", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
-        memcard_battery: { open_effect: "memcard", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 450], end: 500 },
-        memcard_scale_zero: { open_effect: "memcard", anim_scale: 0, actions: [[0, "start"]], sample: [100, 450], end: 500 },
-        memcard_hidden: { open_effect: "memcard", hidden: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        // The shipped bootfade kind, with its step sampled early and late in the run.
+        bootfade_runs: { open_effect: "bootfade", actions: [[0, "start"]], sample: [20, 150, 450], end: 500 },
+        bootfade_drawer: { open_effect: "bootfade", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        bootfade_battery: { open_effect: "bootfade", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 450], end: 500 },
+        bootfade_scale_zero: { open_effect: "bootfade", anim_scale: 0, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        bootfade_hidden: { open_effect: "bootfade", hidden: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
         // A kind whose row says at_open ignores the late start and plays from start_open; a late kind ignores start_open.
         open_late_start: { open_effect: "probe_open", actions: [[0, "start"]], sample: [50, 300], end: 350 },
         open_start: { open_effect: "probe_open", actions: [[0, "start_open"]], sample: [100, 450], end: 500 },
@@ -169,7 +167,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, blocks: host.item && host.item.cols !== undefined ? host.item.cols * host.item.rows : -1 }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, step: host.item && host.item.step !== undefined ? host.item.step : -1 }])
         }
     }
 
