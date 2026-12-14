@@ -495,6 +495,18 @@ start) [ -z "\${STUB_BAR_START_STATUS:-}" ] || exit "\$STUB_BAR_START_STATUS"; e
 esac
 STUB
 chmod +x "$fake_home/.config/hypr/scripts/restart-bar.sh"
+# The lock-flag the restart asks whether Hyprland shows a lock: $e2e/clear_stale_status is its answer to clear-stale (0 stale
+# and flag cleared, 1 locked, 2 cannot tell; absent means 1), and a stale answer is logged as the flag being cleared.
+mkdir -p "$fake_home/.config/quickshell/scripts"
+cat >"$fake_home/.config/quickshell/scripts/lock-flag" <<STUB
+#!/usr/bin/env bash
+echo "lock-flag \$*" >>"\$SHIP_LOG"
+[ "\$1" = clear-stale ] || exit 0
+status=\$(cat "$e2e/clear_stale_status" 2>/dev/null || echo 1)
+[ "\$status" != 0 ] || echo "flag cleared" >>"\$SHIP_LOG"
+exit "\$status"
+STUB
+chmod +x "$fake_home/.config/quickshell/scripts/lock-flag"
 printf 'live\n' >"$STUB_LIVE_SIGS"
 migrate_step='just migrate-quickshell-state held'
 migrate_ship() {
@@ -609,11 +621,23 @@ answers_ship() {
 answers_ship "Not ready to accept queries yet." weird unlocked
 check "an odd answer, then unlocked, restarts the bar" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 3 ]]"
 answers_ship secure
-check "secure restarts the bar and says the screen is locked" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && grep -q \"screen is locked (lock state 'secure')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
+check "secure with Hyprland showing the lock restarts the bar and says the screen is locked" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && grep -q \"screen is locked (lock state 'secure', Hyprland shows the lock)\" '$e2e/out' && ! logged 'flag cleared' && [[ \$(<$e2e/calls) == 1 ]]"
+# #1889: the bar reads locked with no lock in Hyprland. The flag is cleared before the restart, so the new bar does not relock.
+for stale_state in secure handed-off; do
+  echo 0 >"$e2e/clear_stale_status"
+  answers_ship $stale_state
+  check "$stale_state with no lock in Hyprland clears the flag, then restarts without a relock" "[[ $? == 0 ]] && logged 'flag cleared' && logged 'restart-bar stop' && ((\$(line_of 'flag cleared') < \$(line_of 'restart-bar stop'))) && grep -q \"lock state '$stale_state' is stale\" '$e2e/out'"
+done
+echo 2 >"$e2e/clear_stale_status"
+answers_ship secure
+check "secure with Hyprland unable to say is treated as locked: flag kept, restart, says so" "[[ $? == 0 ]] && ! logged 'flag cleared' && logged 'restart-bar stop' && grep -q 'Hyprland cannot say' '$e2e/out'"
+rm -f "$e2e/clear_stale_status"
+answers_ship unlocked
+check "unlocked asks nothing of lock-flag" "[[ $? == 0 ]] && ! logged 'lock-flag clear-stale' && logged 'restart-bar stop'"
 answers_ship pending secure
 check "pending is retried, then secure restarts" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 2 ]]"
 answers_ship handed-off
-check "handed-off restarts the bar at once" "[[ $? == 0 ]] && logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'handed-off')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
+check "handed-off restarts the bar at once" "[[ $? == 0 ]] && logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'handed-off', Hyprland shows the lock)\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
 # The pending window: the lock flag is written only after the compositor confirms the lock, so a restart there would come back unlocked.
 answers_ship pending
 check "pending that never settles still refuses the restart, naming the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"never settled (last answer 'pending')\" '$e2e/out' && [[ \$(<$e2e/calls) == 15 ]]"

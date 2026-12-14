@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tracks a Quickshell session lock across qs restarts, so a new qs can take over a lock whose owner died.
 # Usage: lock-flag set <qs pid> | clear | check <qs pid> | hyprlock [<qs pid>] | restart-bar [<qs pid>] | restart-locked [<qs pid>]
+#        | compositor-locked | clear-stale
 run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 flag="$run/qs-session-locked"
 sig=${HYPRLAND_INSTANCE_SIGNATURE:-}
@@ -53,12 +54,46 @@ restart_handed_off() {
   [ -n "$1" ] || logger -t lock-flag "no default-config bar reads handed-off; nothing restarted"
 }
 
+# Whether Hyprland itself holds the session lock, for callers that doubt the bar's `lock state`. Exit 0: locked. 1: clearly
+# not locked. 2: cannot tell. Callers treat 2 as locked.
+# Hyprland 0.57 has no lock query, but `hyprctl -j monitors` lists `solitaryBlockedBy` per monitor, and it holds "LOCK"
+# on every monitor while the session is locked, whoever holds the lock (the bar or a hyprlock that took over). That field
+# is undocumented: tests/run.sh checks it against a real nested Hyprland, and a monitor list without the field on any
+# monitor answers 2 here, never 1, so a Hyprland that drops it fails safe.
+# The signature comes from hypr-live, never from the environment: a stale one would read another (or no) instance.
+compositor_locked() {
+  local live line monitors hypr_live
+  hypr_live=$(command -v hypr-live) || hypr_live=$HOME/.local/bin/hypr-live
+  live=$(timeout 5 "$hypr_live" --env 2>/dev/null) || return 2
+  # shellcheck disable=SC2163 # each line is NAME=value, which export takes whole
+  while IFS= read -r line; do export "$line"; done <<<"$live"
+  monitors=$(timeout 3 hyprctl -j monitors 2>/dev/null) || return 2
+  jq -e 'type == "array" and length > 0 and all(.[]; has("solitaryBlockedBy"))' <<<"$monitors" >/dev/null 2>&1 || return 2
+  jq -e 'any(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$monitors" >/dev/null 2>&1 && return 0
+  return 1
+}
+
 case "$1" in
 set)
   [ -n "$sig" ] || exit 1
   printf '%s %s\n' "$sig" "$2" >"$flag"
   ;;
 clear) rm -f "$flag" ;;
+compositor-locked) compositor_locked ;;
+# For a caller about to restart a bar that reads locked. Exit 0: Hyprland shows no lock, so the bar is stale and its flag
+# is cleared, which keeps the new bar from relocking. 1: locked. 2: cannot tell, flag kept. The new bar relocks on 1 and 2.
+# Nothing here unlocks: the flag only tells a new bar to lock. A lock that starts between the check and the clear
+# cannot come from the stale bar (it answers `lock lock` as already locked), and one from a hyprlock holds the session
+# itself, so at worst a bar restarted behind it does not relock if that hyprlock later crashes (lock-flag hyprlock
+# rewrites the flag in that case).
+clear-stale)
+  compositor_locked
+  case $? in
+  1) rm -f "$flag" ;;
+  0) exit 1 ;;
+  *) exit 2 ;;
+  esac
+  ;;
 check)
   [ -f "$flag" ] && [ -n "$sig" ] || exit 0
   read -r owner_sig owner_pid <"$flag"

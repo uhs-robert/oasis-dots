@@ -805,11 +805,16 @@ for stub in pkill pgrep; do
 done
 # shellcheck disable=SC2016
 printf '#!/usr/bin/env bash\necho "hyprctl $HYPRLAND_INSTANCE_SIGNATURE $*" >>"$LV_CALLS"\n' >"$lv_bin/hyprctl"
+# The bar's lock state is $LV_STATE; lock-flag answers clear-stale with $LV_STALE (0 stale and cleared, 1 locked, 2 cannot tell).
+# shellcheck disable=SC2016
+printf '#!/usr/bin/env bash\necho "${LV_STATE-unlocked}"\n' >"$lv_bin/qs-ipc"
+# shellcheck disable=SC2016
+printf '#!/usr/bin/env bash\necho "lock-flag $*" >>"$LV_CALLS"\nexit "${LV_STALE:-1}"\n' >"$lv_bin/lock-flag"
 chmod +x "$lv_bin"/*
 export LV_CALLS=$root/lv_calls LV_LIVE=$root/lv_live root_dir=$root
 lv_launch() {
   : >"$LV_CALLS"
-  HYPRLAND_INSTANCE_SIGNATURE=stale PATH="$lv_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; sleep() { :; }; launch "qs -n"' _ "$here/../owner-test-bar.sh" "$lv_bin/hypr-live" 2>&1
+  HYPRLAND_INSTANCE_SIGNATURE=stale PATH="$lv_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; ipc=$3/qs-ipc; lock_flag=$3/lock-flag; sleep() { :; }; launch "qs -n"' _ "$here/../owner-test-bar.sh" "$lv_bin/hypr-live" "$lv_bin" 2>&1
 }
 # Restore from a stale shell: the reload must run on the live instance, and with none answering the link stays put.
 lv_restore() {
@@ -841,6 +846,21 @@ out=$(lv_restore)
 code=$?
 show "$out"
 check "with none answering a restore dies, keeps the record and leaves the link" "[[ $code != 0 && -e $root/lv_orig && \$(readlink $root/lv_link) == $root/lv_other ]] && ! grep -q reload '$LV_CALLS'"
+
+# #1889: the bar reads locked while Hyprland shows no lock. The flag is cleared just before the bar is replaced (never in
+# require_unlocked, which `probe` also runs), so the new bar does not relock; locked or unknown keeps it.
+touch "$LV_LIVE"
+for stale_state in secure handed-off; do
+  out=$(LV_STATE=$stale_state LV_STALE=0 lv_launch)
+  show "$out"
+  check "$stale_state, no lock in Hyprland: the flag is cleared before qs is stopped" "grep -q 'lock-flag clear-stale' '$LV_CALLS' && [[ \$(grep -n 'lock-flag' '$LV_CALLS' | cut -d: -f1) -lt \$(grep -n pkill '$LV_CALLS' | cut -d: -f1) ]] && grep -q \"lock state '$stale_state' is stale\" <<<\"\$out\""
+done
+out=$(LV_STATE=secure LV_STALE=1 lv_launch)
+check "secure, Hyprland shows the lock: the bar is replaced and says it relocks" "grep -q pkill '$LV_CALLS' && grep -q 'Hyprland shows the lock' <<<\"\$out\""
+out=$(LV_STATE=secure LV_STALE=2 lv_launch)
+check "secure, hyprctl cannot say: treated as locked, the bar is replaced" "grep -q pkill '$LV_CALLS' && grep -q 'Hyprland cannot say' <<<\"\$out\""
+out=$(LV_STATE=unlocked LV_STALE=0 lv_launch)
+check "unlocked: lock-flag is not asked" "! grep -q 'lock-flag' '$LV_CALLS' && grep -q pkill '$LV_CALLS'"
 
 echo "== restore and remove: a failing Hyprland restore is reported and keeps the claim"
 hy_restore_fails() {

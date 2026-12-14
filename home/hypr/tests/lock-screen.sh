@@ -31,11 +31,34 @@ cat >"$work/logger" <<'STUB'
 printf -v args ' [%s]' "$@"
 echo "${0##*/}$args" >>"$LOG"
 STUB
-for name in pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl loginctl logger; do
+for name in pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl loginctl logger; do
   ln -s "$work/logger" "$stubs/$name"
 done
-ln -s "$work/logger" "$flag_script"
+# The lock-flag the script calls: $CLEAR_STALE_STATUS answers clear-stale (0 stale and cleared, 1 locked, 2 cannot tell).
+cat >"$flag_script" <<'STUB'
+#!/usr/bin/env bash
+printf -v args ' [%s]' "$@"
+echo "${0##*/}$args" >>"$LOG"
+[ "$1" = clear-stale ] && exit "${CLEAR_STALE_STATUS:-1}"
+exit 0
+STUB
 ln -s "$work/logger" "$restart_bar"
+# The real lock-flag asks Hyprland through these: $HYPR_LIVE_STATUS fails the signature lookup, $HYPRCTL_STATUS fails
+# hyprctl, else it prints $HYPRCTL_JSON.
+cat >"$stubs/hypr-live" <<'STUB'
+#!/usr/bin/env bash
+echo "hypr-live $*" >>"$LOG"
+[ "${HYPR_LIVE_STATUS:-0}" = 0 ] || exit "$HYPR_LIVE_STATUS"
+echo HYPRLAND_INSTANCE_SIGNATURE=live
+echo XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+STUB
+cat >"$stubs/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+printf -v args ' [%s]' "$@"
+echo "hyprctl$args sig=$HYPRLAND_INSTANCE_SIGNATURE" >>"$LOG"
+[ "${HYPRCTL_STATUS:-0}" = 0 ] || exit "$HYPRCTL_STATUS"
+printf '%s\n' "$HYPRCTL_JSON"
+STUB
 # lock-flag reaches its bar by pid; $BAR_STATE is that bar's answer to `lock state`, $QS_LIST the default-config bars
 # `qs list` shows (restart-bar.sh restarts only those).
 cat >"$stubs/qs" <<'STUB'
@@ -87,6 +110,8 @@ limit=1
 [ "${*: -1}" = handoff ] && [ "${2##*/}" = qs-ipc ] && limit=0.5
 # The retry of a handoff that got no confirmation may wait a little longer.
 [ "${*: -1}" = handoff ] && [ "${2##*/}" = qs-ipc ] && [ "$1" = 0.75 ] && limit=0.75
+# The compositor check of lock-flag has its own limits.
+case "${2##*/}" in hypr-live | hyprctl) limit=$1 ;; esac
 [ "$1" = "$limit" ] || echo "unexpected: timeout $1 for ${*: -1}" >>"$LOG"
 [ "${REAL_TIME:-}" = 1 ] && TIME_LIMITED=1 exec "$REAL_TIMEOUT" "$@"
 shift
@@ -132,12 +157,12 @@ echo $((now + HYPRLOCK_MS * 1000000)) >"$WORK/clock"
 [ "$HYPRLOCK_EXIT" = crash ] && kill -SEGV $$
 exit "$HYPRLOCK_EXIT"
 STUB
-chmod +x "$work/logger" "$work/next-word" "$ipc" "$stubs"/*
+chmod +x "$work/logger" "$work/next-word" "$ipc" "$flag_script" "$stubs"/*
 
 PATH=$stubs:$tools
 hash -r
 
-for name in pgrep pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl hyprlock qs loginctl logger sleep timeout pidof date; do
+for name in pgrep pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl hypr-live hyprlock qs loginctl logger sleep timeout pidof date; do
   if [ "$(type -P "$name")" != "$stubs/$name" ] || [ ! -x "$stubs/$name" ]; then
     echo "ABORT: $name does not resolve to its stub" >&2
     exit 1
@@ -157,6 +182,10 @@ bar_state=""
 handoff_replies=handed-off
 qs_list='[{"pid":42}]'
 real_time=0
+clear_stale_status=1
+hypr_live_status=0
+hyprctl_status=0
+hyprctl_json=""
 
 # expect <name> <expected log> [script args]: runs the script with the settings above.
 expect() {
@@ -185,6 +214,7 @@ run_case() {
   echo "$EPOCHREALTIME" >"$work/started-at"
   env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
     QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_MS="$hyprlock_ms" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE=sig \
+    CLEAR_STALE_STATUS="$clear_stale_status" HYPR_LIVE_STATUS="$hypr_live_status" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" \
     BAR_STATE="$bar_state" HANDOFF_REPLIES="$handoff_replies" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
     bash "$target" "$@" </dev/null >/dev/null 2>&1
   code=$?
@@ -206,10 +236,30 @@ handoff_gap_hung="logger [-t] [lock-screen] [handoff got no confirmation (last r
 hyprlock_from=1 expect "hyprlock already running: nothing" ""
 qs=down expect "no bar: hyprlock" "$hyprlock"
 
+# A bar that says it is locked is checked against Hyprland (lock-flag clear-stale); only a clear "no lock" answer acts.
+clear_stale='lock-flag [clear-stale]'
+stale_log='logger [-t] [lock-screen] [bar reads locked but Hyprland shows no lock; restarting it without a relock, then locking]'
 for reply in locked secure; do
-  replies=$reply expect "bar replies $reply: done" "$ask"
+  replies=$reply expect "bar replies $reply: done" "$(lines "$ask" "$clear_stale")"
 done
-replies=locked expect "--auto asks for an auto lock" "ipc call lock lock_auto" --auto
+replies=locked expect "--auto asks for an auto lock" "$(lines "ipc call lock lock_auto" "$clear_stale")" --auto
+# Stale: the bar reads locked, Hyprland shows no lock. Restart without a relock (the check cleared the flag), then lock
+# again through the same path, which here gets "ok, secure" from the new bar. Cannot tell (2) and locked (1) change nothing.
+for reply in locked secure; do
+  clear_stale_status=0 replies="$reply unlocked ok secure" expect "stale bar replies $reply: restart, wait for the new bar, lock again" \
+    "$(lines "$ask" "$clear_stale" "$stale_log" "$restart" "$state" "$ask" "$state")"
+done
+clear_stale_status=0 replies="locked unlocked ok secure" expect "stale --auto keeps the auto lock" \
+  "$(lines "ipc call lock lock_auto" "$clear_stale" "$stale_log" "$restart" "$state" "ipc call lock lock_auto" "$state")" --auto
+# The new bar answers an error text for a moment, then unlocked: the wait reads again (bounded), then the lock goes ahead.
+clear_stale_status=0 replies="locked - Target_not_found unlocked ok secure" expect "stale: a new bar that is slow to answer is waited for" \
+  "$(lines "$ask" "$clear_stale" "$stale_log" "$restart" "$state" "$wait_step" "$state" "$wait_step" "$state" "$ask" "$state")"
+# The restarted bar still answers locked (no loop): the second pass does not check again.
+clear_stale_status=0 replies="locked unlocked locked" expect "stale twice: one restart only" \
+  "$(lines "$ask" "$clear_stale" "$stale_log" "$restart" "$state" "$ask")"
+for status in 1 2; do
+  clear_stale_status=$status replies=secure expect "clear-stale answers $status: no restart, the bar's answer stands" "$(lines "$ask" "$clear_stale")"
+done
 replies=error expect "bar replies anything else: hyprlock" "$(lines "$ask" "$hyprlock")"
 # A handed-off bar's lock guards nothing once its hyprlock exited, so it gets a fresh one, under the same guards.
 replies=handed-off expect "bar replies handed-off: hyprlock" "$(lines "$ask" "$hyprlock")"
@@ -399,6 +449,46 @@ flag_absent=1 qs_list='[{"pid":42}]' bar_state=secure flag_expect "restart-locke
 hyprlock_ms=500 bar_state=handed-off flag_expect "short hyprlock: no restart" "$(lines "$bar_handoff" "$hyprlock_only")" yes hyprlock 42
 hyprlock_ms=1500 bar_state=handed-off flag_expect "no bar pid: no ipc, no restart" "$hyprlock_only" no hyprlock
 hyprlock_from=1 flag_expect "hyprlock already running: nothing" "" yes hyprlock 42
+
+# lock-flag compositor-locked / clear-stale: Hyprland's answer decides, through the live signature from hypr-live. Anything
+# but a clear "no LOCK on a monitor list that carries the field" is exit 2 (cannot tell), which callers treat as locked.
+lock_json='[{"name":"A","solitaryBlockedBy":["LOCK"]},{"name":"B","solitaryBlockedBy":["LOCK"]}]'
+unlocked_json='[{"name":"A","solitaryBlockedBy":["WINDOWED","CANDIDATE"]},{"name":"B","solitaryBlockedBy":[]}]'
+live_calls=$(lines 'hypr-live --env' 'hyprctl [-j] [monitors] sig=live')
+# compositor_expect <name> <want exit> <want flag left> <verb>: runs the real lock-flag with a flag file present.
+compositor_expect() {
+  local name=$1 want=$2 flag_left=$3 left=no
+  rm -f "$flag_file"
+  echo "sig 42" >"$flag_file"
+  run_case "$real_flag_script" "$4"
+  [ -e "$flag_file" ] && left=yes
+  checks=$((checks + 1))
+  if [ "$code" -ne "$want" ] || [ "$left" != "$flag_left" ]; then
+    failures=$((failures + 1))
+    printf 'FAIL lock-flag %s %s: exit %s (want %s), flag left: %s (want %s)\n%s\n' "$4" "$name" "$code" "$want" "$left" "$flag_left" "$(cat "$log")" >&2
+  fi
+}
+hyprctl_json=$lock_json compositor_expect "LOCK on every monitor" 0 yes compositor-locked
+hyprctl_json='[{"name":"A","solitaryBlockedBy":["WINDOWED"]},{"name":"B","solitaryBlockedBy":["LOCK"]}]' \
+  compositor_expect "LOCK on one monitor" 0 yes compositor-locked
+hyprctl_json=$unlocked_json compositor_expect "no LOCK" 1 yes compositor-locked
+checks=$((checks + 1))
+[ "$(cat "$log")" = "$live_calls" ] || { failures=$((failures + 1)); printf 'FAIL lock-flag asks hypr-live, then hyprctl with its signature\n%s\n' "$(cat "$log")" >&2; }
+hypr_live_status=1 hyprctl_json=$unlocked_json compositor_expect "no live instance" 2 yes compositor-locked
+hyprctl_status=1 compositor_expect "hyprctl fails" 2 yes compositor-locked
+hyprctl_json="" compositor_expect "hyprctl prints nothing" 2 yes compositor-locked
+hyprctl_json='[]' compositor_expect "no monitors" 2 yes compositor-locked
+hyprctl_json='not json' compositor_expect "hyprctl prints garbage" 2 yes compositor-locked
+# A Hyprland that dropped the field would read as "no LOCK" and unlock nothing, but would clear the flag of a real lock.
+hyprctl_json='[{"name":"A"},{"name":"B"}]' compositor_expect "the field is gone" 2 yes compositor-locked
+hyprctl_json='[{"name":"A","solitaryBlockedBy":["LOCK"]},{"name":"B"}]' compositor_expect "the field is gone on one monitor" 2 yes compositor-locked
+# clear-stale: the flag goes only on the clear "no lock" answer. The race with a lock starting between the check and the
+# clear is closed by the bar being stale (it cannot start one) and by the one check deciding the clear; nothing here unlocks.
+hyprctl_json=$unlocked_json compositor_expect "no LOCK: flag cleared" 0 no clear-stale
+hyprctl_json=$lock_json compositor_expect "LOCK: flag kept, exit 1" 1 yes clear-stale
+hypr_live_status=1 compositor_expect "no live instance: flag kept, exit 2" 2 yes clear-stale
+hyprctl_status=1 compositor_expect "hyprctl fails: flag kept, exit 2" 2 yes clear-stale
+hyprctl_json='[{"name":"A"}]' compositor_expect "the field is gone: flag kept, exit 2" 2 yes clear-stale
 
 echo "$((checks - failures))/$checks passed"
 exit $((failures ? 1 : 0))

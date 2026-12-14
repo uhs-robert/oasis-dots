@@ -157,6 +157,20 @@ if ! git -C "$repo" diff --quiet "$before" "$after" -- home/hypr; then
   [[ -z ${errors//[[:space:]]/} ]] || die "Hyprland config errors after reload: $errors"
 fi
 
+# A bar that reads locked is checked against Hyprland, whose monitors show "LOCK" only while the session is locked. With no
+# lock the bar is stale (#1889), so lock-flag clears the flag and the new bar starts unlocked. Locked, or Hyprland cannot
+# say, keeps the flag so the new bar relocks. The flag is cleared only on that clear answer, and the stale bar cannot
+# start a lock before the restart: it answers `lock lock` as already locked.
+stale_lock_note() {
+  local status=0
+  "$HOME/.config/quickshell/scripts/lock-flag" clear-stale 9>&- || status=$?
+  case $status in
+  0) echo "post-merge: lock state '$1' is stale (Hyprland shows no lock); cleared the lock flag and restarting the bar without a relock" ;;
+  1) echo "post-merge: the screen is locked (lock state '$1', Hyprland shows the lock); restarting the bar, which relocks" ;;
+  *) echo "post-merge: the screen is treated as locked (lock state '$1', Hyprland cannot say); restarting the bar, which relocks" ;;
+  esac
+}
+
 if ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
   if pgrep -af "^qs .*-p $bars/" >/dev/null; then
     echo "post-merge: a test bar is running; restore it with the owner-test-bar skill"
@@ -176,11 +190,11 @@ if ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
     # The last answer is named so a false "locked" or a bar that never settled can be diagnosed afterwards. Dying here,
     # before the record, is what makes the next run retry the restart.
     case $state in
-    unlocked) ;;
-    secure | handed-off) echo "post-merge: the screen is locked (lock state '$state'); restarting the bar, which relocks" ;;
+    unlocked | secure | handed-off) ;;
     *) die "Quickshell changed but the lock state never settled (last answer '${state:-none}'); the bar was not restarted and main is not recorded as applied; rerun just post-merge once unlocked" ;;
     esac
     use_live_hypr "restart the bar by hand"
+    [[ $state == unlocked ]] || stale_lock_note "$state"
     # restart-bar.sh stops the bar (SIGKILL after its grace, failing when the bar survives that) and starts it again; its
     # processes run without the ship lock's descriptor so none can hold the lock after this run.
     restart_bar="$HOME/.config/hypr/scripts/restart-bar.sh"

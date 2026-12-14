@@ -64,6 +64,30 @@ fallback() {
   exit 0
 }
 
+# A bar that answers "already locked" while Hyprland shows no lock is stale (#1889), so a lock request would do nothing for
+# good. lock-flag clear-stale answers 0 only when Hyprland clearly shows no lock, and then clears the flag; the bar is
+# restarted without a relock and the lock is asked again once, through this same path (LOCK_SCREEN_RETRIED stops a loop).
+# Locked or cannot tell (1, 2) changes nothing: a restart never drops a lock, but only a clear answer may clear the flag.
+# The stale bar cannot start a lock between the check and the clear, since it answers every lock request as already locked.
+# The check costs one hyprctl call and only on this already-locked answer, so a normal lock is not delayed.
+stale_lock_or_exit() {
+  [ -z "${LOCK_SCREEN_RETRIED:-}" ] && [ -x "$flag_script" ] || exit 0
+  "$flag_script" clear-stale || exit 0
+  logger -t lock-screen "bar reads locked but Hyprland shows no lock; restarting it without a relock, then locking"
+  restart="$HOME/.config/hypr/scripts/restart-bar.sh"
+  "$restart" stop && "$restart" start || {
+    logger -t lock-screen "bar restart failed; hyprlock locks instead"
+    fallback
+  }
+  # A bar just started answers lock requests with an error text for a moment, which would send the retry to hyprlock.
+  # Bounded: 20 reads, 0.25s apart; the retry goes ahead either way.
+  for _ in $(seq 20); do
+    [ "$(timeout 1 "$ipc" call lock state 2>/dev/null)" = unlocked ] && break
+    sleep 0.25
+  done
+  LOCK_SCREEN_RETRIED=1 exec "$0" "$@"
+}
+
 pgrep -x qs >/dev/null || fallback
 
 # A bar taking the lock under load can miss the 1s limit, so silence is not a failure: a hyprlock started then replaces
@@ -73,7 +97,7 @@ pgrep -x qs >/dev/null || fallback
 # a bar that answers pending and then freezes before suspend can still let the machine sleep unlocked.
 reply=$(timeout 1 "$ipc" call lock "$lock_fn" 2>/dev/null)
 case "$reply" in
-locked | secure) exit 0 ;;
+locked | secure) stale_lock_or_exit "$@" ;;
 # The bar holds a lock a hyprlock replaced, which guards nothing once that hyprlock exited.
 handed-off) fallback ;;
 ok | pending | "") ;;

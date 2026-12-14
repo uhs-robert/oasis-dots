@@ -7,6 +7,7 @@ repo=$(dirname "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --path-forma
 qs_rel=home/quickshell/.config/quickshell
 bars="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/test-bars"
 ipc="$repo/home/hypr/.config/hypr/scripts/qs-ipc"
+lock_flag="$repo/home/quickshell/.config/quickshell/scripts/lock-flag"
 # Beside this script first, so a worktree runs its own hypr-live; PATH serves a copy run from elsewhere.
 hypr_live_bin="$(dirname "${BASH_SOURCE[0]}")/../../../home/hypr/.local/bin/hypr-live"
 hypr_link="$HOME/.config/hypr"
@@ -130,6 +131,23 @@ require_unlocked() {
   [[ $state == unlocked || $state == secure || $state == handed-off ]] || die "lock state is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked', 'secure' or 'handed-off'"
 }
 
+# Run just before the bar is replaced. A bar that reads locked is checked against Hyprland, whose monitors show "LOCK" only
+# while the session is locked. With no lock the bar is stale (#1889), so lock-flag clears the flag and the new bar starts
+# unlocked. Locked, or Hyprland cannot say, keeps the flag so the new bar relocks. The flag is cleared only on that clear
+# answer, and the stale bar cannot start a lock before the restart: it answers `lock lock` as already locked. Not in
+# require_unlocked: `probe` calls that and restarts nothing.
+stale_lock_note() {
+  local state status=0
+  state=$(timeout 3 "$ipc" call lock state 2>/dev/null || true)
+  [[ $state == secure || $state == handed-off ]] || return 0
+  "$lock_flag" clear-stale || status=$?
+  case $status in
+  0) echo "owner-test-bar: lock state '$state' is stale (Hyprland shows no lock); cleared the lock flag, the new bar starts without a relock" ;;
+  1) echo "owner-test-bar: the screen is locked (lock state '$state', Hyprland shows the lock); the new bar relocks" ;;
+  *) echo "owner-test-bar: the screen is treated as locked (lock state '$state', Hyprland cannot say); the new bar relocks" ;;
+  esac
+}
+
 # The owner may be mid-test on another bar; refuse to replace it unless asked to.
 guard_live_bar() {
   local name=$1 replace=$2 live
@@ -155,6 +173,7 @@ use_live_hypr() {
 # Launch through Hyprland so qs does not inherit this shell's TMUX environment.
 launch() {
   use_live_hypr "not stopping qs"
+  stale_lock_note
   pkill -x qs || true
   for _ in $(seq 20); do
     pgrep -x qs >/dev/null || break
