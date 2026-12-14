@@ -38,9 +38,6 @@ GridLayout {
     columns: Pt.columns_for(root.full_width, root.columnSpacing, name_probe.advanceWidth + 2 * root.cell_margin)
     columnSpacing: Math.round(Style.px(8))
     rowSpacing: Math.round(Style.px(8))
-    // Cells share the width in equal parts and never ask for more than their share, so the last column cannot run past the
-    // edge when the scaled sizes below do not add up.
-    uniformCellWidths: true
 
     TextMetrics {
         id: name_probe
@@ -66,8 +63,12 @@ GridLayout {
             readonly property bool picked: root.cursor_shown && cell.index === root.selected
             readonly property bool inverted: cell.picked && Style.selection_inverse
 
+            // A cell fills its column but never more than one column's share, so one or two apps keep their size
+            // instead of stretching across the popup.
+            readonly property real share: Pt.cell_width(root.full_width, root.columnSpacing, root.columns)
             Layout.fillWidth: true
-            Layout.preferredWidth: 0
+            Layout.preferredWidth: cell.share
+            Layout.maximumWidth: cell.share
             implicitHeight: Math.round(Style.px(84))
 
             // The style's border, or a faint line where it has none and no inner ring either (ps2, gameboy).

@@ -319,7 +319,7 @@ Popup {
                         Layout.fillWidth: true
                         visible: root.items.length > 0
                         popup: root
-                        full_width: reticle_column.width
+                        full_width: scroller.width
                         cells: root.items
                         selected: root.selected
                         cursor_shown: !root.menu_shown
