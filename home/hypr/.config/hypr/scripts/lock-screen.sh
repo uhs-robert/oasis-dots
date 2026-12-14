@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # hypr/.config/hypr/scripts/lock-screen.sh
 # Locks with the Quickshell lock screen; falls back to hyprlock when the bar is not running or cannot lock.
-# Usage: lock-screen.sh [--auto]; --auto marks an idle, sleep or lid lock, whose lock music waits for a key.
+# Usage: lock-screen.sh [--auto | --before-sleep]; --auto marks an idle, sleep or lid lock, whose lock music waits for a
+# key. --before-sleep is --auto for hypridle's before_sleep_cmd, which also runs under a deadline (see out_of_budget).
 
 ipc="$HOME/.config/hypr/scripts/qs-ipc"
 flag_script="$HOME/.config/quickshell/scripts/lock-flag"
 lock_fn=lock
+before_sleep=0
 [ "${1:-}" = "--auto" ] && lock_fn=lock_auto
-started_us=${EPOCHREALTIME/./}
+[ "${1:-}" = "--before-sleep" ] && lock_fn=lock_auto before_sleep=1
+# EPOCHREALTIME's separator follows the locale, so both are stripped.
+started_us=${EPOCHREALTIME/[.,]/}
 # Only a hyprlock on this Hyprland counts, not one in a shadow. Without Quickshell any hyprlock does.
 if [ -x "$flag_script" ]; then "$flag_script" hyprlock-running && exit 0; else pidof hyprlock >/dev/null && exit 0; fi
 
@@ -30,11 +34,11 @@ fallback() {
 stale_lock_or_exit() {
   local state status=0
   [ -x "$flag_script" ] || exit 0
-  out_of_budget 1 && fallback
+  out_of_budget 1000 && fallback
   state=$(timeout 1 "$ipc" call lock state 2>/dev/null)
   [ -n "$state" ] || fallback
   [ "$state" = secure ] || exit 0
-  out_of_budget 3 && fallback
+  out_of_budget 3000 && fallback
   "$flag_script" compositor-locked || status=$?
   case $status in
   0) exit 0 ;;
@@ -49,13 +53,13 @@ stale_lock_or_exit() {
   esac
 }
 
-# Hypridle's before_sleep lock runs inside logind's 5s sleep delay, so hyprlock must start by about 4s. A --auto lock
-# skips a query whose time limit (seconds) no longer fits in that budget and starts hyprlock instead; a plain lock has no
-# deadline. Hyprlock replacing a lock the bar holds is the same fallback a stale bar gets, and the restart after it
-# repairs the bar.
+# Hypridle's before_sleep lock runs inside logind's 5s sleep delay, so hyprlock must start by about 4s. A --before-sleep
+# lock skips a query whose worst case (milliseconds) no longer fits in that budget and starts hyprlock instead. Idle, lid
+# and plain locks have no deadline. Hyprlock replacing a lock the bar holds is the same fallback a stale bar gets, and
+# the restart after it repairs the bar.
 out_of_budget() {
-  [ "$lock_fn" = lock_auto ] || return 1
-  [ $((4000000 - (${EPOCHREALTIME/./} - started_us))) -lt $(($1 * 1000000)) ]
+  [ "$before_sleep" = 1 ] || return 1
+  [ $((4000000 - (${EPOCHREALTIME/[.,]/} - started_us))) -lt $(($1 * 1000)) ]
 }
 
 pgrep -x qs >/dev/null || fallback
@@ -78,7 +82,7 @@ esac
 answered=$reply
 silent_polls=0
 for _ in $(seq 24); do
-  out_of_budget 1 && fallback
+  out_of_budget 1250 && fallback
   reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
   case "$reply" in
   locked) exit 0 ;;

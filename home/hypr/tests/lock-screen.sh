@@ -22,7 +22,7 @@ restart_bar=$home/.config/hypr/scripts/restart-bar.sh
 log=$work/log
 mkdir -p "$stubs" "$tools" "${ipc%/*}" "${flag_script%/*}" "$work/runtime"
 
-for tool in bash cat env flock jq rm seq; do
+for tool in bash cat env flock jq rm seq tail; do
   ln -s "$(type -P "$tool")" "$tools/$tool" || exit 1
 done
 real_sleep=$(type -P sleep)
@@ -110,6 +110,7 @@ cat >"$ipc" <<'STUB'
 #!/usr/bin/env bash
 [ "${TIME_LIMITED:-}" = 1 ] || echo "no time limit" >>"$LOG"
 echo "ipc $*" >>"$LOG"
+[ -z "${IPC_DELAY:-}" ] || "$REAL_SLEEP" "$IPC_DELAY"
 read -r call <"$WORK/ipc-calls"
 echo $((call + 1)) >"$WORK/ipc-calls"
 read -ra replies <<<"$REPLIES"
@@ -228,7 +229,7 @@ run_case() {
   env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
     QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE="$hypr_sig" \
     WAYLAND_DISPLAY=wayland-1 HYPRLOCK_PIDS="$hyprlock_pids" \
-    COMPOSITOR_STATUS="$compositor_status" COMPOSITOR_SLEEP="${compositor_sleep:-}" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
+    COMPOSITOR_STATUS="$compositor_status" COMPOSITOR_SLEEP="${compositor_sleep:-}" IPC_DELAY="${ipc_delay:-}" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
     BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
     LOCK_DURING_RESTART="${lock_during_restart:-}" bash "$target" "$@" </dev/null >"$work/stdout" 2>/dev/null
   code=$?
@@ -322,8 +323,7 @@ else
   echo "hung bar: hyprlock after ${elapsed_ms} ms"
 fi
 
-# Before sleep (--auto) the whole lock must reach hyprlock inside logind's 5s delay, so a query whose limit no longer
-# fits the 4s budget is skipped. A slow bar (2.25s spent) plus a slow Hyprland check (3s limit) is that case.
+# Before sleep, a query that no longer fits the 4s budget is skipped, so hyprlock starts inside logind's 5s delay.
 # slow_bar_case <name> <expected log> [args]: times the start of hyprlock into $elapsed_ms.
 slow_bar_case() {
   local name=$1
@@ -336,17 +336,39 @@ slow_bar_case() {
 }
 slow_log=("$ask" "$state" "$wait_step" "$state" "$state")
 slow_bar_case "slow bar, slow Hyprland, before sleep: hyprlock without the Hyprland check" \
-  "$(lines "ipc call lock lock_auto" "${slow_log[@]:1}" "$hyprlock")" --auto
+  "$(lines "ipc call lock lock_auto" "${slow_log[@]:1}" "$hyprlock")" --before-sleep
 checks=$((checks + 1))
 if [ ! -f "$work/hyprlock-at" ] || [ "$elapsed_ms" -ge 4000 ]; then
   failures=$((failures + 1))
   echo "FAIL before sleep: hyprlock started after ${elapsed_ms} ms, not under 4000" >&2
 fi
-slow_bar_case "same slow path, not before sleep: no budget, Hyprland asked" \
+slow_bar_case "same slow path, plain lock: no budget, Hyprland asked" \
   "$(lines "${slow_log[@]}" "$compositor" "$no_lock_log" "$hyprlock")"
+slow_bar_case "same slow path, --auto (idle, lid): no budget, Hyprland asked" \
+  "$(lines "ipc call lock lock_auto" "${slow_log[@]:1}" "$compositor" "$no_lock_log" "$hyprlock")" --auto
 # A fast bar leaves the whole budget, so the Hyprland check runs before sleep as well.
 real_time=1 compositor_status=1 compositor_sleep=3 replies="locked secure" expect "fast bar, slow Hyprland, before sleep: checked as before" \
-  "$(lines "ipc call lock lock_auto" "$state" "$compositor" "$no_lock_log" "$hyprlock")" --auto
+  "$(lines "ipc call lock lock_auto" "$state" "$compositor" "$no_lock_log" "$hyprlock")" --before-sleep
+# deadline_case <name> <script args>: hyprlock is the last call and starts under 4s. The log is not exact: the number of
+# polls depends on the machine. $ipc_delay makes each bar call take that long (under its 1s limit).
+deadline_case() {
+  run_case "$script" "${@:2}"
+  read -r started <"$work/started-at"
+  fell_back=$started
+  [ -f "$work/hyprlock-at" ] && read -r fell_back <"$work/hyprlock-at"
+  elapsed_ms=$(((${fell_back/./} - ${started/./}) / 1000))
+  checks=$((checks + 1))
+  if [ ! -f "$work/hyprlock-at" ] || [ "$elapsed_ms" -ge 4000 ] || [ "$(tail -n1 "$log")" != "$hyprlock" ]; then
+    failures=$((failures + 1))
+    printf 'FAIL %s: hyprlock after %s ms, not under 4000\n--- got\n%s\n' "$1" "$elapsed_ms" "$(cat "$log")" >&2
+  else
+    echo "$1: hyprlock after ${elapsed_ms} ms"
+  fi
+}
+# A bar that stays pending: the poll loop alone would run to 6s.
+real_time=1 replies="ok pending" deadline_case "pending bar, before sleep: poll loop stops at the budget" --before-sleep
+# Three slow bar calls (about 3.1s) leave under 1s: the stale check's state query is skipped.
+real_time=1 ipc_delay=0.95 replies="- - secure" deadline_case "slow bar, before sleep: stale state query skipped" --before-sleep
 
 # Without Quickshell's lock-flag there is no bar to restart: hyprlock runs from lock-screen.sh, still only one.
 "$real_mv" "$flag_script" "$flag_script.off"
