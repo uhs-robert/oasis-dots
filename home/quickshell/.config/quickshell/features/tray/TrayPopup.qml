@@ -141,7 +141,7 @@ Popup {
             return;
         }
         // The popup is destroyed once it has closed, so the focus work runs from the singleton.
-        Popups.after_close(() => TrayMenu.activate_or_focus(item_data));
+        TrayMenu.activate_after_close(item_data);
     }
 
     // Anchored to the row inside this popup so it opens next to it; the popup stays open underneath.

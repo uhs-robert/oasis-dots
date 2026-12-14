@@ -46,6 +46,8 @@ const cases = [
   ["find_window skips windows with no class", () => api.find_window(["", "kitty"], "kitty", ""), 1],
   ["find_window finds nothing for an app with no window", () => [api.find_window(["kitty"], "discord", "Discord"), api.find_window([], "discord", "")], [-1, -1]],
   ["find_window does not let a short id claim a window", () => api.find_window(["kitty"], "k", ""), -1],
+  ["find_window prefers the class that is the id over a short class inside it", () => api.find_window(["St", "steam"], "steam", "Steam"), 1],
+  ["find_window does not match an app with only a short class inside its id", () => api.find_window(["St"], "steam", "Steam"), -1],
   ["row numbers stop after nine", () => api.row_number(Array.from({ length: 12 }, () => row()), 10), 0],
 ];
 
