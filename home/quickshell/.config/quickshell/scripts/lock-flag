@@ -58,8 +58,8 @@ restart_handed_off() {
 # not locked. 2: cannot tell. Callers treat 2 as locked.
 # Hyprland 0.57 has no lock query, but `hyprctl -j monitors` lists `solitaryBlockedBy` per monitor, and it holds "LOCK"
 # on every monitor while the session is locked, whoever holds the lock (the bar or a hyprlock that took over). That field
-# is undocumented: tests/run.sh checks it against a real nested Hyprland, and a monitor list without the field on any
-# monitor answers 2 here, never 1, so a Hyprland that drops it fails safe.
+# is undocumented: shadow/lock-field.sh checks it against a real nested Hyprland. A monitor list where any monitor lacks
+# the field or holds anything but an array, or a jq error, answers 2 here, never 1, so a Hyprland that changes it fails safe.
 # The signature comes from hypr-live, never from the environment: a stale one would read another (or no) instance.
 compositor_locked() {
   local live line monitors hypr_live
@@ -68,9 +68,11 @@ compositor_locked() {
   # shellcheck disable=SC2163 # each line is NAME=value, which export takes whole
   while IFS= read -r line; do export "$line"; done <<<"$live"
   monitors=$(timeout 3 hyprctl -j monitors 2>/dev/null) || return 2
-  jq -e 'type == "array" and length > 0 and all(.[]; has("solitaryBlockedBy"))' <<<"$monitors" >/dev/null 2>&1 || return 2
-  jq -e 'any(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$monitors" >/dev/null 2>&1 && return 0
-  return 1
+  jq -e 'type == "array" and length > 0 and all(.[]; (.solitaryBlockedBy | type) == "array")' <<<"$monitors" >/dev/null 2>&1 || return 2
+  # jq -e: 0 true, 1 false or null, anything else is an error, which must not read as "not locked".
+  local status=0
+  jq -e 'any(.[]; .solitaryBlockedBy | index("LOCK") != null)' <<<"$monitors" >/dev/null 2>&1 || status=$?
+  case $status in 0) return 0 ;; 1) return 1 ;; *) return 2 ;; esac
 }
 
 case "$1" in

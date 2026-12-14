@@ -800,8 +800,9 @@ cat >"$lv_bin/hypr-live" <<'STUB'
 printf 'HYPRLAND_INSTANCE_SIGNATURE=live\nXDG_RUNTIME_DIR=/run/lv\n'
 STUB
 # shellcheck disable=SC2016 # the stubs expand their variables when they run
+# shellcheck disable=SC2016
 for stub in pkill pgrep; do
-  printf '#!/usr/bin/env bash\necho "%s $*" >>"$LV_CALLS"\nexit 1\n' "$stub" >"$lv_bin/$stub"
+  printf '#!/usr/bin/env bash\necho "%s $*" >>"$LV_CALLS"\nexit "${LV_PGREP:-1}"\n' "$stub" >"$lv_bin/$stub"
 done
 # shellcheck disable=SC2016
 printf '#!/usr/bin/env bash\necho "hyprctl $HYPRLAND_INSTANCE_SIGNATURE $*" >>"$LV_CALLS"\n' >"$lv_bin/hyprctl"
@@ -847,20 +848,27 @@ code=$?
 show "$out"
 check "with none answering a restore dies, keeps the record and leaves the link" "[[ $code != 0 && -e $root/lv_orig && \$(readlink $root/lv_link) == $root/lv_other ]] && ! grep -q reload '$LV_CALLS'"
 
-# #1889: the bar reads locked while Hyprland shows no lock. The flag is cleared just before the bar is replaced (never in
-# require_unlocked, which `probe` also runs), so the new bar does not relock; locked or unknown keeps it.
+# #1889: the bar reads locked while Hyprland shows no lock. The flag is cleared after the old bar has exited and before
+# the new one starts (never in require_unlocked, which `probe` also runs), so the new bar does not relock and a lock taken
+# before the stop or in the gap keeps its flag; locked or unknown keeps it.
 touch "$LV_LIVE"
+line_in_calls() { grep -n "$1" "$LV_CALLS" | head -n 1 | cut -d: -f1; }
 for stale_state in secure handed-off; do
   out=$(LV_STATE=$stale_state LV_STALE=0 lv_launch)
   show "$out"
-  check "$stale_state, no lock in Hyprland: the flag is cleared before qs is stopped" "grep -q 'lock-flag clear-stale' '$LV_CALLS' && [[ \$(grep -n 'lock-flag' '$LV_CALLS' | cut -d: -f1) -lt \$(grep -n pkill '$LV_CALLS' | cut -d: -f1) ]] && grep -q \"lock state '$stale_state' is stale\" <<<\"\$out\""
+  check "$stale_state, no lock in Hyprland: the flag is cleared after qs is stopped and before the new bar starts" "grep -q 'lock-flag clear-stale' '$LV_CALLS' && [[ \$(line_in_calls pkill) -lt \$(line_in_calls lock-flag) && \$(line_in_calls lock-flag) -lt \$(line_in_calls 'dispatch') ]] && grep -q \"lock state '$stale_state' was stale\" <<<\"\$out\""
 done
+out=$(LV_STATE=secure LV_STALE=0 LV_PGREP=0 lv_launch)
+check "a bar that survives the stop: the flag is not cleared" "! grep -q 'lock-flag' '$LV_CALLS' && grep -q dispatch '$LV_CALLS'"
 out=$(LV_STATE=secure LV_STALE=1 lv_launch)
 check "secure, Hyprland shows the lock: the bar is replaced and says it relocks" "grep -q pkill '$LV_CALLS' && grep -q 'Hyprland shows the lock' <<<\"\$out\""
 out=$(LV_STATE=secure LV_STALE=2 lv_launch)
 check "secure, hyprctl cannot say: treated as locked, the bar is replaced" "grep -q pkill '$LV_CALLS' && grep -q 'Hyprland cannot say' <<<\"\$out\""
 out=$(LV_STATE=unlocked LV_STALE=0 lv_launch)
 check "unlocked: lock-flag is not asked" "! grep -q 'lock-flag' '$LV_CALLS' && grep -q pkill '$LV_CALLS'"
+# shellcheck disable=SC2016 # expanded by the sourced script
+out=$(bash -c 'source "$1"; [[ -x $lock_flag ]] && echo "$lock_flag"' _ "$here/../owner-test-bar.sh")
+check "lock-flag is the worktree's, beside the script" "[[ \$out == '$here'/../../../../home/quickshell/.config/quickshell/scripts/lock-flag ]] || [[ -n \$out && \$out == *'/.claude/skills/owner-test-bar/tests/../../../../home/quickshell/'* ]]"
 
 echo "== restore and remove: a failing Hyprland restore is reported and keeps the claim"
 hy_restore_fails() {

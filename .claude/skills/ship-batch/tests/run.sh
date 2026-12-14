@@ -622,11 +622,12 @@ answers_ship "Not ready to accept queries yet." weird unlocked
 check "an odd answer, then unlocked, restarts the bar" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 3 ]]"
 answers_ship secure
 check "secure with Hyprland showing the lock restarts the bar and says the screen is locked" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && grep -q \"screen is locked (lock state 'secure', Hyprland shows the lock)\" '$e2e/out' && ! logged 'flag cleared' && [[ \$(<$e2e/calls) == 1 ]]"
+check "the check comes after the old bar stops and before the new one starts, so a lock in that window keeps its flag" "((\$(line_of 'restart-bar stop') < \$(line_of 'lock-flag clear-stale') && \$(line_of 'lock-flag clear-stale') < \$(line_of 'restart-bar start')))"
 # #1889: the bar reads locked with no lock in Hyprland. The flag is cleared before the restart, so the new bar does not relock.
 for stale_state in secure handed-off; do
   echo 0 >"$e2e/clear_stale_status"
   answers_ship $stale_state
-  check "$stale_state with no lock in Hyprland clears the flag, then restarts without a relock" "[[ $? == 0 ]] && logged 'flag cleared' && logged 'restart-bar stop' && ((\$(line_of 'flag cleared') < \$(line_of 'restart-bar stop'))) && grep -q \"lock state '$stale_state' is stale\" '$e2e/out'"
+  check "$stale_state with no lock in Hyprland stops the bar, clears the flag, then starts it without a relock" "[[ $? == 0 ]] && logged 'flag cleared' && ((\$(line_of 'restart-bar stop') < \$(line_of 'flag cleared') && \$(line_of 'flag cleared') < \$(line_of 'restart-bar start'))) && grep -q \"lock state '$stale_state' was stale\" '$e2e/out'"
 done
 echo 2 >"$e2e/clear_stale_status"
 answers_ship secure

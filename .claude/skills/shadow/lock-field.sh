@@ -8,7 +8,10 @@ name=lkfield
 [ "${1:-}" = --name ] && name=${2:?--name needs a value}
 sh=$(dirname "$(readlink -f "$0")")/shadow.sh
 fails=0
-fail() { echo "lock-field: FAIL $*" >&2; fails=$((fails + 1)); }
+fail() {
+  echo "lock-field: FAIL $*" >&2
+  fails=$((fails + 1))
+}
 monitors() { "$sh" hyprctl "$name" -j monitors; }
 
 "$sh" up "$name" --no-audio || exit 1
@@ -20,7 +23,10 @@ jq -e 'length > 0 and all(.[]; has("solitaryBlockedBy"))' <<<"$json" >/dev/null 
 jq -e 'any(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null && fail "unlocked shadow already lists LOCK: $json"
 
 "$sh" ipc "$name" lock lock >/dev/null
-for _ in $(seq 50); do [ "$("$sh" ipc "$name" lock state 2>/dev/null)" = secure ] && break; sleep 0.2; done
+for _ in $(seq 50); do
+  [ "$("$sh" ipc "$name" lock state 2>/dev/null)" = secure ] && break
+  sleep 0.2
+done
 json=$(monitors)
 jq -e 'length > 0 and all(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null ||
   fail "locked shadow does not list LOCK on every monitor: $json"

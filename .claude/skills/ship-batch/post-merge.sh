@@ -157,17 +157,18 @@ if ! git -C "$repo" diff --quiet "$before" "$after" -- home/hypr; then
   [[ -z ${errors//[[:space:]]/} ]] || die "Hyprland config errors after reload: $errors"
 fi
 
-# A bar that reads locked is checked against Hyprland, whose monitors show "LOCK" only while the session is locked. With no
-# lock the bar is stale (#1889), so lock-flag clears the flag and the new bar starts unlocked. Locked, or Hyprland cannot
-# say, keeps the flag so the new bar relocks. The flag is cleared only on that clear answer, and the stale bar cannot
-# start a lock before the restart: it answers `lock lock` as already locked.
-stale_lock_note() {
+# A bar that read locked is checked against Hyprland once the old bar has exited and before the new one starts. Hyprland's
+# monitors show "LOCK" only while the session is locked. With no lock the bar was stale (#1889), so lock-flag clears the
+# flag and the new bar starts unlocked. Locked, or Hyprland cannot say, keeps the flag so the new bar relocks. Done after
+# the stop, not before: a lock taken while the old bar still ran, or in the gap, shows LOCK and keeps its flag. With the
+# old bar gone, nothing else can start a lock before the clear, and the clear never unlocks.
+clear_stale_flag() {
   local status=0
   "$HOME/.config/quickshell/scripts/lock-flag" clear-stale 9>&- || status=$?
   case $status in
-  0) echo "post-merge: lock state '$1' is stale (Hyprland shows no lock); cleared the lock flag and restarting the bar without a relock" ;;
-  1) echo "post-merge: the screen is locked (lock state '$1', Hyprland shows the lock); restarting the bar, which relocks" ;;
-  *) echo "post-merge: the screen is treated as locked (lock state '$1', Hyprland cannot say); restarting the bar, which relocks" ;;
+  0) echo "post-merge: lock state '$1' was stale (Hyprland shows no lock); cleared the lock flag, the new bar starts without a relock" ;;
+  1) echo "post-merge: the screen is locked (lock state '$1', Hyprland shows the lock); the new bar relocks" ;;
+  *) echo "post-merge: the screen is treated as locked (lock state '$1', Hyprland cannot say); the new bar relocks" ;;
   esac
 }
 
@@ -194,7 +195,6 @@ if ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
     *) die "Quickshell changed but the lock state never settled (last answer '${state:-none}'); the bar was not restarted and main is not recorded as applied; rerun just post-merge once unlocked" ;;
     esac
     use_live_hypr "restart the bar by hand"
-    [[ $state == unlocked ]] || stale_lock_note "$state"
     # restart-bar.sh stops the bar (SIGKILL after its grace, failing when the bar survives that) and starts it again; its
     # processes run without the ship lock's descriptor so none can hold the lock after this run.
     restart_bar="$HOME/.config/hypr/scripts/restart-bar.sh"
@@ -202,6 +202,7 @@ if ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
     # A failure here still starts the bar first: dying with the old one stopped would leave the owner with none.
     migrate_status=0
     migrate "after stopping the bar" || migrate_status=1
+    [[ $state == unlocked ]] || clear_stale_flag "$state"
     "$restart_bar" start 9>&- || die "the bar did not start; read 'qs log' and start it by hand: $restart_bar start"
     ((migrate_status == 0)) || die "$migrate_failure (the bar was restarted)"
     echo "post-merge: restarted the stowed bar"

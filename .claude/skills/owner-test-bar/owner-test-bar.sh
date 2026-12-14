@@ -7,7 +7,8 @@ repo=$(dirname "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --path-forma
 qs_rel=home/quickshell/.config/quickshell
 bars="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/test-bars"
 ipc="$repo/home/hypr/.config/hypr/scripts/qs-ipc"
-lock_flag="$repo/home/quickshell/.config/quickshell/scripts/lock-flag"
+# Beside this script first, like hypr-live, so a worktree runs its own lock-flag.
+lock_flag="$(dirname "${BASH_SOURCE[0]}")/../../../home/quickshell/.config/quickshell/scripts/lock-flag"
 # Beside this script first, so a worktree runs its own hypr-live; PATH serves a copy run from elsewhere.
 hypr_live_bin="$(dirname "${BASH_SOURCE[0]}")/../../../home/hypr/.local/bin/hypr-live"
 hypr_link="$HOME/.config/hypr"
@@ -131,20 +132,19 @@ require_unlocked() {
   [[ $state == unlocked || $state == secure || $state == handed-off ]] || die "lock state is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked', 'secure' or 'handed-off'"
 }
 
-# Run just before the bar is replaced. A bar that reads locked is checked against Hyprland, whose monitors show "LOCK" only
-# while the session is locked. With no lock the bar is stale (#1889), so lock-flag clears the flag and the new bar starts
-# unlocked. Locked, or Hyprland cannot say, keeps the flag so the new bar relocks. The flag is cleared only on that clear
-# answer, and the stale bar cannot start a lock before the restart: it answers `lock lock` as already locked. Not in
-# require_unlocked: `probe` calls that and restarts nothing.
-stale_lock_note() {
-  local state status=0
-  state=$(timeout 3 "$ipc" call lock state 2>/dev/null || true)
-  [[ $state == secure || $state == handed-off ]] || return 0
+# A bar that reads locked is checked against Hyprland once the old bar has exited and before the new one starts (see
+# launch). Hyprland's monitors show "LOCK" only while the session is locked. With no lock the bar is stale (#1889), so
+# lock-flag clears the flag and the new bar starts unlocked. Locked, or Hyprland cannot say, keeps the flag so the new bar
+# relocks. Checked after the stop so a lock taken before it or in the gap shows LOCK and keeps its flag; the clear never
+# unlocks. Not in require_unlocked: `probe` calls that and restarts nothing.
+bar_lock_state() { timeout 3 "$ipc" call lock state 2>/dev/null || true; }
+clear_stale_flag() {
+  local status=0
   "$lock_flag" clear-stale || status=$?
   case $status in
-  0) echo "owner-test-bar: lock state '$state' is stale (Hyprland shows no lock); cleared the lock flag, the new bar starts without a relock" ;;
-  1) echo "owner-test-bar: the screen is locked (lock state '$state', Hyprland shows the lock); the new bar relocks" ;;
-  *) echo "owner-test-bar: the screen is treated as locked (lock state '$state', Hyprland cannot say); the new bar relocks" ;;
+  0) echo "owner-test-bar: lock state '$1' was stale (Hyprland shows no lock); cleared the lock flag, the new bar starts without a relock" ;;
+  1) echo "owner-test-bar: the screen is locked (lock state '$1', Hyprland shows the lock); the new bar relocks" ;;
+  *) echo "owner-test-bar: the screen is treated as locked (lock state '$1', Hyprland cannot say); the new bar relocks" ;;
   esac
 }
 
@@ -173,12 +173,17 @@ use_live_hypr() {
 # Launch through Hyprland so qs does not inherit this shell's TMUX environment.
 launch() {
   use_live_hypr "not stopping qs"
-  stale_lock_note
+  local state
+  state=$(bar_lock_state)
   pkill -x qs || true
   for _ in $(seq 20); do
     pgrep -x qs >/dev/null || break
     sleep 0.2
   done
+  # Only with the old bar gone: while it lives it could still start a lock, and the flag would be gone.
+  if [[ $state == secure || $state == handed-off ]] && ! pgrep -x qs >/dev/null; then
+    clear_stale_flag "$state"
+  fi
   hyprctl dispatch "hl.dsp.exec_cmd('$1')" >/dev/null
   sleep 6
 }

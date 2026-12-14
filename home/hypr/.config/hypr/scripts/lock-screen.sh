@@ -64,28 +64,32 @@ fallback() {
   exit 0
 }
 
-# A bar that answers "already locked" while Hyprland shows no lock is stale (#1889), so a lock request would do nothing for
-# good. lock-flag clear-stale answers 0 only when Hyprland clearly shows no lock, and then clears the flag; the bar is
-# restarted without a relock and the lock is asked again once, through this same path (LOCK_SCREEN_RETRIED stops a loop).
-# Locked or cannot tell (1, 2) changes nothing: a restart never drops a lock, but only a clear answer may clear the flag.
-# The stale bar cannot start a lock between the check and the clear, since it answers every lock request as already locked.
-# The check costs one hyprctl call and only on this already-locked answer, so a normal lock is not delayed.
+# A bar that answers "already locked" while Hyprland shows no lock is stale (#1889): a hyprlock took its lock over and
+# unlocked, and a lock request would do nothing for good. Only a bar reading secure or handed-off counts: a bar still
+# pending (persist.locked set, Hyprland not yet confirmed) shows no LOCK either, and must be left to finish.
+# `lock-flag compositor-locked` says 1 only when Hyprland clearly shows no lock; then the normal hyprlock fallback runs. It
+# hands off to the stale bar and locks in under a second, which fits logind's 5s sleep delay. After a PAM unlock it clears
+# the flag and restarts the bar unlocked. The flag stays as it is here: the fallback's own unlock path clears it, and a
+# crash path keeps or writes it.
+# Exit 2 (cannot tell) changes nothing and leaves a journal line. The check costs one hyprctl call and runs only on this
+# already-locked answer, so a normal lock is not delayed.
 stale_lock_or_exit() {
-  [ -z "${LOCK_SCREEN_RETRIED:-}" ] && [ -x "$flag_script" ] || exit 0
-  "$flag_script" clear-stale || exit 0
-  logger -t lock-screen "bar reads locked but Hyprland shows no lock; restarting it without a relock, then locking"
-  restart="$HOME/.config/hypr/scripts/restart-bar.sh"
-  "$restart" stop && "$restart" start || {
-    logger -t lock-screen "bar restart failed; hyprlock locks instead"
+  local state status=0
+  [ -x "$flag_script" ] || exit 0
+  state=$(timeout 1 "$ipc" call lock state 2>/dev/null)
+  case "$state" in secure | handed-off) ;; *) exit 0 ;; esac
+  "$flag_script" compositor-locked || status=$?
+  case $status in
+  1)
+    logger -t lock-screen "bar reads $state but Hyprland shows no lock; hyprlock locks"
     fallback
-  }
-  # A bar just started answers lock requests with an error text for a moment, which would send the retry to hyprlock.
-  # Bounded: 20 reads, 0.25s apart; the retry goes ahead either way.
-  for _ in $(seq 20); do
-    [ "$(timeout 1 "$ipc" call lock state 2>/dev/null)" = unlocked ] && break
-    sleep 0.25
-  done
-  LOCK_SCREEN_RETRIED=1 exec "$0" "$@"
+    ;;
+  0) exit 0 ;;
+  *)
+    logger -t lock-screen "Hyprland could not say whether the session is locked (status $status); bar reads $state, left alone"
+    exit 0
+    ;;
+  esac
 }
 
 pgrep -x qs >/dev/null || fallback
@@ -97,7 +101,7 @@ pgrep -x qs >/dev/null || fallback
 # a bar that answers pending and then freezes before suspend can still let the machine sleep unlocked.
 reply=$(timeout 1 "$ipc" call lock "$lock_fn" 2>/dev/null)
 case "$reply" in
-locked | secure) stale_lock_or_exit "$@" ;;
+locked | secure) stale_lock_or_exit ;;
 # The bar holds a lock a hyprlock replaced, which guards nothing once that hyprlock exited.
 handed-off) fallback ;;
 ok | pending | "") ;;
