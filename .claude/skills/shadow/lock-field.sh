@@ -33,13 +33,23 @@ jq -e 'length > 0 and all(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >
 
 # A dead lock (Hyprland's lock-dead screen) must still list LOCK, or a restarted bar would not lock again.
 runtime=/tmp/shadow-$UID-$name
+killed=()
 for pid in $(pgrep -x qs-shadow); do
-  grep -qzE "^XDG_RUNTIME_DIR=$runtime\$" "/proc/$pid/environ" 2>/dev/null && kill -KILL "$pid"
+  grep -qzE "^XDG_RUNTIME_DIR=$runtime\$" "/proc/$pid/environ" 2>/dev/null && kill -KILL "$pid" && killed+=("$pid")
 done
-sleep 1
-json=$(monitors)
-jq -e 'length > 0 and all(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null ||
-  fail "a dead lock (the bar killed while locked) does not list LOCK on every monitor: $json"
+for _ in $(seq 50); do
+  alive=0
+  for pid in "${killed[@]}"; do kill -0 "$pid" 2>/dev/null && alive=1; done
+  ((alive)) || break
+  sleep 0.1
+done
+if ((${#killed[@]} == 0 || alive)); then
+  fail "no shadow bar was killed and gone (killed: ${killed[*]:-none}), so the dead lock went unchecked"
+else
+  json=$(monitors)
+  jq -e 'length > 0 and all(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null ||
+    fail "a dead lock (the bar killed while locked) does not list LOCK on every monitor: $json"
+fi
 
 if [ "$fails" -ne 0 ]; then
   echo "lock-field: $fails failed" >&2

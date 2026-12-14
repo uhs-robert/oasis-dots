@@ -7,7 +7,8 @@ ipc="$HOME/.config/hypr/scripts/qs-ipc"
 flag_script="$HOME/.config/quickshell/scripts/lock-flag"
 lock_fn=lock
 [ "${1:-}" = "--auto" ] && lock_fn=lock_auto
-pidof hyprlock >/dev/null && exit 0
+# Only a hyprlock on this Hyprland counts, not one in a shadow. Without Quickshell any hyprlock does.
+if [ -x "$flag_script" ]; then "$flag_script" hyprlock-running && exit 0; else pidof hyprlock >/dev/null && exit 0; fi
 
 # lock-flag runs hyprlock under the shared mutex and restarts a bar that hyprlock took the lock from, once hyprlock exits.
 # Without Quickshell there is no bar to restart, so hyprlock runs here under the same mutex.
@@ -21,13 +22,15 @@ fallback() {
 
 # A bar that answers "already locked" while Hyprland shows no lock is stale (#1889): a hyprlock took its lock over and
 # unlocked, so the bar's lock guards nothing and a lock request would do nothing for good. Only a bar reading secure
-# counts: a pending lock shows no LOCK in Hyprland yet, and must be left to finish. Only a clear "no lock" from
+# counts: a pending lock shows no LOCK in Hyprland yet, and must be left to finish. A bar silent on its state cannot be
+# trusted, so hyprlock locks. Only a clear "no lock" from
 # `lock-flag compositor-locked` (exit 1) starts hyprlock. Its restart then replaces the stale bar. Exit 2 (cannot tell)
 # trusts the bar and leaves a journal line. The check runs only on that answer, so a normal lock is not delayed.
 stale_lock_or_exit() {
   local state status=0
   [ -x "$flag_script" ] || exit 0
   state=$(timeout 1 "$ipc" call lock state 2>/dev/null)
+  [ -n "$state" ] || fallback
   [ "$state" = secure ] || exit 0
   "$flag_script" compositor-locked || status=$?
   case $status in

@@ -62,6 +62,8 @@ Singleton {
     // True for the moment engage() sets `locked`: the watcher's start marker must reach the log before the skin loads,
     // or an error the skin throws while loading would come before the marker and never count.
     property bool engaging: false
+    // Lock requests this process has seen. The start check acts only while there were none: its answer predates them.
+    property int lock_requests: 0
     readonly property string flag_script: Quickshell.shellDir + "/scripts/lock-flag"
     readonly property var backdrop_files: {
         try {
@@ -76,6 +78,7 @@ Singleton {
     // Screenshots the outputs first when the screen draws a backdrop; the lock follows within capture.cap_ms.
     // A manual lock starts its music right away; an automatic one (`auto`) waits for the first key.
     function lock(auto) {
+        root.lock_requests++;
         if (persist.locked) return "locked";
         root.clear_skin_failure();
         if (capture.running) {
@@ -500,8 +503,7 @@ Singleton {
         command: [root.flag_script, "check"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // A lock request that landed while the check ran already holds the session.
-                if (this.text.trim() === "relock" && !persist.locked) root.heal();
+                if (this.text.trim() === "relock" && root.lock_requests === 0) root.heal();
             }
         }
     }
