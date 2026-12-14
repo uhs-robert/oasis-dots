@@ -17,7 +17,7 @@ Singleton {
     readonly property string exit_hint: session.values.exit_hint
     readonly property var stack: session.values.stack
 
-    // Colored per mode kind from the submap palette, as SubmapState does per submap. Kinds from other integrations
+    // Colored per mode kind from the theme's syntax colors. Kinds from other integrations
     // fall back to the theme's secondary color.
     readonly property var color_map: ({
         "rapid": Theme.syntax_builtin_func,
