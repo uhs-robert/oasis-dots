@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Services.SystemTray
 import qs.features.popups
 import "ReticleTray.js" as Pt
 
@@ -86,14 +87,18 @@ Singleton {
     // Closes the popup, then runs activate_or_focus. The closure is built here, not in the popup, because the popup is
     // destroyed before it runs.
     function activate_after_close(item_data) {
+        // Dropped now, not when the close ends: a refocus of another app must not fire while this popup closes.
+        refocus_timer.stop();
+        refocus_timer.item_data = null;
         Popups.after_close(() => root.activate_or_focus(item_data));
     }
 
     // Runs once the tray popup's layer is gone: focuses the app's window,
     // or activates the app and refocuses when it has none yet.
     function activate_or_focus(item_data) {
-        // A tray item that left while the popup closed is a null reference here.
-        if (!item_data) return;
+        // A tray item that left while the popup closed stays a truthy JS reference whose methods are gone, so ask the
+        // tray whether it still lists the item.
+        if (!item_data || SystemTray.items.values.indexOf(item_data) < 0) return;
         // The last click wins: a refocus still pending for another app is dropped.
         refocus_timer.stop();
         refocus_timer.item_data = null;
