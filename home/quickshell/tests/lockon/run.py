@@ -208,6 +208,10 @@ SCENARIOS = {
     "memcard_hidden": judge_fx_rests([100, 450]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
+    "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
+    + expect("plays once shown", 0 < sample(samples, 150)["open"] < 1 and sample(samples, 150)["fx_running"], sample(samples, 150))
+    + expect("clock at rest", sample(samples, 450)["open"] == 1 and not sample(samples, 450)["fx_running"], sample(samples, 450)),
+    "open_pending_key": judge_fx_rests([100, 300]),
     "late_start_open": judge_fx_rests([50, 300]),
     "now_late": judge_fx_out(100, [450]),
     "now_open": judge_fx_out(100, [450]),

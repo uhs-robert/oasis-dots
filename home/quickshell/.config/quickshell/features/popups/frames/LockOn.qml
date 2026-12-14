@@ -50,8 +50,14 @@ Item {
         root.start_now(content_on_screen);
     }
 
+    // A popup asks in the same breath that it becomes visible, before its window reports shown: the start waits for it.
+    property bool open_pending: false
     function start_open(content_on_screen: bool): void {
         if (!OpenEffects.at_open(root.kind, root.registry)) return;
+        if (!root.shown) {
+            root.open_pending = true;
+            return;
+        }
         root.start_now(content_on_screen);
     }
 
@@ -71,6 +77,7 @@ Item {
     }
 
     function finish(): void {
+        root.open_pending = false;
         lockon_anim.stop();
         root.lockon = 1;
         root.lockon_content = 1;
@@ -85,6 +92,14 @@ Item {
 
     onShownChanged: {
         if (!root.shown) root.finish();
+        else if (root.open_pending) Qt.callLater(root.start_pending);
+    }
+
+    // Deferred a turn: the gate is a binding on shown, and this handler can run before it has been re-evaluated.
+    function start_pending(): void {
+        if (!root.open_pending) return;
+        root.open_pending = false;
+        root.start_now(false);
     }
 
     NumberAnimation {
