@@ -15,12 +15,23 @@ fail() {
 monitors() { "$sh" hyprctl "$name" -j monitors; }
 
 "$sh" up "$name" --no-audio || exit 1
-trap '"$sh" down "$name"' EXIT
+# Keeps the status of a failed check, and turns a failed teardown into a nonzero exit.
+teardown() {
+  local status=$?
+  "$sh" down "$name" || {
+    echo "lock-field: teardown of $name failed" >&2
+    ((status)) || status=1
+  }
+  exit "$status"
+}
+trap teardown EXIT
+# The same shape lock-flag accepts: every monitor lists solitaryBlockedBy as an array of strings.
+shape='length > 0 and all(.[]; (.solitaryBlockedBy | type) == "array" and all(.solitaryBlockedBy[]; type == "string"))'
 
 json=$(monitors)
-jq -e 'length > 0 and all(.[]; has("solitaryBlockedBy"))' <<<"$json" >/dev/null ||
-  fail "hyprctl -j monitors has no solitaryBlockedBy on every monitor; lock-flag compositor-locked would answer 'cannot tell' for good: $json"
-jq -e 'any(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null && fail "unlocked shadow already lists LOCK: $json"
+jq -e "$shape" <<<"$json" >/dev/null ||
+  fail "hyprctl -j monitors has no array of strings in solitaryBlockedBy on every monitor; lock-flag compositor-locked would answer 'cannot tell' for good: $json"
+jq -e "$shape and any(.[]; .solitaryBlockedBy | index(\"LOCK\"))" <<<"$json" >/dev/null && fail "unlocked shadow already lists LOCK: $json"
 
 "$sh" ipc "$name" lock lock >/dev/null
 for _ in $(seq 50); do
@@ -28,7 +39,7 @@ for _ in $(seq 50); do
   sleep 0.2
 done
 json=$(monitors)
-jq -e 'length > 0 and all(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null ||
+jq -e "$shape and all(.[]; .solitaryBlockedBy | index(\"LOCK\"))" <<<"$json" >/dev/null ||
   fail "locked shadow does not list LOCK on every monitor: $json"
 
 # A dead lock (Hyprland's lock-dead screen) must still list LOCK, or a restarted bar would not lock again.
@@ -47,7 +58,7 @@ if ((${#killed[@]} == 0 || alive)); then
   fail "no shadow bar was killed and gone (killed: ${killed[*]:-none}), so the dead lock went unchecked"
 else
   json=$(monitors)
-  jq -e 'length > 0 and all(.[]; .solitaryBlockedBy | index("LOCK"))' <<<"$json" >/dev/null ||
+  jq -e "$shape and all(.[]; .solitaryBlockedBy | index(\"LOCK\"))" <<<"$json" >/dev/null ||
     fail "a dead lock (the bar killed while locked) does not list LOCK on every monitor: $json"
 fi
 
