@@ -19,7 +19,7 @@ function overrides(t, ctx) {
         overview_skin: "goldeneye",
         toast_mission: true,
         track_bars: true,
-        open_fx: "static",
+        open_effect: "static",
         confirm_layout: "watch",
         lcd_margin: 8,
         picker_skin: "goldeneye",

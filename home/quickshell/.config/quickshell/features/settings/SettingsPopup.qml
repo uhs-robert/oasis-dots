@@ -291,6 +291,7 @@ Popup {
         Keys.onPressed: event => {
             if (root.in_pane && (event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_D || event.key === Qt.Key_U)) {
                 root.half_page_pane(event.key === Qt.Key_D ? 1 : -1);
+                root.settle_open_effect();
                 event.accepted = true;
                 return;
             }
@@ -298,6 +299,7 @@ Popup {
             const leave = (event.key === Qt.Key_H && !(event.modifiers & Qt.ShiftModifier)) || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab || (event.key === Qt.Key_Escape && root.search_query === "");
             if (!leave) return;
             root.leave_pane();
+            root.settle_open_effect();
             event.accepted = true;
         }
 
@@ -343,6 +345,7 @@ Popup {
                     if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_D || event.key === Qt.Key_U)) {
                         const half = Math.max(1, Math.floor(nav_flick.height / 2 / (Style.px(28) + root.row_extra + 4)));
                         root.nav_index = Math.max(0, Math.min(count - 1, root.nav_index + (event.key === Qt.Key_D ? half : -half)));
+                        root.settle_open_effect();
                         event.accepted = true;
                         return;
                     }
@@ -352,6 +355,7 @@ Popup {
                     else if (event.key === Qt.Key_L || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab) root.enter_pane();
                     else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && event.key - Qt.Key_1 < count) root.nav_index = event.key - Qt.Key_1;
                     else return;
+                    root.settle_open_effect();
                     event.accepted = true;
                 }
 

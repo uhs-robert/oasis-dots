@@ -4,6 +4,7 @@ import QtQuick
 Item {
     property real progress: 0
     property var st
+    property real inset: 0
 
     Rectangle {
         anchors.fill: parent

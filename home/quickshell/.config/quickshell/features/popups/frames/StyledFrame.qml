@@ -43,6 +43,8 @@ Item {
     // The style's open effect (LockOn drives open_progress, 1 at rest, and open_running); see ui/frames/OpenFx.qml.
     property real open_progress: 1
     property bool open_running: false
+    // How far an effect that covers only the panel's inner screen sits in from the frame's outer edge.
+    property real open_inset: 0
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -242,5 +244,6 @@ Item {
         st: root.st
         progress: root.open_progress
         running: root.open_running
+        inset: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
     }
 }

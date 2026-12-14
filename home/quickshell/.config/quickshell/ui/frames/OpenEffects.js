@@ -1,10 +1,13 @@
 .pragma library
 
 // The open effects a style names with its open_effect token, one row per kind: file is the effect item under open/
-// (empty when the kind is drawn elsewhere), ms its own length, drawer whether it plays inside a frame drawer.
+// (empty when the kind is drawn elsewhere), ms its own length, drawer whether it plays inside a frame drawer, at_open
+// whether it starts with the opening itself instead of after the popup's accent line.
 // "lockon" is drawn by FrameTicks and the content fade, and keeps its timing in the style's lockon_ms.
 var rows = {
-    lockon: { file: "", ms: 0, drawer: false }
+    lockon: { file: "", ms: 0, drawer: false, at_open: false },
+    memcard: { file: "MemcardFx.qml", ms: 300, drawer: true, at_open: false },
+    static: { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true }
 };
 
 function row_of(kind, registry) {
@@ -19,6 +22,11 @@ function known(kind, registry) {
 function drawer_ok(kind, registry) {
     const row = row_of(kind, registry);
     return row !== null && row.drawer === true;
+}
+
+function at_open(kind, registry) {
+    const row = row_of(kind, registry);
+    return row !== null && row.at_open === true;
 }
 
 function file_of(kind, registry) {

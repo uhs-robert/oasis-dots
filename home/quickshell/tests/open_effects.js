@@ -68,6 +68,38 @@ t("the host is the last child of the frame and sits inside its clip, margin 0 in
   assert.match(host, /active: root\.running && root\.visible && root\.file !== ""/, "inactive at rest, hidden or without a file");
 });
 
+t("memcard and static are registered with their own length, drawer play and start time", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.memcard)), { file: "MemcardFx.qml", ms: 300, drawer: true, at_open: false });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.static)), { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true });
+  assert.strictEqual(O.at_open("static"), true);
+  assert.strictEqual(O.at_open("memcard"), false);
+  assert.strictEqual(O.at_open("lockon"), false);
+  assert.strictEqual(O.at_open("nope"), false);
+  assert.match(style, /open_effect: \{[^}]*memcard: "Memory card"[^}]*static: "Static"/);
+});
+
+t("PS1 sets memcard, GoldenEye sets static and open_fx is gone", () => {
+  assert.match(read("styles/ps1/tokens.js"), /open_effect: "memcard"/);
+  assert.match(read("styles/goldeneye/tokens.js"), /open_effect: "static"/);
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+  const left = walk(root).concat(walk(__dirname)).filter(f => /\.(qml|js|py)$/.test(f) && f !== __filename && /\bopen_fx\b/.test(fs.readFileSync(f, "utf8")));
+  assert.deepStrictEqual(left, []);
+  assert.doesNotMatch(read("ui/frames/OpenFx.qml"), /qs-path: optional/, "the open/ folder holds effect files now");
+});
+
+t("the memcard effect is plain Rectangles with a block cap, and the static effect covers the panel's inner screen", () => {
+  const mem = read("ui/frames/open/MemcardFx.qml");
+  assert.match(mem, /max_blocks: 220/);
+  assert.doesNotMatch(mem, /ShaderEffect|Animation|Timer/);
+  assert.match(mem, /wave_span \+ jitter_span \+ lit_span|readonly property real wave_span: 0\.72[\s\S]*jitter_span: 0\.08[\s\S]*lit_span: 0\.2/);
+  const burst = read("ui/frames/open/StaticFx.qml");
+  assert.match(burst, /anchors\.margins: root\.inset/);
+  assert.doesNotMatch(burst, /Animation|Timer/);
+  // The popup and the which-key hand the host the offsets their own overlay had.
+  assert.match(read("features/popups/frames/Popup.qml"), /open_inset: root\.st\.inset_pad \+ root\.st\.lcd_margin/);
+  assert.match(read("features/popups/WhichKey.qml"), /open_inset: 5/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

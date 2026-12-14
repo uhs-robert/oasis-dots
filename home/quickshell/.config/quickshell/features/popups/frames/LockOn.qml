@@ -43,8 +43,20 @@ Item {
         root.skip_start = true;
     }
 
-    // Content already on screen (a reopen during the closing fold) stays visible, so only the brackets replay.
+    // A surface with an accent line calls start once the line is done, for the kinds that wait for it, and start_open
+    // at the opening itself, for the kinds whose row says at_open. A surface with no line calls start_now.
     function start(content_on_screen: bool): void {
+        if (OpenEffects.at_open(root.kind, root.registry)) return;
+        root.start_now(content_on_screen);
+    }
+
+    function start_open(content_on_screen: bool): void {
+        if (!OpenEffects.at_open(root.kind, root.registry)) return;
+        root.start_now(content_on_screen);
+    }
+
+    // Content already on screen (a reopen during the closing fold) stays visible, so only the brackets replay.
+    function start_now(content_on_screen: bool): void {
         if (!root.gate || root.skip_start) return;
         if (root.kind === "lockon") {
             lockon_anim.stop();
