@@ -10,7 +10,7 @@ LazyLoader {
     // Latched from the popup's visibility; reading item.visible in the binding loops through active.
     property bool showing: false
 
-    active: Popups.load_name === root.name || root.showing
+    active: Popups.load_name === root.name || Popups.warm_name === root.name || root.showing
 
     // A named property, since LazyLoader's default property is the popup itself.
     property Connections watch: Connections {

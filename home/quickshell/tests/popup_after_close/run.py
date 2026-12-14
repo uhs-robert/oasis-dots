@@ -84,7 +84,21 @@ def judge(events, tags, after, delay=0):
     return p
 
 
+def probes_are(events, want):
+    """Problems unless the probes read `want`, a list of (warm_name, open_name) in order."""
+    got = [(e["warm"], e["open"]) for e in events if e["kind"] == "probe"]
+    return [] if got == want else ["probes: got %r, want %r" % (got, want)]
+
+
 SCENARIOS = {
+    "warm_then_leave": lambda e: probes_are(e, [("a", ""), ("", "")]),
+    "warm_then_open_same": lambda e: probes_are(e, [("", "a")]),
+    "warm_then_open_other": lambda e: probes_are(e, [("", "b")]),
+    "warm_then_close": lambda e: probes_are(e, [("", "")]),
+    # Another module's late leave cannot cancel a newer warm: unwarm_a at 40 finds b the owner.
+    "warm_rapid": lambda e: probes_are(e, [("b", ""), ("", "")]),
+    "warm_on_battery": lambda e: probes_are(e, [("", "")]),
+    "warm_over_open": lambda e: probes_are(e, [("", "b")]),
     "reopen_in_fold": lambda e: judge(e, ["x"], ("closelayer",)),
     "reopen_close_again": lambda e: judge(e, ["x"], ("closelayer",)),
     "fallback_nothing_open": lambda e: judge(e, ["x"], ("after_close",), 1000),
