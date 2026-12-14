@@ -22,6 +22,12 @@ function swap_ok(mode, inside, other_hover_open) {
     return mode === "idle" && inside && other_hover_open;
 }
 
+// Whether the popup's window maps early: while the open delay runs, so the map latency passes inside it. The swap delay
+// is too short to gain from it, and every other mode has the popup open or the hover over.
+function warms(mode) {
+    return mode === "pending";
+}
+
 // The pointer entered or left the module or the popup. `nothing_open`: no popup of any kind is open, since hover never
 // replaces one the owner pinned; `other_hover_open`: see swap_ok.
 function inside_changed(mode, inside, nothing_open, other_hover_open) {

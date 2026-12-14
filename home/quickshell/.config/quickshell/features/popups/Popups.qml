@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import qs.core
 import qs.theme
 import qs.features.bar
 import "HoverPolicy.js" as Policy
@@ -80,6 +81,33 @@ Singleton {
     function set_bar_hover(screen_name, hovered) {
         if (hovered) root.bar_hover_screen = screen_name;
         else if (root.bar_hover_screen === screen_name) root.bar_hover_screen = "";
+    }
+
+    // The popup a hover is about to open (HoverPopup, pending): its window maps early and empty so the open finds it
+    // mapped (Popup.qml, warm_up). The popup is built for it like for an open and dropped when the hover ends.
+    // `warm_owner` is the HoverPopup that asked, so another module's late leave cannot cancel a newer warm.
+    property string warm_name: ""
+    property var warm_anchor: null
+    property color warm_color: Theme.bg_mantle
+    property string warm_screen_name: ""
+    property var warm_owner: null
+    // Never on battery, where nothing extra runs (README, Development), and never over an open popup.
+    function warm(owner, name, anchor_item, color, screen_name) {
+        if (!PowerSource.on_ac || root.open_name !== "" || !anchor_item || !screen_name) return;
+        root.warm_owner = owner;
+        root.warm_anchor = anchor_item;
+        root.warm_color = color || Theme.bg_mantle;
+        root.warm_screen_name = screen_name;
+        root.warm_name = name;
+    }
+    function unwarm(owner) {
+        if (root.warm_owner === owner) root.clear_warm();
+    }
+    function clear_warm() {
+        root.warm_name = "";
+        root.warm_screen_name = "";
+        root.warm_anchor = null;
+        root.warm_owner = null;
     }
 
     // A hover-opened popup takes no keyboard until it is pinned (see HoverPopup); every other open takes it as before.
@@ -222,6 +250,8 @@ Singleton {
         load_name = name;
         open_name = name;
         if (!keep_owner) root.hover_owner = null;
+        // After open_name moves, so the warmed window of this popup finds itself wanted and stays mapped; another popup's unmaps.
+        root.clear_warm();
         back_name = back;
         grab_keyboard = false;
         // After the grab reset above: pinning asks for the keyboard, which a plain open (IPC, no keyboard of its own) would otherwise lose.
@@ -264,6 +294,7 @@ Singleton {
         load_name = name;
         open_name = name;
         root.hover_owner = null;
+        root.clear_warm();
         back_name = "";
         grab_keyboard = false;
         root.hands_off = !!hands_off;
@@ -293,6 +324,7 @@ Singleton {
     function close() {
         load_name = "";
         open_name = "";
+        root.clear_warm();
         open_anchor = null;
         open_screen_name = "";
         back_name = "";

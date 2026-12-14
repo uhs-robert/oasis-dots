@@ -87,6 +87,18 @@ Item {
             if (Popups.open_name !== root.popup_name) Popups.open(root.popup_name, root.module.island, root.module.island_color, root.module.screen_name, "", false, true, true);
             Popups.keyboard_off = true;
         } else if (r.action === "close" && root.open_here) Popups.close();
+        root.sync_warm();
+    }
+
+    // Whether this helper has asked Popups to map its popup early (see Policy.warms).
+    property bool _warmed: false
+    // Called last in apply(): an open has already cleared the warm by then, so the window it mapped stays mapped.
+    function sync_warm() {
+        const want = Policy.warms(root._mode) && root.enabled && !!root.module;
+        if (want === root._warmed) return;
+        root._warmed = want;
+        if (want) Popups.warm(root, root.popup_name, root.module.island, root.module.island_color, root.module.screen_name);
+        else Popups.unwarm(root);
     }
 
     onInsideChanged: if (root.enabled) root.apply(Policy.inside_changed(root._mode, root.inside, root.nothing_open, root.other_hover_open))
