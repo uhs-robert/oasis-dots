@@ -218,7 +218,10 @@ SettingsPane {
         if (root.picking) return;
         if (event.modifiers & Qt.ControlModifier) return;
         root.first_key(event);
-        if (event.accepted) return;
+        if (event.accepted) {
+            root.settle_open_effect();
+            return;
+        }
         if (event.key === Qt.Key_J) root.cursor = root.next_row(root.cursor, 1);
         else if (event.key === Qt.Key_K) root.cursor = root.next_row(root.cursor, -1);
         else if ((event.key === Qt.Key_BraceLeft || event.key === Qt.Key_BraceRight) && root.has_headings) root.step_heading(event.key === Qt.Key_BraceLeft ? -1 : 1);
@@ -230,8 +233,10 @@ SettingsPane {
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.activate(root.cursor, 1);
         else {
             root.extra_key(event);
+            if (event.accepted) root.settle_open_effect();
             return;
         }
+        root.settle_open_effect();
         event.accepted = true;
     }
 

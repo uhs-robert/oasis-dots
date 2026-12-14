@@ -26,6 +26,11 @@ FocusScope {
     // True while the popup is open with focus in the pane; typing a search keeps it so.
     readonly property bool live: !!root.popup && root.popup.is_open === true && root.popup.in_pane === true
 
+    // A section that takes a key before the popup sees it calls this, so the key still settles an open effect.
+    function settle_open_effect(): void {
+        if (root.popup) root.popup.settle_open_effect();
+    }
+
     focus: true
 
     function search_select(index) {

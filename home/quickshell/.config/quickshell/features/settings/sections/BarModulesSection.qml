@@ -105,6 +105,7 @@ SettingsPane {
         else if (event.key === Qt.Key_K) root.cursor = root.wrap_index(root.cursor, -1, root.total);
         else if (toggles) root.activate(root.cursor, 1);
         else return;
+        root.settle_open_effect();
         event.accepted = true;
     }
 
