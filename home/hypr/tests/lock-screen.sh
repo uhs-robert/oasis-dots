@@ -29,14 +29,16 @@ real_sleep=$(type -P sleep)
 real_timeout=$(type -P timeout)
 real_mv=$(type -P mv)
 # Stand-ins for running hyprlocks, told apart by their environment like real ones: one on this Hyprland, one in a
-# shadow, and one that carries only this session's WAYLAND_DISPLAY.
+# shadow, one in a nested Hyprland with the same bare WAYLAND_DISPLAY, and one with no signature.
 env -i HYPRLAND_INSTANCE_SIGNATURE=sig WAYLAND_DISPLAY=wayland-1 "$real_sleep" 300 &
 ours=$!
 env -i HYPRLAND_INSTANCE_SIGNATURE=shadow-sig WAYLAND_DISPLAY=/tmp/shadow/wayland-1 "$real_sleep" 300 &
 theirs=$!
+env -i HYPRLAND_INSTANCE_SIGNATURE=nested-sig WAYLAND_DISPLAY=wayland-1 "$real_sleep" 300 &
+nested=$!
 env -i WAYLAND_DISPLAY=wayland-1 "$real_sleep" 300 &
 by_display=$!
-sleepers=("$ours" "$theirs" "$by_display")
+sleepers=("$ours" "$theirs" "$nested" "$by_display")
 
 cat >"$work/logger" <<'STUB'
 #!/usr/bin/env bash
@@ -275,7 +277,11 @@ replies="ok pending" expect "pending to the end: hyprlock" "$(lines "$ask" "${po
 replies="- locked" expect "no answer, then locked" "$(lines "$ask" "$state")"
 replies="- pending secure" expect "no answer, then pending and secure" "$(lines "$ask" "$state" "$wait_step" "$state")"
 replies="- unlocked" expect "no answer, then unlocked: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
-replies="- - secure" expect "slow answer, then secure: no hyprlock" "$(lines "$ask" "$state" "$wait_step" "$state")"
+# A secure poll after a lock request that got no answer may come from a stale bar, so Hyprland is asked.
+replies="- - secure" expect "slow answer, then secure, Hyprland shows the lock: no hyprlock" \
+  "$(lines "$ask" "$state" "$wait_step" "$state" "$state" "$compositor")"
+compositor_status=1 replies="- secure" expect "no answer, then secure, Hyprland shows no lock: hyprlock" \
+  "$(lines "$ask" "$state" "$state" "$compositor" "$no_lock_log" "$hyprlock")"
 replies="-" expect "no answer at all: hyprlock after 2 silent polls" "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
 replies="ok -" expect "ok, then no answer: hyprlock at the end" "$(lines "$ask" "${polls[@]}" "$hyprlock")"
 replies="- - pending -" expect "silence, pending, then silence: hyprlock at the end" \
@@ -344,7 +350,7 @@ real_time=1 hyprctl_sleep=5 flag_expect "check, hyprctl hangs: relock after 3s" 
 hyprctl_json='[{"name":"A"}]' flag_expect "check, the field is gone: relock" "$hyprctl_call" relock check
 # Only a hyprlock on this Hyprland counts: a shadow's does not stop the relock.
 hyprlock_from=1 hyprlock_pids=$theirs hyprctl_json=$lock_json flag_expect "check, only a shadow's hyprlock runs: relock" "$hyprctl_call" relock check
-hyprlock_from=1 hyprlock_pids=$by_display hypr_sig="" hyprctl_json=$lock_json flag_expect "check, hyprlock on this display: nothing" "" "" check
+hyprlock_from=1 hyprlock_pids=$nested hyprctl_json=$lock_json flag_expect "check, a nested Hyprland's hyprlock on wayland-1: relock" "$hyprctl_call" relock check
 # A hyprlock that starts while Hyprland is asked is not replaced.
 hyprlock_from=2 hyprctl_json=$lock_json flag_expect "check, hyprlock starts during the query: nothing" "$hyprctl_call" "" check
 
@@ -381,13 +387,9 @@ for status in 1 crash; do
       "$(lines "$hyprlock_only" "$exit_log" "$list_call" "$bar_state_call" "$hyprctl_call" 'qs [ipc] [--pid] [42] [call] [lock] [lock]')" "" hyprlock 42
   done
 done
-# A pending bar is read again until it settles; a restart there could lose a lock Hyprland does not show yet.
-bar_state="pending pending secure" flag_expect "hyprlock, bar pending then secure: restart once settled" \
-  "$(lines "$hyprlock_only" "$list_call" "$bar_state_call" 'sleep [0.5]' "$bar_state_call" 'sleep [0.5]' "$bar_state_call" "$restart")" "" hyprlock 42
-pending_reads=()
-for _ in {1..12}; do pending_reads+=("$bar_state_call" 'sleep [0.5]'); done
-bar_state=pending flag_expect "hyprlock, bar stays pending: no restart, a log line" \
-  "$(lines "$hyprlock_only" "$list_call" "${pending_reads[@]}" 'logger [-t] [lock-flag] [bar 42 stayed pending after hyprlock exited; not restarted]')" "" hyprlock 42
+# A pending bar is taking a fresh lock, and a restart there could lose it before Hyprland shows it.
+bar_state=pending flag_expect "hyprlock, bar pending after: no restart, a log line" \
+  "$(lines "$hyprlock_only" "$list_call" "$bar_state_call" 'logger [-t] [lock-flag] [bar 42 is pending after hyprlock exited; not restarted]')" "" hyprlock 42
 hyprlock_from=1 flag_expect "hyprlock already running: nothing" "" "" hyprlock 42
 hyprlock_from=1 hyprlock_pids=$theirs bar_state=unlocked flag_expect "only a shadow's hyprlock runs: hyprlock starts" \
   "$(lines "$hyprlock_only" "$list_call" "$bar_state_call")" "" hyprlock 42
@@ -415,8 +417,8 @@ if [ "$(cat "$log")" != "$(lines "$hyprlock_only" "$list_call")" ]; then
   printf 'FAIL two lock requests at once: expected one hyprlock\n--- got\n%s\n' "$(cat "$log")" >&2
 fi
 
-# hyprlock-running: only a hyprlock whose environment names this Hyprland or this display.
-for c in "ours 0 sig" "theirs 1 sig" "by_display 0 " "theirs 1 "; do
+# hyprlock-running: only a hyprlock whose environment carries this Hyprland's signature.
+for c in "ours 0 sig" "theirs 1 sig" "nested 1 sig" "by_display 1 sig" "ours 1 "; do
   read -r who want sig_value <<<"$c"
   hyprlock_from=1 hyprlock_pids=${!who} hypr_sig=$sig_value run_case "$real_flag_script" hyprlock-running
   checks=$((checks + 1))

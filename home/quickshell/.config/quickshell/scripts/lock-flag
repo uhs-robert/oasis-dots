@@ -24,8 +24,7 @@ compositor_locked() {
 # Restarts the bar after a script's hyprlock exited, unless it answers 'unlocked'. hyprlock replaced the bar's lock
 # without Hyprland telling the bar, and only a restart drops that lock object: unlocking it in the bar
 # (unlock_and_destroy) would end hyprlock's lock too. A restart never unlocks, so a silent bar restarts as well.
-# A pending bar is read again until it settles (Hyprland confirms within 5s): a restart there could lose a lock that
-# Hyprland does not show yet. One that never settles is left alone.
+# A pending bar is left alone: it is taking a fresh lock, and a restart there could lose it before Hyprland shows it.
 # An unlocked bar is not restarted: the bar's own fallback runs hyprlock while unlocked, and a restart would loop while
 # neither can lock. After a hyprlock crash that left the session locked (or Hyprland cannot tell) it gets one lock
 # request instead, which needs a PAM success like any lock and starts no further hyprlock.
@@ -39,11 +38,7 @@ restart_bar() {
   fi
   pid=${pid:-${bars%%$'\n'*}}
   [ -n "$pid" ] || return 0
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    state=$(timeout 1 qs ipc --pid "$pid" call lock state 2>/dev/null)
-    [ "$state" = pending ] || break
-    sleep 0.5
-  done
+  state=$(timeout 1 qs ipc --pid "$pid" call lock state 2>/dev/null)
   case $state in
   unlocked)
     [ "$2" = 0 ] && return 0
@@ -52,21 +47,21 @@ restart_bar() {
     return 0
     ;;
   pending)
-    logger -t lock-flag "bar $pid stayed pending after hyprlock exited; not restarted"
+    logger -t lock-flag "bar $pid is pending after hyprlock exited; not restarted"
     return 0
     ;;
   esac
   "$HOME/.config/hypr/scripts/restart-bar.sh" stop && "$HOME/.config/hypr/scripts/restart-bar.sh" start
 }
 
-# Whether a hyprlock runs on this Hyprland. A shadow's nested hyprlock has the same name, and must not block this
-# session's lock. A hyprlock whose environment cannot be read does not count, so a lock goes ahead.
+# Whether a hyprlock runs on this Hyprland, by its signature. A shadow's nested hyprlock has the same name and often the
+# same bare WAYLAND_DISPLAY, and must not block this session's lock. A hyprlock whose environment cannot be read or has
+# no signature does not count, so a lock goes ahead.
 hyprlock_running() {
   local pid kv
   for pid in $(pidof hyprlock); do
     while IFS= read -r -d '' kv; do
       [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ "$kv" = "HYPRLAND_INSTANCE_SIGNATURE=$HYPRLAND_INSTANCE_SIGNATURE" ] && return 0
-      [ -n "${WAYLAND_DISPLAY:-}" ] && [ "$kv" = "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" ] && return 0
     done <"/proc/$pid/environ" 2>/dev/null
   done
   return 1
