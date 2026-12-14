@@ -158,6 +158,14 @@ cat >"$stubs/hyprlock" <<'STUB'
 #!/usr/bin/env bash
 echo "hyprlock $*" >>"$LOG"
 [ -n "${HYPRLOCK_HOLD:-}" ] && "$REAL_SLEEP" "$HYPRLOCK_HOLD"
+# HYPRLOCK_READY: signal that the lock file is held, then stay until HYPRLOCK_RELEASE exists (at most 10 s).
+if [ -n "${HYPRLOCK_READY:-}" ]; then
+  : >"$HYPRLOCK_READY"
+  for _ in $(seq 100); do
+    [ -e "$HYPRLOCK_RELEASE" ] && break
+    "$REAL_SLEEP" 0.1
+  done
+fi
 [ "$HYPRLOCK_EXIT" = crash ] && kill -SEGV $$
 exit "$HYPRLOCK_EXIT"
 STUB
@@ -402,15 +410,24 @@ lock_during_restart=$real_flag_script bar_state=secure flag_expect "a lock reque
   "$(lines "$hyprlock_only" "$list_call" "$bar_state_call" 'restart-bar.sh [stop]' "$hyprlock_only" "$list_call" 'restart-bar.sh [start]')" \
   "" hyprlock 42
 # Two lock requests at once (idle lock and the lock key): one hyprlock.
-race_pids=()
+# The first hyprlock holds the lock file until the second request has exited, so the two always overlap.
 : >"$log"
 echo 0 >"$work/pidof-calls"
-for _ in 1 2; do
+rm -f "$work/race-ready" "$work/race-release"
+race_run() {
   env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" HYPRLOCK_FROM=99 HYPRLOCK_EXIT=0 \
-    HYPRLOCK_HOLD=0.5 QS_LIST="" REAL_SLEEP="$real_sleep" bash "$real_flag_script" hyprlock </dev/null >/dev/null 2>&1 &
-  race_pids+=($!)
+    QS_LIST="" REAL_SLEEP="$real_sleep" "$@" bash "$real_flag_script" hyprlock </dev/null >/dev/null 2>&1
+}
+race_run HYPRLOCK_READY="$work/race-ready" HYPRLOCK_RELEASE="$work/race-release" &
+first_pid=$!
+for _ in $(seq 100); do
+  [ -e "$work/race-ready" ] && break
+  "$real_sleep" 0.1
 done
-wait "${race_pids[@]}"
+[ -e "$work/race-ready" ] || echo "FAIL two lock requests at once: the first hyprlock never signalled ready" >&2
+race_run
+: >"$work/race-release"
+wait "$first_pid"
 checks=$((checks + 1))
 if [ "$(cat "$log")" != "$(lines "$hyprlock_only" "$list_call")" ]; then
   failures=$((failures + 1))
