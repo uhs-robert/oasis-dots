@@ -612,9 +612,7 @@ answers_ship secure
 check "secure restarts the bar and says the screen is locked" "[[ $? == 0 ]] && logged 'restart-bar stop' && logged 'restart-bar start' && grep -q \"screen is locked (lock state 'secure')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
 answers_ship pending secure
 check "pending is retried, then secure restarts" "[[ $? == 0 ]] && logged 'restart-bar stop' && [[ \$(<$e2e/calls) == 2 ]]"
-answers_ship handed-off
-check "handed-off restarts the bar at once" "[[ $? == 0 ]] && logged 'restart-bar stop' && grep -q \"screen is locked (lock state 'handed-off')\" '$e2e/out' && [[ \$(<$e2e/calls) == 1 ]]"
-# The pending window: the lock flag is written only after the compositor confirms the lock, so a restart there would come back unlocked.
+# The pending window: Hyprland may not show that lock yet, so a restart there could come back unlocked.
 answers_ship pending
 check "pending that never settles still refuses the restart, naming the answer" "[[ $? != 0 ]] && ! logged 'restart-bar stop' && grep -q \"never settled (last answer 'pending')\" '$e2e/out' && [[ \$(<$e2e/calls) == 15 ]]"
 answers_ship pending unlocked

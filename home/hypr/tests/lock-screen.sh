@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/lock-screen.sh against a fake qs-ipc and stubs: the Quickshell lock first, hyprlock when the bar is not
-# running, does not answer or cannot lock. Also the hyprlock of quickshell's scripts/lock-flag, which tells the bar the
-# same way and restarts it the same way. Clock and sleep are fake, so only the one real-time case waits (about 4s).
+# running, does not answer, cannot lock or is stale. Also quickshell's scripts/lock-flag: the check a starting bar runs,
+# the Hyprland lock query behind it, and the hyprlock run that restarts the bar afterwards. Sleep is fake, so only the
+# real-time cases wait (about 4s and 3s).
 # An unstubbed run locks the owner's screen, so PATH holds the stubs and a few named tools and nothing else, and the
 # test aborts before its first case if a dangerous command resolves anywhere else.
 set -u
@@ -25,17 +26,46 @@ for tool in bash cat env flock jq rm seq; do
 done
 real_sleep=$(type -P sleep)
 real_timeout=$(type -P timeout)
+real_mv=$(type -P mv)
 
 cat >"$work/logger" <<'STUB'
 #!/usr/bin/env bash
 printf -v args ' [%s]' "$@"
 echo "${0##*/}$args" >>"$LOG"
 STUB
-for name in pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl loginctl logger; do
+for name in pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl loginctl logger; do
   ln -s "$work/logger" "$stubs/$name"
 done
-ln -s "$work/logger" "$flag_script"
-ln -s "$work/logger" "$restart_bar"
+# The lock-flag lock-screen.sh calls: $COMPOSITOR_STATUS answers compositor-locked (0 locked, 1 not locked, 2 cannot
+# tell). Its hyprlock run is timed by the real-time case.
+cat >"$flag_script" <<'STUB'
+#!/usr/bin/env bash
+printf -v args ' [%s]' "$@"
+echo "${0##*/}$args" >>"$LOG"
+[ "$1" = hyprlock ] && echo "$EPOCHREALTIME" >"$WORK/hyprlock-at"
+[ "$1" = compositor-locked ] && exit "$COMPOSITOR_STATUS"
+exit 0
+STUB
+# $LOCK_DURING_RESTART names a lock-flag to run as a second lock request while the bar is down.
+cat >"$restart_bar" <<'STUB'
+#!/usr/bin/env bash
+printf -v args ' [%s]' "$@"
+echo "${0##*/}$args" >>"$LOG"
+if [ "$1" = stop ] && [ -n "${LOCK_DURING_RESTART:-}" ]; then
+  LOCK_DURING_RESTART='' QS_LIST='' bash "$LOCK_DURING_RESTART" hyprlock
+fi
+exit 0
+STUB
+# The real lock-flag asks Hyprland through this: $HYPRCTL_STATUS fails it, $HYPRCTL_SLEEP makes it slow, else it
+# prints $HYPRCTL_JSON.
+cat >"$stubs/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+printf -v args ' [%s]' "$@"
+echo "hyprctl$args" >>"$LOG"
+[ -z "${HYPRCTL_SLEEP:-}" ] || "$REAL_SLEEP" "$HYPRCTL_SLEEP"
+[ "${HYPRCTL_STATUS:-0}" = 0 ] || exit "$HYPRCTL_STATUS"
+printf '%s\n' "$HYPRCTL_JSON"
+STUB
 # lock-flag reaches its bar by pid; $BAR_STATE is that bar's answer to `lock state`, $QS_LIST the default-config bars
 # `qs list` shows (restart-bar.sh restarts only those).
 cat >"$stubs/qs" <<'STUB'
@@ -43,7 +73,6 @@ cat >"$stubs/qs" <<'STUB'
 printf -v args ' [%s]' "$@"
 echo "qs$args" >>"$LOG"
 [ "${*: -1}" = state ] && "$WORK/next-word" bar-state "$BAR_STATE"
-[ "${*: -1}" = handoff ] && "$WORK/next-word" bar-handoff "$HANDOFF_REPLIES"
 [ "$1" = list ] && echo "$QS_LIST"
 exit 0
 STUB
@@ -58,7 +87,6 @@ echo $((call + 1)) >"$file"
 read -ra words <<<"$2"
 last=$((${#words[@]} - 1))
 word=${words[call < last ? call : last]}
-[ "$word" = hang ] && exec "$REAL_SLEEP" 5
 [ "$word" = - ] || echo "$word"
 STUB
 
@@ -68,9 +96,6 @@ cat >"$ipc" <<'STUB'
 #!/usr/bin/env bash
 [ "${TIME_LIMITED:-}" = 1 ] || echo "no time limit" >>"$LOG"
 echo "ipc $*" >>"$LOG"
-if [ "${*: -1}" = handoff ]; then
-  exec "$WORK/next-word" ipc-handoff "$HANDOFF_REPLIES"
-fi
 read -r call <"$WORK/ipc-calls"
 echo $((call + 1)) >"$WORK/ipc-calls"
 read -ra replies <<<"$REPLIES"
@@ -80,13 +105,11 @@ reply=${replies[call < last ? call : last]}
 [ "$reply" = hang ] && exec "$REAL_SLEEP" 5
 echo "$reply"
 STUB
-# The real limit of 1s would cut off the fake qs-ipc on a loaded machine. The handoff alone gets 0.5s.
+# The real limits would cut off the fakes on a loaded machine: 1s for the bar, 3s for hyprctl.
 cat >"$stubs/timeout" <<'STUB'
 #!/usr/bin/env bash
 limit=1
-[ "${*: -1}" = handoff ] && [ "${2##*/}" = qs-ipc ] && limit=0.5
-# The retry of a handoff that got no confirmation may wait a little longer.
-[ "${*: -1}" = handoff ] && [ "${2##*/}" = qs-ipc ] && [ "$1" = 0.75 ] && limit=0.75
+[ "${2##*/}" = hyprctl ] && limit=3
 [ "$1" = "$limit" ] || echo "unexpected: timeout $1 for ${*: -1}" >>"$LOG"
 [ "${REAL_TIME:-}" = 1 ] && TIME_LIMITED=1 exec "$REAL_TIMEOUT" "$@"
 shift
@@ -116,28 +139,20 @@ read -r call <"$WORK/pidof-calls"
 echo $((call + 1)) >"$WORK/pidof-calls"
 [ $((call + 1)) -ge "$HYPRLOCK_FROM" ]
 STUB
-cat >"$stubs/date" <<'STUB'
-#!/usr/bin/env bash
-[ "$*" = +%s%N ] || echo "unexpected: date $*" >>"$LOG"
-cat "$WORK/clock"
-STUB
 # HYPRLOCK_EXIT=crash ends it with SIGSEGV.
 cat >"$stubs/hyprlock" <<'STUB'
 #!/usr/bin/env bash
 echo "hyprlock $*" >>"$LOG"
-echo "$EPOCHREALTIME" >"$WORK/hyprlock-at"
-read -r now <"$WORK/clock"
-echo $((now + HYPRLOCK_MS * 1000000)) >"$WORK/clock"
 [ -n "${HYPRLOCK_HOLD:-}" ] && "$REAL_SLEEP" "$HYPRLOCK_HOLD"
 [ "$HYPRLOCK_EXIT" = crash ] && kill -SEGV $$
 exit "$HYPRLOCK_EXIT"
 STUB
-chmod +x "$work/logger" "$work/next-word" "$ipc" "$stubs"/*
+chmod +x "$work/logger" "$work/next-word" "$ipc" "$flag_script" "$restart_bar" "$stubs"/*
 
 PATH=$stubs:$tools
 hash -r
 
-for name in pgrep pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl hyprlock qs loginctl logger sleep timeout pidof date; do
+for name in pgrep pkill systemctl hypridle systemd-inhibit setsid powerprofilesctl hyprctl hyprlock qs loginctl logger sleep timeout pidof; do
   if [ "$(type -P "$name")" != "$stubs/$name" ] || [ ! -x "$stubs/$name" ]; then
     echo "ABORT: $name does not resolve to its stub" >&2
     exit 1
@@ -147,20 +162,24 @@ done
 checks=0
 failures=0
 
+lock_json='[{"name":"A","solitaryBlockedBy":["LOCK"]},{"name":"B","solitaryBlockedBy":["LOCK"]}]'
+unlocked_json='[{"name":"A","solitaryBlockedBy":["WINDOWED","CANDIDATE"]},{"name":"B","solitaryBlockedBy":[]}]'
+
 # The settings a case can override in front of its expect call.
 qs=up
 replies=-
 hyprlock_from=99
-hyprlock_ms=500
 hyprlock_exit=0
-bar_state=""
-handoff_replies=handed-off
+bar_state=unlocked
 qs_list='[{"pid":42}]'
 real_time=0
+compositor_status=0
+hyprctl_status=0
+hyprctl_json=$unlocked_json
 
 # expect <name> <expected log> [script args]: runs the script with the settings above.
 expect() {
-  local name=$1 expected=$2 out code
+  local name=$1 expected=$2 out
   shift 2
   run_case "$script" "$@"
   out=$(cat "$log")
@@ -171,7 +190,7 @@ expect() {
   fi
 }
 
-# run_case <script> [args]: sets $code.
+# run_case <script> [args]: sets $code; stdout goes to $work/stdout.
 run_case() {
   local target=$1
   shift
@@ -179,14 +198,13 @@ run_case() {
   echo 0 >"$work/ipc-calls"
   echo 0 >"$work/pidof-calls"
   echo 0 >"$work/pgrep-calls"
-  rm -f "$work"/count-*
-  echo 1700000000000000000 >"$work/clock"
-  rm -f "$work/hyprlock-at"
+  rm -f "$work"/count-* "$work/hyprlock-at"
   echo "$EPOCHREALTIME" >"$work/started-at"
   env -i PATH="$PATH" HOME="$home" XDG_STATE_HOME="$work/state" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" \
-    QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_MS="$hyprlock_ms" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE=sig \
-    BAR_STATE="$bar_state" HANDOFF_REPLIES="$handoff_replies" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
-    bash "$target" "$@" </dev/null >/dev/null 2>&1
+    QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE=sig \
+    COMPOSITOR_STATUS="$compositor_status" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
+    BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
+    LOCK_DURING_RESTART="${lock_during_restart:-}" bash "$target" "$@" </dev/null >"$work/stdout" 2>/dev/null
   code=$?
 }
 
@@ -194,26 +212,32 @@ lines() { printf '%s\n' "$@"; }
 ask='ipc call lock lock'
 state='ipc call lock state'
 wait_step='sleep [0.25]'
-handoff='ipc call lock handoff'
-restart=$(lines 'restart-bar.sh [stop]' 'restart-bar.sh [start]')
+hyprlock='lock-flag [hyprlock]'
+compositor='lock-flag [compositor-locked]'
 hyprlock_only='hyprlock --immediate-render --no-fade-in'
-# Every fallback tells the bar before hyprlock starts.
-hyprlock=$(lines "$handoff" "$hyprlock_only")
-clear_flag='lock-flag [clear]'
-# Both tries of a handoff that got no confirmation, then the log line that names the gap.
-handoff_gap_hung="logger [-t] [lock-screen] [handoff got no confirmation (last reply ''); hyprlock starts anyway, the bar may read secure]"
 
 hyprlock_from=1 expect "hyprlock already running: nothing" ""
 qs=down expect "no bar: hyprlock" "$hyprlock"
 
-for reply in locked secure; do
-  replies=$reply expect "bar replies $reply: done" "$ask"
-done
-replies=locked expect "--auto asks for an auto lock" "ipc call lock lock_auto" --auto
+# A bar that says it is locked and reads secure is checked against Hyprland (lock-flag compositor-locked). Only a clear
+# "no lock" (1) acts: hyprlock locks, and its restart replaces the stale bar.
+no_lock_log='logger [-t] [lock-screen] [bar reads secure but Hyprland shows no lock; hyprlock locks]'
+replies=locked expect "bar replies locked and reads locked: done, Hyprland not asked" "$(lines "$ask" "$state")"
+replies=secure expect "bar secure, Hyprland shows the lock: done" "$(lines "$ask" "$state" "$compositor")"
+replies="locked secure" expect "--auto: bar secure, Hyprland shows the lock: done" "$(lines "ipc call lock lock_auto" "$state" "$compositor")" --auto
+compositor_status=1 replies="locked secure" expect "stale bar (secure, no lock in Hyprland): hyprlock locks" \
+  "$(lines "$ask" "$state" "$compositor" "$no_lock_log" "$hyprlock")"
+compositor_status=1 replies="locked secure" expect "stale --auto: hyprlock locks" \
+  "$(lines "ipc call lock lock_auto" "$state" "$compositor" "$no_lock_log" "$hyprlock")" --auto
+# A lock still pending has no LOCK in Hyprland yet. Never stale, and Hyprland is not even asked.
+compositor_status=1 replies="locked pending" expect "bar still pending: left alone, Hyprland not asked" "$(lines "$ask" "$state")"
+compositor_status=1 replies="secure unlocked" expect "bar reads unlocked after a locked answer: left alone" "$(lines "$ask" "$state")"
+compositor_status=1 replies="locked -" expect "bar silent on lock state: left alone" "$(lines "$ask" "$state")"
+compositor_status=2 replies="locked secure" expect "Hyprland cannot say: bar's answer stands, a journal line" \
+  "$(lines "$ask" "$state" "$compositor" 'logger [-t] [lock-screen] [Hyprland could not say whether the session is locked (status 2); bar reads secure, left alone]')"
 replies=error expect "bar replies anything else: hyprlock" "$(lines "$ask" "$hyprlock")"
-# A handed-off bar's lock guards nothing once its hyprlock exited, so it gets a fresh one, under the same guards.
+# The state the bar no longer has is an unknown answer like any other.
 replies=handed-off expect "bar replies handed-off: hyprlock" "$(lines "$ask" "$hyprlock")"
-replies=handed-off hyprlock_from=2 expect "bar replies handed-off while hyprlock runs: nothing" "$ask"
 
 # The bar accepted and the lock is on its way.
 for reply in ok pending; do
@@ -221,7 +245,7 @@ for reply in ok pending; do
 done
 replies="ok pending secure" expect "waits while pending" "$(lines "$ask" "$state" "$wait_step" "$state")"
 replies="ok - secure" expect "waits through a missed answer" "$(lines "$ask" "$state" "$wait_step" "$state")"
-for reply in unlocked failed; do
+for reply in unlocked failed handed-off; do
   replies="ok $reply" expect "ok, then $reply: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
 done
 replies="ok pending failed" expect "pending, then failed: hyprlock" "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
@@ -231,7 +255,7 @@ for _ in {1..24}; do polls+=("$state" "$wait_step"); done
 replies="ok pending" expect "pending to the end: hyprlock" "$(lines "$ask" "${polls[@]}" "$hyprlock")"
 
 # The bar did not answer in time: it may be busy taking the lock, so its state decides. A hyprlock started over a bar
-# that is locking replaces the bar's lock, and the bar then reads "secure" forever.
+# that is locking replaces the bar's lock, and the restart after that hyprlock drops the bar's.
 replies="- locked" expect "no answer, then locked" "$(lines "$ask" "$state")"
 replies="- pending secure" expect "no answer, then pending and secure" "$(lines "$ask" "$state" "$wait_step" "$state")"
 replies="- unlocked" expect "no answer, then unlocked: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
@@ -248,12 +272,13 @@ replies="- Target_not_found" expect "no answer, then an error text: hyprlock" "$
 replies="ok Target_not_found" expect "ok, then an error text: hyprlock" "$(lines "$ask" "$state" "$hyprlock")"
 
 # A bar that exits before Hyprland confirms its lock (pending covers the backdrop capture, before the lock request).
+# A bar restarting when the lock request comes is this case too: down, or up and silent.
 qs="up up down" replies="- pending -" expect "no answer, pending, then the bar exits: hyprlock" \
   "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
 
 # The hung-bar fallback must start inside logind's 5s sleep delay, which hypridle's before_sleep lock runs under.
-real_time=1 replies=hang handoff_replies=hang expect "hung bar, real time: hyprlock after 2 silent polls" \
-  "$(lines "$ask" "$state" "$wait_step" "$state" "$handoff" "$handoff_gap_hung" "$hyprlock_only")"
+real_time=1 replies=hang expect "hung bar, real time: hyprlock after 2 silent polls" \
+  "$(lines "$ask" "$state" "$wait_step" "$state" "$hyprlock")"
 read -r started <"$work/started-at"
 fell_back=$started
 [ -f "$work/hyprlock-at" ] && read -r fell_back <"$work/hyprlock-at"
@@ -266,139 +291,123 @@ else
   echo "hung bar: hyprlock after ${elapsed_ms} ms"
 fi
 
-# Only one hyprlock.
+# Without Quickshell's lock-flag there is no bar to restart: hyprlock runs from lock-screen.sh, still only one.
+"$real_mv" "$flag_script" "$flag_script.off"
+qs=down expect "no lock-flag: hyprlock itself" "$hyprlock_only"
 exec 8>"$work/runtime/qs-hyprlock.lock"
 flock -n 8
-qs=down expect "another fallback holds the lock file: nothing" ""
+qs=down expect "no lock-flag, another fallback holds the lock file: nothing" ""
 exec 8>&-
-qs=down hyprlock_from=2 expect "hyprlock started meanwhile: nothing" ""
+qs=down hyprlock_from=2 expect "no lock-flag, hyprlock started meanwhile: nothing" ""
+"$real_mv" "$flag_script.off" "$flag_script"
 
-# A hyprlock that held the lock for over 1s and exited 0 ended in a real unlock: only then is a bar still reading
-# handed-off restarted, which drops its dead lock. Anything else leaves the session to Hyprland and the bar locked. No
-# case may send anything that unlocks: the exact logs leave no room for it.
-qs=down hyprlock_ms=1500 replies=handed-off expect "a long hyprlock clears the flag, then restarts a handed-off bar" \
-  "$(lines "$hyprlock" "$clear_flag" "$state" 'lock-flag [restart-bar]')"
-for reply in secure unlocked pending; do
-  qs=down hyprlock_ms=1500 replies=$reply expect "a long hyprlock with the bar at '$reply': no restart" \
-    "$(lines "$hyprlock" "$clear_flag" "$state")"
+# The real lock-flag. flag_expect <name> <expected log> <expected stdout> <args>...
+flag_expect() {
+  local name=$1 expected=$2 want_out=$3 out
+  shift 3
+  run_case "$real_flag_script" "$@"
+  out=$(cat "$log")
+  checks=$((checks + 1))
+  if [ "$out" != "$expected" ] || [ "$code" -ne 0 ] || [ "$(cat "$work/stdout")" != "$want_out" ]; then
+    failures=$((failures + 1))
+    printf 'FAIL lock-flag %s: exit %s, stdout %s\n--- expected\n%s\n--- got\n%s\n' "$name" "$code" "$(cat "$work/stdout")" "$expected" "$out" >&2
+  fi
+}
+hyprctl_call='hyprctl [-j] [monitors]'
+bar_state_call='qs [ipc] [--pid] [42] [call] [lock] [state]'
+list_call='qs [list] [--json] [--any-display]'
+restart=$(lines 'restart-bar.sh [stop]' 'restart-bar.sh [start]')
+
+# check: a starting bar locks again when Hyprland shows the lock, also a dead one, or cannot tell. Never while a hyprlock
+# holds the session, whose own script restarts the bar once it exits.
+hyprctl_json=$lock_json flag_expect "check, session locked (live or dead lock): relock" "$hyprctl_call" relock check
+hyprctl_json=$unlocked_json flag_expect "check, session unlocked: nothing" "$hyprctl_call" "" check
+hyprlock_from=1 hyprctl_json=$lock_json flag_expect "check, hyprlock holds the session: nothing, Hyprland not asked" "" "" check
+hyprctl_status=1 flag_expect "check, hyprctl fails: relock" "$hyprctl_call" relock check
+real_time=1 hyprctl_sleep=5 flag_expect "check, hyprctl hangs: relock after 3s" "$hyprctl_call" relock check
+hyprctl_json='[{"name":"A"}]' flag_expect "check, the field is gone: relock" "$hyprctl_call" relock check
+
+# hyprlock [<qs pid>]: after hyprlock exits the bar restarts unless it reads unlocked. A restart never unlocks, so a
+# silent bar restarts too. No case may send anything that unlocks: the exact logs leave no room for it.
+bar_state=unlocked flag_expect "hyprlock, bar unlocked after: no restart" \
+  "$(lines "$hyprlock_only" "$list_call" "$bar_state_call")" "" hyprlock 42
+for answer in secure pending -; do
+  bar_state=$answer flag_expect "hyprlock, bar at '$answer' after: restart" \
+    "$(lines "$hyprlock_only" "$list_call" "$bar_state_call" "$restart")" "" hyprlock 42
 done
-# A bar that is slow after the unlock misses a read or two: the gate reads again, and logs when it never hears.
-qs=down hyprlock_ms=1500 replies="- - handed-off" expect "a slow lock state in the restart gate: read again, restart" \
-  "$(lines "$hyprlock" "$clear_flag" "$state" "$state" "$state" 'lock-flag [restart-bar]')"
-qs=down hyprlock_ms=1500 replies="-" expect "a silent bar in the restart gate: 3 reads, a log line, no restart" \
-  "$(lines "$hyprlock" "$clear_flag" "$state" "$state" "$state" \
-    'logger [-t] [lock-screen] [no lock state from the bar after hyprlock; no restart]')"
-# A hyprlock that exits non-zero is no unlock, but its bar still reads handed-off and holds a dead lock object. The
-# flag stays, so the restarted bar locks again; the restart never sends an unlock.
+bar_state=secure flag_expect "hyprlock, no pid: the default bar restarts" \
+  "$(lines "$hyprlock_only" "$list_call" "$bar_state_call" "$restart")" "" hyprlock
+qs_list="No running instances" flag_expect "hyprlock, no bar running: nothing restarted" \
+  "$(lines "$hyprlock_only" "$list_call")" "" hyprlock
+# A test bar (`qs -n -p <dir>`) is not in `qs list`, so restart-bar.sh would leave it running and start a second bar.
+bar_state=secure qs_list='[{"pid":7}]' flag_expect "hyprlock, test bar: no restart, a log line" \
+  "$(lines "$hyprlock_only" "$list_call" \
+    "logger [-t] [lock-flag] [bar 42 is not a default-config bar, so restart-bar.sh cannot restart it; restart it by hand]")" "" hyprlock 42
+# A crash leaves the session locked: a locked bar restarts and its successor locks again. An unlocked bar (the bar's own
+# fallback) is left alone, or a bar and a hyprlock that both cannot lock would restart it for good.
 for status in 1 crash; do
   code_text=$status
   [ "$status" = crash ] && code_text=139
-  gap="logger [-t] [lock-screen] [hyprlock exited with status $code_text; the restarted bar locks again]"
-  qs=down hyprlock_ms=1500 hyprlock_exit=$status replies=handed-off expect "hyprlock status $code_text: restart with the lock flag guaranteed" \
-    "$(lines "$hyprlock" "$gap" "$state" 'lock-flag [restart-locked]')"
-  qs=down hyprlock_ms=1500 hyprlock_exit=$status replies=secure expect "hyprlock status $code_text, bar not handed-off: no restart" \
-    "$(lines "$hyprlock" "$gap" "$state")"
+  exit_log="logger [-t] [lock-flag] [hyprlock exited with status $code_text; the session stays locked]"
+  hyprlock_exit=$status bar_state=secure flag_expect "hyprlock status $code_text, bar secure: restart" \
+    "$(lines "$hyprlock_only" "$exit_log" "$list_call" "$bar_state_call" "$restart")" "" hyprlock 42
+  hyprlock_exit=$status bar_state=unlocked flag_expect "hyprlock status $code_text, bar unlocked: no restart" \
+    "$(lines "$hyprlock_only" "$exit_log" "$list_call" "$bar_state_call")" "" hyprlock 42
 done
-# A handoff that lands on the retry: the second try is the confirmation, and a fast bar never sees a second one.
-qs=down handoff_replies="- handed-off" expect "slow handoff reply, landing on the retry: hyprlock, no log line" \
-  "$(lines "$handoff" "$handoff" "$hyprlock_only")"
-qs=down handoff_replies="handed-off" expect "handoff confirmed at once: one call" "$hyprlock"
-qs=down handoff_replies="unlocked" expect "handoff to a bar that holds no lock: one call" "$hyprlock"
-# A handoff that never lands still starts hyprlock, and the log names the gap.
-qs=down handoff_replies="-" expect "handoff never lands: hyprlock after 2 tries, a log line" \
-  "$(lines "$handoff" "$handoff" "$handoff_gap_hung" "$hyprlock_only")"
-qs=down handoff_replies="secure" expect "handoff answered with a wrong state: hyprlock after 2 tries, a log line" \
-  "$(lines "$handoff" "$handoff" "logger [-t] [lock-screen] [handoff got no confirmation (last reply 'secure'); hyprlock starts anyway, the bar may read secure]" "$hyprlock_only")"
-# Two lock requests at once (idle lock and the lock key): one hyprlock, one handoff.
+hyprlock_from=1 flag_expect "hyprlock already running: nothing" "" "" hyprlock 42
+exec 8>"$work/runtime/qs-hyprlock.lock"
+flock -n 8
+flag_expect "another hyprlock run holds the lock file: nothing" "" "" hyprlock 42
+exec 8>&-
+# The lock file is released before the restart, so a lock request while the bar is down still gets its hyprlock.
+lock_during_restart=$real_flag_script bar_state=secure flag_expect "a lock request during the restart: its own hyprlock" \
+  "$(lines "$hyprlock_only" "$list_call" "$bar_state_call" 'restart-bar.sh [stop]' "$hyprlock_only" "$list_call" 'restart-bar.sh [start]')" \
+  "" hyprlock 42
+# Two lock requests at once (idle lock and the lock key): one hyprlock.
 race_pids=()
 : >"$log"
+echo 0 >"$work/pidof-calls"
 for _ in 1 2; do
-  env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" QS=down REPLIES=- \
-    HYPRLOCK_FROM=99 HYPRLOCK_MS=500 HYPRLOCK_EXIT=0 HYPRLOCK_HOLD=0.5 BAR_STATE="" HANDOFF_REPLIES=handed-off \
-    QS_LIST="" REAL_TIME=0 REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" bash "$script" </dev/null >/dev/null 2>&1 &
+  env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$work/runtime" LOG="$log" WORK="$work" HYPRLOCK_FROM=99 HYPRLOCK_EXIT=0 \
+    HYPRLOCK_HOLD=0.5 QS_LIST="" REAL_SLEEP="$real_sleep" bash "$real_flag_script" hyprlock </dev/null >/dev/null 2>&1 &
   race_pids+=($!)
 done
 wait "${race_pids[@]}"
 checks=$((checks + 1))
-if [ "$(cat "$log")" != "$hyprlock" ]; then
+if [ "$(cat "$log")" != "$(lines "$hyprlock_only" "$list_call")" ]; then
   failures=$((failures + 1))
-  printf 'FAIL two lock requests at once: expected one handoff and one hyprlock\n--- got\n%s\n' "$(cat "$log")" >&2
+  printf 'FAIL two lock requests at once: expected one hyprlock\n--- got\n%s\n' "$(cat "$log")" >&2
 fi
-qs=down hyprlock_ms=500 replies=handed-off expect "a hyprlock under 1s never held the lock: no restart" "$hyprlock"
-replies="ok handed-off" expect "handed-off while waiting counts as locked" "$(lines "$ask" "$state")"
 
-# lock-flag hyprlock <qs pid>: the bar's own fallback. It reaches that bar by pid, not through qs-ipc.
-flag_file=$work/runtime/qs-session-locked
-bar_handoff='qs [ipc] [--pid] [42] [call] [lock] [handoff]'
-bar_state_call='qs [ipc] [--pid] [42] [call] [lock] [state]'
-list_call='qs [list] [--json] [--any-display]'
-flag_expect() {
-  local name=$1 expected=$2 flag_left=$3 out left=no
-  shift 3
-  rm -f "$flag_file"
-  [ -n "${flag_absent:-}" ] || echo "sig 42" >"$flag_file"
-  run_case "$real_flag_script" "$@"
-  out=$(cat "$log")
-  [ -e "$flag_file" ] && left=yes
-  [ -z "${flag_content:-}" ] || [ "$(cat "$flag_file" 2>/dev/null)" = "$flag_content" ] || left="$left (content: $(cat "$flag_file" 2>/dev/null))"
+# compositor-locked: anything but a clear "no LOCK on a monitor list that carries the field" is exit 2 (cannot tell),
+# which callers treat as locked.
+# compositor_expect <name> <want exit>
+compositor_expect() {
+  run_case "$real_flag_script" compositor-locked
   checks=$((checks + 1))
-  if [ "$out" != "$expected" ] || [ "$code" -ne 0 ] || [ "$left" != "$flag_left" ]; then
+  if [ "$code" -ne "$2" ]; then
     failures=$((failures + 1))
-    printf 'FAIL lock-flag %s: exit %s, flag left: %s\n--- expected\n%s\n--- got\n%s\n' "$name" "$code" "$left" "$expected" "$out" >&2
+    printf 'FAIL lock-flag compositor-locked %s: exit %s (want %s)\n%s\n' "$1" "$code" "$2" "$(cat "$log")" >&2
   fi
 }
-hyprlock_ms=1500 bar_state=handed-off flag_expect "long hyprlock, bar handed-off: restart" \
-  "$(lines "$bar_handoff" "$hyprlock_only" "$list_call" "$bar_state_call" "$restart")" no hyprlock 42
-for answer in secure unlocked; do
-  hyprlock_ms=1500 bar_state=$answer flag_expect "long hyprlock, bar at '$answer': no restart" \
-    "$(lines "$bar_handoff" "$hyprlock_only" "$list_call" "$bar_state_call")" no hyprlock 42
+hyprctl_json=$lock_json compositor_expect "LOCK on every monitor" 0
+hyprctl_json='[{"name":"A","solitaryBlockedBy":["WINDOWED"]},{"name":"B","solitaryBlockedBy":["LOCK"]}]' compositor_expect "LOCK on one monitor" 0
+hyprctl_json=$unlocked_json compositor_expect "no LOCK" 1
+hyprctl_status=1 compositor_expect "hyprctl fails" 2
+hyprctl_json="" compositor_expect "hyprctl prints nothing" 2
+hyprctl_json='[]' compositor_expect "no monitors" 2
+hyprctl_json='not json' compositor_expect "hyprctl prints garbage" 2
+hyprctl_json='[{"name":"A"},{"name":"B"}]' compositor_expect "the field is gone" 2
+hyprctl_json='[{"name":"A","solitaryBlockedBy":["LOCK"]},{"name":"B"}]' compositor_expect "the field is gone on one monitor" 2
+# A field that changes type must not read as "not locked": a jq runtime error is not a "no".
+for odd in '4' 'null' '{"LOCK":true}' '"LOCK"' 'true'; do
+  hyprctl_json="[{\"name\":\"A\",\"solitaryBlockedBy\":$odd}]" compositor_expect "field is $odd" 2
+  hyprctl_json="[{\"name\":\"A\",\"solitaryBlockedBy\":[\"LOCK\"]},{\"name\":\"B\",\"solitaryBlockedBy\":$odd}]" compositor_expect "field is $odd on one monitor" 2
 done
-silent_gap='logger [-t] [lock-flag] [bar 42 gave no lock state in 3 reads; no restart]'
-hyprlock_ms=1500 bar_state=- flag_expect "long hyprlock, silent bar: 3 reads, a log line, no restart" \
-  "$(lines "$bar_handoff" "$hyprlock_only" "$list_call" "$bar_state_call" "$bar_state_call" "$bar_state_call" "$silent_gap")" \
-  no hyprlock 42
-hyprlock_ms=1500 bar_state="- - handed-off" flag_expect "long hyprlock, slow lock state: read again, restart" \
-  "$(lines "$bar_handoff" "$hyprlock_only" "$list_call" "$bar_state_call" "$bar_state_call" "$bar_state_call" "$restart")" \
-  no hyprlock 42
-# Handoff retry, as in lock-screen.sh.
-handoff_gap_flag="logger [-t] [lock-flag] [handoff to bar 42 got no confirmation (last reply ''); hyprlock starts anyway]"
-hyprlock_ms=1500 handoff_replies="- handed-off" bar_state=secure flag_expect "slow handoff reply, landing on the retry" \
-  "$(lines "$bar_handoff" "$bar_handoff" "$hyprlock_only" "$list_call" "$bar_state_call")" no hyprlock 42
-hyprlock_ms=1500 handoff_replies="-" bar_state=secure flag_expect "handoff never lands: hyprlock, a log line" \
-  "$(lines "$bar_handoff" "$bar_handoff" "$handoff_gap_flag" "$hyprlock_only" "$list_call" "$bar_state_call")" no hyprlock 42
-# A test bar (`qs -n -p <dir>`) is not in `qs list`, so restart-bar.sh would leave it running and start a second bar.
-hyprlock_ms=1500 bar_state=handed-off qs_list='[{"pid":7}]' flag_expect "long hyprlock, handed-off test bar: no restart" \
-  "$(lines "$bar_handoff" "$hyprlock_only" "$list_call" \
-    "logger [-t] [lock-flag] [bar 42 is not a default-config bar, so restart-bar.sh cannot restart it; left handed-off]")" \
-  no hyprlock 42
-qs_list="No running instances" bar_state=handed-off flag_expect "restart-bar, no default bar: nothing" \
-  "$(lines "$list_call" "logger [-t] [lock-flag] [no default-config bar reads handed-off; nothing restarted]")" yes restart-bar
-qs_list='[{"pid":42}]' bar_state=handed-off flag_expect "restart-bar, default bar handed-off: restart" \
-  "$(lines "$list_call" "$bar_state_call" "$restart")" yes restart-bar
-qs_list='[{"pid":42}]' bar_state=secure flag_expect "restart-bar, default bar secure: nothing" \
-  "$(lines "$list_call" "$bar_state_call" "logger [-t] [lock-flag] [no default-config bar reads handed-off; nothing restarted]")" \
-  yes restart-bar
-# A non-zero exit restarts a handed-off bar too, with the flag kept so the new bar locks again, and sends no unlock.
-for status in 1 crash; do
-  code_text=$status
-  [ "$status" = crash ] && code_text=139
-  exit_gap="logger [-t] [lock-flag] [hyprlock exited with status $code_text; the restarted bar locks again]"
-  hyprlock_ms=1500 hyprlock_exit=$status bar_state=handed-off flag_expect "hyprlock status $code_text: restart with the lock flag guaranteed" \
-    "$(lines "$bar_handoff" "$hyprlock_only" "$exit_gap" "$list_call" "$bar_state_call" "$restart")" yes hyprlock 42
-  # The flag was cleared earlier (the stale-bar case): the restart writes it, so the new bar relocks.
-  flag_absent=1 flag_content="sig 42" hyprlock_ms=1500 hyprlock_exit=$status bar_state=handed-off \
-    flag_expect "hyprlock status $code_text, flag missing: written before the restart" \
-    "$(lines "$bar_handoff" "$hyprlock_only" "$exit_gap" "$list_call" "$bar_state_call" "$restart")" yes hyprlock 42
-  hyprlock_ms=1500 hyprlock_exit=$status bar_state=secure flag_expect "hyprlock status $code_text, bar not handed-off: no restart" \
-    "$(lines "$bar_handoff" "$hyprlock_only" "$exit_gap" "$list_call" "$bar_state_call")" yes hyprlock 42
-done
-flag_absent=1 flag_content="sig 42" qs_list='[{"pid":42}]' bar_state=handed-off flag_expect \
-  "restart-locked, flag missing: written, restart" "$(lines "$list_call" "$bar_state_call" "$restart")" yes restart-locked
-flag_absent=1 qs_list='[{"pid":42}]' bar_state=secure flag_expect "restart-locked, bar not handed-off: no flag written" \
-  "$(lines "$list_call" "$bar_state_call" "logger [-t] [lock-flag] [no default-config bar reads handed-off; nothing restarted]")" no restart-locked
-hyprlock_ms=500 bar_state=handed-off flag_expect "short hyprlock: no restart" "$(lines "$bar_handoff" "$hyprlock_only")" yes hyprlock 42
-hyprlock_ms=1500 bar_state=handed-off flag_expect "no bar pid: no ipc, no restart" "$hyprlock_only" no hyprlock
-hyprlock_from=1 flag_expect "hyprlock already running: nothing" "" yes hyprlock 42
+hyprctl_json='{"LOCK":true}' compositor_expect "monitors is an object" 2
+hyprctl_json='[4]' compositor_expect "a monitor that is a number" 2
+hyprctl_json='[{"name":"A","solitaryBlockedBy":[4,5]}]' compositor_expect "blockers that are numbers" 2
+hyprctl_json='[{"name":"A","solitaryBlockedBy":["LOCK",4]}]' compositor_expect "a number among the blockers" 2
 
 echo "$((checks - failures))/$checks passed"
 exit $((failures ? 1 : 0))

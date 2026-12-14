@@ -100,7 +100,6 @@ Every function the shell exposes, with its typed signature and, where an action 
 | `lock` | `preview(name: string): string` |  |
 | `lock` | `preview_close(): string` |  |
 | `lock` | `state(): string` |  |
-| `lock` | `handoff(): string` |  |
 | `media` | `jump_to_tab(): string` | `media.jump_to_tab` |
 | `notifications` | `toggle_dnd(): void` | `notifications.toggle_dnd` |
 | `notifications` | `get_dnd(): bool` |  |
