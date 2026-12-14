@@ -1032,10 +1032,12 @@ t("the bracket lock-on is gated, skipped on a swap and always ends at the settle
   assert.match(gate, /root\.anim_scale > 0/);
   assert.match(popup, /id: lockon_state\s*st: root\.st\s*eligible: !root\.passive\s*drawer: root\.drawer\s*shown: root\.visible/, "a drawer is excluded by the registry row, not by the surface");
   assert.match(gate, /OpenEffects\.drawer_ok/);
-  assert.match(popup, /function handle_shared_key\(event\) \{[\s\S]*?if \(open_anim\.running\) lockon_state\.skip_opening\(\);\s*else root\.finish_lockon\(\);/, "a key press settles the effect and cancels a pending start");
+  assert.match(popup, /function settle_open_effect\(\) \{\s*if \(open_anim\.running\) lockon_state\.skip_opening\(\);\s*else root\.finish_lockon\(\);/, "a key press settles the effect and cancels a pending start");
+  assert.match(popup, /function handle_shared_key\(event\) \{\s*root\.settle_open_effect\(\);/);
   assert.match(popup, /id: open_anim\s*onRunningChanged: if \(running\) lockon_state\.begin_opening\(\)/);
   assert.match(popup, /open_progress: lockon_state\.open_progress\s*open_running: lockon_state\.fx_running/, "the host follows the gate's clock");
   assert.match(lock, /onGateChanged: \{\s*if \(!root\.gate\) root\.finish\(\);\s*\}/, "losing the gate ends it, regaining never restarts");
+  assert.match(popup, /else \{\s*root\.swap_fade = 1;\s*open_anim\.restart\(\);\s*lockon_state\.start_open\(root\.drop_progress > 0\);/, "a kind that starts with the opening plays from the open, not from the line");
   assert.match(popup, /function start_lockon\(\) \{\s*lockon_state\.start\(root\.drop_progress > 0\);\s*\}/, "content already drawn on a reopen mid-fold is kept");
   assert.match(lock, /if \(!content_on_screen\) root\.lockon_content = 0;/);
   assert.match(popup.match(/readonly property bool settled: ([^\n]*)/)[1], /!lockon_state\.running/);
@@ -1054,7 +1056,20 @@ t("the which-key lock-on settles on hide_now, onClosed and a payload on an open 
   assert.match(wk.match(/function hide_now\(\)[\s\S]*?\n    \}\n/)[0], /lockon_state\.finish\(\)/);
   assert.match(wk.match(/onClosed: \{[\s\S]*?\n        \}/)[0], /lockon_state\.finish\(\)/);
   const open = wk.match(/function open_now\(\)[\s\S]*?\n    \}\n/)[0];
-  assert.match(open, /if \(was_open\) lockon_state\.finish\(\);\s*else lockon_state\.start\(false\);/);
+  assert.match(open, /if \(was_open\) lockon_state\.finish\(\);\s*else lockon_state\.start_now\(false\);/, "the which-key has no accent line, so it plays any kind at once");
+});
+
+t("Settings forwards every navigation key it accepts to the open effect settle path", () => {
+  const settings = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/settings/SettingsPopup.qml"), "utf8");
+  // Each Keys.onPressed handler settles right before it accepts a key, so a key it ignores never settles.
+  const handlers = settings.match(/Keys\.onPressed: event => \{[\s\S]*?\n {8,16}\}\n/g);
+  assert.strictEqual(handlers.length, 2, "the pane handler and the sidebar handler");
+  for (const h of handlers) {
+    const accepts = (h.match(/event\.accepted = true;/g) || []).length;
+    const settles = (h.match(/root\.settle_open_effect\(\);\s*event\.accepted = true;/g) || []).length;
+    assert.ok(accepts > 0 && settles === accepts, "every accepted key settles: " + settles + " of " + accepts);
+  }
+  assert.match(settings, /Key_J\)[\s\S]*?Key_Tab\) root\.enter_pane\(\);[\s\S]*?else return;\s*root\.settle_open_effect\(\);/, "j, k, l, Enter, Tab and 1-9 reach it");
 });
 
 let failed = 0;

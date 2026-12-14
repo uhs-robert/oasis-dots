@@ -25,12 +25,17 @@ ShellRoot {
         property int lockon_ms: 400
         property int lockon_content_delay: 100
         property int lockon_content_ms: 200
+        // What the memcard effect reads.
+        property color accent_color: "#7fa3c9"
+        property color frame_color: "#060d16"
+        property color frame_shade: "#101c2d"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
     readonly property var registry: Object.assign({}, OpenEffects.rows, {
         probe: { file: "ProbeFx.qml", ms: 200, drawer: true },
-        probe_flat: { file: "ProbeFx.qml", ms: 200, drawer: false }
+        probe_flat: { file: "ProbeFx.qml", ms: 200, drawer: false },
+        probe_open: { file: "ProbeFx.qml", ms: 200, drawer: true, at_open: true }
     })
 
     LockOn {
@@ -51,6 +56,8 @@ ShellRoot {
         progress: lockon.open_progress
         running: lockon.fx_running
         visible: lockon.shown
+        width: 354
+        height: 500
     }
 
     // Each plan: `actions` as [ms from start, name] (start, start_visible, finish, lose_ac, regain_ac, hide, show,
@@ -100,6 +107,20 @@ ShellRoot {
         fx_drawer_ok: { open_effect: "probe", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
         fx_drawer_excluded: { open_effect: "probe_flat", drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
         // A drawer appearing mid-play on a kind that does not draw in one settles it.
+        // The shipped memcard kind in a drawer and out of one, with its block count capped near 220.
+        memcard_runs: { open_effect: "memcard", actions: [[0, "start"]], sample: [20, 150, 450], end: 500 },
+        memcard_drawer: { open_effect: "memcard", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        memcard_battery: { open_effect: "memcard", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 450], end: 500 },
+        memcard_scale_zero: { open_effect: "memcard", anim_scale: 0, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        memcard_hidden: { open_effect: "memcard", hidden: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        // A kind whose row says at_open ignores the late start and plays from start_open; a late kind ignores start_open.
+        open_late_start: { open_effect: "probe_open", actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        open_start: { open_effect: "probe_open", actions: [[0, "start_open"]], sample: [100, 450], end: 500 },
+        late_start_open: { open_effect: "probe", actions: [[0, "start_open"]], sample: [50, 300], end: 350 },
+        // The which-key has no accent line, so it plays whichever kind straight away.
+        now_late: { open_effect: "probe", actions: [[0, "start_now"]], sample: [100, 450], end: 500 },
+        now_open: { open_effect: "probe_open", actions: [[0, "start_now"]], sample: [100, 450], end: 500 },
+        open_key: { open_effect: "probe_open", actions: [[0, "begin_opening"], [0, "start_open"], [50, "skip_opening"]], sample: [30, 150], end: 200 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
@@ -122,6 +143,8 @@ ShellRoot {
             onTriggered: {
                 const name = modelData[1];
                 if (name === "start") lockon.start(false);
+                else if (name === "start_open") lockon.start_open(false);
+                else if (name === "start_now") lockon.start_now(false);
                 else if (name === "start_visible") { lockon.lockon_content = 0.7; lockon.start(true); }
                 else if (name === "finish") lockon.finish();
                 else if (name === "lose_ac") PowerSource.on_ac = false;
@@ -141,7 +164,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, blocks: host.item && host.item.cols !== undefined ? host.item.cols * host.item.rows : -1 }])
         }
     }
 

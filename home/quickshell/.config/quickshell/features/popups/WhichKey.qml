@@ -181,8 +181,7 @@ PanelWindow {
         else root.progress = 1;
         // A payload arriving on an open overlay never replays it; a reopen mid-animation settles it.
         if (was_open) lockon_state.finish();
-        else lockon_state.start(false);
-        if (!was_open && burst_loader.item) burst_loader.item.play();
+        else lockon_state.start_now(false);
     }
 
     // Starts from the payload's load, not from show_payload, which would flash the previous payload.
@@ -282,6 +281,7 @@ PanelWindow {
             lockon_content: lockon_state.lockon_content
             open_progress: lockon_state.open_progress
             open_running: lockon_state.fx_running
+            open_inset: 5
 
             readonly property int pad_x: Style.px(14)
             readonly property int pad_y: Style.px(8)
@@ -488,13 +488,6 @@ PanelWindow {
                 }
             }
 
-            overlay: Loader {
-                id: burst_loader
-                anchors.fill: parent
-                anchors.margins: 5
-                active: Style.open_fx === "static"
-                sourceComponent: Goldeneye.StaticBurst {}
-            }
         }
     }
 }

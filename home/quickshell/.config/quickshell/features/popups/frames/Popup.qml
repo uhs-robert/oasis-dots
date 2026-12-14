@@ -9,7 +9,6 @@ import "fuzzy_rows.js" as FuzzyRows
 import "../../../ui/frames/DrawerGeometry.js" as Drawer
 import "../../../ui/frames/FrameGeometry.js" as FrameGeometry
 import "../../../ui/frames/PanelCuts.js" as Cuts
-import qs.styles.goldeneye.widgets as Goldeneye
 import qs.ui
 import qs.ui.frames
 import qs.ui.menu
@@ -240,11 +239,16 @@ PanelWindow {
     // Deferred so the help view's visibility has already followed help_open.
     onHelp_openChanged: Qt.callLater(root.focus_active_view)
 
-    function handle_shared_key(event) {
-        // A key press settles the open effect, as it does a payload arriving on the which-key. During the accent line
-        // the effect has not started yet, so the pending start is cancelled too.
+    // A key press settles the open effect, as it does a payload arriving on the which-key. During the accent line
+    // the effect has not started yet, so the pending start is cancelled too. A popup that takes keys before
+    // handle_shared_key sees them (Settings' own navigation) calls this for the keys it accepts.
+    function settle_open_effect() {
         if (open_anim.running) lockon_state.skip_opening();
         else root.finish_lockon();
+    }
+
+    function handle_shared_key(event) {
+        root.settle_open_effect();
         keys.handle(event, content_scope.Window.activeFocusItem);
     }
 
@@ -393,7 +397,6 @@ PanelWindow {
     // Open with every entrance animation done, including the body growing to fit late-loading content; Popups reports it
     // over IPC so a script can act on a popup only once it is fully drawn.
     readonly property bool settled: root.wanted && !root.passive && root.drop_progress === 1 && !open_anim.running && !lockon_state.running && !swap_in_anim.running && !body_grow.running
-        && !(burst_loader.item && burst_loader.item.busy)
     onSettledChanged: Popups.mark_settled(root.popup_name, root.settled)
     // Still mapped while it animates out; Popups reports it so "closed" means the layer is really gone.
     readonly property bool closing: !root.passive && (close_anim.running || swap_out_anim.running)
@@ -616,7 +619,7 @@ PanelWindow {
             else {
                 root.swap_fade = 1;
                 open_anim.restart();
-                if (burst_loader.item) burst_loader.item.play();
+                lockon_state.start_open(root.drop_progress > 0);
             }
             if (root.search_starts_open && root.search_opens_typing) root.open_search();
             else content_scope.forceActiveFocus();
@@ -858,6 +861,7 @@ PanelWindow {
             lockon_content: root.lockon_content
             open_progress: lockon_state.open_progress
             open_running: lockon_state.fx_running
+            open_inset: root.st.inset_pad + root.st.lcd_margin
             x: root.body_shift_x
             y: root.body_shift + (root.frame_rises ? root.drop_room : 0)
             width: root.frame_width
@@ -1037,13 +1041,6 @@ PanelWindow {
                 onBack: root.help_open = false
             }
 
-            overlay: Loader {
-                id: burst_loader
-                anchors.fill: parent
-                anchors.margins: root.st.inset_pad + root.st.lcd_margin
-                active: root.st.open_fx === "static" && !root.passive
-                sourceComponent: Goldeneye.StaticBurst {}
-            }
         }
     }
 
