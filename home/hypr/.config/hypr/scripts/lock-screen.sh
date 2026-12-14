@@ -7,6 +7,7 @@ ipc="$HOME/.config/hypr/scripts/qs-ipc"
 flag_script="$HOME/.config/quickshell/scripts/lock-flag"
 lock_fn=lock
 [ "${1:-}" = "--auto" ] && lock_fn=lock_auto
+started_us=${EPOCHREALTIME/./}
 # Only a hyprlock on this Hyprland counts, not one in a shadow. Without Quickshell any hyprlock does.
 if [ -x "$flag_script" ]; then "$flag_script" hyprlock-running && exit 0; else pidof hyprlock >/dev/null && exit 0; fi
 
@@ -29,9 +30,11 @@ fallback() {
 stale_lock_or_exit() {
   local state status=0
   [ -x "$flag_script" ] || exit 0
+  out_of_budget 1 && fallback
   state=$(timeout 1 "$ipc" call lock state 2>/dev/null)
   [ -n "$state" ] || fallback
   [ "$state" = secure ] || exit 0
+  out_of_budget 3 && fallback
   "$flag_script" compositor-locked || status=$?
   case $status in
   0) exit 0 ;;
@@ -44,6 +47,15 @@ stale_lock_or_exit() {
     exit 0
     ;;
   esac
+}
+
+# Hypridle's before_sleep lock runs inside logind's 5s sleep delay, so hyprlock must start by about 4s. A --auto lock
+# skips a query whose time limit (seconds) no longer fits in that budget and starts hyprlock instead; a plain lock has no
+# deadline. Hyprlock replacing a lock the bar holds is the same fallback a stale bar gets, and the restart after it
+# repairs the bar.
+out_of_budget() {
+  [ "$lock_fn" = lock_auto ] || return 1
+  [ $((4000000 - (${EPOCHREALTIME/./} - started_us))) -lt $(($1 * 1000000)) ]
 }
 
 pgrep -x qs >/dev/null || fallback
@@ -66,6 +78,7 @@ esac
 answered=$reply
 silent_polls=0
 for _ in $(seq 24); do
+  out_of_budget 1 && fallback
   reply=$(timeout 1 "$ipc" call lock state 2>/dev/null)
   case "$reply" in
   locked) exit 0 ;;
