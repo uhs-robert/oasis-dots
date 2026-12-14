@@ -23,6 +23,7 @@ const cases = [
   ["grid l stops at the end of a short row", () => g(4, 1, 0, 5, 2, 0), 4],
   ["grid k from the top row goes to the row above, if any", () => [g(1, 0, -1, 4, 2, -1), g(1, 0, -1, 4, 2, 0)], [-1, 1]],
   ["grid j from the row above enters item 0", () => [g(-1, 0, 1, 4, 2, -1), g(-1, 0, 1, 0, 2, -1)], [0, -1]],
+  ["two columns with a partial last row: j keeps the column, l stops on a lone last item, k returns, j from the row above lands on it", () => [g(3, 0, 1, 7, 2, 0), g(6, 1, 0, 7, 2, 0), g(6, 0, -1, 7, 2, 0), g(5, 0, 1, 7, 2, 0)], [5, 6, 4, 6]],
 ];
 
 for (const [name, run, want] of cases) {
