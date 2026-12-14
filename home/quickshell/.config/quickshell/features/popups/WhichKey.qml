@@ -121,11 +121,12 @@ PanelWindow {
         }
     }
 
-    // Floating only: a drawer draws no brackets. Plays at a module popup's timing.
+    // Plays at a module popup's timing. A drawer plays only the kinds that draw inside one (OpenEffects), not the brackets.
     LockOn {
         id: lockon_state
         st: Style
-        eligible: !root.drawer
+        drawer: root.drawer
+        shown: root.visible
     }
     // A window that is not mapped always rests settled.
     onVisibleChanged: if (!root.visible) lockon_state.finish()
@@ -279,6 +280,8 @@ PanelWindow {
             drawer: root.drawer
             lockon: lockon_state.lockon
             lockon_content: lockon_state.lockon_content
+            open_progress: lockon_state.open_progress
+            open_running: lockon_state.fx_running
 
             readonly property int pad_x: Style.px(14)
             readonly property int pad_y: Style.px(8)

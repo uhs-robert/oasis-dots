@@ -227,7 +227,7 @@ var tokens = [
     tok("hairline", "color", "transparent", "Major and minor tick color for frame scales, rules and ruler meters."),
     tok("hairline_dim", "color", "transparent", ""),
     tok("frame_ticks", "string", "", '"top": a tick scale on the top edge, bottom rule and corner crosses; "left": a scale down the left side and a corner ring; "brackets": an L bracket at each corner.'),
-    tok("frame_lockon", "string", "", '"contract": on a popup open the frame brackets start long in lockon_color and shrink to their size in the text color, and the content fades in; "" leaves the popup open as it is.'),
+    tok("open_effect", "string", "", 'What plays over a module popup and the floating which-key as it opens, on top of the accent line and drop: "" plays nothing, "lockon" contracts the frame brackets and fades the content in (a content fade alone on a style without bracket ticks). The registry is ui/frames/OpenEffects.js.'),
     tok("lockon_ms", "int", 520, "How long the brackets take to contract (scaled by the popup's animation scale)."),
     tok("lockon_arm_start", "real", 0.5, "The brackets' start arm length, as a fraction of the frame's shorter edge."),
     tok("lockon_color", "color", "transparent", "The brackets' start color; they cool to the text color."),
