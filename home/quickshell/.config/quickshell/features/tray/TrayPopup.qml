@@ -73,7 +73,8 @@ Popup {
 
     // The delegate under the cursor: the open menu's row, a grid cell, or an app row in the classic list.
     function selected_row() {
-        if (root.menu_shown) return root.menu_selected >= 0 ? menu_view.row_item(root.menu_selected) : null;
+        // A menu with nothing selectable has no selected row; its first row keeps the menu in view.
+        if (root.menu_shown) return menu_view.row_item(Math.max(0, root.menu_selected));
         if (!root.reticle_layout) return item_repeater.itemAt(root.selected);
         return reticle_grid.cell_item(root.selected);
     }
