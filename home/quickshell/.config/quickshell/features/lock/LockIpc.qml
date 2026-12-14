@@ -14,8 +14,7 @@ Scope {
         // Creates the Lock singleton at startup, so locking never waits on it.
         readonly property bool locked: Lock.locked
 
-        // "ok" when a new lock starts, "locked" when one is already up, "handed-off" when a hyprlock replaced it, "failed"
-        // otherwise.
+        // "ok" when a new lock starts, "locked" when one is already up, "failed" otherwise.
         function lock(): string {
             return Lock.lock();
         }
@@ -35,14 +34,9 @@ Scope {
             return "ok";
         }
 
-        // "secure" once the compositor confirms, "pending" before that, "handed-off" once a hyprlock replaced it, else "unlocked".
+        // "secure" once the compositor confirms, "pending" before that, else "unlocked".
         function state(): string {
             return Lock.state();
-        }
-
-        // For lock-flag and lock-screen.sh, just before they start hyprlock. Returns the state it leaves.
-        function handoff(): string {
-            return Lock.hand_off();
         }
     }
 }

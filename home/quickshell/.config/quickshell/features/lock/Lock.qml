@@ -23,17 +23,10 @@ Singleton {
         id: persist
         reloadableId: "lock_state"
         property bool locked: false
-        // Set once the compositor confirmed this lock, so a later end is a lost lock, not a refusal.
-        property bool held: false
         property bool heal_checked: false
         property bool healing: false
-        // Set just before a script's hyprlock replaces this lock (misc:allow_session_lock_restore). Hyprland sends the
-        // replaced lock no event, so only the script that starts hyprlock knows.
-        property bool handed_off: false
         // JSON map of output name to backdrop screenshot, kept so a reload while locked still draws it.
         property string backdrops: ""
-
-        onLockedChanged: if (!persist.locked) persist.handed_off = false
 
         onLoaded: {
             if (persist.heal_checked) return;
@@ -55,7 +48,6 @@ Singleton {
     property bool caps_lock: false
     // True for a while after each key, so the caret only blinks while someone is typing.
     property bool typing: false
-    property bool quitting: false
     // PAM succeeded; the session opens once the skin's unlock animation (unlock_ms) has played.
     property bool granted: false
     property int unlock_ms: 0
@@ -83,9 +75,8 @@ Singleton {
 
     // Screenshots the outputs first when the screen draws a backdrop; the lock follows within capture.cap_ms.
     // A manual lock starts its music right away; an automatic one (`auto`) waits for the first key.
-    // "handed-off" tells lock-screen.sh this bar's lock is not live, so it starts hyprlock instead.
     function lock(auto) {
-        if (persist.locked) return persist.handed_off ? "handed-off" : "locked";
+        if (persist.locked) return "locked";
         root.clear_skin_failure();
         if (capture.running) {
             if (!auto) root.arm_on_engage = true;
@@ -111,7 +102,6 @@ Singleton {
         root.clear_skin_failure();
         root.wake();
         key_grace_timer.stop();
-        persist.held = false;
         persist.backdrops = JSON.stringify(files);
         root.engaging = true;
         persist.locked = true;
@@ -140,7 +130,7 @@ Singleton {
         capture.clear();
     }
 
-    // A fresh qs found the lock of a dead qs: take it over, else hand the screen to hyprlock.
+    // A fresh qs found the session locked with no hyprlock holding it: take the lock over, else hand the screen to hyprlock.
     function heal() {
         console.warn("Lock: taking over the session lock of a qs that exited");
         persist.healing = true;
@@ -156,15 +146,7 @@ Singleton {
     function state() {
         if (capture.running) return "pending";
         if (!persist.locked) return "unlocked";
-        if (persist.handed_off) return "handed-off";
         return session_lock.secure ? "secure" : "pending";
-    }
-
-    // lock-flag and lock-screen.sh call this just before their hyprlock replaces the lock; a bar holding none ignores it.
-    // It only relabels the lock: the scripts restart a bar left handed-off once their hyprlock unlocked.
-    function hand_off() {
-        if (persist.locked) persist.handed_off = true;
-        return root.state();
     }
 
     function reset_input() {
@@ -238,7 +220,6 @@ Singleton {
         key_grace_timer.stop();
         persist.locked = false;
         root.drop_backdrop();
-        Quickshell.execDetached([root.flag_script, "clear"]);
         if (root.skin_failed_name !== "") {
             console.info("Lock: telling the owner the " + root.skin_failed_name + " skin failed");
             Quickshell.execDetached(["notify-send", "-a", "Lock", "-i", "system-lock-screen", "Lock skin " + root.skin_failed_name + " failed", "The generic screen was used."]);
@@ -435,17 +416,10 @@ Singleton {
                 persist.locked = false;
                 root.drop_backdrop();
                 if (persist.healing) root.heal_fallback();
-                else if (persist.held && !root.quitting) lost_clear.restart();
             }
         }
 
-        onSecureChanged: {
-            if (session_lock.secure && persist.locked) {
-                persist.held = true;
-                persist.healing = false;
-                Quickshell.execDetached([root.flag_script, "set", String(Quickshell.processId)]);
-            }
-        }
+        onSecureChanged: if (session_lock.secure) persist.healing = false
 
         WlSessionLockSurface {
             id: surface
@@ -513,20 +487,6 @@ Singleton {
         }
     }
 
-    // The compositor ended a held lock while qs lives on (e.g. a forced unlock); a dying qs never gets here.
-    Timer {
-        id: lost_clear
-        interval: 500
-        onTriggered: {
-            if (!root.quitting && !persist.locked) Quickshell.execDetached([root.flag_script, "clear"]);
-        }
-    }
-
-    Connections {
-        target: Qt.application
-        function onAboutToQuit() { root.quitting = true; }
-    }
-
     // Off while the generic screen shows: it has nothing left to swap to.
     SkinWatch {
         owner: "Lock"
@@ -537,10 +497,11 @@ Singleton {
 
     Process {
         id: heal_check
-        command: [root.flag_script, "check", String(Quickshell.processId)]
+        command: [root.flag_script, "check"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (this.text.trim() === "relock") root.heal();
+                // A lock request that landed while the check ran already holds the session.
+                if (this.text.trim() === "relock" && !persist.locked) root.heal();
             }
         }
     }
