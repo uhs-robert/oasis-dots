@@ -169,6 +169,12 @@ SCENARIOS = {
     "finish_mid": judge_ac_lost,
     "restart": judge_restart,
     "lockon_drawer": judge_never_plays([100, 300]),
+    "lockon_hidden": judge_never_plays([100, 300]),
+    "key_in_line": judge_never_plays([150, 300]),
+    "fx_key_in_line": judge_fx_rests([150, 300]),
+    "key_then_reopen": lambda samples: expect("settled after the key", settled(sample(samples, 150)), sample(samples, 150))
+    + expect("playing after the next opening", playing(sample(samples, 300)), sample(samples, 300))
+    + expect("settled at the end", settled(sample(samples, 800)), sample(samples, 800)),
     "fx_runs": judge_fx_runs,
     "fx_battery": judge_fx_rests([100, 300]),
     "fx_scale_zero": judge_fx_rests([50, 300]),

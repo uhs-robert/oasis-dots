@@ -241,8 +241,10 @@ PanelWindow {
     onHelp_openChanged: Qt.callLater(root.focus_active_view)
 
     function handle_shared_key(event) {
-        // A key press settles the open effect, as it does a payload arriving on the which-key.
-        root.finish_lockon();
+        // A key press settles the open effect, as it does a payload arriving on the which-key. During the accent line
+        // the effect has not started yet, so the pending start is cancelled too.
+        if (open_anim.running) lockon_state.skip_opening();
+        else root.finish_lockon();
         keys.handle(event, content_scope.Window.activeFocusItem);
     }
 
@@ -728,6 +730,7 @@ PanelWindow {
 
     SequentialAnimation {
         id: open_anim
+        onRunningChanged: if (running) lockon_state.begin_opening()
         NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.drawer ? 0 : 180 * root.anim_scale; easing.type: Easing.OutCubic }
         // Once the accent line is done: the bracket corners are clipped until the body drops, and most of a front-loaded curve would be spent unseen.
         ScriptAction { script: root.start_lockon() }
