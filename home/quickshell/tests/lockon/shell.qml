@@ -119,6 +119,8 @@ ShellRoot {
         // A popup asks to start before its window is shown: the start waits for it, and a key press before cancels it.
         open_pending: { open_effect: "probe_open", hidden: true, actions: [[0, "start_open"], [50, "show"]], sample: [30, 150, 450], end: 500 },
         open_pending_key: { open_effect: "probe_open", hidden: true, actions: [[0, "start_open"], [20, "skip_opening"], [50, "show"]], sample: [100, 300], end: 350 },
+        // The same wait for a late kind, as in a drawer whose accent line takes no time.
+        open_pending_late: { open_effect: "probe", hidden: true, actions: [[0, "start"], [50, "show"]], sample: [30, 150, 450], end: 500 },
         late_start_open: { open_effect: "probe", actions: [[0, "start_open"]], sample: [50, 300], end: 350 },
         // The which-key has no accent line, so it plays whichever kind straight away.
         now_late: { open_effect: "probe", actions: [[0, "start_now"]], sample: [100, 450], end: 500 },

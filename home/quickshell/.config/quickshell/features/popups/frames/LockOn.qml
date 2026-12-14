@@ -50,19 +50,22 @@ Item {
         root.start_now(content_on_screen);
     }
 
-    // A popup asks in the same breath that it becomes visible, before its window reports shown: the start waits for it.
-    property bool open_pending: false
     function start_open(content_on_screen: bool): void {
         if (!OpenEffects.at_open(root.kind, root.registry)) return;
-        if (!root.shown) {
-            root.open_pending = true;
-            return;
-        }
         root.start_now(content_on_screen);
     }
 
     // Content already on screen (a reopen during the closing fold) stays visible, so only the brackets replay.
+    // A popup asks in the same step that makes it visible, and in a drawer the accent line takes no time, so the window
+    // may not report shown yet: such a start waits for shown (onShownChanged) instead of being refused by the gate.
+    property bool open_pending: false
+    property bool pending_content: false
     function start_now(content_on_screen: bool): void {
+        if (!root.shown && root.kind !== "" && root.eligible && !root.skip_start) {
+            root.open_pending = true;
+            root.pending_content = content_on_screen;
+            return;
+        }
         if (!root.gate || root.skip_start) return;
         if (root.kind === "lockon") {
             lockon_anim.stop();
@@ -99,7 +102,7 @@ Item {
     function start_pending(): void {
         if (!root.open_pending) return;
         root.open_pending = false;
-        root.start_now(false);
+        root.start_now(root.pending_content);
     }
 
     NumberAnimation {
