@@ -1,9 +1,11 @@
-"""Checks the lock-on animation's lifecycle (features/popups/frames/LockOn.qml) in a headless qs.
+"""Checks the open effect's lifecycle (features/popups/frames/LockOn.qml and ui/frames/OpenFx.qml) in a headless qs.
 
-Each scenario runs shell.qml with SCENARIO set against the real LockOn.qml (with a stub PowerSource) and is judged
-here from the samples the shell saves. The animation must not start on battery, with anim_scale 0, for an ineligible
-surface or a style without the token; must stop at the settled frame (lockon and lockon_content at 1) when mains
-power is lost or finish is called; and must replay from the start after an interruption.
+Each scenario runs shell.qml with SCENARIO set against the real LockOn.qml and OpenFx.qml (with a stub PowerSource and
+a test-only probe effect, ProbeFx.qml, that is not in the shipped registry) and is judged here from the samples the
+shell saves. An effect must not start on battery, with anim_scale 0, hidden, for an ineligible surface, a style without
+the token or an unknown kind; must stop at the settled frame (clock at rest, effect item destroyed) when mains power is
+lost, the surface hides, a drawer appears on a kind that skips drawers or finish is called; must replay from the start
+after an interruption; and lock-on must stay out of a drawer.
 
   python3 -B run.py [scenario...]
 """
@@ -17,7 +19,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FRAMES = os.path.join(HERE, "..", "..", ".config", "quickshell", "features", "popups", "frames")
+QS = os.path.join(HERE, "..", "..", ".config", "quickshell")
 
 
 def socket_base_dir():
@@ -33,7 +35,12 @@ def run_qs(scenario, root_dir):
     """Runs the harness shell once; returns (sample list or None, qs output)."""
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
-    shutil.copy(os.path.join(FRAMES, "LockOn.qml"), cfg)
+    # The same layout as the real tree, so LockOn's relative import of OpenEffects.js and the host's open/ folder resolve.
+    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/OpenFx.qml"):
+        os.makedirs(os.path.dirname(os.path.join(cfg, rel)), exist_ok=True)
+        shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
+    os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
+    shutil.copy(os.path.join(HERE, "ProbeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "ProbeFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -73,9 +80,20 @@ def expect(label, ok, s):
     return [] if ok else ["%s: got %r" % (label, s)]
 
 
+def at_rest(s):
+    """The host kinds' rest: the clock is 1 and stopped, the Loader inactive and no effect item alive, and lock-on untouched."""
+    return s["open"] == 1 and not s["fx_running"] and not s["host_active"] and not s["item"] and settled(s)
+
+
+def fx_playing(s):
+    return 0 <= s["open"] < 1 and s["fx_running"] and s["host_active"] and s["item"] and s["item_st"] and s["lockon"] == 1 and s["content"] == 1
+
+
 def judge_runs(samples):
     mid, end = sample(samples, 80), sample(samples, 700)
-    return expect("playing at 80 ms", playing(mid) and mid["content"] == 0, mid) + expect("settled at 700 ms", settled(end), end)
+    # The lock-on kind is not a host kind: the clock and the Loader stay at rest.
+    host_idle = [p for s in samples for p in expect("host idle at %d ms" % s["t"], s["open"] == 1 and not s["host_active"] and not s["item"], s)]
+    return expect("playing at 80 ms", playing(mid) and mid["content"] == 0, mid) + expect("settled at 700 ms", settled(end), end) + host_idle
 
 
 def judge_keeps_content(samples):
@@ -101,6 +119,44 @@ def judge_restart(samples):
     )
 
 
+def judge_fx_rests(times):
+    return lambda samples: [p for t in times for p in expect("at rest at %d ms" % t, at_rest(sample(samples, t)), sample(samples, t))]
+
+
+def judge_fx_runs(samples):
+    early, mid, end = sample(samples, 20), sample(samples, 100), sample(samples, 450)
+    return (
+        expect("covered start at 20 ms", fx_playing(early) and early["open"] < 0.5 and early["item_progress"] < 0.5, early)
+        + expect("mid-play at 100 ms", fx_playing(mid) and 0.1 < mid["open"] < 0.9 and mid["item_progress"] > 0, mid)
+        + expect("at rest at 450 ms", at_rest(end), end)
+    )
+
+
+def judge_fx_out(playing_at, rest_at):
+    """Playing at the first time, then at rest (clock, Loader and item) at the others."""
+    return lambda samples: expect("playing at %d ms" % playing_at, fx_playing(sample(samples, playing_at)), sample(samples, playing_at)) + [
+        p for t in rest_at for p in expect("at rest at %d ms" % t, at_rest(sample(samples, t)), sample(samples, t))
+    ]
+
+
+def judge_fx_restart(samples):
+    return (
+        expect("at rest while interrupted", at_rest(sample(samples, 150)), sample(samples, 150))
+        + expect("replaying at 250 ms", fx_playing(sample(samples, 250)), sample(samples, 250))
+        + expect("at rest at 800 ms", at_rest(sample(samples, 800)), sample(samples, 800))
+    )
+
+
+def judge_fx_reopen(samples):
+    early, mid = sample(samples, 60), sample(samples, 150)
+    # Restarted at 100 ms, so at 150 ms it is about a quarter in, behind where the first run was at 100 ms.
+    return (
+        expect("playing at 60 ms", fx_playing(early), early)
+        + expect("replayed from zero at 150 ms", fx_playing(mid) and mid["open"] < 0.5 and mid["open"] < early["open"] + 0.5, mid)
+        + expect("at rest at 500 ms", at_rest(sample(samples, 500)), sample(samples, 500))
+    )
+
+
 SCENARIOS = {
     "runs": judge_runs,
     "keeps_content": judge_keeps_content,
@@ -112,6 +168,22 @@ SCENARIOS = {
     "ac_regained": judge_never_plays([150, 400]),
     "finish_mid": judge_ac_lost,
     "restart": judge_restart,
+    "lockon_drawer": judge_never_plays([100, 300]),
+    "fx_runs": judge_fx_runs,
+    "fx_battery": judge_fx_rests([100, 300]),
+    "fx_scale_zero": judge_fx_rests([50, 300]),
+    "fx_hidden": judge_fx_rests([50, 300]),
+    "fx_unknown": judge_fx_rests([50, 300]),
+    "fx_ineligible": judge_fx_rests([50, 300]),
+    "fx_ac_lost": judge_fx_out(60, [150, 500]),
+    "fx_ac_regained": judge_fx_rests([150, 400]),
+    "fx_hide_mid": judge_fx_out(60, [150, 500]),
+    "fx_finish_mid": judge_fx_out(60, [150, 500]),
+    "fx_restart": judge_fx_restart,
+    "fx_reopen": judge_fx_reopen,
+    "fx_drawer_ok": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 100)), sample(samples, 100)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "fx_drawer_excluded": judge_fx_rests([100, 300]),
+    "fx_drawer_appears": judge_fx_out(60, [150, 500]),
 }
 
 

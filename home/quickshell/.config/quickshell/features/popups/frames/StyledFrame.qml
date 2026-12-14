@@ -40,6 +40,9 @@ Item {
     // A popup's lock-on (1 is settled): the brackets contract and the content fades in over lockon_content.
     property real lockon: 1
     property real lockon_content: 1
+    // The style's open effect (LockOn drives open_progress, 1 at rest, and open_running); see ui/frames/OpenFx.qml.
+    property real open_progress: 1
+    property bool open_running: false
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -229,5 +232,15 @@ Item {
     Item {
         id: overlay_item
         anchors.fill: parent
+    }
+
+    // Last, so an effect covers the content, the title and every texture, in a drawer too (inside its growing clip).
+    OpenFx {
+        anchors.fill: parent
+        anchors.margins: root.drawer ? 0 : root.st.frame_border_width
+        z: 1000
+        st: root.st
+        progress: root.open_progress
+        running: root.open_running
     }
 }

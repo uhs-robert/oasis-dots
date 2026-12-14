@@ -241,6 +241,8 @@ PanelWindow {
     onHelp_openChanged: Qt.callLater(root.focus_active_view)
 
     function handle_shared_key(event) {
+        // A key press settles the open effect, as it does a payload arriving on the which-key.
+        root.finish_lockon();
         keys.handle(event, content_scope.Window.activeFocusItem);
     }
 
@@ -537,11 +539,13 @@ PanelWindow {
     readonly property real footer_height: (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
     property real line_progress: 0
     property real drop_progress: 0
-    // Not for a tooltip, nor for a drawer, whose panel layers draw no brackets.
+    // Not for a tooltip. A drawer plays only the kinds that draw inside one (OpenEffects), not the brackets.
     LockOn {
         id: lockon_state
         st: root.st
-        eligible: !root.passive && !root.drawer
+        eligible: !root.passive
+        drawer: root.drawer
+        shown: root.visible
         anim_scale: root.anim_scale
     }
     readonly property real lockon: lockon_state.lockon
@@ -849,6 +853,8 @@ PanelWindow {
             st: root.st
             lockon: root.lockon
             lockon_content: root.lockon_content
+            open_progress: lockon_state.open_progress
+            open_running: lockon_state.fx_running
             x: root.body_shift_x
             y: root.body_shift + (root.frame_rises ? root.drop_room : 0)
             width: root.frame_width

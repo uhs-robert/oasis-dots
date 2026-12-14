@@ -3,10 +3,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.core
+import "features/popups/frames"
+import "ui/frames"
+import "ui/frames/OpenEffects.js" as OpenEffects
 
-// Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/frames/LockOn.qml.
-// It samples lockon, lockon_content and running at the times the scenario names, saves the samples to result.json
-// under $XDG_STATE_HOME at the end, then quits.
+// Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/frames/LockOn.qml
+// and the real ui/frames/OpenFx.qml host, in the same tree layout (run.py copies them in). The only effect it loads is
+// the test-only ProbeFx.qml, through a registry row of its own that is never in the shipped OpenEffects.js.
+// It samples the lock-on, the effect clock and the host at the times the scenario names, saves the samples to
+// result.json under $XDG_STATE_HOME at the end, then quits.
 ShellRoot {
     id: root
 
@@ -16,21 +21,40 @@ ShellRoot {
     // Style tokens as Reticle sets them, scaled to run fast: 400 ms brackets, 100 ms content delay, 200 ms content fade.
     QtObject {
         id: st
-        property string frame_lockon: root.plan.frame_lockon === undefined ? "contract" : root.plan.frame_lockon
+        property string open_effect: root.plan.open_effect === undefined ? "lockon" : root.plan.open_effect
         property int lockon_ms: 400
         property int lockon_content_delay: 100
         property int lockon_content_ms: 200
     }
 
+    // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
+    readonly property var registry: Object.assign({}, OpenEffects.rows, {
+        probe: { file: "ProbeFx.qml", ms: 200, drawer: true },
+        probe_flat: { file: "ProbeFx.qml", ms: 200, drawer: false }
+    })
+
     LockOn {
         id: lockon
         st: st
+        registry: root.registry
         eligible: root.plan.eligible === undefined ? true : root.plan.eligible
+        drawer: root.plan.drawer === true
+        shown: root.plan.hidden !== true
         anim_scale: root.plan.anim_scale === undefined ? 1 : root.plan.anim_scale
     }
 
-    // Each plan: `actions` as [ms from start, name] (start, start_visible, finish, lose_ac, regain_ac) and `sample`
-    // times, `end` last.
+    // Wired as StyledFrame wires it.
+    OpenFx {
+        id: host
+        st: st
+        registry: root.registry
+        progress: lockon.open_progress
+        running: lockon.fx_running
+        visible: lockon.shown
+    }
+
+    // Each plan: `actions` as [ms from start, name] (start, start_visible, finish, lose_ac, regain_ac, hide, show,
+    // drawer_on) and `sample` times, `end` last. `open_effect` names the kind, `drawer` and `hidden` set the surface.
     readonly property var plans: ({
         // Runs on mains power: in its content delay at 80 ms, settled after the brackets and the content fade are done.
         runs: { actions: [[0, "start"]], sample: [80, 700], end: 750 },
@@ -39,7 +63,7 @@ ShellRoot {
         battery: { actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
         scale_zero: { anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         ineligible: { eligible: false, actions: [[0, "start"]], sample: [100, 300], end: 350 },
-        no_token: { frame_lockon: "", actions: [[0, "start"]], sample: [100, 300], end: 350 },
+        no_token: { open_effect: "", actions: [[0, "start"]], sample: [100, 300], end: 350 },
         // Losing mains power partway settles at once and the animation does not carry on.
         ac_lost: { actions: [[0, "start"], [100, "lose_ac"]], sample: [60, 150, 500], end: 550 },
         // Regaining mains power never restarts it.
@@ -47,7 +71,30 @@ ShellRoot {
         // hide_now, onClosed and a reopen during it all call finish.
         finish_mid: { actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         // A restart after an interruption plays from the start again.
-        restart: { actions: [[0, "start"], [100, "finish"], [200, "start"]], sample: [150, 250, 800], end: 850 }
+        restart: { actions: [[0, "start"], [100, "finish"], [200, "start"]], sample: [150, 250, 800], end: 850 },
+        // Lock-on stays out of a drawer, whatever the surface passes.
+        lockon_drawer: { drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
+
+        // The host kinds, played by the test-only probe effect (200 ms). Rest means open_progress 1, no clock and no
+        // effect item alive; lockon and lockon_content never move.
+        fx_runs: { open_effect: "probe", actions: [[0, "start"]], sample: [20, 100, 450], end: 500 },
+        fx_battery: { open_effect: "probe", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        fx_scale_zero: { open_effect: "probe", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        fx_hidden: { open_effect: "probe", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        fx_unknown: { open_effect: "nonesuch", actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        fx_ineligible: { open_effect: "probe", eligible: false, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        // Each way out (AC lost, hide, finish for close, hide_now, a key press or a reopen) settles at once.
+        fx_ac_lost: { open_effect: "probe", actions: [[0, "start"], [100, "lose_ac"]], sample: [60, 150, 500], end: 550 },
+        fx_ac_regained: { open_effect: "probe", actions: [[0, "start"], [100, "lose_ac"], [200, "regain_ac"]], sample: [150, 400], end: 450 },
+        fx_hide_mid: { open_effect: "probe", actions: [[0, "start"], [100, "hide"]], sample: [60, 150, 500], end: 550 },
+        fx_finish_mid: { open_effect: "probe", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        fx_restart: { open_effect: "probe", actions: [[0, "start"], [100, "finish"], [200, "start"]], sample: [150, 250, 800], end: 850 },
+        // A start over a running effect replays it from zero.
+        fx_reopen: { open_effect: "probe", actions: [[0, "start"], [100, "start"]], sample: [60, 150, 500], end: 550 },
+        fx_drawer_ok: { open_effect: "probe", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        fx_drawer_excluded: { open_effect: "probe_flat", drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
+        // A drawer appearing mid-play on a kind that does not draw in one settles it.
+        fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
 
@@ -73,6 +120,9 @@ ShellRoot {
                 else if (name === "finish") lockon.finish();
                 else if (name === "lose_ac") PowerSource.on_ac = false;
                 else if (name === "regain_ac") PowerSource.on_ac = true;
+                else if (name === "hide") lockon.shown = false;
+                else if (name === "show") lockon.shown = true;
+                else if (name === "drawer_on") lockon.drawer = true;
             }
         }
     }
@@ -83,7 +133,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false }])
         }
     }
 

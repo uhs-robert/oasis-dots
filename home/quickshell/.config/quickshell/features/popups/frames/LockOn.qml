@@ -1,43 +1,77 @@
 import QtQuick
 import qs.core
+import "../../../ui/frames/OpenEffects.js" as OpenEffects
 
-// The bracket lock-on of a style with frame_lockon (Reticle), shared by the module popups and the floating which-key.
-// lockon and lockon_content are 1 at rest, so a style without it, or a surface that is not eligible, never moves them.
-// Interrupting always lands on that settled frame (finish), so the next start begins from a known state.
+// The open effect of a style (open_effect), shared by the module popups and the floating which-key, and the one gate
+// for every kind: never on battery, with anim_scale 0, while the surface is hidden or not eligible.
+// The "lockon" kind is the bracket lock-on: lockon and lockon_content are 1 at rest, so a style without it never moves them.
+// Every other kind drives open_progress (1 at rest) for the host in StyledFrame (OpenFx). Interrupting always lands on
+// the settled frame (finish), so the next start begins from a known state.
 Item {
     id: root
 
     required property var st
-    // The surface's own condition: a tooltip and a drawer (whose panel layers draw no brackets) are not eligible.
+    // The surface's own condition: a tooltip is not eligible.
     property bool eligible: true
-    // Scales every lockon_* timing of the style; at 0 nothing animates.
+    // A frame drawer plays only the kinds whose registry row says drawer: lock-on draws brackets its panel layers lack.
+    property bool drawer: false
+    // The surface is mapped. A hidden surface never starts an effect and one that hides mid-play settles.
+    property bool shown: true
+    // Scales every timing of the effect; at 0 nothing animates.
     property real anim_scale: 1
+    // The kinds this gate knows; a test shell adds a row of its own.
+    property var registry: OpenEffects.rows
 
+    readonly property string kind: root.st.open_effect
     property real lockon: 1
     property real lockon_content: 1
-    readonly property bool running: lockon_anim.running
+    property real open_progress: 1
+    readonly property bool fx_running: fx_anim.running
+    readonly property bool running: lockon_anim.running || fx_anim.running
 
-    // Off on battery too, where nothing animates (README, Development).
-    readonly property bool gate: root.st.frame_lockon !== "" && root.eligible && root.anim_scale > 0 && PowerSource.on_ac
+    // Off on battery too, where nothing animates (README, Development). Lock-on keeps its old gate: its surfaces
+    // start it only while mapped.
+    readonly property bool gate: root.kind !== "" && OpenEffects.known(root.kind, root.registry) && root.eligible && (!root.drawer || OpenEffects.drawer_ok(root.kind, root.registry)) && (root.shown || root.kind === "lockon") && root.anim_scale > 0 && PowerSource.on_ac
 
     // Content already on screen (a reopen during the closing fold) stays visible, so only the brackets replay.
     function start(content_on_screen: bool): void {
         if (!root.gate) return;
-        lockon_anim.stop();
-        root.lockon = 0;
-        if (!content_on_screen) root.lockon_content = 0;
-        lockon_anim.restart();
+        if (root.kind === "lockon") {
+            lockon_anim.stop();
+            root.lockon = 0;
+            if (!content_on_screen) root.lockon_content = 0;
+            lockon_anim.restart();
+        } else {
+            fx_anim.stop();
+            root.open_progress = 0;
+            fx_anim.restart();
+        }
     }
 
     function finish(): void {
         lockon_anim.stop();
         root.lockon = 1;
         root.lockon_content = 1;
+        fx_anim.stop();
+        root.open_progress = 1;
     }
 
-    // Losing the gate mid lock-on (AC lost, a drawer appearing) ends it at the settled frame; regaining it never restarts it.
+    // Losing the gate mid-play (AC lost, a drawer appearing, the surface hiding) ends it at the settled frame; regaining it never restarts it.
     onGateChanged: {
         if (!root.gate) root.finish();
+    }
+
+    onShownChanged: {
+        if (!root.shown) root.finish();
+    }
+
+    NumberAnimation {
+        id: fx_anim
+        target: root
+        property: "open_progress"
+        from: 0
+        to: 1
+        duration: OpenEffects.ms_of(root.kind, root.st, root.registry) * root.anim_scale
     }
 
     SequentialAnimation {
