@@ -115,8 +115,21 @@ PanelWindow {
         panel_height: root.panel_height
         shown: root.visible
         window_width: root.width
-        onClosed: if (!root.wanted) root.visible = false
+        onClosed: {
+            lockon_state.finish();
+            if (!root.wanted) root.visible = false;
+        }
     }
+
+    // Floating only: a drawer draws no brackets. Runs faster than a module popup, which has more to take in.
+    LockOn {
+        id: lockon_state
+        st: Style
+        eligible: !root.drawer
+        anim_scale: 0.4
+    }
+    // A window that is not mapped always rests settled.
+    onVisibleChanged: if (!root.visible) lockon_state.finish()
 
     // How far the drawer has grown out of the frame, 0 to 1.
     property alias progress: scaffold.progress
@@ -150,6 +163,7 @@ PanelWindow {
     function hide_now(): void {
         root.wanted = false;
         scaffold.open_anim.stop();
+        lockon_state.finish();
         if (root.drawer && root.visible) {
             scaffold.close_anim.restart();
         } else {
@@ -165,6 +179,9 @@ PanelWindow {
         root.visible = true;
         if (root.drawer) scaffold.open_anim.restart();
         else root.progress = 1;
+        // A payload arriving on an open overlay never replays it; a reopen mid-animation settles it.
+        if (was_open) lockon_state.finish();
+        else lockon_state.start(false);
         if (!was_open && burst_loader.item) burst_loader.item.play();
     }
 
@@ -261,6 +278,8 @@ PanelWindow {
             x: root.drawer ? 0 : root.shadow_pad
             y: root.drawer ? (root.from_bottom ? 0 : reveal.height - root.panel_height) : root.shadow_pad + root.float_top
             drawer: root.drawer
+            lockon: lockon_state.lockon
+            lockon_content: lockon_state.lockon_content
 
             readonly property int pad_x: Style.px(14)
             readonly property int pad_y: Style.px(8)
