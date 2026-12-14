@@ -29,13 +29,23 @@ Item {
     readonly property bool fx_running: fx_anim.running
     readonly property bool running: lockon_anim.running || fx_anim.running
 
-    // Off on battery too, where nothing animates (README, Development). Lock-on keeps its old gate: its surfaces
-    // start it only while mapped.
-    readonly property bool gate: root.kind !== "" && OpenEffects.known(root.kind, root.registry) && root.eligible && (!root.drawer || OpenEffects.drawer_ok(root.kind, root.registry)) && (root.shown || root.kind === "lockon") && root.anim_scale > 0 && PowerSource.on_ac
+    // Off on battery too, where nothing animates (README, Development).
+    readonly property bool gate: root.kind !== "" && OpenEffects.known(root.kind, root.registry) && root.eligible && (!root.drawer || OpenEffects.drawer_ok(root.kind, root.registry)) && root.shown && root.anim_scale > 0 && PowerSource.on_ac
+
+    // A surface that starts the effect later than it opens (the popup's accent line runs first) calls begin_opening when
+    // the opening starts. A key press in that gap calls skip_opening: it settles now and the pending start does nothing.
+    property bool skip_start: false
+    function begin_opening(): void {
+        root.skip_start = false;
+    }
+    function skip_opening(): void {
+        root.finish();
+        root.skip_start = true;
+    }
 
     // Content already on screen (a reopen during the closing fold) stays visible, so only the brackets replay.
     function start(content_on_screen: bool): void {
-        if (!root.gate) return;
+        if (!root.gate || root.skip_start) return;
         if (root.kind === "lockon") {
             lockon_anim.stop();
             root.lockon = 0;

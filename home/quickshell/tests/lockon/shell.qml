@@ -72,6 +72,12 @@ ShellRoot {
         finish_mid: { actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         // A restart after an interruption plays from the start again.
         restart: { actions: [[0, "start"], [100, "finish"], [200, "start"]], sample: [150, 250, 800], end: 850 },
+        // A key press while the popup's accent line runs cancels the pending start.
+        key_in_line: { actions: [[0, "begin_opening"], [50, "skip_opening"], [100, "start"]], sample: [150, 300], end: 350 },
+        fx_key_in_line: { open_effect: "probe", actions: [[0, "begin_opening"], [50, "skip_opening"], [100, "start"]], sample: [150, 300], end: 350 },
+        // The next opening plays again.
+        key_then_reopen: { actions: [[0, "begin_opening"], [50, "skip_opening"], [100, "start"], [200, "begin_opening"], [250, "start"]], sample: [150, 300, 800], end: 850 },
+        lockon_hidden: { hidden: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
         // Lock-on stays out of a drawer, whatever the surface passes.
         lockon_drawer: { drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
 
@@ -120,6 +126,8 @@ ShellRoot {
                 else if (name === "finish") lockon.finish();
                 else if (name === "lose_ac") PowerSource.on_ac = false;
                 else if (name === "regain_ac") PowerSource.on_ac = true;
+                else if (name === "begin_opening") lockon.begin_opening();
+                else if (name === "skip_opening") lockon.skip_opening();
                 else if (name === "hide") lockon.shown = false;
                 else if (name === "show") lockon.shown = true;
                 else if (name === "drawer_on") lockon.drawer = true;

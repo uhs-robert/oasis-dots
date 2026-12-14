@@ -1032,7 +1032,8 @@ t("the bracket lock-on is gated, skipped on a swap and always ends at the settle
   assert.match(gate, /root\.anim_scale > 0/);
   assert.match(popup, /id: lockon_state\s*st: root\.st\s*eligible: !root\.passive\s*drawer: root\.drawer\s*shown: root\.visible/, "a drawer is excluded by the registry row, not by the surface");
   assert.match(gate, /OpenEffects\.drawer_ok/);
-  assert.match(popup, /function handle_shared_key\(event\) \{[^}]*root\.finish_lockon\(\);/, "a key press settles the effect");
+  assert.match(popup, /function handle_shared_key\(event\) \{[\s\S]*?if \(open_anim\.running\) lockon_state\.skip_opening\(\);\s*else root\.finish_lockon\(\);/, "a key press settles the effect and cancels a pending start");
+  assert.match(popup, /id: open_anim\s*onRunningChanged: if \(running\) lockon_state\.begin_opening\(\)/);
   assert.match(popup, /open_progress: lockon_state\.open_progress\s*open_running: lockon_state\.fx_running/, "the host follows the gate's clock");
   assert.match(lock, /onGateChanged: \{\s*if \(!root\.gate\) root\.finish\(\);\s*\}/, "losing the gate ends it, regaining never restarts");
   assert.match(popup, /function start_lockon\(\) \{\s*lockon_state\.start\(root\.drop_progress > 0\);\s*\}/, "content already drawn on a reopen mid-fold is kept");
