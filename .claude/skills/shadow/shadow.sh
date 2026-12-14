@@ -839,7 +839,7 @@ tray_registered() { grep -q '^registered' "$logs/tray.log" 2>/dev/null; }
 tray() {
   set_name "${1:-}"
   local action=${2:-}
-  [[ $action =~ ^(start|stop|relayout|drop)$ ]] || die "usage: shadow.sh tray <name> {start [--items N] [--long N]|stop|relayout|drop}"
+  [[ $action =~ ^(start|stop|relayout|drop)$ ]] || die "usage: shadow.sh tray <name> {start [--items N] [--long N] [--window]|stop|relayout|drop}"
   shift 2
   case $action in
   stop)
@@ -853,11 +853,18 @@ tray() {
     ;;
   esac
   local -a opts=()
+  local with_window=0
   while (($# > 0)); do
     case $1 in
     --items | --long)
       [[ ${2?$1 needs a value} =~ ^[0-9]+$ ]] || die "$1 needs a whole number, got '$2'"
       opts+=("$1" "$2")
+      ;;
+    --window)
+      opts+=("$1")
+      with_window=1
+      shift
+      continue
       ;;
     *) die "unknown tray option '$1'" ;;
     esac
@@ -866,7 +873,16 @@ tray() {
   [[ -S $runtime/bus ]] || die "shadow '$name' has no bus at $runtime/bus; run: shadow.sh up $name"
   kill_session tray
   : >"$logs/tray.log"
-  setsid "${shadow_env[@]}" python3 "$skill_dir/fake_tray.py" "${opts[@]}" >>"$logs/tray.log" 2>&1 </dev/null &
+  # Only --window needs the shadow's Wayland socket, for the foot windows an Activate maps.
+  local -a tray_env=("${shadow_env[@]}")
+  if ((with_window)); then
+    set_client_env
+    tray_env=("${client_env[@]}")
+    # A new window takes focus in Hyprland, which would make a refocus check pass with no refocus at all. The rule maps
+    # the apps' windows without focus, so any focus on them came from the bar.
+    shadow_hyprctl eval "hl.window_rule({ name = 'tray-nofocus', match = { class = '^(betterbird|discord|steam|nextcloud|syncthing|blueman)\$' }, no_initial_focus = true })" >/dev/null
+  fi
+  setsid "${tray_env[@]}" python3 "$skill_dir/fake_tray.py" "${opts[@]}" >>"$logs/tray.log" 2>&1 </dev/null &
   echo "$!" >"$base/tray.sid"
   if ! wait_for 100 tray_registered; then
     # Stopped first, so it cannot finish registering after the failure is reported.
@@ -1072,7 +1088,7 @@ down() {
   fi
 }
 
-usage="usage: shadow.sh {up <name> [--size WxH] [--desktop] [--no-audio] [--from DIR|<branch>...]|spawn <name> [<command>...]|ipc <name> <ipc call args>|action <name> <action id> [params...]|player <name> {start|stop} [--title T] [--artist A]|tray <name> {start [--items N] [--long N]|stop|relayout|drop}|audio <name> {start|stop} [--freq HZ]|volume <name> {0-100|mute|unmute}|brightness <name> <1-100>|keys <name> <wtype args>|voxtype <name> {idle|recording|transcribing}|hyprctl <name> <args>|wait <name> {popup|osd|clickhints} {<what>|open|closed} [--timeout SECONDS]|shot <name> [<layer namespace>] [--pad N] [--out PATH]|status [<name>]|down <name> [--keep]}"
+usage="usage: shadow.sh {up <name> [--size WxH] [--desktop] [--no-audio] [--from DIR|<branch>...]|spawn <name> [<command>...]|ipc <name> <ipc call args>|action <name> <action id> [params...]|player <name> {start|stop} [--title T] [--artist A]|tray <name> {start [--items N] [--long N] [--window]|stop|relayout|drop}|audio <name> {start|stop} [--freq HZ]|volume <name> {0-100|mute|unmute}|brightness <name> <1-100>|keys <name> <wtype args>|voxtype <name> {idle|recording|transcribing}|hyprctl <name> <args>|wait <name> {popup|osd|clickhints} {<what>|open|closed} [--timeout SECONDS]|shot <name> [<layer namespace>] [--pad N] [--out PATH]|status [<name>]|down <name> [--keep]}"
 cmd=${1:-}
 (($# > 0)) && shift
 # Sourced by the tests, it only defines the functions.
