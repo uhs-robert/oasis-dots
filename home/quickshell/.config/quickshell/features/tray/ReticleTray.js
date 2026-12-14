@@ -64,14 +64,15 @@ function norm(str) {
 
 // The index of the window class that belongs to a tray item, or -1. `classes` is one window class per window. Tray ids
 // carry a suffix the class lacks (Betterbird_systray_icon), so it is cut before comparing; a short id only matches a
-// class exactly, so "a" does not claim every window.
+// class exactly, so "a" does not claim every window. A class contained in the id needs 3 characters too, so a terminal
+// class "St" does not claim "steam".
 function find_window(classes, item_id, item_title) {
     const id = norm(item_id).replace(/systrayicon$|trayicon$|tray$/, "");
     const title = norm(item_title);
     for (let i = 0; i < classes.length; i++) {
         const cls = norm(classes[i]);
         if (!cls) continue;
-        if (cls === id || cls === title || (id.length >= 3 && (cls.includes(id) || id.includes(cls)))) return i;
+        if (cls === id || cls === title || (id.length >= 3 && (cls.includes(id) || (cls.length >= 3 && id.includes(cls))))) return i;
     }
     return -1;
 }

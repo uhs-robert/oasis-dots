@@ -83,11 +83,20 @@ Singleton {
         Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + t.address + "' })");
     }
 
-    // Runs once the tray popup's layer is gone (the caller goes through Popups.after_close): focuses the app's window,
+    // Closes the popup, then runs activate_or_focus. The closure is built here, not in the popup, because the popup is
+    // destroyed before it runs.
+    function activate_after_close(item_data) {
+        Popups.after_close(() => root.activate_or_focus(item_data));
+    }
+
+    // Runs once the tray popup's layer is gone: focuses the app's window,
     // or activates the app and refocuses when it has none yet.
     function activate_or_focus(item_data) {
         // A tray item that left while the popup closed is a null reference here.
         if (!item_data) return;
+        // The last click wins: a refocus still pending for another app is dropped.
+        refocus_timer.stop();
+        refocus_timer.item_data = null;
         const win = root.window_for(item_data);
         if (win) {
             root.focus_window(win);
