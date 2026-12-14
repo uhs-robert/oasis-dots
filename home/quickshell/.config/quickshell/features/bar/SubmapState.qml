@@ -13,34 +13,8 @@ Singleton {
     property string submap_name: ""
     readonly property bool active: submap_name !== ""
 
-    // Keyed by the `name =` field in hypr/keymaps/submaps/*/init.lua.
-    readonly property var color_map: ({
-        "Leader": Theme.syntax_statement,
-        "Applications": Theme.syntax_func,
-        "Go": Theme.syntax_identifier,
-        "System": Theme.syntax_constant,
-        "Delete": Theme.syntax_exception,
-        "Notifications": Theme.syntax_builtin_var,
-        "Screenshot": Theme.syntax_regex,
-        "Windows": Theme.syntax_type,
-        "Groups": Theme.syntax_conditional,
-        "Cursor": Theme.syntax_macro,
-        "Quick Click": Theme.syntax_macro,
-        "Resize": Theme.syntax_builtin_func,
-        "Move": Theme.syntax_preproc,
-        "Monitors": Theme.syntax_bracket,
-        "Bar": Theme.theme_primary_light,
-        "YANK": Theme.syntax_special,
-        "CHANGE": Theme.syntax_string,
-        "DELETE": Theme.syntax_exception,
-        "REGISTERS": Theme.syntax_builtin_const,
-        "MARKS": Theme.syntax_operator,
-        "SET-MARK": Theme.syntax_operator,
-        "DELETE-MARK": Theme.syntax_operator,
-    })
-
-    // HyprVim's own modes (NORMAL, INSERT, VISUAL, R-CHAR) take their lualine colours in every style.
-    readonly property color submap_color: root.active ? Modes.color(root.submap_name, Theme, root.color_map[root.submap_name] || Theme.theme_secondary) : Theme.theme_secondary
+    // Every named submap is the theme primary; per-submap colours told nothing the label does not. HyprVim's own modes (NORMAL, INSERT, VISUAL, R-CHAR) take their lualine colours in every style.
+    readonly property color submap_color: root.active ? Modes.color(root.submap_name, Theme, Theme.theme_primary) : Theme.theme_secondary
     // The colour the bar shows for the current submap: the lualine mode colour (chip, z, buffers), else the submap tab's.
     readonly property color bar_color: Style.bar_lualine ? Modes.color(root.submap_name, Theme, root.submap_color) : root.submap_color
 
