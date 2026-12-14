@@ -10,3 +10,4 @@ theme/Style.qml -> url:features/lock/skins/index.json                   # skin l
 theme/Style.qml -> url:styles                                           # the style engine consumes style data by design (permanent)
 theme/StyleArt.qml -> styles/goldeneye/Watch.js                         # the style art helper reads style data by design (permanent)
 theme/StyleArt.qml -> url:styles                                        # the style art helper reads style data by design (permanent)
+ui/frames/open/StaticFx.qml -> url:styles/goldeneye/static.frag.qsb   # GoldenEye's static shader stays with its style; the effect is its only user besides the watch (open effect static)
