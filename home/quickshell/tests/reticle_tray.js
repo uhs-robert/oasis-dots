@@ -9,7 +9,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/tray/ReticleTray.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, selectable, step_row, first_row, pick_row, row_number, resolve_entry };", context);
+vm.runInContext(source.replace(/^\.pragma library/m, "") + "\nthis.api = { columns, selectable, step_row, first_row, pick_row, row_number, resolve_entry, norm, find_window };", context);
 const api = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -41,6 +41,11 @@ const cases = [
   ["resolve finds the one entry with that text at the index", () => api.resolve_entry([entry_b, entry_c], entry_a, 1, "Open"), entry_c],
   ["resolve drops a pick whose entry and text are gone", () => [api.resolve_entry([entry_b], entry_a, 0, "Open"), api.resolve_entry([], null, 0, "Open")], [null, null]],
   ["resolve drops a disabled entry", () => api.resolve_entry([{ text: "Open", enabled: false }], null, 0, "Open"), null],
+  ["find_window matches a class by the id without its tray suffix", () => api.find_window(["kitty", "eu.betterbird.Betterbird"], "Betterbird_systray_icon", ""), 1],
+  ["find_window matches the title exactly when the id does not", () => api.find_window(["kitty", "slack"], "x", "Slack"), 1],
+  ["find_window skips windows with no class", () => api.find_window(["", "kitty"], "kitty", ""), 1],
+  ["find_window finds nothing for an app with no window", () => [api.find_window(["kitty"], "discord", "Discord"), api.find_window([], "discord", "")], [-1, -1]],
+  ["find_window does not let a short id claim a window", () => api.find_window(["kitty"], "k", ""), -1],
   ["row numbers stop after nine", () => api.row_number(Array.from({ length: 12 }, () => row()), 10), 0],
 ];
 

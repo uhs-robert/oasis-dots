@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
-import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs.ui.menu
 import qs.theme
@@ -121,22 +120,6 @@ Popup {
     onJump_first: root.selected = 0
     onJump_last: root.selected = Math.max(0, root.items.length - 1)
 
-    function norm(str) {
-        return (str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    }
-
-    // Tray ids and window classes rarely match exactly (Betterbird_systray_icon vs eu.betterbird.Betterbird).
-    function window_for(item_data) {
-        const id = norm(item_data.id).replace(/systrayicon$|trayicon$|tray$/, "");
-        const title = norm(item_data.title);
-        for (const t of Hyprland.toplevels.values) {
-            const cls = norm(t.lastIpcObject && t.lastIpcObject.class ? t.lastIpcObject.class : (t.wayland ? t.wayland.appId : ""));
-            if (!cls) continue;
-            if (cls === id || cls === title || (id.length >= 3 && (cls.includes(id) || id.includes(cls)))) return t;
-        }
-        return null;
-    }
-
     // Some apps put status text in the title (Betterbird: "1 unread message\nInbox: 1").
     function app_name(item_data) {
         const title = item_data.title || "";
@@ -150,10 +133,6 @@ Popup {
         return line === root.app_name(item_data) ? "" : line;
     }
 
-    function focus_window(t) {
-        Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + t.address + "' })");
-    }
-
     function activate_row(item_data) {
         if (!item_data) return;
         ThemeAudio.play("confirm");
@@ -161,27 +140,8 @@ Popup {
             root.open_menu(item_data, item_repeater.itemAt(root.items.indexOf(item_data)));
             return;
         }
-        Popups.close();
-        const win = root.window_for(item_data);
-        if (win) {
-            root.focus_window(win);
-            return;
-        }
-        item_data.activate();
-        refocus_timer.item_data = item_data;
-        refocus_timer.restart();
-    }
-
-    // An app hidden to the tray has no window until activate() maps it.
-    Timer {
-        id: refocus_timer
-        property var item_data: null
-        interval: 400
-        onTriggered: {
-            Hyprland.refreshToplevels();
-            const win = item_data ? root.window_for(item_data) : null;
-            if (win) root.focus_window(win);
-        }
+        // The popup is destroyed once it has closed, so the focus work runs from the singleton.
+        Popups.after_close(() => TrayMenu.activate_or_focus(item_data));
     }
 
     // Anchored to the row inside this popup so it opens next to it; the popup stays open underneath.
