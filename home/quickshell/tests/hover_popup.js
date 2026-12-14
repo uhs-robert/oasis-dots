@@ -1026,15 +1026,15 @@ t("a destroyed bar clears its bar hover; the handler sits after the property blo
 
 t("the bracket lock-on is gated, skipped on a swap and always ends at the settled frame", () => {
   const popup = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/frames/Popup.qml"), "utf8");
-  const gate = popup.match(/readonly property bool lockon_on: ([^\n]*)/)[1];
+  const lock = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/frames/LockOn.qml"), "utf8");
+  const gate = lock.match(/readonly property bool gate: ([^\n]*)/)[1];
   assert.match(gate, /PowerSource\.on_ac/, "no lock-on on battery");
-  assert.match(gate, /!root\.passive/);
-  assert.match(gate, /!root\.drawer/);
-  assert.match(popup, /onLockon_onChanged: \{\s*if \(!root\.lockon_on\) root\.finish_lockon\(\);\s*\}/, "losing the gate ends it, regaining never restarts");
-  const start = popup.match(/function start_lockon\(\) \{[\s\S]*?\n    \}\n/)[0];
-  assert.match(start, /if \(root\.drop_progress === 0\) root\.lockon_content = 0;/, "content already drawn on a reopen mid-fold is kept");
-  assert.doesNotMatch(start.replace(/if \(root\.drop_progress === 0\) root\.lockon_content = 0;/, ""), /lockon_content = 0/);
-  assert.match(popup.match(/readonly property bool settled: ([^\n]*)/)[1], /!lockon_anim\.running/);
+  assert.match(gate, /root\.anim_scale > 0/);
+  assert.match(popup, /eligible: !root\.passive && !root\.drawer/);
+  assert.match(lock, /onGateChanged: \{\s*if \(!root\.gate\) root\.finish\(\);\s*\}/, "losing the gate ends it, regaining never restarts");
+  assert.match(popup, /function start_lockon\(\) \{\s*lockon_state\.start\(root\.drop_progress > 0\);\s*\}/, "content already drawn on a reopen mid-fold is kept");
+  assert.match(lock, /if \(!content_on_screen\) root\.lockon_content = 0;/);
+  assert.match(popup.match(/readonly property bool settled: ([^\n]*)/)[1], /!lockon_state\.running/);
   const wanted = popup.match(/onWantedChanged: \{[\s\S]*?\n    \}\n/)[0];
   assert.strictEqual((wanted.match(/finish_lockon\(\)/g) || []).length, 3, "passive hide, swap-out and close each end it");
   assert.doesNotMatch(wanted, /start_lockon/, "only open_anim starts it, so a swap never replays");

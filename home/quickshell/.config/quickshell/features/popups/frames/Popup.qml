@@ -388,7 +388,7 @@ PanelWindow {
 
     // Open with every entrance animation done, including the body growing to fit late-loading content; Popups reports it
     // over IPC so a script can act on a popup only once it is fully drawn.
-    readonly property bool settled: root.wanted && !root.passive && root.drop_progress === 1 && !open_anim.running && !lockon_anim.running && !swap_in_anim.running && !body_grow.running
+    readonly property bool settled: root.wanted && !root.passive && root.drop_progress === 1 && !open_anim.running && !lockon_state.running && !swap_in_anim.running && !body_grow.running
         && !(burst_loader.item && burst_loader.item.busy)
     onSettledChanged: Popups.mark_settled(root.popup_name, root.settled)
     // Still mapped while it animates out; Popups reports it so "closed" means the layer is really gone.
@@ -537,11 +537,15 @@ PanelWindow {
     readonly property real footer_height: (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
     property real line_progress: 0
     property real drop_progress: 0
-    // The bracket lock-on of a style with frame_lockon (Reticle): both 1 at rest, so a style without it never moves them.
-    property real lockon: 1
-    property real lockon_content: 1
-    // Off on battery (nothing animates there), for a tooltip, and for a drawer, whose panel layers draw no brackets.
-    readonly property bool lockon_on: root.st.frame_lockon !== "" && !root.passive && !root.drawer && PowerSource.on_ac
+    // Not for a tooltip, nor for a drawer, whose panel layers draw no brackets.
+    LockOn {
+        id: lockon_state
+        st: root.st
+        eligible: !root.passive && !root.drawer
+        anim_scale: root.anim_scale
+    }
+    readonly property real lockon: lockon_state.lockon
+    readonly property real lockon_content: lockon_state.lockon_content
 
     // Same island: title and text follow Tooltip in place; another island replays the drop from there.
     function latch_tooltip() {
@@ -709,51 +713,19 @@ PanelWindow {
     readonly property real drop_close_ms: root.slow_drop ? 180 : 120
     readonly property int drop_open_easing: root.slow_drop ? Easing.OutQuint : Easing.OutCubic
 
-    // Replays on every open and reopen, never on a swap or a tooltip. Interrupting it always lands on the settled
-    // frame (finish_lockon), so the next open starts from a known state; at anim_scale 0 the durations are 0 and it ends at once.
+    // Replays on every open and reopen, never on a swap or a tooltip.
     function start_lockon() {
-        if (!root.lockon_on) return;
-        lockon_anim.stop();
-        root.lockon = 0;
-        // Content already on screen (a reopen during the closing fold, drop_progress above 0) stays; only the brackets replay.
-        if (root.drop_progress === 0) root.lockon_content = 0;
-        lockon_anim.restart();
+        lockon_state.start(root.drop_progress > 0);
     }
 
     function finish_lockon() {
-        lockon_anim.stop();
-        root.lockon = 1;
-        root.lockon_content = 1;
-    }
-
-    // Losing the gate mid lock-on (AC lost, a drawer appearing) ends it at the settled frame; regaining it never restarts it.
-    onLockon_onChanged: {
-        if (!root.lockon_on) root.finish_lockon();
-    }
-
-    // Started from open_anim once the accent line is done: the bracket corners are clipped until the body drops, and
-    // most of a front-loaded curve would be spent unseen.
-    SequentialAnimation {
-        id: lockon_anim
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "lockon"
-                to: 1
-                duration: root.st.lockon_ms * root.anim_scale
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.2, 0.7, 0.1, 1, 1, 1]
-            }
-            SequentialAnimation {
-                PauseAnimation { duration: root.st.lockon_content_delay * root.anim_scale }
-                NumberAnimation { target: root; property: "lockon_content"; to: 1; duration: root.st.lockon_content_ms * root.anim_scale; easing.type: Easing.OutCubic }
-            }
-        }
+        lockon_state.finish();
     }
 
     SequentialAnimation {
         id: open_anim
         NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.drawer ? 0 : 180 * root.anim_scale; easing.type: Easing.OutCubic }
+        // Once the accent line is done: the bracket corners are clipped until the body drops, and most of a front-loaded curve would be spent unseen.
         ScriptAction { script: root.start_lockon() }
         NumberAnimation { target: root; property: "drop_progress"; to: 1; duration: root.drop_open_ms * root.anim_scale; easing.type: root.drop_open_easing }
     }
