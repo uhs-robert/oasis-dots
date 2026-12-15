@@ -249,6 +249,7 @@ t("the rows effect is registered after the accent line, plays in drawers, follow
   assert.match(fx, /root\.rises/, "the cover keeps the top and the bar runs up for a panel that rises");
   assert.match(fx, /root\.st\.text_strong/);
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
+  assert.match(fx, /mid: Math\.max\(0, Math\.min\(area\.height, /, "the bar centre stays inside the area, so chord() never roots a negative number at progress near 1");
 });
 
 let failed = 0;
