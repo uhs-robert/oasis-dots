@@ -740,7 +740,7 @@ local picker_keys = {
 	{ "picker.clipboard", "Clipboard History", "SUPER + CTRL + V", "clipboard" },
 	{ "picker.voxtype_history", "Dictation History", "SUPER + SHIFT + PERIOD", "voxtype_history" },
 	{ "picker.directory", "Jump to Directory", "SUPER + CTRL + SPACE", "zoxide" },
-	{ "picker.emoji", "Emoji Picker", "SUPER + CTRL + E", "emoji" },
+	{ "picker.emoji", "Emoji Picker", "SUPER + E", "emoji" },
 	{ "picker.windows", "Search Windows", "SUPER + T", "windows_picker" },
 	{ "picker.firefox_tabs", "Browser Tabs", "SUPER + SHIFT + T", "firefox_tabs_picker" },
 	{ "picker.tmux", "Tmux Windows", "ALT + GRAVE", "picker" },

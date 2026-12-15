@@ -25,7 +25,7 @@ keymaps/
   global/              keys that work everywhere
     general.lua        windows, focus, scratchpad, monitors
     workspace.lua      workspaces
-    shortcuts.lua      terminal, file manager, menus
+    shortcuts.lua      terminal, menus
     tools.lua          screenshots, voice, the workspace overview
     pickers.lua        clipboard, emoji and directory pickers, HyprVim
     media.lua          volume, brightness, playback
@@ -305,7 +305,6 @@ The table is read with no monitors connected. The `Go` submap gains one row per 
 | `SUPER + RETURN` | press | global | Terminal | `terminal.open` |
 | `SUPER + SHIFT + RETURN` | press | global | Bottom Terminal | `terminal.bottom` |
 | `SUPER + CTRL + RETURN` | press | global | SSH Select | `menu.ssh` |
-| `SUPER + E` | press | global | File Manager | `files.open` |
 | `SUPER + O` | press | global | Open Application | `menu.drun` |
 | `SUPER + CTRL + A` | press | global | Agent Sessions | `menu.agents` |
 | `SUPER + Y` | press | global | Yazi | `terminal.yazi` |
@@ -327,7 +326,7 @@ The table is read with no monitors connected. The `Go` submap gains one row per 
 | `SUPER + CTRL + V` | press | global | Clipboard History | `picker.clipboard` |
 | `SUPER + SHIFT + PERIOD` | press | global | Dictation History | `picker.voxtype_history` |
 | `SUPER + CTRL + SPACE` | press | global | Jump to Directory | `picker.directory` |
-| `SUPER + CTRL + E` | press | global | Emoji Picker | `picker.emoji` |
+| `SUPER + E` | press | global | Emoji Picker | `picker.emoji` |
 | `SUPER + T` | press | global | Search Windows | `picker.windows` |
 | `SUPER + SHIFT + T` | press | global | Browser Tabs | `picker.firefox_tabs` |
 | `ALT + GRAVE` | press | global | Tmux Windows | `picker.tmux` |
