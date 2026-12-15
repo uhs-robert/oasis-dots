@@ -250,5 +250,6 @@ Item {
         running: root.open_running
         source_item: root.content_view
         inset: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
+        radius: Math.max(0, Math.max(root.inner_top_left_radius, root.inner_top_right_radius, root.inner_bottom_left_radius, root.inner_bottom_right_radius) - root.open_inset)
     }
 }
