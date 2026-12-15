@@ -76,8 +76,14 @@ t("the static is registered with its own length, drawer play and start time", ()
   assert.match(style, /open_effect: \{[^}]*static: "Static"/);
 });
 
-t("GoldenEye sets static, PS1 sets none and open_fx is gone", () => {
-  assert.doesNotMatch(read("styles/ps1/tokens.js"), /open_effect/);
+t("the dither is registered with its own length, drawer play and start time", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.dither)), { file: "DitherFx.qml", ms: 340, drawer: true, at_open: false });
+  assert.strictEqual(O.at_open("dither"), false);
+  assert.match(style, /open_effect: \{[^}]*dither: "Dither reveal"/);
+});
+
+t("GoldenEye sets static, PS1 sets dither and open_fx is gone", () => {
+  assert.match(read("styles/ps1/tokens.js"), /open_effect: "dither"/);
   assert.match(read("styles/goldeneye/tokens.js"), /open_effect: "static"/);
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
   const left = walk(root).concat(walk(__dirname)).filter(f => /\.(qml|js|py)$/.test(f) && f !== __filename && /\bopen_fx\b/.test(fs.readFileSync(f, "utf8")));
@@ -94,6 +100,18 @@ t("the static effect covers the panel's inner screen, and the host hands effects
   // The popup and the which-key hand the host the offsets their own overlay had.
   assert.match(read("features/popups/frames/Popup.qml"), /open_inset: root\.st\.inset_pad \+ root\.st\.lcd_margin/);
   assert.match(read("features/popups/WhichKey.qml"), /open_inset: 5/);
+});
+
+t("the dither effect reveals the cropped content layer through a Bayer threshold, with no clock of its own", () => {
+  const fx = read("ui/frames/open/DitherFx.qml");
+  assert.match(fx, /sourceRect: root\.crop/, "the picture is cropped to the effect's rectangle");
+  assert.match(fx, /root\.progress \* 17/, "the threshold runs past the 16 ranks");
+  assert.match(fx, /property real cell: 3/);
+  assert.doesNotMatch(fx, /Animation|Timer/);
+  const frag = read("ui/frames/open/dither.frag");
+  assert.match(frag, /bayer\[16\]/);
+  assert.match(frag, /level - lean >= bayer\[idx\]/);
+  assert.ok(fs.existsSync(path.join(root, "ui/frames/open/dither.frag.qsb")));
 });
 
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {

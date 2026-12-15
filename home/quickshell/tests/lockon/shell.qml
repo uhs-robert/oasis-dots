@@ -25,6 +25,8 @@ ShellRoot {
         property int lockon_ms: 400
         property int lockon_content_delay: 100
         property int lockon_content_ms: 200
+        // What the dither effect reads.
+        property color frame_color: "#060d16"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
@@ -103,6 +105,12 @@ ShellRoot {
         fx_drawer_ok: { open_effect: "probe", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
         fx_drawer_excluded: { open_effect: "probe_flat", drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
         // A drawer appearing mid-play on a kind that does not draw in one settles it.
+        // The shipped dither kind, with its threshold sampled early and half-way.
+        dither_runs: { open_effect: "dither", actions: [[0, "start"]], sample: [20, 170, 450], end: 500 },
+        dither_drawer: { open_effect: "dither", drawer: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        dither_battery: { open_effect: "dither", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 450], end: 500 },
+        dither_scale_zero: { open_effect: "dither", anim_scale: 0, actions: [[0, "start"]], sample: [100, 450], end: 500 },
+        dither_hidden: { open_effect: "dither", hidden: true, actions: [[0, "start"]], sample: [100, 450], end: 500 },
         // A kind whose row says at_open ignores the late start and plays from start_open; a late kind ignores start_open.
         open_late_start: { open_effect: "probe_open", actions: [[0, "start"]], sample: [50, 300], end: 350 },
         open_start: { open_effect: "probe_open", actions: [[0, "start_open"]], sample: [100, 450], end: 500 },
@@ -159,7 +167,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, level: host.item && host.item.level !== undefined ? host.item.level : -1 }])
         }
     }
 
