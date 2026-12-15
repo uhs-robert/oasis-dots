@@ -72,14 +72,18 @@ Item {
                 id: mote
                 required property int index
                 readonly property real delay: root.seed(index, 3) * 0.3
-                readonly property real rise: 60 + root.seed(index, 5) * 110
+                readonly property real edge: 12
+                readonly property real start_y: Math.min(area.height * (0.35 + 0.65 * root.seed(index, 2)), area.height - edge)
+                // The travel stops `edge` short of the top: a floating panel has no clip, and a rectangular clip would cut the rounded corners.
+                readonly property real rise: Math.min(60 + root.seed(index, 5) * 110, Math.max(0, start_y - edge))
                 readonly property real size: (2 + root.seed(index, 6) * 2.2) * (1 - 0.35 * q)
                 readonly property real q: Math.max(0, Math.min(1, (root.progress - delay) / (1 - delay)))
-                readonly property real alpha: Math.sin(Math.PI * Math.max(0, Math.min(1, 0.06 + 0.88 * q)))
+                // Zero at both ends of the run, so a mote never pops in or out.
+                readonly property real alpha: Math.sin(Math.PI * q)
                 readonly property real rise_q: 1 - Math.pow(1 - q, 3)
 
                 x: 16 + root.seed(index, 1) * Math.max(0, area.width - 32) + Math.sin(q * 4 + delay * 20) * 5
-                y: area.height * (0.35 + 0.65 * root.seed(index, 2)) - rise * rise_q
+                y: start_y - rise * rise_q
                 visible: root.progress > 0 && root.progress < 1
 
                 Rectangle {
