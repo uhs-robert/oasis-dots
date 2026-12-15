@@ -5,9 +5,9 @@ import qs.styles.reticle.widgets
 import qs.features.weather.views.shared
 import "ReticleStacks.js" as Stacks
 
-// Twelve hours as block stacks in a row: the weather glyph on top, the value over the stack, the rain chance and
-// the hour label below. `items` holds every hour; the window of twelve slides with `cursor`. HourlyTrack is not
-// used because it fixes each hour at 56px, which fits only about seven hours in this popup.
+// Block stacks in a row: the weather glyph on top, the value over the stack, the rain chance and the hour label
+// below. `items` holds every hour; the window of `span` hours slides with `cursor`. HourlyTrack is not used because
+// it fixes each hour at 56px, which fits only about seven hours in this popup.
 // Each item: { code, is_day, frac (0-1), text, pop, label, color? }. `color_at` maps a block's place (0-1) to its
 // color; an item with its own `color` paints the whole stack in it (an AQI band, which is one color per hour).
 Item {
@@ -18,10 +18,15 @@ Item {
     property var color_at: f => Style.text_primary
     // Called with the clicked hour's index in `items`; the popup owns the cursor, so clicks report up.
     property var on_select: function (i) {}
+    // Hours shown at once (Air keeps the default twelve) and the Style.fs steps for the figure and for the rain chance
+    // and hour label. Fewer hours give each slot room for the larger steps.
+    property int span: Stacks.window_span
+    property int value_step: -5
+    property int label_step: -6
 
-    readonly property int first: Stacks.window_start(root.cursor, root.items.length, Stacks.window_span)
-    readonly property var shown: root.items.slice(root.first, root.first + Stacks.window_span)
-    readonly property real slot_w: root.width / Stacks.window_span
+    readonly property int first: Stacks.window_start(root.cursor, root.items.length, root.span)
+    readonly property var shown: root.items.slice(root.first, root.first + root.span)
+    readonly property real slot_w: root.width / root.span
 
     Repeater {
         model: root.shown
@@ -65,7 +70,7 @@ Item {
                     color: slot.selected ? Style.text_primary : Style.text_fg
                     font.family: Style.font_family
                     // Four characters ("0.19", "100%") would touch the next stack at the full size.
-                    font.pixelSize: slot.modelData.text.length > 3 ? Style.fs(-6) : Style.fs(-5)
+                    font.pixelSize: slot.modelData.text.length > 3 ? Style.fs(root.value_step - 1) : Style.fs(root.value_step)
                 }
 
                 BlockStack {
@@ -88,7 +93,7 @@ Item {
                     text: slot.modelData.pop >= 0 ? slot.modelData.pop + "%" : ""
                     color: slot.modelData.pop > 0 ? Theme.info : Style.text_muted
                     font.family: Style.font_family
-                    font.pixelSize: Style.fs(-6)
+                    font.pixelSize: Style.fs(root.label_step)
                 }
 
                 Text {
@@ -97,7 +102,7 @@ Item {
                     text: slot.modelData.label
                     color: slot.selected ? Style.text_primary : Style.text_muted
                     font.family: Style.font_family
-                    font.pixelSize: Style.fs(-6)
+                    font.pixelSize: Style.fs(root.label_step)
                 }
             }
 

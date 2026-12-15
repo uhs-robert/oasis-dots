@@ -4,7 +4,7 @@ import qs.theme
 import qs.features.weather
 import "ReticleStacks.js" as Stacks
 
-// Hourly in Reticle: twelve block stacks, one per hour, the value over each stack and the rain chance under it.
+// Hourly in Reticle: eight block stacks, one per hour, the value over each stack and the rain chance under it.
 // sub: 0 temp, 1 precip (amount), 2 wind, 3 UV, 4 humidity. h/l move the hour cursor and the window slides with it.
 Item {
     id: root
@@ -55,6 +55,9 @@ Item {
             items: root.items
             cursor: root.hour_cursor
             color_at: root.block_color
+            span: 8
+            value_step: -2
+            label_step: -4
             on_select: i => root.on_select(i)
         }
 
