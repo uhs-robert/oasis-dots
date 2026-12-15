@@ -9,6 +9,12 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
+    // The host's per-corner radii of the area inside `inset`. The dither shows only the frame's own content, which the
+    // frame already clips, so it reads none of them.
+    property real top_left_radius: 0
+    property real top_right_radius: 0
+    property real bottom_left_radius: 0
+    property real bottom_right_radius: 0
     // What draws the frame's content on screen; the host passes it in. The source is hidden while this effect runs, which
     // is what keeps the uncovered cells empty.
     property Item source_item: null

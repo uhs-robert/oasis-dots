@@ -145,7 +145,8 @@ t("the sweep is registered after the accent line, plays in drawers, and FF7 sets
   const fx = read("ui/frames/open/SweepFx.qml");
   assert.match(fx, /clip: true/);
   assert.match(fx, /root\.st\.frame_border_color/, "the band takes FF7's rim colour, not a fixed one");
-  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
+  assert.doesNotMatch(fx, /\bShaderEffect\b|Animation|Timer/);
+  assert.match(fx, /hideSource: root\.rounded/, "a hidden source item is not drawn, so the mask reads the band through hideSource");
 });
 
 let failed = 0;
