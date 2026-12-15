@@ -5,6 +5,7 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
+    property real radius: 0
     property Item source_item: null
 
     Rectangle {

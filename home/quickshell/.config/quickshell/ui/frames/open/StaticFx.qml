@@ -8,6 +8,7 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
+    property real radius: 0
     // Part of the host contract; this effect draws its own noise and reads no picture.
     property Item source_item: null
 

@@ -117,7 +117,7 @@ t("the dither effect reveals the cropped content layer through a Bayer threshold
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
   for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml"))) {
     const src = read("ui/frames/open/" + file);
-    for (const prop of ["progress", "st", "inset", "source_item"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+    for (const prop of ["progress", "st", "inset", "radius", "source_item"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
   }
 });
 
