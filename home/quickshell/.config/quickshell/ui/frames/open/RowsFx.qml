@@ -52,7 +52,8 @@ Item {
 
         Rectangle {
             readonly property real top_y: root.rises ? root.cover_height - root.bar_height : area.height - root.cover_height
-            readonly property real mid: top_y + root.bar_height / 2
+            // Clamped: near the end the bar leaves the area, and chord() takes a root that a negative distance makes NaN.
+            readonly property real mid: Math.max(0, Math.min(area.height, top_y + root.bar_height / 2))
             readonly property real left_cut: Math.max(root.chord(root.top_left_radius, mid), root.chord(root.bottom_left_radius, parent.height - mid))
             readonly property real right_cut: Math.max(root.chord(root.top_right_radius, mid), root.chord(root.bottom_right_radius, parent.height - mid))
             x: left_cut
