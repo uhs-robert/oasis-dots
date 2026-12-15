@@ -48,6 +48,8 @@ Item {
     // A drawer's bar edge and the cut of its free corners, for the lock-on brackets it draws itself.
     property string drawer_edge: ""
     property real drawer_cut: 0
+    property string drawer_corner: "chamfer"
+    property real drawer_step: 0
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -249,6 +251,8 @@ Item {
         st: root.st
         edge: root.drawer ? root.drawer_edge : ""
         cut: root.drawer_cut
+        corner: root.drawer_corner
+        step: root.drawer_step
         lockon: root.lockon
     }
 
