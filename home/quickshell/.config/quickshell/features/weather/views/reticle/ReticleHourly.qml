@@ -55,9 +55,6 @@ Item {
             items: root.items
             cursor: root.hour_cursor
             color_at: root.block_color
-            span: 8
-            value_step: -2
-            label_step: -4
             on_select: i => root.on_select(i)
         }
 

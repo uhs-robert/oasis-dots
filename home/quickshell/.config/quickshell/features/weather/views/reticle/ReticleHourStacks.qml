@@ -18,11 +18,11 @@ Item {
     property var color_at: f => Style.text_primary
     // Called with the clicked hour's index in `items`; the popup owns the cursor, so clicks report up.
     property var on_select: function (i) {}
-    // Hours shown at once, and the Style.fs steps for the figure and for the rain chance and hour label. Fewer hours
-    // give each slot room for the larger steps, so each view passes its own values.
+    // Hours shown at once, and the Style.fs steps for the figure and for the rain chance and hour label. Eight hours
+    // leave each slot room for the larger steps.
     property int span: Stacks.window_span
-    property int value_step: -5
-    property int label_step: -6
+    property int value_step: -2
+    property int label_step: -4
 
     readonly property int first: Stacks.window_start(root.cursor, root.items.length, root.span)
     readonly property var shown: root.items.slice(root.first, root.first + root.span)
