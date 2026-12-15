@@ -122,6 +122,13 @@ ShellRoot {
         now_late: { open_effect: "probe", actions: [[0, "start_now"]], sample: [100, 450], end: 500 },
         now_open: { open_effect: "probe_open", actions: [[0, "start_now"]], sample: [100, 450], end: 500 },
         open_key: { open_effect: "probe_open", actions: [[0, "begin_opening"], [0, "start_open"], [50, "skip_opening"]], sample: [30, 150], end: 200 },
+        // The shipped sweep kind (280 ms, after the line): plays, plays in a drawer, and obeys the same gates.
+        sweep_runs: { open_effect: "sweep", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        sweep_drawer: { open_effect: "sweep", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        sweep_battery: { open_effect: "sweep", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        sweep_scale_zero: { open_effect: "sweep", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        sweep_hidden: { open_effect: "sweep", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        sweep_key: { open_effect: "sweep", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]

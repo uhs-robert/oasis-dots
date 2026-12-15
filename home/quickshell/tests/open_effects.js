@@ -121,6 +121,16 @@ t("every effect file declares the host's whole property contract, so no binding 
   }
 });
 
+t("the sweep is registered after the accent line, plays in drawers, and FF7 sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.sweep)), { file: "SweepFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*sweep: "Light sweep"/);
+  assert.match(read("styles/ff7/tokens.js"), /open_effect: "sweep"/);
+  const fx = read("ui/frames/open/SweepFx.qml");
+  assert.match(fx, /clip: true/);
+  assert.match(fx, /root\.st\.frame_border_color/, "the band takes FF7's rim colour, not a fixed one");
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

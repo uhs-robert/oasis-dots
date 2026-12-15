@@ -41,6 +41,7 @@ def run_qs(scenario, root_dir):
         shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
     shutil.copy(os.path.join(HERE, "ProbeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "ProbeFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/SweepFx.qml"), os.path.join(cfg, "ui", "frames", "open", "SweepFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -132,6 +133,17 @@ def judge_fx_runs(samples):
     )
 
 
+def judge_fx_runs_at(early_at, mid_at, rest_at):
+    def judge(samples):
+        early, mid, end = sample(samples, early_at), sample(samples, mid_at), sample(samples, rest_at)
+        return (
+            expect("covered start at %d ms" % early_at, fx_playing(early) and early["open"] < 0.2 and early["item_progress"] < 0.2, early)
+            + expect("mid-play at %d ms" % mid_at, fx_playing(mid) and 0.2 < mid["open"] < 0.9 and mid["item_progress"] > 0, mid)
+            + expect("at rest at %d ms" % rest_at, at_rest(end), end)
+        )
+    return judge
+
+
 def judge_fx_out(playing_at, rest_at):
     """Playing at the first time, then at rest (clock, Loader and item) at the others."""
     return lambda samples: expect("playing at %d ms" % playing_at, fx_playing(sample(samples, playing_at)), sample(samples, playing_at)) + [
@@ -205,6 +217,12 @@ SCENARIOS = {
     "dither_battery": judge_fx_rests([100, 450]),
     "dither_scale_zero": judge_fx_rests([100, 450]),
     "dither_hidden": judge_fx_rests([100, 450]),
+    "sweep_runs": judge_fx_runs_at(20, 140, 450),
+    "sweep_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "sweep_battery": judge_fx_rests([100, 300]),
+    "sweep_scale_zero": judge_fx_rests([50, 300]),
+    "sweep_hidden": judge_fx_rests([50, 300]),
+    "sweep_key": judge_fx_out(60, [150, 500]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
