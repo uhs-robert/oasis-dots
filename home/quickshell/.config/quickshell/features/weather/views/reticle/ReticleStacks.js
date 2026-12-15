@@ -13,7 +13,7 @@ const air = 5;
 const window_span = 12;
 
 // First hour of the window. The cursor walks right across the window until it reaches the middle, then the
-// window slides under it, and at the far end the window stops so the last twelve stay on screen.
+// window slides under it, and at the far end the window stops so the last `span` hours stay on screen.
 function window_start(cursor, total, span) {
     const last_start = Math.max(0, total - span);
     return Math.max(0, Math.min(last_start, cursor - Math.floor(span / 2)));
