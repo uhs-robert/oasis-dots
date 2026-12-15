@@ -92,7 +92,7 @@ t("GoldenEye sets static, PS1 sets dither and open_fx is gone", () => {
 });
 
 t("the static effect covers the panel's inner screen, and the host hands effects the content layer", () => {
-  assert.match(read("features/popups/frames/StyledFrame.qml"), /source_item: glow_layer/);
+  assert.match(read("features/popups/frames/StyledFrame.qml"), /source_item: root\.content_view/);
   assert.match(read("ui/frames/OpenFx.qml"), /property: "source_item"/);
   const burst = read("ui/frames/open/StaticFx.qml");
   assert.match(burst, /anchors\.margins: root\.inset/);

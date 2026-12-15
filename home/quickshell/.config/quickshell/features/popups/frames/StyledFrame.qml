@@ -50,6 +50,8 @@ Item {
     property alias decor: decor_item.data
     property alias overlay: overlay_item.data
     readonly property alias layer_item: glow_layer
+    // The item that draws the content on screen: the glow or shadow pass of a layered style, else the layer itself.
+    readonly property Item content_view: glow_view.item !== null ? glow_view.item : (shadow_view.item !== null ? shadow_view.item : glow_layer)
 
     readonly property color fill_color: root.st.frame_chamfer > 0 || root.st.frame_visor || root.st.custom_frame || root.clear_fill || root.drawer ? "transparent" : root.st.frame_follows_island ? root.island_color : root.st.frame_color
     readonly property real border_width: root.st.frame_visor || root.st.frame_chamfer > 0 || root.st.custom_frame || root.clear_border || root.drawer ? 0 : root.st.frame_border_width
@@ -167,6 +169,7 @@ Item {
 
     // Loaders rebuild the effects per style; MultiEffects left hidden across a style switch stopped drawing.
     Loader {
+        id: glow_view
         anchors.fill: glow_layer
         active: root.st.glow
         sourceComponent: Item {
@@ -193,6 +196,7 @@ Item {
     }
 
     Loader {
+        id: shadow_view
         anchors.fill: glow_layer
         active: !root.st.glow && root.st.text_shadow.a > 0
         sourceComponent: MultiEffect {
@@ -244,7 +248,7 @@ Item {
         st: root.st
         progress: root.open_progress
         running: root.open_running
-        source_item: glow_layer
+        source_item: root.content_view
         inset: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
     }
 }
