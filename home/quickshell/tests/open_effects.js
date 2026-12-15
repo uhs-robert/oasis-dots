@@ -195,7 +195,7 @@ t("the dither effect reveals the cropped content layer through a Bayer threshold
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
   for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml"))) {
     const src = read("ui/frames/open/" + file);
-    for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+    for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item", "rises"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
   }
 });
 
@@ -225,6 +225,18 @@ t("the sweep is registered after the accent line, plays in drawers, and FF7 sets
   assert.match(fx, /root\.st\.frame_border_color/, "the band takes FF7's rim colour, not a fixed one");
   assert.doesNotMatch(fx, /\bShaderEffect\b|Animation|Timer/);
   assert.match(fx, /hideSource: root\.rounded/, "a hidden source item is not drawn, so the mask reads the band through hideSource");
+});
+
+t("the wipe is registered after the accent line, plays in drawers, follows the rise, and Game Boy sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.wipe)), { file: "WipeFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*wipe: "Scanline wipe"/);
+  assert.match(read("styles/gameboy/tokens.js"), /open_effect: "wipe"/);
+  const fx = read("ui/frames/open/WipeFx.qml");
+  assert.match(fx, /root\.rises/, "the line runs up for a panel that rises");
+  assert.match(fx, /root\.st\.shade_2/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
+  assert.match(read("features/popups/frames/Popup.qml"), /open_rises: root\.frame_rises/);
+  assert.match(read("features/popups/WhichKey.qml"), /open_rises: root\.drawer && root\.from_bottom/);
 });
 
 let failed = 0;

@@ -10,6 +10,7 @@ Item {
     property real bottom_left_radius: 0
     property real bottom_right_radius: 0
     property Item source_item: null
+    property bool rises: false
 
     Rectangle {
         anchors.fill: parent

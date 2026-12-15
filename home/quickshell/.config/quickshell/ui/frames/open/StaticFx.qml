@@ -14,6 +14,8 @@ Item {
     property real bottom_right_radius: 0
     // Part of the host contract; this effect draws its own noise and reads no picture.
     property Item source_item: null
+    // Part of the host contract: the panel grows upward from a bottom bar. Only a directional effect reads it.
+    property bool rises: false
 
     // Ramp 25 ms, hold 100, ramp 25 of the 150 ms run.
     readonly property real level: Math.min(1, root.progress * 6, (1 - root.progress) * 6)

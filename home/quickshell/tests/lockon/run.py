@@ -42,6 +42,7 @@ def run_qs(scenario, root_dir):
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
     shutil.copy(os.path.join(HERE, "ProbeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "ProbeFx.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/SweepFx.qml"), os.path.join(cfg, "ui", "frames", "open", "SweepFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/WipeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "WipeFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -227,6 +228,12 @@ SCENARIOS = {
     "sweep_scale_zero": judge_fx_rests([50, 300]),
     "sweep_hidden": judge_fx_rests([50, 300]),
     "sweep_key": judge_fx_out(60, [150, 500]),
+    "wipe_runs": judge_fx_runs_at(20, 140, 450),
+    "wipe_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "wipe_battery": judge_fx_rests([100, 300]),
+    "wipe_scale_zero": judge_fx_rests([50, 300]),
+    "wipe_hidden": judge_fx_rests([50, 300]),
+    "wipe_key": judge_fx_out(60, [150, 500]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))

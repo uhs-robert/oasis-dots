@@ -17,6 +17,8 @@ Item {
     readonly property bool rounded: root.top_left_radius > 0 || root.top_right_radius > 0 || root.bottom_left_radius > 0 || root.bottom_right_radius > 0
     // Part of the host contract; the band is a plain gradient and reads no picture.
     property Item source_item: null
+    // Part of the host contract: the panel grows upward from a bottom bar. Only a directional effect reads it.
+    property bool rises: false
 
     // InOutCubic of the host's linear progress: slow, fast, slow.
     readonly property real eased: root.progress < 0.5 ? 4 * root.progress * root.progress * root.progress : 1 - Math.pow(-2 * root.progress + 2, 3) / 2
