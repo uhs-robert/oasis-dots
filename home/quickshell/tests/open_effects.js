@@ -117,8 +117,25 @@ t("the dither effect reveals the cropped content layer through a Bayer threshold
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
   for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml"))) {
     const src = read("ui/frames/open/" + file);
-    for (const prop of ["progress", "st", "inset", "radius", "source_item"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+    for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
   }
+});
+
+t("the host binds each corner radius to the effect, and the frame passes the four inner radii less the same step as the inset", () => {
+  const host = read("ui/frames/OpenFx.qml");
+  const frame = read("features/popups/frames/StyledFrame.qml");
+  for (const c of ["top_left", "top_right", "bottom_left", "bottom_right"]) {
+    assert.match(host, new RegExp('property: "' + c + '_radius"; value: root\\.' + c + "_radius"), "the host binds " + c);
+    assert.match(frame, new RegExp(c + "_radius: Math\\.max\\(0, root\\.inner_" + c + "_radius - step\\)"), "the frame passes " + c);
+  }
+  assert.match(frame, /inset: step/);
+  assert.doesNotMatch(frame, /Math\.max\(root\.inner_top_left_radius/, "no uniform max radius");
+});
+
+t("the sweep falls back to the accent when the border colour is transparent", () => {
+  const fx = read("ui/frames/open/SweepFx.qml");
+  assert.match(fx, /frame_border_color\.a > 0/);
+  assert.match(fx, /accent_color/);
 });
 
 t("the sweep is registered after the accent line, plays in drawers, and FF7 sets it", () => {
