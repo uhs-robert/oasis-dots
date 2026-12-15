@@ -11,8 +11,6 @@ layout(std140, binding = 0) uniform buf {
     float cell;
     // Size of the covered rectangle in pixels.
     vec2 size;
-    // What an uncovered cell shows.
-    vec4 base;
 };
 layout(binding = 1) uniform sampler2D source;
 
@@ -27,6 +25,6 @@ void main() {
     int idx = int(mod(cell_xy.y, 4.0)) * 4 + int(mod(cell_xy.x, 4.0));
     bool on = level >= 16.0 || level - lean >= bayer[idx];
     vec4 px = texture(source, qt_TexCoord0);
-    vec3 rgb = on ? px.rgb + base.rgb * (1.0 - px.a) : base.rgb;
-    fragColor = vec4(rgb, 1.0) * qt_Opacity;
+    // Premultiplied: an uncovered cell is fully transparent, so the frame and its decor show through.
+    fragColor = (on ? px : vec4(0.0)) * qt_Opacity;
 }

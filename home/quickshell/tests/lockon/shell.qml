@@ -25,8 +25,6 @@ ShellRoot {
         property int lockon_ms: 400
         property int lockon_content_delay: 100
         property int lockon_content_ms: 200
-        // What the dither effect reads.
-        property color frame_color: "#060d16"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
