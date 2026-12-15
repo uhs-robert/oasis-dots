@@ -281,6 +281,7 @@ PanelWindow {
             drawer_cut: root.drawer ? scaffold.layout.radius_eff : 0
             drawer_corner: scaffold.layout.corner
             drawer_step: scaffold.layout.radius_step
+            drawer_kinds: root.drawer ? scaffold.kinds : null
             lockon: lockon_state.lockon
             lockon_content: lockon_state.lockon_content
             open_progress: lockon_state.open_progress

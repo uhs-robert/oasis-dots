@@ -50,6 +50,19 @@ t("the drawer brackets sit on the two corners far from the bar", () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners(""))), []);
 });
 
+t("a pocket end gets no bracket, a fillet end keeps its", () => {
+  const plain = v => JSON.parse(JSON.stringify(v));
+  const fillets = { start: "fillet", end: "fillet" };
+  assert.deepStrictEqual(plain(O.free_corners("top", fillets)), plain(O.free_corners("top")));
+  // A top-left which-key drawer pockets at the left end, so only the right corner is left.
+  assert.deepStrictEqual(plain(O.free_corners("top", { start: "pocket", end: "fillet" })), [[1, 1]]);
+  assert.deepStrictEqual(plain(O.free_corners("bottom", { start: "fillet", end: "pocket" })), [[0, 0]]);
+  // On a side bar the start end is the top one.
+  assert.deepStrictEqual(plain(O.free_corners("left", { start: "pocket", end: "fillet" })), [[1, 1]]);
+  assert.deepStrictEqual(plain(O.free_corners("right", { start: "fillet", end: "pocket" })), [[0, 0]]);
+  assert.deepStrictEqual(plain(O.free_corners("top", { start: "pocket", end: "pocket" })), []);
+});
+
 t("a drawer bracket follows the cut, 3 px inside, its arms starting where the cut ends", () => {
   const near = (got, want) => got.forEach((p, i) => { assert.ok(Math.abs(p[0] - want[i][0]) < 1e-9 && Math.abs(p[1] - want[i][1]) < 1e-9, JSON.stringify(got)); });
   const k = 10 + (Math.SQRT2 - 1) * 3;
