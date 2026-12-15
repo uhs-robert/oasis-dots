@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=../../../../.tmux/plugins/tmux-which-key/config.schema.yaml
+# The root menu on prefix Space. Each noun group opens the same menu file as prefix <key>,
+# so the menus are defined once, in ~/.tmux/menus/.
+command_alias_start_index: 200
+keybindings:
+  prefix_table: Space
+title:
+  style: align=centre,bold
+  prefix: tmux
+  prefix_style: fg=#{@thm_secondary},align=centre,bold
+position:
+  x: R
+  y: P
+custom_variables:
+  - name: log_info
+    value: '#[fg=#{@thm_primary},italics] [info]#[default]#[italics]'
+macros:
+  - name: reload-config
+    commands:
+      - display "#{log_info} Loading config... "
+      - source-file $HOME/.tmux.conf
+      - display -p "\n\n... Press ENTER to continue"
+items:
+  - name: Run
+    key: space
+    command: command-prompt
+  - name: Last window
+    key: tab
+    command: last-window
+  - name: Last pane
+    key: '`'
+    command: last-pane
+  - separator: true
+  - name: +Window
+    key: w
+    command: source-file $HOME/.tmux/menus/window.conf
+  - name: +Pane
+    key: p
+    command: source-file $HOME/.tmux/menus/pane.conf
+  - name: +Session
+    key: s
+    command: source-file $HOME/.tmux/menus/session.conf
+  - name: +Marks
+    key: m
+    command: source-file $HOME/.tmux/menus/marks.conf
+  - name: Jump to mark
+    # The plugin wraps the menu in single quotes, so ' cannot be a key here (prefix ' works).
+    # Lowercase j would shadow moving down in the menu.
+    key: J
+    command: source-file $HOME/.tmux/menus/jump.conf
+  - name: +Yank
+    key: y
+    command: source-file $HOME/.tmux/menus/yank.conf
+  - name: +Buffer
+    key: b
+    command: source-file $HOME/.tmux/menus/buffer.conf
+  - name: +Tools
+    key: t
+    command: source-file $HOME/.tmux/menus/tools.conf
+  - name: Copy mode
+    key: c
+    command: copy-mode
+  - separator: true
+  - name: +Client
+    key: C
+    menu:
+      - name: Pick
+        key: c
+        command: choose-client -Z
+      - name: Last
+        key: tab
+        command: switchc -l
+      - name: Previous
+        key: h
+        command: switchc -p
+      - name: Next
+        key: l
+        command: switchc -n
+      - separator: true
+      - name: Refresh
+        key: R
+        command: refresh
+      - name: Detach
+        key: D
+        command: detach
+      - name: Suspend
+        key: z
+        command: suspendc
+      - separator: true
+      - name: Customize
+        key: ','
+        command: customize-mode -Z
+  - name: +Plugins
+    key: P
+    menu:
+      - name: Install
+        key: i
+        command: run-shell $TMUX_PLUGIN_MANAGER_PATH/tpm/bindings/install_plugins
+      - name: Update
+        key: u
+        command: run-shell $TMUX_PLUGIN_MANAGER_PATH/tpm/bindings/update_plugins
+      - name: Clean
+        key: c
+        command: run-shell $TMUX_PLUGIN_MANAGER_PATH/tpm/bindings/clean_plugins
+  - name: Reload config
+    key: r
+    macro: reload-config
+  - separator: true
+  - name: Time
+    key: T
+    command: clock-mode
+  - name: Show messages
+    key: '~'
+    command: show-messages
+  - name: Keys
+    key: '?'
+    command: list-keys -N

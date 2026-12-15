@@ -39,7 +39,7 @@ It needs DesertFox with `bridge` and `bridge_share_tabs` on and its `nativeMessa
 
 ## Tmux windows
 
-Alt+Grave, Leader > Ctrl+T and tmux's `prefix w` (`picker.tmux`) list every tmux window, as one-line rows (`v` for the grid). Each row shows the window's index and name and its active pane's command and short path. A card adds its session, pane count and the pane's last lines. The preview draws the whole window as its terminal shows it: every pane in its split layout with the borders between them, in the theme's font and terminal colours, scaled to fit at the window's own shape, from the top. A primary-coloured outline marks the chosen pane. It is live on AC power. On battery it captures once per selection, and again when the window's panes change. A zoomed window shows only the zoomed pane, as tmux does. Another pane chosen with `[` or `]` shows alone at its own size, and Enter on it unzooms the window. It opens on the window the most recently used tmux client shows. While it is open, the list reloads every second (every 3 seconds on battery). A new window joins the end of its session, or of the recent list. A closed one drops out. The other rows keep their places until the next open, `s` or `x`. In NORMAL mode:
+Alt+Grave and Leader > Ctrl+T (`picker.tmux`) list every tmux window, as one-line rows (`v` for the grid). Each row shows the window's index and name and its active pane's command and short path. A card adds its session, pane count and the pane's last lines. The preview draws the whole window as its terminal shows it: every pane in its split layout with the borders between them, in the theme's font and terminal colours, scaled to fit at the window's own shape, from the top. A primary-coloured outline marks the chosen pane. It is live on AC power. On battery it captures once per selection, and again when the window's panes change. A zoomed window shows only the zoomed pane, as tmux does. Another pane chosen with `[` or `]` shows alone at its own size, and Enter on it unzooms the window. It opens on the window the most recently used tmux client shows. While it is open, the list reloads every second (every 3 seconds on battery). A new window joins the end of its session, or of the recent list. A closed one drops out. The other rows keep their places until the next open, `s` or `x`. In NORMAL mode:
 
 - Enter goes to the window and pane. When a terminal already shows the session, tmux selects them there and that terminal is focused. Otherwise the most recent client switches to the session, or a new terminal attaches to it.
 - `[` and `]` choose the previous or next pane of the window, top to bottom, then left to right. The preview corner says which (`PANE 2/3 · nvim`). Every open starts on each window's active pane.
@@ -47,7 +47,7 @@ Alt+Grave, Leader > Ctrl+T and tmux's `prefix w` (`picker.tmux`) list every tmux
 - `f` cycles all sessions, then each session in turn (`SESSION 1/3` in the corner).
 - `x` kills the window. The picker stays open and lists the windows again.
 
-The search matches window names, session names, pane commands and short paths. Headers are never selected. Without tmux, or with no tmux server running, the picker says so instead of a list. Without the bar the binds show a notice, and `prefix w` opens tmux's own tree chooser.
+The search matches window names, session names, pane commands and short paths. Headers are never selected. Without tmux, or with no tmux server running, the picker says so instead of a list. Without the bar the binds show a notice.
 
 ## Windows
 
