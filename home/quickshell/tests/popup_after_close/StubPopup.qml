@@ -15,6 +15,8 @@ Window {
     property int maps: 0
     property int unmaps: 0
     property int latches: 0
+    // How long the window stays visible after its popup closes, like the real close animation. 0 hides it at once.
+    property int fold_ms: 0
     readonly property bool warmed: warm_state.warmed
 
     visible: false
@@ -51,6 +53,18 @@ Window {
                 root.visible = true;
                 root.maps++;
             }
-        } else if (root.visible) root.visible = false;
+        } else if (root.visible) {
+            if (root.fold_ms > 0) fold_timer.restart();
+            else root.visible = false;
+        }
+    }
+
+    Timer {
+        id: fold_timer
+        interval: root.fold_ms
+        onTriggered: {
+            root.visible = false;
+            root.held_anchor = null;
+        }
     }
 }

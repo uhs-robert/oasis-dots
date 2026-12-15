@@ -163,6 +163,11 @@ def judge_warm_after_close(e):
     return problems + judge(e, ["x"], ("closelayer",))
 
 
+def judge_warm_in_fold(e):
+    p = probe_at(e, 0)
+    return expect(p, {"warm": "b"}, "the warm") + expect(p["b"], {"visible": True, "warmed": True}, "b mapped once the fold ended")
+
+
 def judge_warm_relatch(e):
     p = probe_at(e, 0)
     return expect(p["a"], {"visible": True, "warmed": True, "maps": 1, "unmaps": 0, "latches": 2, "anchor_is": "b"}, "a re-latched")
@@ -185,6 +190,7 @@ SCENARIOS = {
     "warm_screen_change": judge_warm_screen_change,
     "warm_battery": judge_warm_battery,
     "warm_relatch": judge_warm_relatch,
+    "warm_in_fold": judge_warm_in_fold,
     "warm_relatch_screen": judge_warm_relatch_screen,
     "warm_relatch_color": judge_warm_relatch_color,
     "warm_then_other_popup": judge_warm_then_other_popup,

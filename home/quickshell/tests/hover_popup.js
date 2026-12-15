@@ -1091,7 +1091,7 @@ t("warms only while the open delay runs", () => {
 });
 t("a pre-mapped (warmed) popup takes no input and no keyboard, draws nothing and publishes no cutout", () => {
   const popup = popup_source();
-  assert.match(popup, /WlrLayershell\.keyboardFocus: root\.passive \|\| root\.held_hands_off \|\| Popups\.keyboard_off \|\| root\.warmed \?/);
+  assert.match(popup, /WlrLayershell\.keyboardFocus: root\.passive \|\| root\.held_hands_off \|\| Popups\.keyboard_off \|\| root\.warmed \? WlrKeyboardFocus\.None : /, "a warmed window takes no keyboard");
   assert.match(popup, /mask: root\.passive \|\| root\.held_hands_off \|\| root\.warmed \? no_input :/);
   assert.match(popup, /visible: !root\.warmed\n/);
   assert.match(popup, /drawer_window: root\.drawer_translucent && root\.visible && !root\.warmed \?/);

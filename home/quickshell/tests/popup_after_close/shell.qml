@@ -107,6 +107,8 @@ ShellRoot {
         warm_disable: { actions: [[0, "enter", "a"], [170, "probe"], [180, "disable_a"], [230, "probe"]], end: 400 },
         // A queue waiting on a popup's close: a warm now would send its own closelayer when it unmaps.
         warm_after_close: { actions: [[0, "open", "a"], [50, "after_close", "x"], [100, "enter", "b"], [250, "probe"], [300, "closelayer"]], end: 600 },
+        // A warm asked while the popup still folds shut (a hover that came back): the warm waits for the window to hide, then maps it.
+        warm_in_fold: { actions: [[0, "open", "b"], [50, "close"], [60, "warm_b_self"], [250, "probe"]], end: 330 },
         warm_floating: { actions: [[0, "floating"], [10, "enter", "a"], [170, "probe"]], end: 400 },
         warm_over_open: { actions: [[0, "open", "b"], [10, "enter", "a"], [170, "probe"]], end: 400 },
         warm_then_close: { actions: [[0, "enter", "a"], [170, "close"], [230, "probe"]], end: 400 },
@@ -128,7 +130,7 @@ ShellRoot {
     HoverPopup { id: hp_a; popup_name: "a"; module: mod_a }
     HoverPopup { popup_name: "b"; module: mod_b }
     LazyPopup { id: lazy_a; name: "a"; StubPopup { popup_name: "a" } }
-    LazyPopup { id: lazy_b; name: "b"; StubPopup { popup_name: "b" } }
+    LazyPopup { id: lazy_b; name: "b"; StubPopup { popup_name: "b"; fold_ms: 150 } }
 
     function state_of(lazy, mod) {
         const item = lazy.item;
@@ -167,6 +169,7 @@ ShellRoot {
                 else if (name === "open_other") Popups.open("a", mod_a.island, undefined, "TEST-9");
                 else if (name === "warm_b_anchor") Popups.warm(owner_b, "a", mod_b.island, "#ff0000", root.screen_name);
                 else if (name === "warm_b_other_screen") Popups.warm(owner_b, "a", mod_b.island, undefined, "TEST-9");
+                else if (name === "warm_b_self") Popups.warm(owner_b, "b", mod_b.island, undefined, root.screen_name);
                 else if (name === "disable_a") hp_a.enabled = false;
                 else if (name === "floating") ScreenFrames.framed = false;
                 else if (name === "battery") PowerSource.on_ac = false;
