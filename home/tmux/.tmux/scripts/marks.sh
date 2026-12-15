@@ -9,14 +9,16 @@ list_marks() {
 }
 
 jump() {
-    local client=$1 menu_items=() letter pane_id label
+    local client=$1 menu_items=() letter pane_id label live_panes
+    live_panes=" $(tmux list-panes -a -F '#{pane_id}' | tr '\n' ' ') "
     while read -r letter pane_id; do
-        # A mark outlives its pane, so drop marks whose pane is gone.
-        if ! label=$(tmux display-message -p -t "$pane_id" \
-            '#{session_name}:#{window_index} #{window_name} - #{pane_current_command}' 2>/dev/null); then
+        # A mark outlives its pane, so drop marks whose pane is gone. display-message cannot tell: it still
+        # succeeds on a missing target, so membership in the live pane list decides.
+        if [[ $live_panes != *" $pane_id "* ]]; then
             tmux set-option -gu "@mark_$letter"
             continue
         fi
+        label=$(tmux display-message -p -t "$pane_id" '#{session_name}:#{window_index} #{window_name} - #{pane_current_command}')
         menu_items+=("$letter  $label" "$letter" "switch-client -c '$client' -t '$pane_id'")
     done < <(list_marks)
 
