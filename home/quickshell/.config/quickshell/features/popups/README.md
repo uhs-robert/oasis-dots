@@ -58,7 +58,7 @@ The main binds that open things (the leader is `SUPER`):
 | `SUPER + T`                           | Workspace overview with window search (`SHIFT` carries the focused window to a workspace and follows it) |
 | `SUPER + CTRL + V`                    | Clipboard picker                                   |
 | `SUPER + CTRL + SPACE`                | Directory picker                                   |
-| `SUPER + CTRL + E`                    | Emoji picker                                       |
+| `SUPER + E`                           | Emoji picker                                       |
 | `ALT + TAB`, `SUPER + TAB`            | Workspace overview (also the top-left hot corner)  |
 | `Print`, `SUPER + I`                  | Screenshot and recording tool                      |
 | `SUPER + [` / `]`                     | Previous / next notification toast, else take the keyboard back for the open popup, else floating window |
