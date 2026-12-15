@@ -9,8 +9,12 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radius of the area inside `inset`; the band is masked to it so it never lights a rounded outside corner.
-    property real radius: 0
+    // The corner radii of the area inside `inset`; the band is masked to them so it never lights a rounded outside corner.
+    property real top_left_radius: 0
+    property real top_right_radius: 0
+    property real bottom_left_radius: 0
+    property real bottom_right_radius: 0
+    readonly property bool rounded: root.top_left_radius > 0 || root.top_right_radius > 0 || root.bottom_left_radius > 0 || root.bottom_right_radius > 0
     // Part of the host contract; the band is a plain gradient and reads no picture.
     property Item source_item: null
 
@@ -21,7 +25,8 @@ Item {
     readonly property real band_height: root.height * 1.6
     // Half the width of the tilted band's bounding box, so it starts and ends fully outside the clip.
     readonly property real reach: (root.band_width * Math.cos(root.tilt * Math.PI / 180) + root.band_height * Math.sin(root.tilt * Math.PI / 180)) / 2
-    readonly property color light: root.st ? root.st.frame_border_color : "white"
+    // A style with no rim (NES, PS2) has a transparent border colour, which would paint a dark band; it falls back to its accent.
+    readonly property color light: !root.st ? "white" : root.st.frame_border_color.a > 0 ? root.st.frame_border_color : root.st.accent_color.a > 0 ? root.st.accent_color : "white"
 
     // The host is a Loader that exists only while the effect plays, so these layers cost nothing at rest.
     Item {
@@ -33,8 +38,7 @@ Item {
             id: band_layer
             anchors.fill: parent
             clip: true
-            layer.enabled: root.radius > 0
-            visible: root.radius <= 0
+            // Drawn directly when nothing masks it; with rounded corners band_source hides it and the masked copy draws.
 
             Rectangle {
                 // Tall enough that the tilted ends stay outside the clip.
@@ -56,17 +60,36 @@ Item {
         Rectangle {
             id: shape
             anchors.fill: parent
-            radius: root.radius
+            topLeftRadius: root.top_left_radius
+            topRightRadius: root.top_right_radius
+            bottomLeftRadius: root.bottom_left_radius
+            bottomRightRadius: root.bottom_right_radius
+        }
+
+        // hideSource keeps drawing the hidden item into the texture; an item set `visible: false` itself is not
+        // drawn at all, and the mask came out empty.
+        ShaderEffectSource {
+            id: band_source
+            anchors.fill: parent
+            sourceItem: band_layer
+            hideSource: root.rounded
             visible: false
-            layer.enabled: root.radius > 0
+        }
+
+        ShaderEffectSource {
+            id: shape_source
+            anchors.fill: parent
+            sourceItem: shape
+            hideSource: true
+            visible: false
         }
 
         MultiEffect {
             anchors.fill: parent
-            visible: root.radius > 0
-            source: band_layer
+            visible: root.rounded
+            source: band_source
             maskEnabled: true
-            maskSource: shape
+            maskSource: shape_source
             autoPaddingEnabled: false
         }
     }

@@ -249,7 +249,12 @@ Item {
         progress: root.open_progress
         running: root.open_running
         source_item: root.content_view
-        inset: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
-        radius: Math.max(0, Math.max(root.inner_top_left_radius, root.inner_top_right_radius, root.inner_bottom_left_radius, root.inner_bottom_right_radius) - root.open_inset)
+        // How far the effect's area sits inside the frame's inner edge; each inner corner radius shrinks by the same step.
+        readonly property real step: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
+        inset: step
+        top_left_radius: Math.max(0, root.inner_top_left_radius - step)
+        top_right_radius: Math.max(0, root.inner_top_right_radius - step)
+        bottom_left_radius: Math.max(0, root.inner_bottom_left_radius - step)
+        bottom_right_radius: Math.max(0, root.inner_bottom_right_radius - step)
     }
 }
