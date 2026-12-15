@@ -69,9 +69,6 @@ Item {
             items: root.items
             cursor: root.cursor_index
             on_select: i => root.on_select(i)
-            span: 8
-            value_step: -2
-            label_step: -4
         }
 
         Text {
