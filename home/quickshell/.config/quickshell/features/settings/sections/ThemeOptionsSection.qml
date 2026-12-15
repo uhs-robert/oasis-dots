@@ -57,7 +57,7 @@ RowsSection {
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
             popup_layout: "Media, network, Bluetooth, system, battery, start, updates, mail and screenshot popups, from any style, drawn in your palette. Console styles keep their own battery, start and updates views. The calendar popup needs the Reticle clock layout (card). The tray grid has its own Tray layout row.",
             tray_layout: "The tray popup as a list or as a grid of boxed icons, in the style's own frame look. Follow popup layout draws the grid only under the Reticle popup layout.",
-            open_effect: "What plays over module popups and the which-key as they open. Lock-on contracts bracket marks, so it draws brackets only on styles with bracket ticks and is a content fade elsewhere. Lock-on is not drawn inside a frame drawer.",
+            open_effect: "What plays over module popups and the which-key as they open. Lock-on contracts bracket marks, so it draws brackets only on styles with bracket ticks and is a content fade elsewhere. In a frame drawer the brackets sit on the two corners away from the bar and follow its cut.",
             keeptabs_layout: "KeepTabs Agents and Usage screens, from any style, drawn in your palette.",
             done_anim: "The keeptabs celebration when a session finishes, from any style.",
             wait_anim: "The keeptabs cue when a session waits on you, from any style.",

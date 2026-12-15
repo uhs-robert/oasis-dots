@@ -5,7 +5,7 @@ a test-only probe effect, ProbeFx.qml, that is not in the shipped registry) and 
 shell saves. An effect must not start on battery, with anim_scale 0, hidden, for an ineligible surface, a style without
 the token or an unknown kind; must stop at the settled frame (clock at rest, effect item destroyed) when mains power is
 lost, the surface hides, a drawer appears on a kind that skips drawers or finish is called; must replay from the start
-after an interruption; and lock-on must stay out of a drawer.
+after an interruption; and lock-on must play in a drawer on the same clock and gates.
 
   python3 -B run.py [scenario...]
 """
@@ -190,7 +190,11 @@ SCENARIOS = {
     "ac_regained": judge_never_plays([150, 400]),
     "finish_mid": judge_ac_lost,
     "restart": judge_restart,
-    "lockon_drawer": judge_never_plays([100, 300]),
+    "lockon_drawer": judge_runs,
+    "lockon_drawer_pending": lambda samples: expect("waits while hidden", settled(sample(samples, 30)), sample(samples, 30))
+    + expect("plays once shown", playing(sample(samples, 150)), sample(samples, 150))
+    + expect("settled at the end", settled(sample(samples, 700)), sample(samples, 700)),
+    "lockon_drawer_battery": judge_never_plays([100, 300]),
     "lockon_hidden": judge_never_plays([100, 300]),
     "key_in_line": judge_never_plays([150, 300]),
     "fx_key_in_line": judge_fx_rests([150, 300]),

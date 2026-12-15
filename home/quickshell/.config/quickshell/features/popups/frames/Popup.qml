@@ -544,7 +544,7 @@ PanelWindow {
     readonly property real footer_height: (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
     property real line_progress: 0
     property real drop_progress: 0
-    // Not for a tooltip. A drawer plays only the kinds that draw inside one (OpenEffects), not the brackets.
+    // Not for a tooltip. A drawer plays only the kinds that draw inside one (OpenEffects).
     LockOn {
         id: lockon_state
         st: root.st
@@ -911,6 +911,8 @@ PanelWindow {
             clear_fill: root.device || root.st.border_title
             clear_border: root.st.border_title
             drawer: root.drawer
+            drawer_edge: root.drawer ? root.edge : ""
+            drawer_cut: root.drawer ? root.drawer_layout.radius_eff : 0
             visor_top_cut: root.top_radius > 0 || root.frame_rises || root.beside ? 6 : 0
             sheen_on: root.floating
             tint_color: Theme.theme_primary_light

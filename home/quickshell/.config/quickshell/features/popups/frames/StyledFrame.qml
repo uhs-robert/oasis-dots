@@ -45,6 +45,9 @@ Item {
     property bool open_running: false
     // How far an effect that covers only the panel's inner screen sits in from the frame's outer edge.
     property real open_inset: 0
+    // A drawer's bar edge and the cut of its free corners, for the lock-on brackets it draws itself.
+    property string drawer_edge: ""
+    property real drawer_cut: 0
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -238,6 +241,15 @@ Item {
     Item {
         id: overlay_item
         anchors.fill: parent
+    }
+
+    // A drawer has no FrameTicks, so its lock-on brackets are drawn here, inside the reveal's growing clip.
+    DrawerBrackets {
+        anchors.fill: parent
+        st: root.st
+        edge: root.drawer ? root.drawer_edge : ""
+        cut: root.drawer_cut
+        lockon: root.lockon
     }
 
     // Last, so an effect covers the content, the title and every texture, in a drawer too (inside its growing clip).

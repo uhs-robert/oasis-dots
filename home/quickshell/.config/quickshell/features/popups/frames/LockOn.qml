@@ -13,7 +13,7 @@ Item {
     required property var st
     // The surface's own condition: a tooltip is not eligible.
     property bool eligible: true
-    // A frame drawer plays only the kinds whose registry row says drawer: lock-on draws brackets its panel layers lack.
+    // A frame drawer plays only the kinds whose registry row says drawer.
     property bool drawer: false
     // The surface is mapped. A hidden surface never starts an effect and one that hides mid-play settles.
     property bool shown: true

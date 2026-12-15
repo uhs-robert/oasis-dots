@@ -81,8 +81,10 @@ ShellRoot {
         // The next opening plays again.
         key_then_reopen: { actions: [[0, "begin_opening"], [50, "skip_opening"], [100, "start"], [200, "begin_opening"], [250, "start"]], sample: [150, 300, 800], end: 850 },
         lockon_hidden: { hidden: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
-        // Lock-on stays out of a drawer, whatever the surface passes.
-        lockon_drawer: { drawer: true, actions: [[0, "start"]], sample: [100, 300], end: 350 },
+        // Lock-on plays in a drawer too, on the same clock, and a start before the window is shown waits for it.
+        lockon_drawer: { drawer: true, actions: [[0, "start"]], sample: [80, 700], end: 750 },
+        lockon_drawer_pending: { drawer: true, hidden: true, actions: [[0, "start"], [50, "show"]], sample: [30, 150, 700], end: 750 },
+        lockon_drawer_battery: { drawer: true, actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
 
         // The host kinds, played by the test-only probe effect (200 ms). Rest means open_progress 1, no clock and no
         // effect item alive; lockon and lockon_content never move.

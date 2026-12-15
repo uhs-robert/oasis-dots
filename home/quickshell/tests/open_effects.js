@@ -29,12 +29,39 @@ t("every choice but None has a registry row, a label and a file that exists", ()
   for (const kind of Object.keys(O.rows)) assert.ok(choices.includes(kind), kind + " is a Settings choice");
 });
 
-t("lock-on stays out of drawers and reads the style's own timing", () => {
-  assert.strictEqual(O.drawer_ok("lockon"), false);
+t("lock-on plays in drawers and reads the style's own timing", () => {
+  assert.strictEqual(O.drawer_ok("lockon"), true);
   assert.strictEqual(O.ms_of("lockon", { lockon_ms: 520 }), 520);
   assert.strictEqual(O.drawer_ok("nope"), false);
   assert.strictEqual(O.known(""), false);
   assert.strictEqual(O.ms_of("", { lockon_ms: 520 }), 0);
+});
+
+t("the drawer brackets sit on the two corners far from the bar", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners("top"))), [[0, 1], [1, 1]]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners("bottom"))), [[0, 0], [1, 0]]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners("left"))), [[1, 0], [1, 1]]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners("right"))), [[0, 0], [0, 1]]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners(""))), []);
+});
+
+t("a drawer bracket follows the cut, 3 px inside, its arms starting where the cut ends", () => {
+  const near = (got, want) => got.forEach((p, i) => { assert.ok(Math.abs(p[0] - want[i][0]) < 1e-9 && Math.abs(p[1] - want[i][1]) < 1e-9, JSON.stringify(got)); });
+  const k = 10 + (Math.SQRT2 - 1) * 3;
+  near(O.bracket_path([0, 0], 200, 100, 10, 3, 11), [[3, k + 11], [3, k], [k, 3], [k + 11, 3]]);
+  // The bottom right corner mirrors both sides.
+  near(O.bracket_path([1, 1], 200, 100, 10, 3, 11), [[197, 100 - k - 11], [197, 100 - k], [200 - k, 97], [200 - k - 11, 97]]);
+  // No cut: a plain L.
+  near(O.bracket_path([0, 0], 200, 100, 0, 3, 11), [[3, 14], [3, 3], [14, 3]]);
+});
+
+t("the drawer brackets exist only while lock-on plays, inside the drawer's frame", () => {
+  const brackets = read("ui/frames/DrawerBrackets.qml");
+  assert.match(brackets, /visible: root\.lockon < 1 && root\.st\.frame_ticks === "brackets"/);
+  assert.match(brackets, /strokeWidth: 1\.5/);
+  const frame = read("features/popups/frames/StyledFrame.qml");
+  assert.match(frame, /DrawerBrackets \{(?:(?!visible)[^}])*edge: root\.drawer \? root\.drawer_edge : ""[^}]*lockon: root\.lockon/, "no visible binding of its own: it would override the item's rest rule");
+  assert.ok(frame.indexOf("DrawerBrackets {") < frame.indexOf("OpenFx {"), "under the effect host");
 });
 
 t("a registry passed in adds a kind without touching the shipped rows", () => {
