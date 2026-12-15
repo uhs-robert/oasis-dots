@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-// Builds its popup on open and drops it once the close animation has hidden it.
+// Builds its popup on open, or for the early map of a hover (Popups.warm), and drops it once its window has unmapped.
 LazyLoader {
     id: root
 

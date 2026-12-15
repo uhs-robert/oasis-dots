@@ -452,6 +452,7 @@ PanelWindow {
         root.read_island();
         root.report_grow();
     }
+    onVisibleChanged: if (root.visible) root.read_island()
     Connections {
         target: root.island
         function onHeightChanged() { root.read_island(); }
@@ -596,71 +597,27 @@ PanelWindow {
         }
     }
 
-    // The window reports it is mapped only some 40 to 220 ms after `visible = true` in a frame drawer, so the slide and the
-    // burst are started from that report (onVisibleChanged), not from the open: they would play unseen. `mapped` mirrors the
-    // report, and `visible` itself already reads true. The timer is a net for a report that never comes (a screen change
-    // that remaps the window), so an open can never stay at nothing.
-    property bool mapped: false
-    property var pending_open: null
-    function when_mapped(fn) {
-        if (root.mapped) fn();
-        else {
-            root.pending_open = fn;
-            map_timeout.restart();
+    // A hover on this popup's module has started (Popups.warm): the window maps early, empty, with no input and no
+    // keyboard, so the open finds it mapped. Unmapped again when the hover ends without an open.
+    PopupWarm {
+        id: warm_state
+        popup_name: root.popup_name
+        passive: root.passive
+        wanted: root.wanted
+        window_visible: root.visible
+        onLatch: (anchor, screen_name, color) => {
+            root.held_anchor = anchor;
+            root.held_screen_name = screen_name;
+            root.held_color = color;
+            root.held_hands_off = false;
+        }
+        onMap: root.visible = true
+        onUnmap: {
+            root.visible = false;
+            root.held_anchor = null;
         }
     }
-    function run_pending_open() {
-        map_timeout.stop();
-        const fn = root.pending_open;
-        root.pending_open = null;
-        if (fn && root.wanted) fn();
-    }
-    function cancel_pending_open() {
-        map_timeout.stop();
-        root.pending_open = null;
-    }
-    function play_open() {
-        open_anim.restart();
-        lockon_state.start_open(root.drop_progress > 0);
-    }
-    Timer {
-        id: map_timeout
-        interval: 500
-        onTriggered: root.run_pending_open()
-    }
-    onVisibleChanged: {
-        root.mapped = root.visible;
-        if (root.visible) root.read_island();
-        if (!root.visible) root.cancel_pending_open();
-        else if (root.pending_open) root.run_pending_open();
-    }
-
-    // A hover on this popup's module has started (Popups.warm): the window maps early, empty, with no input and no
-    // keyboard, so the map latency passes during the hover delay and the open finds it mapped. Drawers only, the one
-    // place the map is slow. Unmapped again when the hover ends without an open (Popups.warm_name clears).
-    property bool warmed: false
-    readonly property bool warm_wanted: !root.passive && Popups.warm_name === root.popup_name && Popups.warm_screen_name !== "" && !root.wanted
-    function warm_up() {
-        if (root.visible) return;
-        root.held_anchor = Popups.warm_anchor;
-        root.held_screen_name = Popups.warm_screen_name;
-        root.held_color = Popups.warm_color;
-        root.held_hands_off = false;
-        if (!root.drawer) return;
-        root.warmed = true;
-        root.visible = true;
-    }
-    function cool_down() {
-        if (!root.warmed) return;
-        root.warmed = false;
-        root.visible = false;
-        root.held_anchor = null;
-    }
-    onWarm_wantedChanged: {
-        if (root.warm_wanted) root.warm_up();
-        else if (!root.wanted) root.cool_down();
-    }
-    Component.onCompleted: if (root.warm_wanted) root.warm_up()
+    readonly property bool warmed: warm_state.warmed
 
     onWantedChanged: {
         if (wanted && passive) {
@@ -674,7 +631,7 @@ PanelWindow {
             held_screen_name = Popups.open_screen_name;
             held_color = Popups.open_color;
             held_hands_off = Popups.hands_off;
-            root.warmed = false;
+            warm_state.take_over();
             help_open = false;
             if (!root.search_starts_open || !root.search_opens_typing) clear_search();
             visible = true;
@@ -684,7 +641,8 @@ PanelWindow {
             if (swap && swap.to === root.popup_name) root.swap_in(swap.extent);
             else {
                 root.swap_fade = 1;
-                root.when_mapped(root.play_open);
+                open_anim.restart();
+                lockon_state.start_open(root.drop_progress > 0);
             }
             if (root.search_starts_open && root.search_opens_typing) root.open_search();
             else content_scope.forceActiveFocus();
@@ -697,14 +655,12 @@ PanelWindow {
             visible = false;
             held_anchor = null;
         } else if (visible && Popups.swap_from && Popups.swap_from.name === root.popup_name) {
-            root.cancel_pending_open();
             open_anim.stop();
             swap_in_anim.stop();
             root.finish_lockon();
             // swap_from stays: the incoming popup may not have read it yet, and the next open or close resets it.
             swap_out_anim.restart();
         } else if (visible) {
-            root.cancel_pending_open();
             open_anim.stop();
             swap_in_anim.stop();
             root.finish_lockon();

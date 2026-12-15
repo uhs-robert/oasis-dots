@@ -45,6 +45,12 @@ Singleton {
         return FrameGeometry.frame_layout(screen.width, screen.height, root.bar_edges_for(screen), Object.assign({}, Style.screen_frame_kit, Style.screen_frame_profile, { fill_overlap: Style.islands_translucent ? 0 : 1 }));
     }
 
+    // The same by screen name; null for a name that is no screen.
+    function layout_for_name(screen_name) {
+        const screen = Quickshell.screens.find(s => s.name === screen_name);
+        return screen ? root.layout_for(screen) : null;
+    }
+
     // Whether any screen draws a frame, for what shapes the system around it (Hyprland's window rules, app corners).
     readonly property bool any_frame: BarLayout.any_draws_frame(Style.screen_frame_on, Quickshell.screens.map(s => root.position_for_screen(s)))
 

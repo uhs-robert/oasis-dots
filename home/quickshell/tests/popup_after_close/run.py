@@ -34,8 +34,11 @@ def run_qs(scenario, root_dir):
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
     os.makedirs(os.path.join(cfg, "features", "popups"))
-    for name in ("Popups.qml", "HoverPolicy.js"):
+    os.makedirs(os.path.join(cfg, "features", "popups", "frames"))
+    for name in ("Popups.qml", "HoverPolicy.js", "HoverPopup.qml", "LazyPopup.qml"):
         shutil.copy(os.path.join(POPUPS, name), os.path.join(cfg, "features", "popups"))
+    shutil.copy(os.path.join(POPUPS, "frames", "PopupWarm.qml"), os.path.join(cfg, "features", "popups", "frames"))
+    shutil.copy(os.path.join(HERE, "StubPopup.qml"), os.path.join(cfg, "features", "popups", "frames"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -84,21 +87,74 @@ def judge(events, tags, after, delay=0):
     return p
 
 
-def probes_are(events, want):
-    """Problems unless the probes read `want`, a list of (warm_name, open_name) in order."""
-    got = [(e["warm"], e["open"]) for e in events if e["kind"] == "probe"]
-    return [] if got == want else ["probes: got %r, want %r" % (got, want)]
+def probe_at(events, n):
+    """The nth probe event."""
+    return [e for e in events if e["kind"] == "probe"][n]
+
+
+def expect(got, want, what):
+    """One problem line when the fields in `want` differ in `got`."""
+    bad = {k: got.get(k) for k, v in want.items() if got.get(k) != v}
+    return [] if not bad else ["%s: got %r, want %r" % (what, bad, {k: want[k] for k in bad})]
+
+
+NONE = {"active": False, "built": False, "visible": False}
+UP = {"active": True, "built": True, "visible": True, "warmed": True, "maps": 1, "unmaps": 0}
+
+
+def judge_warm_sweep(e):
+    p = probe_at(e, 0)
+    return expect(p, {"warm": ""}, "warm_name") + expect(p["a"], NONE, "a") + expect(p["b"], NONE, "b")
+
+
+def judge_warm_dwell(e):
+    early, up, gone = probe_at(e, 0), probe_at(e, 1), probe_at(e, 2)
+    return (expect(early, {"warm": ""}, "before the dwell") + expect(early["a"], NONE, "a before the dwell")
+            + expect(up, {"warm": "a"}, "after the dwell") + expect(up["a"], UP, "a after the dwell")
+            + expect(gone, {"warm": ""}, "after the leave") + expect(gone["a"], NONE, "a after the leave"))
+
+
+def judge_warm_open(e):
+    up, opened = probe_at(e, 0), probe_at(e, 1)
+    return (expect(up["a"], UP, "a warm") + expect(opened, {"open": "a", "warm": ""}, "after the open")
+            + expect(opened["a"], {"visible": True, "warmed": False, "maps": 1, "unmaps": 0}, "a after the open"))
+
+
+def judge_warm_screen_change(e):
+    p = probe_at(e, 0)
+    return expect(p["a"], {"visible": True, "warmed": False, "maps": 1, "unmaps": 0, "held_screen": "TEST-9"}, "a on the other screen")
+
+
+def judge_warm_battery(e):
+    up, off = probe_at(e, 0), probe_at(e, 1)
+    return expect(up["a"], UP, "a warm") + expect(off, {"warm": ""}, "after the battery switch") + expect(off["a"], NONE, "a on battery")
+
+
+def judge_warm_relatch(e):
+    p = probe_at(e, 0)
+    return expect(p["a"], {"visible": True, "warmed": True, "maps": 1, "unmaps": 0, "latches": 2, "anchor_is": "b"}, "a re-latched")
+
+
+def judge_nothing_warm(e):
+    p = probe_at(e, 0)
+    return expect(p, {"warm": ""}, "warm_name") + expect(p["a"], NONE, "a")
+
+
+def judge_warm_then_close(e):
+    p = probe_at(e, 0)
+    return expect(p, {"warm": "", "open": ""}, "state") + expect(p["a"], NONE, "a")
 
 
 SCENARIOS = {
-    "warm_then_leave": lambda e: probes_are(e, [("a", ""), ("", "")]),
-    "warm_then_open_same": lambda e: probes_are(e, [("", "a")]),
-    "warm_then_open_other": lambda e: probes_are(e, [("", "b")]),
-    "warm_then_close": lambda e: probes_are(e, [("", "")]),
-    # Another module's late leave cannot cancel a newer warm: unwarm_a at 40 finds b the owner.
-    "warm_rapid": lambda e: probes_are(e, [("b", ""), ("", "")]),
-    "warm_on_battery": lambda e: probes_are(e, [("", "")]),
-    "warm_over_open": lambda e: probes_are(e, [("", "b")]),
+    "warm_sweep": judge_warm_sweep,
+    "warm_dwell": judge_warm_dwell,
+    "warm_open": judge_warm_open,
+    "warm_screen_change": judge_warm_screen_change,
+    "warm_battery": judge_warm_battery,
+    "warm_relatch": judge_warm_relatch,
+    "warm_floating": judge_nothing_warm,
+    "warm_over_open": lambda e: [] if probe_at(e, 0)["warm"] == "" and not probe_at(e, 0)["a"]["built"] else ["warm over an open popup"],
+    "warm_then_close": judge_warm_then_close,
     "reopen_in_fold": lambda e: judge(e, ["x"], ("closelayer",)),
     "reopen_close_again": lambda e: judge(e, ["x"], ("closelayer",)),
     "fallback_nothing_open": lambda e: judge(e, ["x"], ("after_close",), 1000),
