@@ -39,6 +39,10 @@ Item {
         root.map();
     }
 
+    // A warm asked while the window still folds shut (a hover that came back inside the close animation) found it visible
+    // and did nothing. It maps once the close hides the window, if the warm still stands.
+    onWindow_visibleChanged: if (!root.window_visible && root.warm_wanted && !root.warmed) root.warm_up()
+
     function cool_down() {
         if (!root.warmed) return;
         root.warmed = false;
