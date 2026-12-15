@@ -292,7 +292,7 @@ demo-beat name:
 demo-record:
     demo/showcase.sh record
 
-# Build the DesertFox TOML config (~/.config/desertfox, stowed from the private dotfiles) into Firefox's managed storage file; DesertFox is found at $DESERTFOX_DIR, default repos/desertfox (set up by `just repos`), and needs `just build` run there first; warns when the checkout is behind its upstream or dist/ is older than its last commit
+# Lint the DesertFox TOML config in ~/.config/desertfox (stowed from the private dotfiles) and write nothing; DesertFox is found at $DESERTFOX_DIR, default repos/desertfox (set up by `just repos`), and needs `just build` run there first; warns when the checkout is behind its upstream or dist/ is older than its last commit
 desertfox-config:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -303,7 +303,7 @@ desertfox-config:
     config_dir="$HOME/.config/desertfox"
     [[ -d $config_dir ]] || { echo "desertfox-config: no config at $config_dir (the config comes from the private dotfiles: run their install.sh)" >&2; exit 1; }
     cd "$desertfox"
-    node tools/build-config/cli.ts "$config_dir" --live || { echo "desertfox-config: build-config failed. If it says Unknown option '--live', update the DesertFox checkout at $desertfox and run 'just build' there" >&2; exit 1; }
+    node tools/build-config/cli.ts "$config_dir" || { echo "desertfox-config: the config has errors (see above). If build-config rejects a flag or a key the config uses, update the DesertFox checkout at $desertfox and run 'just build' there" >&2; exit 1; }
 
 # Install or update the DesertFox native hosts and the desertfox CLI from the latest release (needs network; the Firefox permission click on :native.install stays manual)
 desertfox-host:
