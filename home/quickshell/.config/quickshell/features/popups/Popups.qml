@@ -91,14 +91,23 @@ Singleton {
     property color warm_color: Theme.bg_mantle
     property string warm_screen_name: ""
     property var warm_owner: null
-    // Never on battery, where nothing extra runs (README, Development), and never over an open popup.
+    // Only a drawer is slow to map, so a screen with no frame never warms. Never on battery, where nothing extra runs
+    // (README, Development), and never over an open popup.
     function warm(owner, name, anchor_item, color, screen_name) {
         if (!PowerSource.on_ac || root.open_name !== "" || !anchor_item || !screen_name) return;
+        if (ScreenFrames.layout_for_name(screen_name) === null) return;
         root.warm_owner = owner;
         root.warm_anchor = anchor_item;
         root.warm_color = color || Theme.bg_mantle;
         root.warm_screen_name = screen_name;
         root.warm_name = name;
+    }
+    // Mains power lost while a hover waits: the warm goes, so nothing stays built or mapped on battery.
+    Connections {
+        target: PowerSource
+        function onOn_acChanged() {
+            if (!PowerSource.on_ac) root.clear_warm();
+        }
     }
     function unwarm(owner) {
         if (root.warm_owner === owner) root.clear_warm();

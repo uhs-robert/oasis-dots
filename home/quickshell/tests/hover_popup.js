@@ -351,30 +351,8 @@ t("the hover switch and the per-module helper pointer are gone", () => {
 // is on the popup), and every helper hears nothing_open when the slot empties.
 function pair() {
   const names = ["a", "b"];
-  const h = { open_name: "", popup: false, pointer: null, opened: [], helpers: {}, warm: "", warm_owner: null, mapped: {}, maps: 0 };
-  for (const n of names) h.helpers[n] = { mode: "idle", open_timer: false, close_timer: false, warmed: false };
-  // Popups.warm / unwarm / clear_warm and the popup's side of it: a warmed window maps once, an open of the same popup
-  // keeps it, any other clear unmaps it.
-  const map = n => { if (!h.mapped[n]) { h.mapped[n] = true; h.maps++; } };
-  const clear_warm = () => {
-    const was = h.warm;
-    h.warm = "";
-    h.warm_owner = null;
-    if (was !== "" && was !== h.open_name) h.mapped[was] = false;
-  };
-  const sync_warm = n => {
-    const x = h.helpers[n];
-    const want = P.warms(x.mode);
-    if (want === x.warmed) return;
-    x.warmed = want;
-    if (want) {
-      if (h.open_name !== "") return;
-      if (h.warm !== "" && h.warm !== n) h.mapped[h.warm] = false;
-      h.warm = n;
-      h.warm_owner = n;
-      map(n);
-    } else if (h.warm_owner === n) clear_warm();
-  };
+  const h = { open_name: "", popup: false, pointer: null, opened: [], helpers: {} };
+  for (const n of names) h.helpers[n] = { mode: "idle", open_timer: false, close_timer: false };
   const inside = n => h.pointer === n || (h.popup && h.open_name === n);
   const apply = (n, r) => {
     const x = h.helpers[n];
@@ -385,14 +363,11 @@ function pair() {
     if (r.close_timer === "stop") x.close_timer = false;
     if (r.action === "open") set_open(n);
     if (r.action === "close" && h.open_name === n) set_open("");
-    sync_warm(n);
   };
   const set_open = name => {
     const before = h.open_name;
     h.open_name = name;
-    if (name !== "") map(name);
-    clear_warm();
-    if (name === "") { h.popup = false; for (const k of names) h.mapped[k] = false; }
+    if (name === "") h.popup = false;
     if (name !== "") h.opened.push(name);
     for (const n of names) {
       if ((before === n) !== (name === n)) apply(n, P.popup_changed(h.helpers[n].mode, name === n, inside(n)));
@@ -408,52 +383,8 @@ function pair() {
   h.open_fire = n => { const x = h.helpers[n]; if (x.open_timer) { x.open_timer = false; apply(n, P.open_elapsed(x.mode, inside(n), h.open_name === "")); } };
   h.close_fire = n => { const x = h.helpers[n]; if (x.close_timer) { x.close_timer = false; apply(n, P.close_elapsed(x.mode, inside(n))); } };
   h.click = n => apply(n, P.clicked(h.helpers[n].mode, h.open_name === n));
-  h.set_open = set_open;
   return h;
 }
-
-t("warms only while the open delay runs", () => {
-  for (const mode of ["idle", "hover_open", "pinned", "suppressed", "settling", "swapping"]) assert.strictEqual(P.warms(mode), false, mode);
-  assert.strictEqual(P.warms("pending"), true);
-});
-
-t("hover in then out with no open leaves nothing warmed or mapped", () => {
-  const h = pair();
-  h.move("a");
-  assert.deepStrictEqual([h.warm, h.mapped.a], ["a", true]);
-  h.move(null);
-  assert.deepStrictEqual([h.warm, !!h.mapped.a, h.open_name], ["", false, ""]);
-});
-
-t("a hover that turns into an open maps the window once and keeps it", () => {
-  const h = pair();
-  h.move("a");
-  h.open_fire("a");
-  assert.deepStrictEqual([h.open_name, h.warm, h.mapped.a, h.maps], ["a", "", true, 1]);
-});
-
-t("rapid hover across modules leaves at most the last one warmed, none when it ends", () => {
-  const h = pair();
-  for (const z of ["a", "b", "a", "b", "a"]) h.move(z);
-  assert.deepStrictEqual([h.warm, !!h.mapped.a, !!h.mapped.b], ["a", true, false]);
-  h.move(null);
-  assert.deepStrictEqual([h.warm, !!h.mapped.a, !!h.mapped.b], ["", false, false]);
-});
-
-t("a click while the open delay runs reuses the warmed window", () => {
-  const h = pair();
-  h.move("a");
-  h.click("a");
-  assert.deepStrictEqual([h.open_name, h.warm, h.mapped.a, h.maps], ["a", "", true, 1]);
-});
-
-t("an open the open delay lost to (another module opened by key) unmaps the warmed window", () => {
-  const h = pair();
-  h.move("a");
-  assert.strictEqual(h.mapped.a, true);
-  h.set_open("b");
-  assert.deepStrictEqual([h.warm, !!h.mapped.a, h.mapped.b], ["", false, true]);
-});
 
 t("the gap between a zone and its popup stays open inside the 250 ms grace", () => {
   const h = pair();
@@ -1106,8 +1037,7 @@ t("the bracket lock-on is gated, skipped on a swap and always ends at the settle
   assert.match(popup, /id: open_anim\s*onRunningChanged: if \(running\) lockon_state\.begin_opening\(\)/);
   assert.match(popup, /open_progress: lockon_state\.open_progress\s*open_running: lockon_state\.fx_running/, "the host follows the gate's clock");
   assert.match(lock, /onGateChanged: \{\s*if \(!root\.gate\) root\.finish\(\);\s*\}/, "losing the gate ends it, regaining never restarts");
-  assert.match(popup, /else \{\s*root\.swap_fade = 1;\s*root\.when_mapped\(root\.play_open\);/, "a kind that starts with the opening plays from the open, not from the line");
-  assert.match(popup, /function play_open\(\) \{\s*open_anim\.restart\(\);\s*lockon_state\.start_open\(root\.drop_progress > 0\);/);
+  assert.match(popup, /else \{\s*root\.swap_fade = 1;\s*open_anim\.restart\(\);\s*lockon_state\.start_open\(root\.drop_progress > 0\);/, "a kind that starts with the opening plays from the open, not from the line");
   assert.match(popup, /function start_lockon\(\) \{\s*lockon_state\.start\(root\.drop_progress > 0\);\s*\}/, "content already drawn on a reopen mid-fold is kept");
   assert.match(lock, /if \(!content_on_screen\) root\.lockon_content = 0;/);
   assert.match(popup.match(/readonly property bool settled: ([^\n]*)/)[1], /!lockon_state\.running/);
@@ -1153,26 +1083,11 @@ t("Settings forwards every navigation key it accepts to the open effect settle p
 });
 
 let failed = 0;
-
-// The order a frame drawer's open needs: the slide and the burst start from the window's map report, and a hover that
-// maps the window early leaves it empty, inputless and without the keyboard.
-t("an open starts its slide and burst once the window reports mapped, not at visible = true", () => {
-  const popup = popup_source();
-  const opened = popup.match(/            held_hands_off = Popups\.hands_off;[\s\S]*?const swap = Popups\.swap_from;[\s\S]*?\n            \}\n/)[0];
-  assert.match(opened, /root\.when_mapped\(root\.play_open\)/);
-  assert.doesNotMatch(opened, /open_anim\.restart\(\)/);
-  assert.doesNotMatch(opened, /start_open/);
-  assert.match(popup, /function play_open\(\) \{\n\s+open_anim\.restart\(\);\n\s+lockon_state\.start_open\(root\.drop_progress > 0\);/);
-  assert.match(popup, /onVisibleChanged: \{\n\s+root\.mapped = root\.visible;/);
-  assert.match(popup, /function when_mapped\(fn\) \{\n\s+if \(root\.mapped\) fn\(\);/);
-  // The net for a report that never comes.
-  assert.match(popup, /id: map_timeout\n\s+interval: 500\n\s+onTriggered: root\.run_pending_open\(\)/);
-});
-t("a close or swap-out cancels the open still waiting for the map report", () => {
-  const popup = popup_source();
-  const handler = popup.match(/onWantedChanged: \{[\s\S]*?\n    \}\n/)[0];
-  assert.strictEqual(handler.split("root.cancel_pending_open();").length - 1, 2);
-  assert.match(popup, /if \(!root\.visible\) root\.cancel_pending_open\(\);/);
+// The early map of a popup window (Popups.warm). The lifecycle is driven in the popup-after-close harness with the real
+// HoverPopup, Popups, LazyPopup and PopupWarm; these pin what a headless run cannot see: the host window's own side.
+t("warms only while the open delay runs", () => {
+  for (const mode of ["idle", "hover_open", "pinned", "suppressed", "settling", "swapping"]) assert.strictEqual(P.warms(mode), false, mode);
+  assert.strictEqual(P.warms("pending"), true);
 });
 t("a pre-mapped (warmed) popup takes no input and no keyboard, draws nothing and publishes no cutout", () => {
   const popup = popup_source();
@@ -1180,16 +1095,15 @@ t("a pre-mapped (warmed) popup takes no input and no keyboard, draws nothing and
   assert.match(popup, /mask: root\.passive \|\| root\.held_hands_off \|\| root\.warmed \? no_input :/);
   assert.match(popup, /visible: !root\.warmed\n/);
   assert.match(popup, /drawer_window: root\.drawer_translucent && root\.visible && !root\.warmed \?/);
-  // Only a drawer maps early, and an open of the popup takes the window over.
-  assert.match(popup, /root\.held_hands_off = false;\n\s+if \(!root\.drawer\) return;\n\s+root\.warmed = true;\n\s+root\.visible = true;/);
-  assert.match(popup, /held_hands_off = Popups\.hands_off;\n\s+root\.warmed = false;/);
+  assert.match(popup, /held_hands_off = Popups\.hands_off;\n\s+warm_state\.take_over\(\);/, "an open takes the warmed window over");
+  assert.match(popup, /onMap: root\.visible = true\n\s+onUnmap: \{\n\s+root\.visible = false;/);
 });
-t("LazyPopup builds the popup for a warm, and every open path clears the warm after open_name moves", () => {
-  assert.match(fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/LazyPopup.qml"), "utf8"), /Popups\.warm_name === root\.name/);
+t("every open path clears the warm after open_name moves, and the dwell is the helper's", () => {
   const popups = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/Popups.qml"), "utf8");
   assert.strictEqual(popups.split(/open_name = name;\n(?:\s+root\.hover_owner = null;\n|\s+if \(!keep_owner\) root\.hover_owner = null;\n)\s+(?:\/\/[^\n]*\n\s+)?root\.clear_warm\(\);/).length - 1, 2);
   assert.match(popups, /open_name = "";\n\s+root\.clear_warm\(\);/);
-  assert.match(popups, /if \(!PowerSource\.on_ac \|\| root\.open_name !== ""/);
+  const hover = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/popups/HoverPopup.qml"), "utf8");
+  assert.match(hover, /if \(root\._mode === "idle"\) Popups\.unwarm\(root\);/, "an open that follows the dwell must not unmap its own window");
 });
 
 for (const [name, fn] of cases) {

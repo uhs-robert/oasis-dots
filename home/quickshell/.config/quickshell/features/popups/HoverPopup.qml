@@ -90,15 +90,23 @@ Item {
         root.sync_warm();
     }
 
-    // Whether this helper has asked Popups to map its popup early (see Policy.warms).
+    // The early map of the popup's window (see Policy.warms) starts after this dwell, so a pointer sweeping across the bar
+    // builds and maps nothing.
+    property int warm_delay: 90
+    // Whether the pointer is in the dwell or the warm it leads to is up.
     property bool _warmed: false
     // Called last in apply(): an open has already cleared the warm by then, so the window it mapped stays mapped.
     function sync_warm() {
         const want = Policy.warms(root._mode) && root.enabled && !!root.module;
         if (want === root._warmed) return;
         root._warmed = want;
-        if (want) Popups.warm(root, root.popup_name, root.module.island, root.module.island_color, root.module.screen_name);
-        else Popups.unwarm(root);
+        if (want) warm_timer.restart();
+        else {
+            warm_timer.stop();
+            // Only when the hover ended. An open that follows the dwell clears the warm itself once its window is wanted,
+            // and this runs from the open_name change before the window has heard of it: an unwarm here would unmap it.
+            if (root._mode === "idle") Popups.unwarm(root);
+        }
     }
 
     onInsideChanged: if (root.enabled) root.apply(Policy.inside_changed(root._mode, root.inside, root.nothing_open, root.other_hover_open))
@@ -118,6 +126,12 @@ Item {
         function onPopup_pressed(name) {
             if (name === root.popup_name) root.apply(Policy.popup_pressed(root._mode));
         }
+    }
+
+    Timer {
+        id: warm_timer
+        interval: root.warm_delay
+        onTriggered: if (root._warmed && root.module) Popups.warm(root, root.popup_name, root.module.island, root.module.island_color, root.module.screen_name)
     }
 
     Timer {

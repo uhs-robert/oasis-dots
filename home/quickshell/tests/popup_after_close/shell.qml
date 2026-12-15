@@ -3,7 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.core
+import qs.features.bar
 import qs.features.popups
+import qs.features.popups.frames
 
 // Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/Popups.qml. No
 // Hyprland runs here, so `closelayer` stands for the event Hyprland sends when a popup window unmaps. Every queued
@@ -80,20 +82,47 @@ ShellRoot {
         // A keyboard popup reopened in the fold hover-swaps to another with no closelayer: keyboard_off going on re-arms
         // the fallback.
         swap_to_hover: { actions: [[0, "open", "a"], [100, "after_close", "x"], [200, "open", "a"], [1500, "hover_open", "b"]], end: 3200 },
-        // The hover early map (Popups.warm): `warm` asks as helper A or B, `probe` records warm_name and open_name.
-        // The popup is a stand-in: the real window's side is covered in the shadow and the order test of the host.
-        warm_then_leave: { actions: [[0, "warm_a", "a"], [50, "probe"], [100, "unwarm_a"], [150, "probe"]], end: 400 },
-        warm_then_open_same: { actions: [[0, "warm_a", "a"], [50, "open", "a"], [100, "probe"]], end: 400 },
-        warm_then_open_other: { actions: [[0, "warm_a", "a"], [50, "open", "b"], [100, "probe"]], end: 400 },
-        warm_then_close: { actions: [[0, "warm_a", "a"], [50, "close"], [100, "probe"]], end: 400 },
-        warm_rapid: { actions: [[0, "warm_a", "a"], [20, "warm_b", "b"], [40, "unwarm_a"], [60, "probe"], [80, "unwarm_b"], [100, "probe"]], end: 400 },
-        warm_on_battery: { actions: [[0, "battery"], [20, "warm_a", "a"], [60, "probe"]], end: 400 },
-        warm_over_open: { actions: [[0, "open", "b"], [20, "warm_a", "a"], [60, "probe"]], end: 400 },
+        // The hover early map, played through the real HoverPopup, Popups, LazyPopup and PopupWarm with a stand-in window
+        // (StubPopup). `enter` and `leave` move the pointer on a module; `probe` records the state of both popups.
+        // The open delay is 300 ms and the warm dwell 90 ms.
+        // A sweep over two modules builds nothing.
+        warm_sweep: { actions: [[0, "enter", "a"], [40, "leave", "a"], [60, "enter", "b"], [100, "leave", "b"], [250, "probe"]], end: 400 },
+        // Nothing before the dwell, a mapped window after it, and nothing again once the pointer leaves.
+        warm_dwell: { actions: [[0, "enter", "a"], [50, "probe"], [170, "probe"], [200, "leave", "a"], [330, "probe"]], end: 500 },
+        // The hover that turns into an open keeps the one mapped window.
+        warm_open: { actions: [[0, "enter", "a"], [170, "probe"], [450, "probe"]], end: 600 },
+        // An open of the warmed popup on another screen takes the window over: one map, the new screen latched.
+        warm_screen_change: { actions: [[0, "enter", "a"], [170, "open_other"], [250, "probe"]], end: 500 },
+        warm_battery: { actions: [[0, "enter", "a"], [170, "probe"], [180, "battery"], [260, "probe"]], end: 500 },
+        // A second warm of the popup from another module re-latches the placement and keeps the one window.
+        warm_relatch: { actions: [[0, "enter", "a"], [170, "warm_b_anchor"], [230, "probe"]], end: 500 },
+        warm_floating: { actions: [[0, "floating"], [10, "enter", "a"], [170, "probe"]], end: 400 },
+        warm_over_open: { actions: [[0, "open", "b"], [10, "enter", "a"], [170, "probe"]], end: 400 },
+        warm_then_close: { actions: [[0, "enter", "a"], [170, "close"], [230, "probe"]], end: 400 },
         // With nothing open and nothing queued, the action runs at once.
         nothing_open: { actions: [[100, "after_close", "x"]], end: 400 }
     })
-    QtObject { id: owner_a }
+    readonly property string screen_name: "TEST-1"
     QtObject { id: owner_b }
+
+    // A module stand-in for HoverPopup: the pointer, the island it anchors a popup to and its screen.
+    component Module: Item {
+        property bool hovered: false
+        property Item island: Item {}
+        property color island_color: "#000000"
+        property string screen_name: root.screen_name
+    }
+    Module { id: mod_a }
+    Module { id: mod_b }
+    HoverPopup { popup_name: "a"; module: mod_a }
+    HoverPopup { popup_name: "b"; module: mod_b }
+    LazyPopup { id: lazy_a; name: "a"; StubPopup { popup_name: "a" } }
+    LazyPopup { id: lazy_b; name: "b"; StubPopup { popup_name: "b" } }
+
+    function state_of(lazy, mod) {
+        const item = lazy.item;
+        return { active: lazy.active, built: !!item, visible: !!item && item.visible, warmed: !!item && item.warmed, maps: item ? item.maps : 0, unmaps: item ? item.unmaps : 0, latches: item ? item.latches : 0, held_screen: item ? item.held_screen_name : "", anchor_is: item ? (item.held_anchor === mod_a.island ? "a" : item.held_anchor === mod_b.island ? "b" : "") : "" };
+    }
     readonly property var plan: root.plans[root.scenario]
 
     FileView {
@@ -122,12 +151,13 @@ ShellRoot {
                 else if (name === "hover_open") { Popups.open(arg, undefined, undefined, "TEST-1"); Popups.keyboard_off = true; }
                 else if (name === "pin") Popups.keyboard_off = false;
                 else if (name === "close") Popups.close();
-                else if (name === "warm_a") Popups.warm(owner_a, arg, root, undefined, "TEST-1");
-                else if (name === "warm_b") Popups.warm(owner_b, arg, root, undefined, "TEST-1");
-                else if (name === "unwarm_a") Popups.unwarm(owner_a);
-                else if (name === "unwarm_b") Popups.unwarm(owner_b);
+                else if (name === "enter") (arg === "a" ? mod_a : mod_b).hovered = true;
+                else if (name === "leave") (arg === "a" ? mod_a : mod_b).hovered = false;
+                else if (name === "open_other") Popups.open("a", mod_a.island, undefined, "TEST-9");
+                else if (name === "warm_b_anchor") Popups.warm(owner_b, "a", mod_b.island, undefined, root.screen_name);
+                else if (name === "floating") ScreenFrames.framed = false;
                 else if (name === "battery") PowerSource.on_ac = false;
-                else if (name === "probe") root.note("probe", { warm: Popups.warm_name, open: Popups.open_name });
+                else if (name === "probe") root.note("probe", { warm: Popups.warm_name, open: Popups.open_name, a: root.state_of(lazy_a, mod_a), b: root.state_of(lazy_b, mod_b) });
                 else if (name === "after_close") Popups.after_close(() => root.note("ran", { tag: arg, open_name: Popups.open_name, holds_keyboard: Popups.holds_after_close }));
                 // Before the fix the handler ran the queue directly; calling that keeps the test able to show the bug.
                 else if (name === "closelayer") Popups.layer_closed ? Popups.layer_closed() : Popups.run_after_close_queue();
