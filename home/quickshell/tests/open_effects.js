@@ -241,6 +241,16 @@ t("the wipe is registered after the accent line, plays in drawers, follows the r
   assert.match(wk, /at_bottom: root\.drawer \? root\.from_bottom : root\.position\.startsWith\("bottom"\)/, "floating which-key rises from the same position the anchors use");
 });
 
+t("the rows effect is registered after the accent line, plays in drawers, follows the rise, and NES sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.rows)), { file: "RowsFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*rows: "Dialog rows"/);
+  assert.match(read("styles/nes/tokens.js"), /open_effect: "rows"/);
+  const fx = read("ui/frames/open/RowsFx.qml");
+  assert.match(fx, /root\.rises/, "the cover keeps the top and the bar runs up for a panel that rises");
+  assert.match(fx, /root\.st\.text_strong/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

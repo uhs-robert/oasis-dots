@@ -10,7 +10,8 @@ var rows = {
     static: { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true },
     dither: { file: "DitherFx.qml", ms: 340, drawer: true, at_open: false },
     sweep: { file: "SweepFx.qml", ms: 280, drawer: true, at_open: false },
-    wipe: { file: "WipeFx.qml", ms: 280, drawer: true, at_open: false }
+    wipe: { file: "WipeFx.qml", ms: 280, drawer: true, at_open: false },
+    rows: { file: "RowsFx.qml", ms: 280, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {
