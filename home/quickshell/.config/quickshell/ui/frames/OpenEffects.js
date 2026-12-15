@@ -72,7 +72,7 @@ function bracket_path(corner, w, h, cut, inset, arm, kind, step) {
     if (k === "round") {
         turn = Corners.corner_points(k, Math.max(cut - inset, 0), 0, cut, cut, 270, 180);
     } else if (k === "pixel") {
-        turn = Corners.corner_points(k, cut, step, cut, cut, 270, 180).map(p => [p[0] + inset, p[1] + inset]);
+        turn = Corners.corner_points(k, cut, step >= 1 ? step : 1, cut, cut, 270, 180).map(p => [p[0] + inset, p[1] + inset]);
     } else {
         const d = cut + (Math.SQRT2 - 1) * inset;
         turn = [[d, inset], [inset, d]];

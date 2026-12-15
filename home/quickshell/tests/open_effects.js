@@ -74,6 +74,15 @@ t("a drawer bracket follows the rim's corner profile, 3 px inside", () => {
   assert.deepStrictEqual(plain(O.bracket_path([0, 0], 200, 100, 12, 3, 11, "chamfer", 0)), plain(O.bracket_path([0, 0], 200, 100, 12, 3, 11)));
 });
 
+t("a pixel corner with a step of 0, NaN or undefined still ends, with a finite stair", () => {
+  for (const step of [0, undefined, NaN, -3, Infinity]) {
+    const pts = corners.corner_points("pixel", 12, step, 12, 12, 270, 180);
+    assert.ok(pts.length >= 3 && pts.length <= 2 * 12 + 2, "corner_points, step " + step + ": " + pts.length);
+    const br = O.bracket_path([0, 0], 200, 100, 12, 3, 11, "pixel", step);
+    assert.ok(br.length >= 4 && br.length < 100 && br.flat().every(Number.isFinite), "bracket_path, step " + step);
+  }
+});
+
 t("the which-key HUD and the popup both hand their drawer's edge and corner profile to the frame", () => {
   for (const rel of ["features/popups/WhichKey.qml", "features/popups/frames/Popup.qml"]) {
     const src = read(rel);
