@@ -1,4 +1,5 @@
 .pragma library
+.import "Corners.js" as Corners
 
 // The open effects a style names with its open_effect token, one row per kind: file is the effect item under open/
 // (empty when the kind is drawn elsewhere), ms its own length, drawer whether it plays inside a frame drawer, at_open
@@ -55,15 +56,29 @@ function free_corners(edge) {
     }
 }
 
-// One drawer bracket as a polyline in a w x h frame: an arm along each side, joined by a diagonal that follows the
-// corner's cut. `cut` is the cut's size on each side, `inset` how far the line sits inside the rim and `arm` how long
-// each arm runs from where the diagonal ends. The diagonal is moved off the cut by inset * (sqrt 2 - 1) per side so it
-// stays `inset` away from it perpendicular; a corner with no cut gets a plain L.
-function bracket_path(corner, w, h, cut, inset, arm) {
+// One drawer bracket as a polyline in a w x h frame: an arm along each side, joined by the rim's own corner. `cut` is
+// the corner's size on each side, `kind` and `step` its profile as the drawer rim draws it (Corners.js; a chamfer when
+// missing), `inset` how far the line sits inside the rim and `arm` how long each arm runs from where the corner ends.
+// Each profile keeps `inset` between line and rim: a chamfer's diagonal moves off the cut by inset * (sqrt 2 - 1) per
+// side, a round corner shrinks to a concentric arc, and a pixel stair is shifted whole, since its faces are axis-aligned.
+// A corner with no cut gets a plain L.
+function bracket_path(corner, w, h, cut, inset, arm, kind, step) {
     const sx = corner[0] === 0 ? 1 : -1, sy = corner[1] === 0 ? 1 : -1;
     const ox = corner[0] === 0 ? 0 : w, oy = corner[1] === 0 ? 0 : h;
-    const k = cut > 0 ? cut + (Math.SQRT2 - 1) * inset : inset;
-    const at = (u, v) => [ox + sx * u, oy + sy * v];
-    if (!(cut > 0)) return [at(inset, inset + arm), at(inset, inset), at(inset + arm, inset)];
-    return [at(inset, k + arm), at(inset, k), at(k, inset), at(k + arm, inset)];
+    const at = p => [ox + sx * p[0], oy + sy * p[1]];
+    if (!(cut > 0)) return [[inset, inset + arm], [inset, inset], [inset + arm, inset]].map(at);
+    const k = Corners.valid(kind || "chamfer");
+    let turn;
+    if (k === "round") {
+        turn = Corners.corner_points(k, Math.max(cut - inset, 0), 0, cut, cut, 270, 180);
+    } else if (k === "pixel") {
+        turn = Corners.corner_points(k, cut, step, cut, cut, 270, 180).map(p => [p[0] + inset, p[1] + inset]);
+    } else {
+        const d = cut + (Math.SQRT2 - 1) * inset;
+        turn = [[d, inset], [inset, d]];
+    }
+    // The corner runs from the horizontal side to the vertical one; the path starts on the vertical side.
+    turn = turn.slice().reverse();
+    const first = turn[0], last = turn[turn.length - 1];
+    return [[first[0], first[1] + arm]].concat(turn, [[last[0] + arm, last[1]]]).map(at);
 }

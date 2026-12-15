@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import "OpenEffects.js" as OpenEffects
 
 // Reticle's lock-on brackets inside a frame drawer, which has no FrameTicks of its own. They sit on the two corners far
-// from the bar, follow the drawer's corner cut, and exist only while the lock-on plays. Put inside the drawer's reveal
+// from the bar, follow the drawer's corner profile, and exist only while the lock-on plays. Put inside the drawer's reveal
 // clip, the far edge is the growing one, so they ride it as the drawer opens.
 Item {
     id: root
@@ -14,6 +14,9 @@ Item {
     property string edge: ""
     // The drawer's corner cut at its free corners, as DrawerGeometry draws it at this depth.
     property real cut: 0
+    // The corner profile the cut is drawn in and its pixel stair step, as the drawer's layout fits them.
+    property string corner: "chamfer"
+    property real step: 0
     // 1 is settled, as StyledFrame.lockon.
     property real lockon: 1
 
@@ -49,7 +52,7 @@ Item {
                 joinStyle: ShapePath.MiterJoin
                 miterLimit: 4
                 PathPolyline {
-                    path: OpenEffects.bracket_path(corner.modelData, root.width, root.height, root.cut, root.inset, root.arm).map(p => Qt.point(p[0], p[1]))
+                    path: OpenEffects.bracket_path(corner.modelData, root.width, root.height, root.cut, root.inset, root.arm, root.corner, root.step).map(p => Qt.point(p[0], p[1]))
                 }
             }
         }

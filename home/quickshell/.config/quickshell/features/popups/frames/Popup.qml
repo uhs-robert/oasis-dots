@@ -913,6 +913,8 @@ PanelWindow {
             drawer: root.drawer
             drawer_edge: root.drawer ? root.edge : ""
             drawer_cut: root.drawer ? root.drawer_layout.radius_eff : 0
+            drawer_corner: root.drawer_layout.corner
+            drawer_step: root.drawer_layout.radius_step
             visor_top_cut: root.top_radius > 0 || root.frame_rises || root.beside ? 6 : 0
             sheen_on: root.floating
             tint_color: Theme.theme_primary_light

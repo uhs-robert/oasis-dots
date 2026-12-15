@@ -36,7 +36,7 @@ def run_qs(scenario, root_dir):
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
     # The same layout as the real tree, so LockOn's relative import of OpenEffects.js and the host's open/ folder resolve.
-    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/OpenFx.qml", "ui/frames/open/DitherFx.qml", "ui/frames/open/dither.frag.qsb"):
+    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/Corners.js", "ui/frames/IslandOutlines.js", "ui/frames/OpenFx.qml", "ui/frames/open/DitherFx.qml", "ui/frames/open/dither.frag.qsb"):
         os.makedirs(os.path.dirname(os.path.join(cfg, rel)), exist_ok=True)
         shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)

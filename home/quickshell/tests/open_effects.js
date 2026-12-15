@@ -8,8 +8,13 @@ const assert = require("assert");
 
 const root = path.join(__dirname, "../.config/quickshell");
 const read = rel => fs.readFileSync(path.join(root, rel), "utf8");
-const O = vm.createContext({});
-vm.runInContext(read("ui/frames/OpenEffects.js").replace(/^\.pragma.*$/gm, "") + "\nthis.rows = rows;", O);
+const strip = rel => read(rel).replace(/^\.(pragma|import).*$/gm, "");
+const outlines = vm.createContext({});
+vm.runInContext(strip("ui/frames/IslandOutlines.js"), outlines);
+const corners = vm.createContext({ Outlines: outlines });
+vm.runInContext(strip("ui/frames/Corners.js"), corners);
+const O = vm.createContext({ Corners: corners });
+vm.runInContext(strip("ui/frames/OpenEffects.js") + "\nthis.rows = rows;", O);
 const style = read("theme/Style.qml");
 const cases = [];
 const t = (name, fn) => cases.push([name, fn]);
@@ -53,6 +58,30 @@ t("a drawer bracket follows the cut, 3 px inside, its arms starting where the cu
   near(O.bracket_path([1, 1], 200, 100, 10, 3, 11), [[197, 100 - k - 11], [197, 100 - k], [200 - k, 97], [200 - k - 11, 97]]);
   // No cut: a plain L.
   near(O.bracket_path([0, 0], 200, 100, 0, 3, 11), [[3, 14], [3, 3], [14, 3]]);
+});
+
+t("a drawer bracket follows the rim's corner profile, 3 px inside", () => {
+  const plain = v => JSON.parse(JSON.stringify(v));
+  const round = plain(O.bracket_path([0, 0], 200, 100, 12, 3, 11, "round", 0));
+  assert.deepStrictEqual(round[0], [3, 12 + 11]);
+  assert.deepStrictEqual(round[round.length - 1], [12 + 11, 3]);
+  assert.ok(round.length > 4, "an arc, not a diagonal");
+  for (const p of round.slice(1, -1)) assert.ok(Math.abs(Math.hypot(p[0] - 12, p[1] - 12) - 9) < 1e-9, "concentric with the rim, 3 px in");
+  const stair = plain(O.bracket_path([0, 0], 200, 100, 12, 3, 11, "pixel", 4));
+  assert.ok(stair.length > 4);
+  for (const p of stair.slice(1, -1)) assert.ok(p[0] >= 3 && p[1] >= 3 && p[0] <= 15 && p[1] <= 15, JSON.stringify(stair));
+  for (let i = 1; i + 2 < stair.length; i++) assert.ok(stair[i][0] === stair[i + 1][0] || stair[i][1] === stair[i + 1][1], "axis-aligned stairs");
+  assert.deepStrictEqual(plain(O.bracket_path([0, 0], 200, 100, 12, 3, 11, "chamfer", 0)), plain(O.bracket_path([0, 0], 200, 100, 12, 3, 11)));
+});
+
+t("the which-key HUD and the popup both hand their drawer's edge and corner profile to the frame", () => {
+  for (const rel of ["features/popups/WhichKey.qml", "features/popups/frames/Popup.qml"]) {
+    const src = read(rel);
+    assert.match(src, /drawer_edge: root\.drawer \? /, rel);
+    assert.match(src, /drawer_cut: root\.drawer \? \w+\.\w*layout\.radius_eff : 0/, rel);
+    assert.match(src, /drawer_corner: \w+\.\w*layout\.corner/, rel);
+    assert.match(src, /drawer_step: \w+\.\w*layout\.radius_step/, rel);
+  }
 });
 
 t("the drawer brackets exist only while lock-on plays, inside the drawer's frame", () => {
