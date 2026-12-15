@@ -9,7 +9,8 @@ var rows = {
     lockon: { file: "", ms: 0, drawer: true, at_open: false },
     static: { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true },
     dither: { file: "DitherFx.qml", ms: 340, drawer: true, at_open: false },
-    sweep: { file: "SweepFx.qml", ms: 280, drawer: true, at_open: false }
+    sweep: { file: "SweepFx.qml", ms: 280, drawer: true, at_open: false },
+    wipe: { file: "WipeFx.qml", ms: 280, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {

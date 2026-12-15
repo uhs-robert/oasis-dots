@@ -4,7 +4,7 @@ import "OpenEffects.js" as OpenEffects
 // Hosts the open effect of a frame. The Loader is inactive at rest, so the effect exists only while it plays and
 // nothing animates or stays alive once it settles. An effect item declares `property real progress: 0` (so its first
 // frame is the covered start), `property var st` and `property real inset` (how far in from the host's edge an effect
-// that covers only the inner screen draws), `top_left_radius`, `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and `property Item source_item` (the frame's content layer), reads only those and runs no animation of its own; LockOn owns the clock.
+// that covers only the inner screen draws), `top_left_radius`, `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and `property Item source_item` (the frame's content layer) and `property bool rises` (the panel grows upward from a bottom bar), reads only those and runs no animation of its own; LockOn owns the clock.
 Loader {
     id: root
 
@@ -19,6 +19,8 @@ Loader {
     property real bottom_right_radius: 0
     // The item whose picture an effect reads, the frame's content layer.
     property Item source_item: null
+    // The panel grows upward from a bottom bar.
+    property bool rises: false
     property var registry: OpenEffects.rows
 
     readonly property string file: OpenEffects.file_of(root.st.open_effect, root.registry)
@@ -34,5 +36,6 @@ Loader {
     Binding { target: root.item; property: "top_right_radius"; value: root.top_right_radius; when: root.item !== null }
     Binding { target: root.item; property: "bottom_left_radius"; value: root.bottom_left_radius; when: root.item !== null }
     Binding { target: root.item; property: "bottom_right_radius"; value: root.bottom_right_radius; when: root.item !== null }
+    Binding { target: root.item; property: "rises"; value: root.rises; when: root.item !== null }
     Binding { target: root.item; property: "source_item"; value: root.source_item; when: root.item !== null }
 }

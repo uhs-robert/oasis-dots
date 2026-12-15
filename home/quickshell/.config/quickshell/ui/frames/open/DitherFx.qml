@@ -18,6 +18,8 @@ Item {
     // What draws the frame's content on screen; the host passes it in. The source is hidden while this effect runs, which
     // is what keeps the uncovered cells empty.
     property Item source_item: null
+    // Part of the host contract: the panel grows upward from a bottom bar. Only a directional effect reads it.
+    property bool rises: false
 
     // 16 Bayer ranks, so the threshold runs 0 to 17 and the last cells fill in just before the run ends.
     readonly property real level: root.progress * 17

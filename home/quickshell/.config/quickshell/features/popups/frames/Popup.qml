@@ -889,6 +889,7 @@ PanelWindow {
             open_progress: lockon_state.open_progress
             open_running: lockon_state.fx_running
             open_inset: root.st.inset_pad + root.st.lcd_margin
+            open_rises: root.frame_rises
             x: root.body_shift_x
             y: root.body_shift + (root.frame_rises ? root.drop_room : 0)
             width: root.frame_width

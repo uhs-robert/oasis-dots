@@ -287,6 +287,7 @@ PanelWindow {
             open_progress: lockon_state.open_progress
             open_running: lockon_state.fx_running
             open_inset: 5
+            open_rises: root.drawer && root.from_bottom
 
             readonly property int pad_x: Style.px(14)
             readonly property int pad_y: Style.px(8)

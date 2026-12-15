@@ -53,6 +53,8 @@ Item {
     property var drawer_kinds: null
     // The drawer body's rect in this frame, for the brackets, when the frame is not the body (a side drawer).
     property var drawer_bounds: null
+    // The panel grows upward from a bottom bar, which a directional effect follows.
+    property bool open_rises: false
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -269,6 +271,7 @@ Item {
         progress: root.open_progress
         running: root.open_running
         source_item: root.content_view
+        rises: root.open_rises
         // How far the effect's area sits inside the frame's inner edge; each inner corner radius shrinks by the same step.
         readonly property real step: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))
         inset: step
