@@ -1,0 +1,153 @@
+# gh-dash/.config/gh-dash/config.yml
+# gh-dash is a gh extension, not a package: install it with `gh extension install dlvhdr/gh-dash`.
+# Open it with `gh dash`, or prefix t p in tmux.
+prSections:
+    - title: My Pull Requests
+      filters: is:open author:@me
+    - title: Ready to Merge
+      filters: is:open author:@me review:approved status:success
+    - title: Failing CI
+      filters: is:open author:@me status:failure
+    - title: Drafts
+      filters: is:open author:@me draft:true
+    - title: Needs My Review
+      filters: is:open review-requested:@me
+    - title: From Others
+      filters: is:open user:uhs-robert -author:@me
+    - title: Involved
+      filters: is:open involves:@me -author:@me
+    - title: Merged (2 weeks)
+      filters: is:merged author:@me merged:>={{ nowModify "-2w" }}
+issuesSections:
+    - title: My Issues
+      filters: is:open author:@me
+    - title: New on My Repos
+      filters: is:open user:uhs-robert -author:@me
+    - title: Assigned
+      filters: is:open assignee:@me
+    - title: Involved
+      filters: is:open involves:@me -author:@me
+    - title: Stale (3 months)
+      filters: is:open author:@me updated:<{{ nowModify "-3mo" }}
+notificationsSections:
+    - title: All
+      filters: ""
+    - title: Created
+      filters: reason:author
+    - title: Participating
+      filters: reason:participating
+    - title: Mentioned
+      filters: reason:mention
+    - title: Review Requested
+      filters: reason:review-requested
+    - title: Assigned
+      filters: reason:assign
+    - title: Subscribed
+      filters: reason:subscribed
+    - title: Team Mentioned
+      filters: reason:team-mention
+repo:
+    branchesRefetchIntervalSeconds: 30
+    prsRefetchIntervalSeconds: 60
+defaults:
+    preview:
+        open: true
+        width: 0.45
+        height: 0.6
+        position: auto
+    prsLimit: 20
+    prApproveComment: LGTM
+    issuesLimit: 20
+    notificationsLimit: 20
+    view: prs
+    layout:
+        prs:
+            updatedAt:
+                width: 5
+            createdAt:
+                width: 5
+            repo:
+                width: 20
+            author:
+                width: 15
+            authorIcon:
+                hidden: false
+            labels:
+                width: 22
+                hidden: true
+            assignees:
+                width: 20
+                hidden: true
+            base:
+                width: 15
+                hidden: true
+            lines:
+                width: 15
+            linkedIssues:
+                width: 3
+            conflicts:
+                width: 3
+        issues:
+            updatedAt:
+                width: 5
+            createdAt:
+                width: 5
+            repo:
+                width: 15
+            creator:
+                width: 10
+            creatorIcon:
+                hidden: false
+            assignees:
+                width: 20
+                hidden: true
+            comments:
+                width: 5
+            reactions:
+                width: 6
+            linkedPrs:
+                width: 3
+    refetchIntervalMinutes: 30
+keybindings: {}
+# Lets checkout on a PR switch the local clone. External repos live where the dotfiles installer clones them.
+repoPaths:
+    uhs-robert/oasis-dots: ~/dotfiles
+    uhs-robert/dotfiles-private: ~/dotfiles-private
+    uhs-robert/bash-scripts: ~/.local/share/dotfiles/repos/rob-bin
+    uhs-robert/*: ~/.local/share/dotfiles/repos/*
+# Oasis moonlight_dark. gh-dash needs every colour set once any is.
+theme:
+    ui:
+        sectionsShowCount: true
+        table:
+            showSeparator: true
+            compact: false
+    colors:
+        text:
+            primary: "#f5f5dc"
+            secondary: "#b0c8de"
+            inverted: "#101c2d"
+            faint: "#536b83"
+            warning: "#ff7979"
+            success: "#7fcf78"
+            actor: "#8ad3be"
+        background:
+            selected: "#182a46"
+        border:
+            primary: "#7fa3c9"
+            secondary: "#536b83"
+            faint: "#182a46"
+        inline:
+            icons:
+                newcontributor: "#8ad3be"
+                contributor: "#81c0ff"
+                collaborator: "#f0e68c"
+                member: "#f0e68c"
+                owner: "#f0e68c"
+                unknownrole: "#f0e68c"
+pager:
+    diff: ""
+confirmQuit: false
+showAuthorIcons: true
+smartFilteringAtLaunch: true
+includeReadNotifications: true
