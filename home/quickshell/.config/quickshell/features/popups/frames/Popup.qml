@@ -889,7 +889,8 @@ PanelWindow {
             open_progress: lockon_state.open_progress
             open_running: lockon_state.fx_running
             open_inset: root.st.inset_pad + root.st.lcd_margin
-            open_rises: root.frame_rises
+            // A docked popup rises from the screen edge too; frame_rises stays false for it because it keeps its flat-bottom geometry.
+            open_rises: root.frame_rises || root.dock_bottom
             x: root.body_shift_x
             y: root.body_shift + (root.frame_rises ? root.drop_room : 0)
             width: root.frame_width

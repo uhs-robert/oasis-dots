@@ -37,11 +37,13 @@ Item {
         anchors.fill: parent
         anchors.margins: root.inset
 
-        // The side of the line still to be uncovered: below it going down, above it rising.
+        // The side of the line still to be uncovered: below it going down, above it rising. At progress 0 the line is
+        // hidden, so the cover takes the line's strip too and the first frame shows no sliver of content.
         Rectangle {
-            y: root.rises ? 0 : root.line_y + root.line_height
+            readonly property bool started: root.progress > 0
+            y: root.rises ? 0 : started ? root.line_y + root.line_height : 0
             width: parent.width
-            height: root.rises ? root.line_y : parent.height - y
+            height: root.rises ? (started ? root.line_y : parent.height) : parent.height - y
             color: root.cover_color
             topLeftRadius: root.rises ? root.top_left_radius : 0
             topRightRadius: root.rises ? root.top_right_radius : 0
