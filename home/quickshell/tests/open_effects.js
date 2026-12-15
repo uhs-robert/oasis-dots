@@ -236,7 +236,9 @@ t("the wipe is registered after the accent line, plays in drawers, follows the r
   assert.match(fx, /root\.st\.shade_2/);
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
   assert.match(read("features/popups/frames/Popup.qml"), /open_rises: root\.frame_rises/);
-  assert.match(read("features/popups/WhichKey.qml"), /open_rises: root\.drawer && root\.from_bottom/);
+  const wk = read("features/popups/WhichKey.qml");
+  assert.match(wk, /open_rises: root\.at_bottom/);
+  assert.match(wk, /at_bottom: root\.drawer \? root\.from_bottom : root\.position\.startsWith\("bottom"\)/, "floating which-key rises from the same position the anchors use");
 });
 
 let failed = 0;

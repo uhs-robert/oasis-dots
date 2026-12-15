@@ -94,6 +94,8 @@ PanelWindow {
     readonly property var screen_frame: root.screen && (root.drawer_position.startsWith("top") || root.drawer_position.startsWith("bottom")) ? ScreenFrames.layout_for(root.screen) : null
     readonly property bool drawer: scaffold.active
     readonly property bool from_bottom: root.drawer_position.startsWith("bottom")
+    // Same source as the anchors: a drawer hangs from drawer_position, a floating frame from position.
+    readonly property bool at_bottom: root.drawer ? root.from_bottom : root.position.startsWith("bottom")
     readonly property string side: root.drawer_position.endsWith("left") ? "left" : root.drawer_position.endsWith("right") ? "right" : "center"
     readonly property real panel_width: frame.natural_width
     readonly property real panel_height: frame.natural_height
@@ -287,7 +289,7 @@ PanelWindow {
             open_progress: lockon_state.open_progress
             open_running: lockon_state.fx_running
             open_inset: 5
-            open_rises: root.drawer && root.from_bottom
+            open_rises: root.at_bottom
 
             readonly property int pad_x: Style.px(14)
             readonly property int pad_y: Style.px(8)
