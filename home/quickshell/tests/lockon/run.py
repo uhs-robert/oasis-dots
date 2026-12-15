@@ -44,6 +44,7 @@ def run_qs(scenario, root_dir):
     shutil.copy(os.path.join(QS, "ui/frames/open/SweepFx.qml"), os.path.join(cfg, "ui", "frames", "open", "SweepFx.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/WipeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "WipeFx.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/RowsFx.qml"), os.path.join(cfg, "ui", "frames", "open", "RowsFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/MotesFx.qml"), os.path.join(cfg, "ui", "frames", "open", "MotesFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -241,6 +242,12 @@ SCENARIOS = {
     "rows_scale_zero": judge_fx_rests([50, 300]),
     "rows_hidden": judge_fx_rests([50, 300]),
     "rows_key": judge_fx_out(60, [150, 500]),
+    "motes_runs": judge_fx_runs_at(20, 140, 450),
+    "motes_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "motes_battery": judge_fx_rests([100, 300]),
+    "motes_scale_zero": judge_fx_rests([50, 300]),
+    "motes_hidden": judge_fx_rests([50, 300]),
+    "motes_key": judge_fx_out(60, [150, 500]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
