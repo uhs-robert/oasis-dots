@@ -295,7 +295,7 @@ PanelWindow {
     // Where the frame's body starts inside the reveal, which grows from the bar side.
     // A drawer's content rides out with its far edge instead of staying put while the body uncovers it.
     readonly property real body_shift_x: root.beside && root.edge === "right" ? reveal.width - root.frame_width : 0
-    readonly property real body_shift: root.drawer ? (root.edge === "bottom" ? 0 : reveal.height - root.panel_height) : root.rises ? reveal.height - (root.panel_height - root.line_height) : 0
+    readonly property real body_shift: root.drawer ? (root.edge === "bottom" || root.beside ? 0 : reveal.height - root.panel_height) : root.rises ? reveal.height - (root.panel_height - root.line_height) : 0
 
     // With the screen frame on, a bar-hung popup is a drawer: DrawerShape draws it in the frame's material, grown out of
     // the seam with a concave fillet at each end, and the accent line and drop shadow give way to it.
@@ -844,7 +844,8 @@ PanelWindow {
         x: root.drawer ? root.drawer_body.x : root.beside ? (root.edge === "right" ? root.width - root.line_height - reveal.width : root.line_height) : 0
         y: root.drawer ? root.drawer_body.y : root.beside ? 0 : root.dock_bottom ? root.height - reveal.height : root.rises ? root.height - root.line_height - reveal.height : root.line_height
         width: root.drawer ? root.drawer_body.width : root.beside ? root.frame_width * root.drop_progress : root.width
-        height: root.beside ? root.panel_height : (root.panel_height - root.line_height) * root.drop_progress
+        // A side drawer's body runs panel_height or longer down the screen; the brackets sit on its far corners.
+        height: root.beside ? (root.drawer ? Math.max(root.panel_height, root.drawer_body.height) : root.panel_height) : (root.panel_height - root.line_height) * root.drop_progress
         clip: true
         opacity: root.swap_fade
 
@@ -915,6 +916,8 @@ PanelWindow {
             drawer_cut: root.drawer ? root.drawer_layout.radius_eff : 0
             drawer_corner: root.drawer_layout.corner
             drawer_step: root.drawer_layout.radius_step
+            drawer_kinds: root.drawer ? root.drawer_kinds : null
+            drawer_bounds: root.drawer && root.beside ? Qt.rect(0, 0, frame.width, root.drawer_body.height) : null
             visor_top_cut: root.top_radius > 0 || root.frame_rises || root.beside ? 6 : 0
             sheen_on: root.floating
             tint_color: Theme.theme_primary_light

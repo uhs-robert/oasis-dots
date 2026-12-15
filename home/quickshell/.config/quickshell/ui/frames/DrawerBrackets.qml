@@ -12,6 +12,15 @@ Item {
     required property var st
     // The bar edge the drawer hangs from: "top", "bottom", "left" or "right".
     property string edge: ""
+    // The drawer's { start, end } end kinds; a pocket end gets no bracket (OpenEffects.free_corners).
+    property var kinds: null
+    // The drawer body's rect in this item's parent, when it is not the parent's own bounds (a side drawer's body runs
+    // the other way from its content frame); null fills the parent.
+    property var bounds: null
+    x: root.bounds ? root.bounds.x : 0
+    y: root.bounds ? root.bounds.y : 0
+    width: root.bounds ? root.bounds.width : parent.width
+    height: root.bounds ? root.bounds.height : parent.height
     // The drawer's corner cut at its free corners, as DrawerGeometry draws it at this depth.
     property real cut: 0
     // The corner profile the cut is drawn in and its pixel stair step, as the drawer's layout fits them.
@@ -36,7 +45,7 @@ Item {
     visible: root.lockon < 1 && root.st.frame_ticks === "brackets" && root.line_color.a > 0
 
     Repeater {
-        model: OpenEffects.free_corners(root.edge)
+        model: OpenEffects.free_corners(root.edge, root.kinds)
 
         Shape {
             id: corner

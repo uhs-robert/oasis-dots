@@ -45,15 +45,21 @@ function ms_of(kind, st, registry) {
 
 // The frame corners a drawer's lock-on brackets sit on: the two far from the bar, which are the only free ones.
 // The drawer grows toward them, so the brackets ride the growing edge. Each is [x_side, y_side] with 0 left or top
-// and 1 right or bottom.
-function free_corners(edge) {
+// and 1 right or bottom. `kinds` is the drawer's { start, end } (DrawerGeometry.end_kinds): a pocket end joins the side
+// band in a concave corner, which a convex bracket cannot follow, so that corner gets none. The start end is the left
+// or top one, the end the right or bottom one.
+function free_corners(edge, kinds) {
+    let corners;
     switch (edge) {
-    case "top": return [[0, 1], [1, 1]];
-    case "bottom": return [[0, 0], [1, 0]];
-    case "left": return [[1, 0], [1, 1]];
-    case "right": return [[0, 0], [0, 1]];
+    case "top": corners = [[0, 1], [1, 1]]; break;
+    case "bottom": corners = [[0, 0], [1, 0]]; break;
+    case "left": corners = [[1, 0], [1, 1]]; break;
+    case "right": corners = [[0, 0], [0, 1]]; break;
     default: return [];
     }
+    if (!kinds) return corners;
+    const along = edge === "left" || edge === "right" ? 1 : 0;
+    return corners.filter(c => (c[along] === 0 ? kinds.start : kinds.end) !== "pocket");
 }
 
 // One drawer bracket as a polyline in a w x h frame: an arm along each side, joined by the rim's own corner. `cut` is

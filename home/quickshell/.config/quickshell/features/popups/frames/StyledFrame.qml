@@ -50,6 +50,9 @@ Item {
     property real drawer_cut: 0
     property string drawer_corner: "chamfer"
     property real drawer_step: 1
+    property var drawer_kinds: null
+    // The drawer body's rect in this frame, for the brackets, when the frame is not the body (a side drawer).
+    property var drawer_bounds: null
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data
@@ -247,9 +250,10 @@ Item {
 
     // A drawer has no FrameTicks, so its lock-on brackets are drawn here, inside the reveal's growing clip.
     DrawerBrackets {
-        anchors.fill: parent
         st: root.st
         edge: root.drawer ? root.drawer_edge : ""
+        kinds: root.drawer_kinds
+        bounds: root.drawer_bounds
         cut: root.drawer_cut
         corner: root.drawer_corner
         step: root.drawer_step
