@@ -252,6 +252,16 @@ t("the rows effect is registered after the accent line, plays in drawers, follow
   assert.match(fx, /mid: Math\.max\(0, Math\.min\(area\.height, /, "the bar centre stays inside the area, so chord() never roots a negative number at progress near 1");
 });
 
+t("the motes kind is registered after the accent line, plays in drawers, and PS2 sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.motes)), { file: "MotesFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*motes: "Blue motes"/);
+  assert.match(read("styles/ps2/tokens.js"), /open_effect: "motes"/);
+  const fx = read("ui/frames/open/MotesFx.qml");
+  assert.match(fx, /Repeater/);
+  assert.match(fx, /gradient: Gradient/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

@@ -3,6 +3,7 @@
 function overrides(t, ctx) {
     return {
         wait_anim: "rumble",
+        open_effect: "motes",
         weather_header: "towers",
         keeptabs_layout: "towers",
         done_anim: "pixel",
