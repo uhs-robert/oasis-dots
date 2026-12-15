@@ -51,7 +51,7 @@ Item {
     property alias overlay: overlay_item.data
     readonly property alias layer_item: glow_layer
     // The item that draws the content on screen: the glow or shadow pass of a layered style, else the layer itself.
-    readonly property Item content_view: glow_view.item !== null ? glow_view.item : (shadow_view.item !== null ? shadow_view.item : glow_layer)
+    readonly property Item content_view: (glow_view.item as Item) ?? (shadow_view.item as Item) ?? glow_layer
 
     readonly property color fill_color: root.st.frame_chamfer > 0 || root.st.frame_visor || root.st.custom_frame || root.clear_fill || root.drawer ? "transparent" : root.st.frame_follows_island ? root.island_color : root.st.frame_color
     readonly property real border_width: root.st.frame_visor || root.st.frame_chamfer > 0 || root.st.custom_frame || root.clear_border || root.drawer ? 0 : root.st.frame_border_width
