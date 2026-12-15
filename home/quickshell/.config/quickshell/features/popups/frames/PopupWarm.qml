@@ -16,6 +16,9 @@ Item {
     property bool window_visible: false
     // Mapped by a warm and not yet taken over by an open.
     property bool warmed: false
+    // The screen the host window is latched to. A mapped layer cannot move to another monitor, so a change of target
+    // screen unmaps the window and maps it again (as Popups.open_on does).
+    property string held_screen_name: ""
 
     readonly property bool warm_wanted: !root.passive && Popups.warm_name === root.popup_name && Popups.warm_screen_name !== "" && !root.wanted
 
@@ -23,8 +26,9 @@ Item {
     signal map()
     signal unmap()
 
-    // An open of the popup took the window over.
-    function take_over() {
+    // An open of the popup on `screen_name` took the window over. Call it before the host latches the open's placement.
+    function take_over(screen_name) {
+        if (root.warmed && root.window_visible && root.held_screen_name !== screen_name) root.unmap();
         root.warmed = false;
     }
 
@@ -48,12 +52,16 @@ Item {
     Component.onCompleted: if (root.warm_wanted) root.warm_up()
 
     // A second warm of this popup from another module or screen: the placement follows, since the window keeps the first.
+    // Popups says so once all its fields are set, so the color and the anchor never arrive in two steps.
     Connections {
         target: Popups
-        function onWarm_anchorChanged() { root.relatch(); }
-        function onWarm_screen_nameChanged() { root.relatch(); }
+        function onWarm_retargeted() { root.relatch(); }
     }
     function relatch() {
-        if (root.warmed && root.warm_wanted) root.latch(Popups.warm_anchor, Popups.warm_screen_name, Popups.warm_color);
+        if (!root.warmed || !root.warm_wanted) return;
+        const remap = root.held_screen_name !== Popups.warm_screen_name;
+        if (remap) root.unmap();
+        root.latch(Popups.warm_anchor, Popups.warm_screen_name, Popups.warm_color);
+        if (remap) root.map();
     }
 }

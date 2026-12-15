@@ -1095,7 +1095,7 @@ t("a pre-mapped (warmed) popup takes no input and no keyboard, draws nothing and
   assert.match(popup, /mask: root\.passive \|\| root\.held_hands_off \|\| root\.warmed \? no_input :/);
   assert.match(popup, /visible: !root\.warmed\n/);
   assert.match(popup, /drawer_window: root\.drawer_translucent && root\.visible && !root\.warmed \?/);
-  assert.match(popup, /held_hands_off = Popups\.hands_off;\n\s+warm_state\.take_over\(\);/, "an open takes the warmed window over");
+  assert.match(popup, /warm_state\.take_over\(Popups\.open_screen_name\);\n\s+held_anchor = Popups\.open_anchor;/, "an open takes the warmed window over, before it latches its own screen");
   assert.match(popup, /onMap: root\.visible = true\n\s+onUnmap: \{\n\s+root\.visible = false;/);
 });
 t("every open path clears the warm after open_name moves, and the dwell is the helper's", () => {

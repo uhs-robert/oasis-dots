@@ -605,6 +605,7 @@ PanelWindow {
         passive: root.passive
         wanted: root.wanted
         window_visible: root.visible
+        held_screen_name: root.held_screen_name
         onLatch: (anchor, screen_name, color) => {
             root.held_anchor = anchor;
             root.held_screen_name = screen_name;
@@ -627,11 +628,11 @@ PanelWindow {
             close_anim.stop();
             swap_out_anim.stop();
             swap_in_anim.stop();
+            warm_state.take_over(Popups.open_screen_name);
             held_anchor = Popups.open_anchor;
             held_screen_name = Popups.open_screen_name;
             held_color = Popups.open_color;
             held_hands_off = Popups.hands_off;
-            warm_state.take_over();
             help_open = false;
             if (!root.search_starts_open || !root.search_opens_typing) clear_search();
             visible = true;

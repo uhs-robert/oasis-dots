@@ -122,12 +122,45 @@ def judge_warm_open(e):
 
 def judge_warm_screen_change(e):
     p = probe_at(e, 0)
-    return expect(p["a"], {"visible": True, "warmed": False, "maps": 1, "unmaps": 0, "held_screen": "TEST-9"}, "a on the other screen")
+    return expect(p["a"], {"visible": True, "warmed": False, "maps": 2, "unmaps": 1, "held_screen": "TEST-9"}, "a unmapped and mapped on the other screen")
 
 
 def judge_warm_battery(e):
     up, off = probe_at(e, 0), probe_at(e, 1)
     return expect(up["a"], UP, "a warm") + expect(off, {"warm": ""}, "after the battery switch") + expect(off["a"], NONE, "a on battery")
+
+
+def judge_warm_relatch_screen(e):
+    p = probe_at(e, 0)
+    return expect(p["a"], {"visible": True, "warmed": True, "maps": 2, "unmaps": 1, "held_screen": "TEST-9", "anchor_is": "b"}, "a re-latched to another screen")
+
+
+def judge_warm_relatch_color(e):
+    p = probe_at(e, 0)
+    return expect(p["a"], {"visible": True, "maps": 1, "unmaps": 0, "color": "#ff0000", "anchor_is": "b"}, "a re-latched with the new color")
+
+
+def judge_warm_then_other_popup(e):
+    p = probe_at(e, 0)
+    return expect(p, {"warm": "", "open": "b"}, "state") + expect(p["a"], NONE, "a") + expect(p["b"], {"visible": True, "warmed": False}, "b")
+
+
+def judge_warm_late_leave(e):
+    first, late = probe_at(e, 0), probe_at(e, 1)
+    return (expect(first, {"warm": "b"}, "b took the warm") + expect(first["a"], NONE, "a unmapped") + expect(first["b"], UP, "b")
+            + expect(late, {"warm": "b"}, "after a's late leave") + expect(late["b"], UP, "b kept")
+            + expect(late["a"], NONE, "a"))
+
+
+def judge_warm_disable(e):
+    up, off = probe_at(e, 0), probe_at(e, 1)
+    return expect(up["a"], UP, "a warm") + expect(off, {"warm": ""}, "after disable") + expect(off["a"], NONE, "a disabled")
+
+
+def judge_warm_after_close(e):
+    p = probe_at(e, 0)
+    problems = expect(p, {"warm": ""}, "warm while the queue waits") + expect(p["b"], NONE, "b while the queue waits")
+    return problems + judge(e, ["x"], ("closelayer",))
 
 
 def judge_warm_relatch(e):
@@ -152,6 +185,12 @@ SCENARIOS = {
     "warm_screen_change": judge_warm_screen_change,
     "warm_battery": judge_warm_battery,
     "warm_relatch": judge_warm_relatch,
+    "warm_relatch_screen": judge_warm_relatch_screen,
+    "warm_relatch_color": judge_warm_relatch_color,
+    "warm_then_other_popup": judge_warm_then_other_popup,
+    "warm_late_leave": judge_warm_late_leave,
+    "warm_disable": judge_warm_disable,
+    "warm_after_close": judge_warm_after_close,
     "warm_floating": judge_nothing_warm,
     "warm_over_open": lambda e: [] if probe_at(e, 0)["warm"] == "" and not probe_at(e, 0)["a"]["built"] else ["warm over an open popup"],
     "warm_then_close": judge_warm_then_close,

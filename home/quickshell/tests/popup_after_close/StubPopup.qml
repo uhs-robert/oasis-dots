@@ -11,6 +11,7 @@ Window {
     readonly property bool wanted: Popups.open_name === root.popup_name && Popups.open_screen_name !== ""
     property var held_anchor: null
     property string held_screen_name: ""
+    property color held_color: "#000000"
     property int maps: 0
     property int unmaps: 0
     property int latches: 0
@@ -23,9 +24,11 @@ Window {
         popup_name: root.popup_name
         wanted: root.wanted
         window_visible: root.visible
+        held_screen_name: root.held_screen_name
         onLatch: (anchor, screen_name, color) => {
             root.held_anchor = anchor;
             root.held_screen_name = screen_name;
+            root.held_color = color;
             root.latches++;
         }
         onMap: {
@@ -41,9 +44,9 @@ Window {
 
     onWantedChanged: {
         if (root.wanted) {
+            warm_state.take_over(Popups.open_screen_name);
             root.held_anchor = Popups.open_anchor;
             root.held_screen_name = Popups.open_screen_name;
-            warm_state.take_over();
             if (!root.visible) {
                 root.visible = true;
                 root.maps++;

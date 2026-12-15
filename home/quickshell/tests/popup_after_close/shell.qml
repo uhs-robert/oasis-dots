@@ -96,6 +96,17 @@ ShellRoot {
         warm_battery: { actions: [[0, "enter", "a"], [170, "probe"], [180, "battery"], [260, "probe"]], end: 500 },
         // A second warm of the popup from another module re-latches the placement and keeps the one window.
         warm_relatch: { actions: [[0, "enter", "a"], [170, "warm_b_anchor"], [230, "probe"]], end: 500 },
+        // A second warm of the popup on another screen unmaps the window and maps it again on that screen.
+        warm_relatch_screen: { actions: [[0, "enter", "a"], [170, "warm_b_other_screen"], [230, "probe"]], end: 500 },
+        // A second warm on the same screen takes the new module's color with its anchor.
+        warm_relatch_color: { actions: [[0, "enter", "a"], [170, "warm_b_anchor"], [230, "probe"]], end: 500 },
+        // The warm of another popup unmaps this one, and LazyPopup drops it.
+        warm_then_other_popup: { actions: [[0, "enter", "a"], [170, "open", "b"], [230, "probe"]], end: 400 },
+        // The pointer moves on to b while a's warm is up: b's warm replaces it, and a's late leave keeps b's.
+        warm_late_leave: { actions: [[0, "enter", "a"], [100, "enter", "b"], [200, "probe"], [250, "leave", "a"], [300, "probe"]], end: 400 },
+        warm_disable: { actions: [[0, "enter", "a"], [170, "probe"], [180, "disable_a"], [230, "probe"]], end: 400 },
+        // A queue waiting on a popup's close: a warm now would send its own closelayer when it unmaps.
+        warm_after_close: { actions: [[0, "open", "a"], [50, "after_close", "x"], [100, "enter", "b"], [250, "probe"], [300, "closelayer"]], end: 600 },
         warm_floating: { actions: [[0, "floating"], [10, "enter", "a"], [170, "probe"]], end: 400 },
         warm_over_open: { actions: [[0, "open", "b"], [10, "enter", "a"], [170, "probe"]], end: 400 },
         warm_then_close: { actions: [[0, "enter", "a"], [170, "close"], [230, "probe"]], end: 400 },
@@ -114,14 +125,14 @@ ShellRoot {
     }
     Module { id: mod_a }
     Module { id: mod_b }
-    HoverPopup { popup_name: "a"; module: mod_a }
+    HoverPopup { id: hp_a; popup_name: "a"; module: mod_a }
     HoverPopup { popup_name: "b"; module: mod_b }
     LazyPopup { id: lazy_a; name: "a"; StubPopup { popup_name: "a" } }
     LazyPopup { id: lazy_b; name: "b"; StubPopup { popup_name: "b" } }
 
     function state_of(lazy, mod) {
         const item = lazy.item;
-        return { active: lazy.active, built: !!item, visible: !!item && item.visible, warmed: !!item && item.warmed, maps: item ? item.maps : 0, unmaps: item ? item.unmaps : 0, latches: item ? item.latches : 0, held_screen: item ? item.held_screen_name : "", anchor_is: item ? (item.held_anchor === mod_a.island ? "a" : item.held_anchor === mod_b.island ? "b" : "") : "" };
+        return { active: lazy.active, built: !!item, visible: !!item && item.visible, warmed: !!item && item.warmed, maps: item ? item.maps : 0, unmaps: item ? item.unmaps : 0, latches: item ? item.latches : 0, held_screen: item ? item.held_screen_name : "", color: item ? String(item.held_color) : "", anchor_is: item ? (item.held_anchor === mod_a.island ? "a" : item.held_anchor === mod_b.island ? "b" : "") : "" };
     }
     readonly property var plan: root.plans[root.scenario]
 
@@ -154,7 +165,9 @@ ShellRoot {
                 else if (name === "enter") (arg === "a" ? mod_a : mod_b).hovered = true;
                 else if (name === "leave") (arg === "a" ? mod_a : mod_b).hovered = false;
                 else if (name === "open_other") Popups.open("a", mod_a.island, undefined, "TEST-9");
-                else if (name === "warm_b_anchor") Popups.warm(owner_b, "a", mod_b.island, undefined, root.screen_name);
+                else if (name === "warm_b_anchor") Popups.warm(owner_b, "a", mod_b.island, "#ff0000", root.screen_name);
+                else if (name === "warm_b_other_screen") Popups.warm(owner_b, "a", mod_b.island, undefined, "TEST-9");
+                else if (name === "disable_a") hp_a.enabled = false;
                 else if (name === "floating") ScreenFrames.framed = false;
                 else if (name === "battery") PowerSource.on_ac = false;
                 else if (name === "probe") root.note("probe", { warm: Popups.warm_name, open: Popups.open_name, a: root.state_of(lazy_a, mod_a), b: root.state_of(lazy_b, mod_b) });

@@ -91,16 +91,22 @@ Singleton {
     property color warm_color: Theme.bg_mantle
     property string warm_screen_name: ""
     property var warm_owner: null
+    // The early map of the popup moved to another module or screen while it was already warm, announced once every field
+    // has its new value.
+    signal warm_retargeted()
     // Only a drawer is slow to map, so a screen with no frame never warms. Never on battery, where nothing extra runs
-    // (README, Development), and never over an open popup.
+    // (README, Development), and never over an open popup. Never while an after_close queue waits: a warm window's unmap
+    // sends the same closelayer event as the popup the queue waits on, and would run the queue before that popup is gone.
     function warm(owner, name, anchor_item, color, screen_name) {
-        if (!PowerSource.on_ac || root.open_name !== "" || !anchor_item || !screen_name) return;
+        if (!PowerSource.on_ac || root.open_name !== "" || root.after_close_queue.length > 0 || !anchor_item || !screen_name) return;
         if (ScreenFrames.layout_for_name(screen_name) === null) return;
+        const retarget = root.warm_name === name;
         root.warm_owner = owner;
         root.warm_anchor = anchor_item;
         root.warm_color = color || Theme.bg_mantle;
         root.warm_screen_name = screen_name;
         root.warm_name = name;
+        if (retarget) root.warm_retargeted();
     }
     // Mains power lost while a hover waits: the warm goes, so nothing stays built or mapped on battery.
     Connections {
