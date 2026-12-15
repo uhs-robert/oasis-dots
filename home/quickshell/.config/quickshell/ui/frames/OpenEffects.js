@@ -6,7 +6,8 @@
 // "lockon" is drawn by FrameTicks and the content fade, and keeps its timing in the style's lockon_ms.
 var rows = {
     lockon: { file: "", ms: 0, drawer: false, at_open: false },
-    static: { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true }
+    static: { file: "StaticFx.qml", ms: 150, drawer: true, at_open: true },
+    dither: { file: "DitherFx.qml", ms: 340, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {

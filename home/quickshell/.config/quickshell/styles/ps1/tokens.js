@@ -10,6 +10,7 @@ function overrides(t, ctx) {
         osd_layout: "alert",
         wait_anim: "alert",
         done_anim: "pixel",
+        open_effect: "dither",
         weather_header: "memcard",
         keeptabs_layout: "memcard",
         popup_min_width_right: 440,

@@ -36,7 +36,7 @@ def run_qs(scenario, root_dir):
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
     # The same layout as the real tree, so LockOn's relative import of OpenEffects.js and the host's open/ folder resolve.
-    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/OpenFx.qml"):
+    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/OpenFx.qml", "ui/frames/open/DitherFx.qml", "ui/frames/open/dither.frag.qsb"):
         os.makedirs(os.path.dirname(os.path.join(cfg, rel)), exist_ok=True)
         shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
@@ -157,6 +157,16 @@ def judge_fx_reopen(samples):
     )
 
 
+def judge_dither_runs(samples):
+    early, mid, end = sample(samples, 20), sample(samples, 170), sample(samples, 450)
+    # 340 ms: the threshold climbs with progress, from near nothing to about half-way at 170 ms.
+    return (
+        expect("playing at 20 ms with a low level", fx_playing(early) and 0 <= early["level"] < 2, early)
+        + expect("half-way at 170 ms", fx_playing(mid) and 6 < mid["level"] < 11, mid)
+        + expect("at rest at 450 ms", at_rest(end), end)
+    )
+
+
 SCENARIOS = {
     "runs": judge_runs,
     "keeps_content": judge_keeps_content,
@@ -190,6 +200,11 @@ SCENARIOS = {
     "fx_drawer_ok": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 100)), sample(samples, 100)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
     "fx_drawer_excluded": judge_fx_rests([100, 300]),
     "fx_drawer_appears": judge_fx_out(60, [150, 500]),
+    "dither_runs": judge_dither_runs,
+    "dither_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 100)), sample(samples, 100)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "dither_battery": judge_fx_rests([100, 450]),
+    "dither_scale_zero": judge_fx_rests([100, 450]),
+    "dither_hidden": judge_fx_rests([100, 450]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
