@@ -59,7 +59,10 @@ function corner_points(kind, r, step, cx, cy, a0, a1) {
     if (kind === "chamfer") return [s, e];
     // The stair, as offsets from q along the unit vectors toward each end: down to the first end's side first, so each
     // end's first step runs perpendicular to the edge it leaves.
-    const n = Math.round(r / step), w = r / n;
+    // A step of 0, NaN, undefined or below 1 would make n infinite and the loop below endless, so it falls back to 1.
+    // n is capped at r as well: a stair has no more steps than pixels.
+    const safe_step = step >= 1 ? step : 1;
+    const n = Math.max(1, Math.min(Math.round(r / safe_step), Math.ceil(r))), w = r / n;
     const ex = [(s[0] - q[0]) / r, (s[1] - q[1]) / r], ey = [(e[0] - q[0]) / r, (e[1] - q[1]) / r];
     const local = [];
     for (let i = 0; i < n; i++) local.push([(n - i) * w, i * w], [(n - i) * w, (i + 1) * w]);

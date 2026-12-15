@@ -49,7 +49,7 @@ Item {
     property string drawer_edge: ""
     property real drawer_cut: 0
     property string drawer_corner: "chamfer"
-    property real drawer_step: 0
+    property real drawer_step: 1
 
     default property alias content: glow_layer.data
     property alias decor: decor_item.data

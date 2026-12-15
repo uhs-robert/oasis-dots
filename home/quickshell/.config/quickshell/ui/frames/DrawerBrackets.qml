@@ -16,7 +16,7 @@ Item {
     property real cut: 0
     // The corner profile the cut is drawn in and its pixel stair step, as the drawer's layout fits them.
     property string corner: "chamfer"
-    property real step: 0
+    property real step: 1
     // 1 is settled, as StyledFrame.lockon.
     property real lockon: 1
 
