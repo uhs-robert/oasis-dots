@@ -237,6 +237,10 @@ zstyle ':fzf-tab:*' fzf-flags --border --border-label-pos=2 --border-label=$_fzf
 zstyle ':fzf-tab:*' fzf-bindings $reply
 # The border takes two rows. Without the extra pad fzf-tab hides the last two candidates.
 zstyle ':fzf-tab:*' fzf-pad 4
+# fzf waits 100 ms after a lone ESC byte before it treats it as the esc key, and it reads
+# ESCDELAY for that wait. 10 ms makes the switch to NORMAL feel instant. fzf still waits for an
+# escape sequence that has started, so arrow and alt keys are safe. ncurses programs read it too.
+export ESCDELAY=10
 export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview '[ -f {} ] && { bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}; }' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview $_fzf_default_binds"
 unset _fzf_default_binds _fzf_b _fzf_label_insert _fzf_label_normal _fzf_visual_fmt _fzf_normal_fmt _fzf_in_visual _fzf_in_insert _fzf_esc_defs _fzf_step_script _fzf_v_script reply
 unfunction _fzf_vim_binds _fzf_guard
