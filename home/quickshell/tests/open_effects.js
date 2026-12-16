@@ -211,8 +211,15 @@ t("the host binds each corner radius to the effect, and the frame passes the fou
   assert.match(host, /property: "square"; value: root\.square/, "the host binds the square corners");
   const open_fx = frame.slice(frame.indexOf("OpenFx {"));
   assert.match(open_fx, /\n\s+square: root\.square\n/, "the frame passes its square corners to the host");
-  assert.match(open_fx, /cut: Math\.max\(0, \(root\.drawer \? root\.drawer_cut : root\.st\.frame_octagon \+ 1\.5 \* Math\.SQRT2\) - 2 \*/, "the frame passes the octagon cut plus its diagonal edge, less the offset on both axes");
+  assert.match(open_fx, /cut: Math\.max\(0, \(root\.drawer \? root\.drawer_cut : root\.st\.frame_octagon > 0 \? root\.st\.frame_octagon \+ 1\.5 \* Math\.SQRT2 : 0\) - 2 \*/, "the frame passes the octagon cut plus its diagonal edge, less the offset on both axes");
   assert.doesNotMatch(frame, /Math\.max\(root\.inner_top_left_radius/, "no uniform max radius");
+  // The geometry itself: evaluate the frame's cut expression for an octagon and for a frame without one.
+  const cut_expr = open_fx.match(/\n\s+cut: (Math\.max\(0, .*\))\n/)[1];
+  const cut_of = (octagon, step, border, drawer = false, drawer_cut = 0) => new Function("root", "step", "Math", "return " + cut_expr)({ drawer, drawer_cut, st: { frame_octagon: octagon, frame_border_width: border } }, step, Math);
+  assert.strictEqual(cut_of(0, 0, 1), 0, "a frame with no octagon passes cut 0");
+  assert.strictEqual(cut_of(0, 3, 2), 0, "an inset does not make a cut out of no octagon");
+  assert.ok(Math.abs(cut_of(20, 0, 1) - (20 + 1.5 * Math.SQRT2 - 2)) < 1e-9, "an octagon passes its cut plus the diagonal edge, less the offset on both axes");
+  assert.strictEqual(cut_of(20, 0, 1, true, 12), 12, "a drawer passes its own cut");
 });
 
 t("the sweep falls back to the accent when the border colour is transparent", () => {
