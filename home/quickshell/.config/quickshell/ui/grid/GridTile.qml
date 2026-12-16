@@ -7,7 +7,11 @@ import "../frames/Corners.js" as Corners
 // The box behind a grid popup's tile (the tray cell, a reading, a slot, a calendar day, a launch row): the style's own
 // border, corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset), with the
 // selection fill and accent edge when `picked`. Draws only the box; the caller lays its content over it and handles the pointer.
-// A style may name a `grid_select_art` widget ("<style>/<File>.qml", given this tile as `tile`) that draws over the picked tile.
+// A style may name a `grid_select_art` widget ("<style>/<File>.qml", given this tile as `tile`) that draws over the picked tile;
+// its `inset` property is the room it takes at the left (a cursor), which callers add to their content margin (cursor_room).
+// A style may also name tile art by `kind` (grid_tile_art) that draws the box in place of the border and fill.
+// The caller hands the tile its `label` and `key`; the tile draws them only when the style sets them into the top border
+// (grid_label_place "border", see label_in_border), and the caller then leaves its own label and key out.
 // `small` is a box inside a tile (a glyph box, a key cap): a one pixel line, no ring, and the corner radius capped to the box.
 // `plain` is the square one pixel Reticle box in any style, for a tile drawn outside the grid popups (an overview slot, a launcher card).
 Item {
@@ -17,6 +21,15 @@ Item {
     property bool hovered: false
     property bool small: false
     property bool plain: false
+    // What the tile shows, for a style's tile art (grid_tile_art): reading, slot, button, launch, day, event, app,
+    // detail, countdown, tray, or a popup's own kind (charge, bt_device, bt_nearby...). `index` is its place in its row or grid.
+    property string kind: ""
+    property int index: -1
+    // An empty slot: the caller draws its dashed edge, so the tile draws nothing unless the style's tile art draws it.
+    property bool dashed: false
+    property string label: ""
+    property color label_color: Style.text_muted
+    property string key: ""
     // Reticle keeps square tiles in its popups whatever the frame corner is; the tray cell turns this off to follow the corner.
     property bool keep_square: Style.grid_square
     readonly property color base_line: root.picked ? Style.text_accent : root.hovered ? Style.text_fg : root.own_border ? Style.frame_border_color : Qt.alpha(Style.text_fg, 0.4)
@@ -42,8 +55,20 @@ Item {
     // A square box is a Rectangle, as the popups' boxes always were; the stroked polyline below would anti-alias its line a shade differently.
     readonly property bool as_rectangle: root.plain || root.keep_square
 
+    readonly property string art: root.small || root.plain ? "" : Style.grid_tile_art[root.kind] || Style.grid_tile_art.tile || ""
+    readonly property bool label_in_border: Style.grid_label_place === "border" && !root.small && !root.plain
+    // The select art's left room while it is drawn; 0 when the style's art declares none.
+    readonly property real cursor_room: select_art.status === Loader.Ready && select_art.item.inset > 0 ? select_art.item.inset : 0
+
+    Loader {
+        anchors.fill: parent
+        active: root.art !== ""
+        source: StyleArt.widget_url(root.art)
+        onLoaded: item.tile = root
+    }
+
     Rectangle {
-        visible: root.as_rectangle
+        visible: root.as_rectangle && root.art === "" && !root.dashed
         anchors.fill: parent
         color: root.picked ? Style.selection_bg : "transparent"
         border.width: root.line
@@ -52,7 +77,7 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: !root.as_rectangle
+        active: !root.as_rectangle && root.art === "" && !root.dashed
 
         sourceComponent: Shape {
             preferredRendererType: Shape.CurveRenderer
@@ -69,6 +94,7 @@ Item {
 
     // A style's own mark on the picked tile (a bar, brackets, a hand), named by grid_select_art; none draws nothing extra.
     Loader {
+        id: select_art
         anchors.fill: parent
         active: root.picked && !root.small && !root.plain && Style.grid_select_art !== ""
         source: StyleArt.widget_url(Style.grid_select_art)
@@ -76,9 +102,47 @@ Item {
     }
 
     FrameInset {
-        visible: !root.small && !root.plain && Style.frame_inset_width > 0
+        visible: !root.small && !root.plain && Style.frame_inset_width > 0 && root.art === "" && !root.dashed
         edge: root.edge
         top_radius: root.corner === "round" ? root.radius : 0
         bottom_radius: root.corner === "round" ? root.radius : 0
+    }
+
+    // The label and key set into the top border: each on a patch of the popup fill (frame_color) that cuts the line,
+    // the picked tile's label as a chip in its line color.
+    component BorderText: Rectangle {
+        id: patch
+        property string text: ""
+        property color ink: Style.text_muted
+        property bool chip: false
+        visible: root.label_in_border && patch.text !== ""
+        y: Math.round((root.line - patch.height) / 2)
+        width: border_text.implicitWidth + Math.round(Style.px(8))
+        height: border_text.implicitHeight
+        color: patch.chip ? root.line_color : Style.frame_color
+
+        Text {
+            id: border_text
+            anchors.centerIn: parent
+            text: patch.text
+            color: patch.chip ? Style.frame_color : patch.ink
+            font.family: Style.grid_label_font
+            font.pixelSize: Style.fs(-5)
+            font.weight: patch.chip ? Font.Bold : Font.Normal
+            font.letterSpacing: Style.grid_tracking
+        }
+    }
+
+    BorderText {
+        x: Math.round(Style.px(10)) + root.ring
+        text: root.label
+        ink: root.label_color
+        chip: root.picked
+    }
+
+    BorderText {
+        x: root.width - width - Math.round(Style.px(8)) - root.ring
+        text: root.key === "" ? "" : Style.chip_brackets ? "[" + root.key + "]" : root.key
+        ink: root.picked ? root.line_color : Style.text_accent
     }
 }

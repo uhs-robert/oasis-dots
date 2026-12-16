@@ -3,7 +3,8 @@ import qs.theme
 import qs.ui.gauges
 
 // The linear gauge of a grid popup's tile, `value` (0-1) of the way along. A style names its own in meter_art under
-// "grid_gauge" ("<style>/<File>.qml", a widget that takes this item as `gauge` and draws from its properties);
+// "grid_gauge" ("<style>/<File>.qml", a widget that takes this item as `gauge` and draws from its properties), or one
+// for a single `kind` of gauge under "grid_gauge_<kind>" (grid_gauge_charge);
 // without one the segments are ui/gauges/Meter, so the meter_* tokens skin it. `blocks` is the segment count in blocks mode
 // and `ticks` the division count in ticks mode; `hot` and `on_selection` reach Meter, `accent` and `ink` only the style's art.
 Item {
@@ -19,8 +20,10 @@ Item {
     property bool on_selection: false
     property color accent: Theme.theme_primary_light
     property color ink: Theme.fg_strong
+    // What the gauge reads (charge, output, bt_battery...), for a style's art for that kind alone.
+    property string kind: ""
 
-    readonly property string art: Style.meter_art.grid_gauge || ""
+    readonly property string art: (root.kind !== "" ? Style.meter_art["grid_gauge_" + root.kind] : "") || Style.meter_art.grid_gauge || ""
 
     implicitHeight: root.art !== "" ? Math.round(Style.px(root.mode === "blocks" ? 11 : 12)) : Style.meter_height > 0 ? Style.meter_height : Style.px(10)
     implicitWidth: Math.round(Style.px(120))

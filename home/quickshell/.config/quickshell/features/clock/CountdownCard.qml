@@ -40,6 +40,7 @@ Item {
         id: tile
         anchors.fill: parent
         line_color: Style.hairline.a > 0 ? Style.hairline : Style.frame_border_color
+        kind: "countdown"
     }
 
     ColumnLayout {
@@ -64,7 +65,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: root.title_text
+                text: Style.grid_all_cased(root.title_text)
                 textFormat: Text.PlainText
                 maximumLineCount: 1
                 elide: Text.ElideRight
@@ -94,6 +95,7 @@ Item {
         GridGauge {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(Style.px(16))
+            kind: "countdown"
             mode: "blocks"
             blocks: 15
             value: root.progress
@@ -102,11 +104,11 @@ Item {
 
         Text {
             visible: root.foot_text !== ""
-            text: Style.grid_cased(root.foot_text)
+            text: Style.grid_sub_cased(root.foot_text)
             color: Style.text_dim
             font.family: Style.grid_label_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: Style.grid_tracking / 2
+            font.letterSpacing: Style.grid_sub_tracking / 2
         }
 
         RowLayout {

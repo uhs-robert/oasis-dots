@@ -22,6 +22,8 @@ Item {
     required property bool wanted
     required property Item layer_item
     readonly property real tab_height: title_tab.height
+    // title_status_place "readout": the live value takes the readout's slot while there is one.
+    readonly property bool status_in_readout: root.st.title_status_place === "readout" && root.title_status && root.title_value !== ""
 
     anchors.fill: parent
 
@@ -95,7 +97,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: (root.lcd ? root.st.lcd_margin * 2 : 12) + root.st.inset_pad + root.device_side
         y: title_tab.y + (title_tab.height - height) / 2
-        text: root.st.title_readout.replace("{code}", root.title.slice(0, 3))
+        text: root.status_in_readout ? root.title_value : root.st.title_readout.replace("{code}", root.title.slice(0, 3))
         color: root.st.title_readout_fg.a > 0 ? root.st.title_readout_fg : root.st.text_muted
         font.family: root.st.font_family
         font.pixelSize: root.st.title_readout_size > 0 ? root.st.title_readout_size : root.st.fs(-5)
@@ -103,10 +105,11 @@ Item {
     }
 
     // Plain sentence-case titles carry the live title value at the right, like a status line.
+    // title_status_place "badge" moves it left of the style's title badge.
     Text {
         visible: root.has_title && !root.banded && root.title_status && !root.st.border_title && root.st.title_readout === "" && root.title_value !== "" && title_tab.x + title_tab.width + 12 <= parent.width - anchors.rightMargin - implicitWidth
         anchors.right: parent.right
-        anchors.rightMargin: title_readout.anchors.rightMargin + 4
+        anchors.rightMargin: title_readout.anchors.rightMargin + 4 + (root.st.title_status_place === "badge" && title_badge.item ? title_badge.width + 10 : 0)
         y: title_tab.y + (title_tab.height - height) / 2
         text: root.title_value
         color: root.st.text_muted
@@ -115,6 +118,7 @@ Item {
     }
 
     Loader {
+        id: title_badge
         active: root.has_title && !root.banded && !root.passive && root.st.console_views === "ps2"
         visible: title_tab.x + title_tab.width + 10 <= x
         anchors.right: parent.right

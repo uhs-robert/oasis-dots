@@ -9,7 +9,8 @@ import qs.ui.grid
 // solid instead, as its other action chips do. Without a `key` the cap is left out. With `tall` it is a tile instead:
 // a glyph over the label and a hint line, the key cap in the corner, a selection fill when focused or active, and an
 // `edge` color for a danger action (power confirm, the start sessions). The thin form takes an `edge` too: it colors
-// the resting border and the label, while a lit button still shows the accent border or the solid fill.
+// the resting border and the label, while a lit button still shows the accent border or the solid fill. A tall button's
+// `glyph_art` draws the glyph in place of its font glyph (a style's own icon).
 Item {
     id: root
 
@@ -26,6 +27,7 @@ Item {
     // Set by the grid popups' views: the tile and caps then follow the style (Style.grid_*); elsewhere the button keeps the Reticle look in any style.
     property bool in_grid: false
     property string glyph: ""
+    property Component glyph_art: null
     property string hint: ""
     property color edge: "transparent"
     readonly property bool has_edge: root.edge.a > 0
@@ -91,16 +93,26 @@ Item {
         picked: root.tall_lit
         hovered: root.hovered
         line_color: root.has_edge ? root.edge : tall_tile.base_line
+        kind: "button"
+        key: root.in_grid ? root.key : ""
     }
 
     ColumnLayout {
         visible: root.tall
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: tall_tile.cursor_room / 2
         spacing: Math.round(Style.px(2))
+
+        Loader {
+            Layout.alignment: Qt.AlignHCenter
+            active: root.glyph_art !== null
+            visible: active
+            sourceComponent: root.glyph_art
+        }
 
         Text {
             Layout.alignment: Qt.AlignHCenter
-            visible: root.glyph !== ""
+            visible: root.glyph !== "" && root.glyph_art === null
             text: root.glyph
             color: root.tall_ink
             font.family: Style.font_family
@@ -114,7 +126,7 @@ Item {
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Style.fs(-5)
             elide: Text.ElideRight
-            text: root.label
+            text: root.in_grid ? Style.grid_all_cased(root.label) : root.label
             color: root.tall_ink
             font.family: Style.font_family
             font.pixelSize: Style.fs(-3)
@@ -123,17 +135,17 @@ Item {
         Text {
             Layout.alignment: Qt.AlignHCenter
             visible: root.hint !== ""
-            text: root.in_grid ? Style.grid_cased(root.hint) : root.hint.toUpperCase()
+            text: root.in_grid ? Style.grid_sub_cased(root.hint) : root.hint.toUpperCase()
             color: root.tall_muted
             font.family: root.in_grid ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: root.in_grid ? Style.grid_tracking / 2 : 1
+            font.letterSpacing: root.in_grid ? Style.grid_sub_tracking / 2 : 1
         }
     }
 
     // The tile's key cap is a plain box so it can take the edge or the inverse ink, which KeyBadge cannot.
     GridTile {
-        visible: root.tall && root.key !== ""
+        visible: root.tall && root.key !== "" && !tall_tile.label_in_border
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Math.round(Style.px(5))

@@ -14,7 +14,7 @@ Popup {
     id: root
 
     popup_name: "system"
-    preferred_width: root.grid_active ? Math.round(440 * Style.grid_width_scale) : 340
+    preferred_width: root.grid_active ? Style.grid_width("system", 440) : 340
     title_value: root.grid_active ? Style.grid_cased(root.any_hot ? "Hot" : "Nominal") : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? "Enter or b open btop · q close" : ""
@@ -28,6 +28,7 @@ Popup {
         const text = root.value_text(r.kind);
         const split = text.match(/^([\d.]+)(.*)$/);
         return {
+            kind: r.kind,
             label: r.label,
             value: split ? split[1] : text,
             unit: split ? split[2].replace("°", "") : "",

@@ -29,6 +29,7 @@ ReticleSystemBody {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
+                kind: modelData.kind
                 label: modelData.label
                 value: modelData.value
                 unit: modelData.unit

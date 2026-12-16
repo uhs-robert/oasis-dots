@@ -16,7 +16,7 @@ Popup {
 
     popup_name: "clock"
     title: root.card ? "Clock" : root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
-    preferred_width: root.grid_cal ? Math.round(780 * Style.grid_width_scale) : root.card ? 420 : 320
+    preferred_width: root.grid_cal ? Style.grid_width("clock", 780) : root.card ? 420 : 320
     footer_override: root.grid_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · q close" : "h/l day · j/k week · H/L month · " + (root.agenda_on ? "Enter day · " : "") + "o view · c create · Tab zone · q close") : ""
     footer_hint: root.card && !root.day_level && root.agenda_on ? "Enter day / n next event" : root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     // The ? view describes both levels, whichever one is showing.

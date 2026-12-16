@@ -5,11 +5,13 @@ import qs.theme
 import qs.features.audio
 
 // The head of the Reticle calendar: the time row, the countdown card and the zone chips. A view over
-// ClockPopup's state (`popup`), which keeps the clock, the countdown words and the zone choice.
+// ClockPopup's state (`popup`), which keeps the clock, the countdown words and the zone choice. A style's grid_clock_art
+// draws the time in place of the digits, given this head as `head` (popup.title_now is the time, `digits` the text).
 ColumnLayout {
     id: root
 
     property var popup: null
+    readonly property string digits: TimeFormat.digits(root.popup.title_now, PowerSource.on_ac)
 
     spacing: Math.round(Style.px(10))
 
@@ -18,22 +20,30 @@ ColumnLayout {
         spacing: Math.round(Style.px(12))
 
         Text {
-            text: TimeFormat.digits(root.popup.title_now, PowerSource.on_ac)
+            visible: Style.grid_clock_art === ""
+            text: root.digits
             color: Style.text_fg
             font.family: Style.number_font
             font.pixelSize: Style.fs(14)
+        }
+
+        Loader {
+            active: Style.grid_clock_art !== ""
+            visible: active
+            source: StyleArt.widget_url(Style.grid_clock_art)
+            onLoaded: item.head = root
         }
 
         Text {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignBottom
             Layout.bottomMargin: Math.round(Style.px(4))
-            text: Style.grid_cased(Qt.formatDate(root.popup.title_now, "ddd MMM dd") + " / " + (Timezones.abbrevs[Timezones.index] || ""))
+            text: Style.grid_sub_cased(Qt.formatDate(root.popup.title_now, "ddd MMM dd") + " / " + (Timezones.abbrevs[Timezones.index] || ""))
             elide: Text.ElideRight
             color: Style.text_muted
             font.family: Style.grid_label_font
             font.pixelSize: Style.fs(-3)
-            font.letterSpacing: Style.grid_tracking
+            font.letterSpacing: Style.grid_sub_tracking
         }
     }
 
@@ -41,7 +51,7 @@ ColumnLayout {
         id: countdown
         Layout.fillWidth: true
         time_text: root.popup.card_event ? root.popup.clock_text(root.popup.card_event.start_ms) : ""
-        title_text: root.popup.card_event ? root.popup.card_event.title : Style.grid_cased(root.popup.agenda_on ? "No meeting today" : "No calendar")
+        title_text: root.popup.card_event ? root.popup.card_event.title : Style.grid_sub_cased(root.popup.agenda_on ? "No meeting today" : "No calendar")
         tag_text: root.popup.card_live ? "Now" : root.popup.card_event ? "In" : ""
         value_text: root.popup.card_live ? "Ends " + root.popup.clock_text(root.popup.card_event.end_ms) : root.popup.card_event ? countdown.minutes_text(root.popup.card_minutes) : ""
         progress: root.popup.card_progress

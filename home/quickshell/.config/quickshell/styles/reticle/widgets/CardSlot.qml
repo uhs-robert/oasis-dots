@@ -5,7 +5,8 @@ import qs.ui.grid
 
 // A memory-card slot: an outlined box with a small state label over a name, a mark at the top right, and a content
 // area below for whatever the caller puts in (a battery, a note). Selected draws the accent edge and tint; `dashed`
-// is the empty slot, its name dimmed and its edge broken.
+// is the empty slot, its name dimmed and its edge broken. In the grid a `key` sits where the mark does, or in the top
+// border with the label where the style sets them there (GridTile.label_in_border); `mark_art` draws the mark in place of its glyph.
 Item {
     id: root
 
@@ -13,6 +14,11 @@ Item {
     property color label_color: Style.text_muted
     property string name: ""
     property string mark: ""
+    property Component mark_art: null
+    property string key: ""
+    // What the slot holds (bt_device, bt_nearby, device...), for a style's tile art (GridTile.kind); `index` is its place in its grid.
+    property string kind: "slot"
+    property int index: -1
     property bool selected: false
     property bool dashed: false
     // Set by the grid popups' views; elsewhere (overview, launcher) the slot is the square Reticle box.
@@ -29,17 +35,27 @@ Item {
     implicitHeight: Math.max(Math.round(Style.px(66)), body.implicitHeight + Style.px(14) + 2 * tile.ring)
     Layout.fillHeight: true
 
+    // A dashed slot without tile art draws no tile, so it keeps its label inside.
+    readonly property bool label_on_border: tile.label_in_border && tile.visible
+    readonly property string shown_mark: root.mark !== "" ? root.mark : root.label_on_border ? "" : root.key
+
     GridTile {
         id: tile
         anchors.fill: parent
         plain: !root.in_grid
-        visible: !root.dashed
+        visible: !root.dashed || tile.art !== ""
+        dashed: root.dashed
         picked: root.selected
+        kind: root.kind
+        index: root.index
+        label: root.in_grid ? root.label : ""
+        label_color: root.inverted ? Style.selection_fg : root.label_color
+        key: root.in_grid ? root.key : ""
     }
 
     // A dashed edge is short segments along each side.
     Repeater {
-        model: root.dashed ? 4 : 0
+        model: root.dashed && tile.art === "" ? 4 : 0
 
         Item {
             id: side
@@ -68,7 +84,7 @@ Item {
     ColumnLayout {
         id: body
         anchors.fill: parent
-        anchors.leftMargin: Style.px(10) + tile.ring
+        anchors.leftMargin: Style.px(10) + tile.ring + tile.cursor_room
         anchors.rightMargin: Style.px(10) + tile.ring
         anchors.topMargin: Style.px(7) + tile.ring
         anchors.bottomMargin: Style.px(7) + tile.ring
@@ -76,12 +92,12 @@ Item {
 
         // A slot with neither label, mark nor name is a bare frame around its content (the launcher's browse cards).
         RowLayout {
-            visible: root.label !== "" || root.mark !== ""
+            visible: (root.label !== "" && !root.label_on_border) || root.shown_mark !== "" || root.mark_art !== null
             Layout.fillWidth: true
 
             Text {
                 Layout.fillWidth: true
-                text: root.label
+                text: root.label_on_border ? "" : root.label
                 color: root.inverted ? Style.selection_fg : root.label_color
                 font.family: root.in_grid ? Style.grid_label_font : Style.number_font
                 font.pixelSize: Style.fs(-5)
@@ -89,11 +105,17 @@ Item {
             }
 
             Text {
-                visible: root.mark !== ""
-                text: root.mark
+                visible: root.shown_mark !== "" && root.mark_art === null
+                text: root.shown_mark
                 color: root.muted
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-2)
+            }
+
+            Loader {
+                active: root.mark_art !== null
+                visible: active
+                sourceComponent: root.mark_art
             }
         }
 
@@ -101,7 +123,7 @@ Item {
             visible: root.name !== ""
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: root.name
+            text: root.in_grid ? Style.grid_all_cased(root.name) : root.name
             color: root.dashed ? Style.text_dim : root.ink
             font.family: Style.title_font_family
             font.pixelSize: Style.fs(root.dashed ? 0 : 1)

@@ -49,11 +49,11 @@ Item {
 
                 Text {
                     visible: root.day_count === 0
-                    text: Style.grid_cased(!root.popup.agenda_on ? "Calendar not set up" : CalendarState.is_synced(root.popup.selected) ? "No events" : "Not synced")
+                    text: Style.grid_sub_cased(!root.popup.agenda_on ? "Calendar not set up" : CalendarState.is_synced(root.popup.selected) ? "No events" : "Not synced")
                     color: Style.text_dim
                     font.family: Style.grid_label_font
                     font.pixelSize: Style.fs(-3)
-                    font.letterSpacing: Style.grid_tracking
+                    font.letterSpacing: Style.grid_sub_tracking
                 }
 
                 Repeater {
@@ -74,22 +74,25 @@ Item {
                         height: root.row_height
 
                         GridTile {
+                            id: event_tile
                             anchors.fill: parent
                             anchors.topMargin: 1
                             anchors.bottomMargin: 1
                             visible: row.chosen
                             picked: true
+                            kind: "event"
+                            index: row.event_number
                         }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: Math.round(Style.px(8))
+                            anchors.leftMargin: Math.round(Style.px(8)) + (row.chosen ? event_tile.cursor_room : 0)
                             anchors.rightMargin: Math.round(Style.px(8))
                             spacing: Math.round(Style.px(12))
 
                             Text {
                                 Layout.preferredWidth: Math.round(Style.px(52))
-                                text: row.modelData.all_day ? Style.grid_cased("All day") : TimeFormat.format(Timezones.shift(new Date(row.modelData.start_ms)))
+                                text: row.modelData.all_day ? Style.grid_sub_cased("All day") : TimeFormat.format(Timezones.shift(new Date(row.modelData.start_ms)))
                                 color: row.inverted ? Style.selection_fg : row.live ? Style.pal.today : Style.text_muted
                                 font.family: Style.grid_label_font
                                 font.pixelSize: Style.fs(-3)
@@ -101,7 +104,7 @@ Item {
                                 textFormat: Text.PlainText
                                 maximumLineCount: 1
                                 elide: Text.ElideRight
-                                text: row.modelData.title
+                                text: Style.grid_all_cased(row.modelData.title)
                                 color: row.inverted ? Style.selection_fg : row.chosen || row.live ? Style.text_fg : Style.text_muted
                                 font.family: Style.font_family
                                 font.pixelSize: Style.fs(-1)
@@ -121,11 +124,11 @@ Item {
 
             Text {
                 visible: root.day_count > root.first_row + root.agenda_rows
-                text: Style.grid_cased("+" + (root.day_count - root.first_row - root.agenda_rows) + " more")
+                text: Style.grid_sub_cased("+" + (root.day_count - root.first_row - root.agenda_rows) + " more")
                 color: Style.text_muted
                 font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-5)
-                font.letterSpacing: Style.grid_tracking / 2
+                font.letterSpacing: Style.grid_sub_tracking / 2
             }
 
             Item { Layout.fillHeight: true }
@@ -199,6 +202,7 @@ Item {
                             id: tile
                             anchors.fill: parent
                             picked: cell.chosen
+                            kind: "day"
                             line_color: cell.chosen || cell.in_month ? tile.base_line : Qt.alpha(Style.text_fg, 0.18)
                         }
 

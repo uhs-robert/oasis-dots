@@ -33,6 +33,7 @@ ColumnLayout {
         GridTile {
             id: box
             anchors.fill: parent
+            kind: "detail"
         }
 
         ColumnLayout {
@@ -68,7 +69,7 @@ ColumnLayout {
                         maximumLineCount: 1
                         elide: Text.ElideRight
                         // An empty line keeps its row, so the box does not change height.
-                        text: line.modelData.text || " "
+                        text: Style.grid_all_cased(line.modelData.text || " ")
                         color: Style.text_fg
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-3)
