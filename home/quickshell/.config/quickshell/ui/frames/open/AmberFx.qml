@@ -1,24 +1,16 @@
 import QtQuick
-import "../PanelCuts.js" as Cuts
 
 // A cover in the frame colour that shrinks away behind one thin amber scan line with a soft glow on the revealed
 // side, so the content appears under the line. It runs the way the panel opens: down from a top bar, up for a panel
-// that rises from a bottom bar. Three Rectangles masked to the corner radii, or to the octagon where the frame has
-// cut corners, no shader of its own.
+// that rises from a bottom bar. Three Rectangles masked to the frame's outline, no shader of its own.
 Item {
     id: root
 
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; CornerMask masks the layers to them.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
-    // An octagon frame's corner cut inside `inset` (negative when the inset is deeper than the cut) and the corners that stay square (PanelCuts.js).
-    property real cut: 0
-    property var square: Cuts.none
+    // The frame's outline in the area inside `inset` (OpenFx); CornerMask masks the layers to it.
+    property var frame_outline: []
     // Part of the host contract; the cover is a plain fill and reads no picture.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the line starts at the bottom and travels up.
@@ -41,12 +33,7 @@ Item {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
-        top_left_radius: root.top_left_radius
-        top_right_radius: root.top_right_radius
-        bottom_left_radius: root.bottom_left_radius
-        bottom_right_radius: root.bottom_right_radius
-        cut: root.cut
-        square: root.square
+        outline: root.frame_outline
 
         Rectangle {
             y: root.rises ? 0 : root.revealed

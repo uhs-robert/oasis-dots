@@ -1,5 +1,4 @@
 import QtQuick
-import "../PanelCuts.js" as Cuts
 
 // The frame opens empty and the rows print top to bottom like command output. Each row is covered in the frame colour
 // and wipes in from the left only up to its own last ink (plus 3 px), so a short line is done early and an empty row
@@ -12,14 +11,8 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; CornerMask masks the layers to them.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
-    // An octagon frame's corner cut inside `inset` (negative when the inset is deeper than the cut) and the corners that stay square (PanelCuts.js).
-    property real cut: 0
-    property var square: Cuts.none
+    // The frame's outline in the area inside `inset` (OpenFx); CornerMask masks the layers to it.
+    property var frame_outline: []
     // What draws the frame's content on screen; the ink pass reads it and does not hide it.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the rows print from the bottom up.
@@ -57,11 +50,14 @@ Item {
     visible: root.source_item !== null
 
     // Pass 1: each row's last ink x, one texel per row, read live so content that arrives mid-open is caught.
+    // Not smoothed: the ink pass reads each sample as the one pixel it lands in. Interpolated, a sample just below ink that
+    // ends on a row edge blends with that pixel row at a fractional scale (1.6) and reads the empty row as inked.
     ShaderEffectSource {
         id: picture
         sourceItem: root.source_item
         sourceRect: root.crop
         live: true
+        smooth: false
         visible: false
     }
 
@@ -117,12 +113,7 @@ Item {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
-        top_left_radius: root.top_left_radius
-        top_right_radius: root.top_right_radius
-        bottom_left_radius: root.bottom_left_radius
-        bottom_right_radius: root.bottom_right_radius
-        cut: root.cut
-        square: root.square
+        outline: root.frame_outline
 
         // Pass 3: the covers and the cursor.
         ShaderEffect {
