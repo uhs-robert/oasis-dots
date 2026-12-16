@@ -20,7 +20,7 @@ Item {
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the heads start at the bottom and the edge sweeps up.
     property bool rises: false
-    // An octagon frame's corner cut inside `inset` and the corners that stay square (PanelCuts.js). The outline traces the cut.
+    // An octagon frame's corner cut inside `inset` (negative when the inset is deeper than the cut) and the corners that stay square (PanelCuts.js).
     property real cut: 0
     property var square: Cuts.none
 
@@ -68,13 +68,14 @@ Item {
         const sq = root.square || Cuts.none;
         const pick = (top, bottom) => flip ? bottom : top;
         const cuts = {
-            tl: pick(sq.top_left, sq.bottom_left) ? 0 : root.cut,
-            tr: pick(sq.top_right, sq.bottom_right) ? 0 : root.cut,
-            br: pick(sq.bottom_right, sq.top_right) ? 0 : root.cut,
-            bl: pick(sq.bottom_left, sq.top_left) ? 0 : root.cut
+            tl: pick(sq.top_left, sq.bottom_left) ? 0 : root.edge_cut,
+            tr: pick(sq.top_right, sq.bottom_right) ? 0 : root.edge_cut,
+            br: pick(sq.bottom_right, sq.top_right) ? 0 : root.edge_cut,
+            bl: pick(sq.bottom_left, sq.top_left) ? 0 : root.edge_cut
         };
         const i = root.trace_inset;
-        const rad = v => Math.max(0, v - i);
+        // The radii are the area's; the host's edge is `inset` further out. A square corner (radius 0) stays square.
+        const rad = v => v > 0 ? v + root.inset - i : 0;
         const rtl = rad(pick(root.top_left_radius, root.bottom_left_radius)), rtr = rad(pick(root.top_right_radius, root.bottom_right_radius));
         const rbr = rad(pick(root.bottom_right_radius, root.top_right_radius)), rbl = rad(pick(root.bottom_left_radius, root.top_left_radius));
         const l = i, t = i, r = w - i, b = h - i;
@@ -130,28 +131,24 @@ Item {
         return pts.map(p => Qt.point(p[0], p[1]));
     }
 
-    // How far the cut corners reach in at distance d from the top (or left) edge.
-    function reach(c_start, c_end, d, length) {
-        return Math.max(0, c_start - d, c_end - (length - d));
-    }
+    // The trace runs out at the host's edge, just inside the frame's border, not along the inset screen. The cut
+    // there is the area's cut plus 2 * inset. A frame with no octagon passes exactly 0, which stays 0.
+    readonly property real edge_cut: root.cut === 0 ? 0 : Math.max(0, root.cut + 2 * root.inset)
 
     Item {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
+        // The glow and the edge start above and end below the area while the edge is near either side.
+        clip: true
 
         // The scan edge's distance from the top; the covered side is below it, or above it for a rising panel.
         readonly property real edge_y: root.rises ? area.height * (1 - root.sweep) : area.height * root.sweep
-        readonly property var corner_cuts: ({
-                top_left: root.square && root.square.top_left ? 0 : root.cut,
-                top_right: root.square && root.square.top_right ? 0 : root.cut,
-                bottom_left: root.square && root.square.bottom_left ? 0 : root.cut,
-                bottom_right: root.square && root.square.bottom_right ? 0 : root.cut
-            })
+        readonly property var sq: root.square || Cuts.none
         // The cut corners' reach at the edge line and at the far end of its glow, for the widest of the two.
         readonly property real glow_y: root.rises ? area.edge_y + root.glow_height : area.edge_y - root.glow_height
-        readonly property real trim_left: Math.max(root.reach(corner_cuts.top_left, corner_cuts.bottom_left, area.edge_y, area.height), root.reach(corner_cuts.top_left, corner_cuts.bottom_left, area.glow_y, area.height))
-        readonly property real trim_right: Math.max(root.reach(corner_cuts.top_right, corner_cuts.bottom_right, area.edge_y, area.height), root.reach(corner_cuts.top_right, corner_cuts.bottom_right, area.glow_y, area.height))
+        readonly property real trim_left: Math.max(Cuts.corner_cut(area.sq, true, area.edge_y, root.area_cut, 0, area.height), Cuts.corner_cut(area.sq, true, area.glow_y, root.area_cut, 0, area.height))
+        readonly property real trim_right: Math.max(Cuts.corner_cut(area.sq, false, area.edge_y, root.area_cut, 0, area.height), Cuts.corner_cut(area.sq, false, area.glow_y, root.area_cut, 0, area.height))
         readonly property real cover_start: root.rises ? 0 : Math.floor(area.edge_y)
         readonly property real cover_end: root.rises ? Math.ceil(area.edge_y) : area.height
 
@@ -167,7 +164,7 @@ Item {
             bottomRightRadius: root.rises ? 0 : root.bottom_right_radius
         }
 
-        // The same cover, shaped to the octagon where the frame has cut corners.
+        // The same cover, shaped to the octagon where the area still has cut corners.
         Shape {
             anchors.fill: parent
             visible: root.cut_on && area.cover_end > area.cover_start
@@ -199,50 +196,58 @@ Item {
             height: 2
             color: root.vec_color
         }
+    }
 
-        // The two vector lines: the same outline run clockwise and against it, each to half its length.
-        Shape {
-            id: lines
-            anchors.fill: parent
-            visible: root.progress > 0 && root.line_alpha > 0
-            opacity: root.line_alpha
-            preferredRendererType: Shape.CurveRenderer
-            readonly property var loop: root.outline(area.width, area.height)
-            readonly property var forward: root.partial(lines.loop, root.sweep * 0.5)
-            readonly property var backward: root.partial(lines.loop.slice().reverse(), root.sweep * 0.5)
-            ShapePath {
-                strokeWidth: root.line_width
-                strokeColor: root.vec_color
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                PathPolyline { path: lines.forward }
-            }
-            ShapePath {
-                strokeWidth: root.line_width
-                strokeColor: root.vec_color
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                PathPolyline { path: lines.backward }
-            }
+    // The two vector lines: the same outline run clockwise and against it, each to half its length. They are
+    // drawn over the whole host, so they follow the frame's own octagon and not the inset screen.
+    Shape {
+        id: lines
+        anchors.fill: parent
+        visible: root.progress > 0 && root.line_alpha > 0
+        opacity: root.line_alpha
+        preferredRendererType: Shape.CurveRenderer
+        readonly property var loop: root.outline(root.width, root.height)
+        readonly property var forward: root.partial(lines.loop, root.sweep * 0.5)
+        readonly property var backward: root.partial(lines.loop.slice().reverse(), root.sweep * 0.5)
+        ShapePath {
+            strokeWidth: root.line_width
+            strokeColor: root.vec_color
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: lines.forward }
         }
+        ShapePath {
+            strokeWidth: root.line_width
+            strokeColor: root.vec_color
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: lines.backward }
+        }
+    }
 
-        // A bright dot rides each head until the lines meet.
-        Repeater {
-            model: [lines.forward, lines.backward]
-            Rectangle {
-                required property var modelData
-                readonly property point head: modelData[modelData.length - 1]
-                visible: lines.visible && root.sweep < 1
-                width: 6
-                height: 6
-                radius: 3
-                x: head.x - 3
-                y: head.y - 3
-                color: root.head_color
-                opacity: root.line_alpha
-            }
-        }
+    // A bright dot rides each head until the lines meet.
+    Rectangle {
+        readonly property point head: lines.forward[lines.forward.length - 1]
+        visible: lines.visible && root.sweep < 1
+        width: 6
+        height: 6
+        radius: 3
+        x: head.x - 3
+        y: head.y - 3
+        color: root.head_color
+        opacity: root.line_alpha
+    }
+    Rectangle {
+        readonly property point head: lines.backward[lines.backward.length - 1]
+        visible: lines.visible && root.sweep < 1
+        width: 6
+        height: 6
+        radius: 3
+        x: head.x - 3
+        y: head.y - 3
+        color: root.head_color
+        opacity: root.line_alpha
     }
 }

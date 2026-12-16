@@ -282,7 +282,9 @@ Item {
         bottom_right_radius: Math.max(0, root.inner_bottom_right_radius - step)
         // The octagon's diagonal moves in by the same amount on both axes, so the cut shrinks by twice the offset.
         // OctagonFrame draws its 1.5 px diagonal edge inside the cut, so the area's cut starts that far in along the diagonal (1.5 * sqrt 2); a frame with no octagon has no cut.
-        cut: Math.max(0, (root.drawer ? root.drawer_cut : root.st.frame_octagon > 0 ? root.st.frame_octagon + 1.5 * Math.SQRT2 : 0) - 2 * (step + (root.drawer ? 0 : root.st.frame_border_width)))
+        // It goes negative when the inset is deeper than the cut, so an effect that draws out to the frame can add 2 * inset back; an effect that stays inside the area clamps it at 0.
+        readonly property real frame_cut: root.drawer ? root.drawer_cut : root.st.frame_octagon > 0 ? root.st.frame_octagon + 1.5 * Math.SQRT2 : 0
+        cut: frame_cut > 0 ? frame_cut - 2 * (step + (root.drawer ? 0 : root.st.frame_border_width)) : 0
         square: root.square
     }
 }
