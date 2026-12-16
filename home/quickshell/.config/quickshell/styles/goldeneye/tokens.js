@@ -9,7 +9,6 @@ function overrides(t, ctx) {
         grid_select_art: "goldeneye/GridSelectArt.qml",
         grid_tile_art: ({ tile: "goldeneye/GridOctagon.qml", bt_device: "goldeneye/GridDossier.qml", bt_nearby: "goldeneye/GridScope.qml" }),
         meter_art: ({
-            grid_gauge: "goldeneye/GridGaugeArt.qml",
             grid_gauge_charge: "goldeneye/GridPlates.qml",
             grid_gauge_countdown: "goldeneye/GridDimBar.qml"
         }),
