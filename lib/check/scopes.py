@@ -420,6 +420,7 @@ SHELL_GROUPS = {
         "home/voxcmd/tests/*.sh",
         "home/lazygit/.config/lazygit/lazygit-edit",
         "home/lazygit/tests/*.sh",
+        "home/tmux/.tmux/scripts/repo-session.sh",
         "home/xdg-desktop-portal/.config/*/yazi-wrapper.sh",
         "home/xdg-desktop-portal/tests/*.sh",
         "lib/check/*.sh",
