@@ -246,7 +246,7 @@ ShellRoot {
         scan_scale_zero: { open_effect: "scan", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         scan_hidden: { open_effect: "scan", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         // A chamfered drawer: the host hands the effect the drawer body's outline, or the cover masks to a plain box over the chamfer tips.
-        scan_cut: { open_effect: "scan", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "chamfer", step: 0, cut: 12 }, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        scan_drawer_cut: { open_effect: "scan", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "chamfer", step: 0, cut: 12 }, actions: [[0, "start"]], sample: [140, 450], end: 500 },
         scan_key: { open_effect: "scan", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         // The shipped shimmer kind (280 ms, after the line): the same gates again.
         shimmer_runs: { open_effect: "shimmer", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },

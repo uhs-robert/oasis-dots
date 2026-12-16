@@ -39,11 +39,11 @@ function rounded(w, h, radii, i) {
         corner(i + bl, h - i - bl, bl, 90, 180, i, h - i));
 }
 
-// A positive inset is an area inside the frame's border, so the diagonal keeps its own edge's width clear; at 0 it is the
-// silhouette. The diagonal lies d in from the cut's own line, so its two ends sit 2 * i (the box's inset) off it.
+// A positive inset is an area inside the frame's border: the diagonal keeps its own 1.5 px edge clear however deep the
+// inset, as the effects' cut always did; at 0 it is the silhouette. The diagonal lies d in from the cut's own line.
 function octagon(w, h, cut, sq, i) {
     const c = Math.max(0, Math.min(cut, w / 2, h / 2));
-    const d = i > 0 ? Math.max(i, OCTAGON_EDGE) : 0;
+    const d = i > 0 ? OCTAGON_EDGE : 0;
     return Cuts.octagon(w, h, i, Math.max(0, c + d * Math.SQRT2 - 2 * i), sq);
 }
 

@@ -555,8 +555,8 @@ t("the octagon outline is the octagon the frame draws, with a square corner left
 });
 
 t("the octagon area keeps its diagonal 1.5 px clear and a deep inset leaves a plain box", () => {
-  // Inset 4: the diagonal moves in by 4 px, so each corner's cut is 20 + 4 * sqrt 2 - 2 * 4 long.
-  const area = plain(F.area_outline(shapes.octagon, 4)), k = 20 + 4 * Math.SQRT2 - 8;
+  // Inset 4: the diagonal stays 1.5 px clear, so each corner's cut is 20 + 1.5 * sqrt 2 - 2 * 4 long, as the effects' cut always was.
+  const area = plain(F.area_outline(shapes.octagon, 4)), k = 20 + 1.5 * Math.SQRT2 - 8;
   assert.ok(near(area[0][0], k) && near(area[0][1], 0) && near(area[1][0], W - 8 - k), JSON.stringify(area.slice(0, 2)));
   assert.ok(near(bounds_of(area).x1, W - 8) && near(bounds_of(area).y1, H - 8), "the area is the box inside the inset, from its own origin");
   // Inset 1: the diagonal is the octagon's own 1.5 px line, kept clear of the border.
@@ -591,6 +591,13 @@ t("the chamfer outline is the chamfered frame's fill, and an inset moves its dia
   assert.ok(F.is_box(bar), "square bottom corners leave a box");
   const inner = plain(F.fill_outline(shapes.chamfer, 3));
   assert.ok(near(inner[3][0], W - 3 - (12 - 3 * (2 - Math.SQRT2))) && near(inner[3][1], H - 3), JSON.stringify(inner[3]));
+});
+
+t("a popup that squares its top keeps square top corners in the area, rounded bottom ones (inner radii plus the border)", () => {
+  const bw = 1, shape = { kind: "round", w: W, h: H, radii: { top_left: 0 + bw, top_right: 0 + bw, bottom_right: 12 + bw, bottom_left: 12 + bw } };
+  const area = plain(F.area_outline(shape, 4));
+  assert.deepStrictEqual(area[0], [0, 0], "the top left is a corner of the area");
+  assert.ok(area.some(p => near(Math.hypot(p[0] - 9, p[1] - (H - 8 - 9)), 9, 1e-6)), "the bottom radius is the inner 12 less the 3 px step");
 });
 
 t("the rounded outline follows each corner's own radius, clamped to the box, and shrinks concentrically", () => {
@@ -659,7 +666,7 @@ t("StyledFrame builds the outline from the frame it draws and hands it to the ho
   assert.match(open_fx, /\n\s+frame_outline: root\.open_outline\n/);
   assert.match(open_fx, /anchors\.margins: root\.drawer \? 0 : root\.st\.frame_border_width/);
   for (const kind of ["drawer", "visor", "slant", "octagon", "chamfer", "round"]) assert.match(frame, new RegExp('kind: "' + kind + '"'), kind + " has a shape");
-  assert.match(frame, /top_left: root\.top_left_radius, top_right: root\.top_right_radius, bottom_right: root\.bottom_right_radius, bottom_left: root\.bottom_left_radius/, "the rounded shape takes the outer radii the fill rectangle draws");
+  assert.match(frame, /top_left: root\.inner_top_left_radius \+ bw, top_right: root\.inner_top_right_radius \+ bw, bottom_right: root\.inner_bottom_right_radius \+ bw, bottom_left: root\.inner_bottom_left_radius \+ bw/, "the rounded shape takes the inner radii the effects always rounded to, plus the border");
   assert.match(read("ui/frames/OpenFx.qml"), /property: "frame_outline"[^\n]*root\.item\.hasOwnProperty\("frame_outline"\)/);
   assert.match(read("ui/frames/VisorGlass.qml"), /Cuts\.visor_metrics/, "the visor pane and its outline share their sizes");
 });
