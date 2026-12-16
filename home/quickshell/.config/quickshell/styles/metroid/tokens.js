@@ -2,6 +2,8 @@
 
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_select_art: "metroid/GridSelectArt.qml",
         workspace_art: "doors",
         open_effect: "band",
         level_layout: "visor",
@@ -19,6 +21,7 @@ function overrides(t, ctx) {
         // Meta and hint text at full size; the smallest labels stay a step down.
         type_scale: ({ "-1": 0, "-2": 0, "-3": -3, "-4": -3, "-5": -4, "-7": -5, "-8": -5 }),
         footer_size: 16,
+        grid_footer_size: 13,
         whichkey_size: 16,
         number_font: "Orbitron",
         rounded: true,

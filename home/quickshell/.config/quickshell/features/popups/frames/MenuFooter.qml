@@ -20,11 +20,14 @@ Item {
     // Off for a hint line inside a pane, which has its own rule and keeps showing while the popup searches.
     property bool ruled: true
     property bool follows_search: true
-    readonly property int text_px: root.st.footer_size > 0 ? root.st.footer_size : root.st.fs(-4)
-    readonly property int small_px: root.st.footer_size > 0 ? root.st.footer_size : root.st.fs(-5)
+    // The six grid popups may set their own hint size (grid_footer_size); every other popup keeps footer_size.
+    readonly property bool in_grid: Style.grid && !!root.popup && ["start", "clock", "volume", "battery", "system", "bluetooth"].indexOf(root.popup.popup_name) >= 0
+    readonly property real footer_px: root.in_grid && Style.grid_footer_size > 0 ? Style.grid_footer_size : root.st.footer_size
+    readonly property int text_px: root.footer_px > 0 ? root.footer_px : root.st.fs(-4)
+    readonly property int small_px: root.footer_px > 0 ? root.footer_px : root.st.fs(-5)
     // Between hints: the Flow's own spacing, except in a wrapping centered line, where each hint carries its right gap
     // so the Flow's spacing can't also push the wrapped lines apart.
-    readonly property int hint_gap: root.st.footer_separator === "" ? (root.st.footer_size > 0 ? Math.round(root.text_px * 1.8) : 10) : 0
+    readonly property int hint_gap: root.st.footer_separator === "" ? (root.footer_px > 0 ? Math.round(root.text_px * 1.8) : 10) : 0
     readonly property int line_gap: root.wrap_centered ? Math.max(2, Math.round(root.text_px * 0.3)) : 0
     readonly property bool arrows: root.st.footer_arrow !== ""
     // Tabs that show their number already teach "1-N select".
@@ -135,7 +138,7 @@ Item {
                 required property int index
                 rightPadding: root.wrap_centered ? root.hint_gap : 0
                 bottomPadding: root.line_gap
-                spacing: root.st.footer_size > 0 && !root.arrows ? Math.round(root.text_px * 0.75) : 4
+                spacing: root.footer_px > 0 && !root.arrows ? Math.round(root.text_px * 0.75) : 4
 
                 // Styles with no drawn cap keep the bare key text, or the footer_key_bg box, they always had.
                 KeyBadge {

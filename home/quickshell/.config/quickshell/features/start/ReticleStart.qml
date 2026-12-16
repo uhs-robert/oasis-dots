@@ -82,7 +82,7 @@ ReticleSystemBody {
                         visible: root.hints[launch.index] !== ""
                         text: Style.grid_cased(root.hints[launch.index] || "")
                         color: launch.inverted ? Style.selection_fg : Style.text_muted
-                        font.family: Style.number_font
+                        font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_tracking / 2
                     }

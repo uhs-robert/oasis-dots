@@ -31,7 +31,7 @@ ColumnLayout {
             text: Style.grid_cased(Qt.formatDate(root.popup.title_now, "ddd MMM dd") + " / " + (Timezones.abbrevs[Timezones.index] || ""))
             elide: Text.ElideRight
             color: Style.text_muted
-            font.family: Style.number_font
+            font.family: Style.grid_label_font
             font.pixelSize: Style.fs(-3)
             font.letterSpacing: Style.grid_tracking
         }
@@ -63,12 +63,12 @@ ColumnLayout {
                 readonly property bool active: index === Timezones.index
 
                 text: Style.grid_cased(Timezones.abbrevs[index] || "...")
-                color: active ? Style.chip_active_fg : Style.chip_fg
+                color: active ? Style.chip_active_fg : Style.chip_fg.a > 0 ? Style.chip_fg : Style.pal.secondary
                 leftPadding: Math.round(Style.px(10))
                 rightPadding: Math.round(Style.px(10))
                 topPadding: Math.round(Style.px(5))
                 bottomPadding: Math.round(Style.px(5))
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-3)
                 font.letterSpacing: Style.grid_tracking / 2
 

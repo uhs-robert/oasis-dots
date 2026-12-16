@@ -16,6 +16,9 @@ function overrides(t, ctx) {
     const accent_top = Qt.tint(t.theme_primary_light, Qt.alpha(t.theme_primary, 0.82));
     const accent = t.theme_primary_strong;
     return {
+        grid_layout: "grid",
+        grid_label_font: "Geist",
+        meter_art: ({ grid_gauge: "modern/GridGaugeArt.qml" }),
         text_muted: t3,
         text_dim: t2,
         text_fg: t1,
@@ -26,6 +29,7 @@ function overrides(t, ctx) {
         font_size: t.popup_font_size + 1,
         type_scale: ({ "-1": 0, "-2": 0, "-3": -3, "-4": -3, "-5": -4, "-7": -5, "-8": -5 }),
         footer_size: 16,
+        grid_footer_size: 14,
         whichkey_size: 16,
         number_font: "Geist Mono",
         mono_font: "Geist Mono",

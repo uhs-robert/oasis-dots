@@ -77,7 +77,7 @@ Item {
                 visible: root.tag_text !== ""
                 text: Style.grid_cased(root.tag_text)
                 color: Style.text_dim
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-4)
                 font.letterSpacing: Style.grid_tracking / 2
             }
@@ -86,7 +86,7 @@ Item {
                 visible: root.value_text !== ""
                 text: Style.grid_cased(root.value_text)
                 color: root.fg
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(2)
             }
         }
@@ -104,7 +104,7 @@ Item {
             visible: root.foot_text !== ""
             text: Style.grid_cased(root.foot_text)
             color: Style.text_dim
-            font.family: Style.number_font
+            font.family: Style.grid_label_font
             font.pixelSize: Style.fs(-5)
             font.letterSpacing: Style.grid_tracking / 2
         }
@@ -127,7 +127,7 @@ Item {
                     Text {
                         text: Style.grid_cased(tick.modelData)
                         color: Style.text_dim
-                        font.family: Style.number_font
+                        font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_tracking / 2
                     }

@@ -51,7 +51,7 @@ Item {
                     visible: root.day_count === 0
                     text: Style.grid_cased(!root.popup.agenda_on ? "Calendar not set up" : CalendarState.is_synced(root.popup.selected) ? "No events" : "Not synced")
                     color: Style.text_dim
-                    font.family: Style.number_font
+                    font.family: Style.grid_label_font
                     font.pixelSize: Style.fs(-3)
                     font.letterSpacing: Style.grid_tracking
                 }
@@ -91,7 +91,7 @@ Item {
                                 Layout.preferredWidth: Math.round(Style.px(52))
                                 text: row.modelData.all_day ? Style.grid_cased("All day") : TimeFormat.format(Timezones.shift(new Date(row.modelData.start_ms)))
                                 color: row.inverted ? Style.selection_fg : row.live ? Style.pal.today : Style.text_muted
-                                font.family: Style.number_font
+                                font.family: Style.grid_label_font
                                 font.pixelSize: Style.fs(-3)
                             }
 
@@ -123,7 +123,7 @@ Item {
                 visible: root.day_count > root.first_row + root.agenda_rows
                 text: Style.grid_cased("+" + (root.day_count - root.first_row - root.agenda_rows) + " more")
                 color: Style.text_muted
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-5)
                 font.letterSpacing: Style.grid_tracking / 2
             }
@@ -142,7 +142,7 @@ Item {
             Text {
                 text: Style.grid_cased(Qt.formatDate(new Date(root.popup.view_year, root.popup.view_month, 1), "MMMM yyyy"))
                 color: Style.text_muted
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-4)
                 font.letterSpacing: Style.grid_tracking
             }
@@ -161,7 +161,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: Style.grid_cased(modelData)
                         color: Style.text_muted
-                        font.family: Style.number_font
+                        font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_tracking / 2
                     }

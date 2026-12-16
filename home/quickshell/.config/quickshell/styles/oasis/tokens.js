@@ -11,6 +11,9 @@ function overrides(t, ctx) {
     const well = Qt.alpha(t.bg_crust, 0.55);
     const t2 = Qt.tint(t.fg_core, Qt.alpha(t.theme_primary_light, 0.28));
     return {
+        grid_layout: "grid",
+        grid_select_art: "oasis/GridSelectArt.qml",
+        meter_art: ({ grid_gauge: "oasis/GridGaugeArt.qml" }),
         workspace_art: "constellation",
         bar_clock_layout: "horizon",
         weather_header: "oasis",
@@ -104,6 +107,7 @@ function overrides(t, ctx) {
         bar_meeting_marker: "twinkle_star",
         whichkey_size: 16,
         footer_size: 16,
+        grid_footer_size: 13,
         bar_side_bg: t.bg_core,
         bar_center_bg: t.bg_core,
         bar_fg: t2,

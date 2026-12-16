@@ -90,7 +90,7 @@ Flickable {
                 Layout.preferredWidth: 1
                 dashed: slot.modelData.kind === "empty"
                 // The state words are the keys label_color matches, in caps; a style without label_caps shows them in sentence case.
-                label: Style.label_caps ? slot.state_text : slot.state_text.charAt(0) + slot.state_text.slice(1).toLowerCase()
+                label: Style.grid_upper ? slot.state_text : slot.state_text.charAt(0) + slot.state_text.slice(1).toLowerCase()
                 label_color: root.label_color(slot.state_text)
                 name: slot.device ? slot.device.name : slot.modelData.text
                 mark: slot.device && slot.device.paired && slot.device.trusted ? "\u{f0565}" : ""
@@ -119,7 +119,7 @@ Flickable {
                     Text {
                         text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : Style.grid_cased("No battery")
                         color: slot.muted
-                        font.family: Style.number_font
+                        font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-4)
                         font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : Style.grid_tracking * 0.75
                     }
@@ -148,7 +148,7 @@ Flickable {
             Text {
                 text: Style.grid_cased(root.scanning ? "Nearby / scanning" : "Nearby")
                 color: Style.text_muted
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-5)
                 font.letterSpacing: Style.grid_tracking
             }

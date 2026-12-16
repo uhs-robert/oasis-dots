@@ -6,6 +6,10 @@ function overrides(t, ctx) {
     const vec_d = Qt.alpha(vec, 0.4);
     const lock = t.theme_label;
     return {
+        grid_layout: "grid",
+        grid_width_scale: 1.12,
+        grid_select_art: "tie/GridSelectArt.qml",
+        meter_art: ({ grid_gauge: "tie/GridGaugeArt.qml" }),
         wait_anim: "comms",
         open_effect: "vector",
         dir_anim: "scramble",

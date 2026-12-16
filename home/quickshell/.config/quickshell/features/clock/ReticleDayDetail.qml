@@ -56,7 +56,7 @@ ColumnLayout {
                         Layout.preferredWidth: Math.round(Style.px(54))
                         text: Style.grid_cased(line.modelData.label)
                         color: Style.text_muted
-                        font.family: Style.number_font
+                        font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_tracking
                     }

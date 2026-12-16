@@ -7,6 +7,7 @@ import "../frames/Corners.js" as Corners
 // The box behind a grid popup's tile (the tray cell, a reading, a slot, a calendar day, a launch row): the style's own
 // border, corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset), with the
 // selection fill and accent edge when `picked`. Draws only the box; the caller lays its content over it and handles the pointer.
+// A style may name a `grid_select_art` widget ("<style>/<File>.qml", given this tile as `tile`) that draws over the picked tile.
 // `small` is a box inside a tile (a glyph box, a key cap): a one pixel line, no ring, and the corner radius capped to the box.
 // `plain` is the square one pixel Reticle box in any style, for a tile drawn outside the grid popups (an overview slot, a launcher card).
 Item {
@@ -64,6 +65,14 @@ Item {
                 PathPolyline { path: root.outline }
             }
         }
+    }
+
+    // A style's own mark on the picked tile (a bar, brackets, a hand), named by grid_select_art; none draws nothing extra.
+    Loader {
+        anchors.fill: parent
+        active: root.picked && !root.small && !root.plain && Style.grid_select_art !== ""
+        source: StyleArt.widget_url(Style.grid_select_art)
+        onLoaded: item.tile = root
     }
 
     FrameInset {
