@@ -153,7 +153,11 @@ unsetopt BEEP
 
 # Install fzf if available
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
-export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --preview 'bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview"
+# Vim-style modes. Pickers start in INSERT so typing works at once. The normal keys start
+# unbound (start:unbind) and are rebound only after esc, so they never eat query text.
+_fzf_normal_keys='j,k,g,G,i,/,q,ctrl-d,ctrl-u'
+export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label=' INSERT ' --preview 'bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview --bind='start:unbind($_fzf_normal_keys)' --bind='esc:hide-input+change-border-label( NORMAL )+rebind($_fzf_normal_keys)' --bind='i,/:show-input+change-border-label( INSERT )+unbind($_fzf_normal_keys)' --bind='j:down,k:up,g:first,G:last,ctrl-d:half-page-down,ctrl-u:half-page-up,q:abort'"
+unset _fzf_normal_keys
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 f(){ local file; file="$(fzf)" && [[ -n $file ]] && "${EDITOR:-nvim}" -- "$file"; }
 
