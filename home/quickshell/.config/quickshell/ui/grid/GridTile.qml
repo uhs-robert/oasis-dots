@@ -8,7 +8,7 @@ import "../frames/Corners.js" as Corners
 // border, corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset), with the
 // selection fill and accent edge when `picked`. Draws only the box; the caller lays its content over it and handles the pointer.
 // A style may name a `grid_select_art` widget ("<style>/<File>.qml", given this tile as `tile`) that draws over the picked tile;
-// its `inset` property is the room it takes at the left (a cursor), which callers add to their content margin (cursor_room).
+// its `cursor_room` property is the room it takes at the left (a cursor), which callers add to their content margin.
 // A style may also name tile art by `kind` (grid_tile_art) that draws the box in place of the border and fill.
 // The caller hands the tile its `label` and `key`; the tile draws them only when the style sets them into the top border
 // (grid_label_place "border", see label_in_border), and the caller then leaves its own label and key out.
@@ -58,11 +58,11 @@ Item {
     readonly property string art: root.small || root.plain ? "" : Style.grid_tile_art[root.kind] || Style.grid_tile_art.tile || ""
     readonly property bool label_in_border: Style.grid_label_place === "border" && !root.small && !root.plain
     // The select art's left room while it is drawn; 0 when the style's art declares none.
-    readonly property real cursor_room: select_art.status === Loader.Ready && select_art.item.inset > 0 ? select_art.item.inset : 0
+    readonly property real cursor_room: select_art.status === Loader.Ready && select_art.item.cursor_room > 0 ? select_art.item.cursor_room : 0
 
     Loader {
         anchors.fill: parent
-        active: root.art !== ""
+        active: root.art !== "" && root.visible
         source: StyleArt.widget_url(root.art)
         onLoaded: item.tile = root
     }
@@ -143,6 +143,7 @@ Item {
     BorderText {
         x: root.width - width - Math.round(Style.px(8)) - root.ring
         text: root.key === "" ? "" : Style.chip_brackets ? "[" + root.key + "]" : root.key
-        ink: root.picked ? root.line_color : Style.text_accent
+        // A caller's repainted line (Power Off's red edge) colors the key too.
+        ink: root.picked || !Qt.colorEqual(root.line_color, root.base_line) ? root.line_color : Style.text_accent
     }
 }

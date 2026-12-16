@@ -297,7 +297,7 @@ var tokens = [
     tok("tab_active_shade", "color", "transparent", "Top colors of vertical gradients into tab_active_bg (raised active tabs and chips) and selection_bg (selected rows)."),
     tok("tab_key_plain", "bool", false, "Tab jump keys as bare digits instead of badges."),
     tok("title_status", "bool", false, "The popup's live title value at the right of its title (in the border under border_title)."),
-    tok("title_status_place", "string", "", 'Where the live title value sits: "" at the right end (hidden on a style with a title_readout), "readout" in the title_readout\'s slot while there is a value, "badge" left of the style\'s title badge (the ps2 ANALOG light).'),
+    tok("title_status_place", "string", "", 'Where the live title value sits: "" at the right end (hidden on a style with a title_readout), "readout" in the title_readout\'s slot while there is a value. The value always stays left of a style\'s title badge (the ps2 ANALOG light).'),
     tok("chip_fg", "color", "transparent", "Action chip text; transparent keeps theme_secondary."),
     tok("bar_capsule", "int", 0, "How far a capsule island (bar_island_shape \"capsule\") sits inside the bar's top and ends, resting on its bottom edge; 0 under every other shape.", {via: "bar"}),
     tok("bar_capsule_pad", "int", 0, "", {via: "bar"}),

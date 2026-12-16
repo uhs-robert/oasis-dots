@@ -39,6 +39,7 @@ Item {
             }
 
             ReticleSectionLabel {
+                in_grid: true
                 label: Qt.formatDate(root.popup.selected, "ddd MMM d") + " / " + root.day_count + (root.day_count === 1 ? " event" : " events") + (CalendarState.error !== "" ? " / sync error" : "")
             }
 
@@ -255,6 +256,7 @@ Item {
             spacing: Math.round(Style.px(10))
 
             ReticleSectionLabel {
+                in_grid: true
                 label: "Event"
             }
 

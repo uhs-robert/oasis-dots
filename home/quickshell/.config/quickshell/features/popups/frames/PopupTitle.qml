@@ -105,11 +105,11 @@ Item {
     }
 
     // Plain sentence-case titles carry the live title value at the right, like a status line.
-    // title_status_place "badge" moves it left of the style's title badge.
+    // It moves left of the style's title badge where one loads.
     Text {
         visible: root.has_title && !root.banded && root.title_status && !root.st.border_title && root.st.title_readout === "" && root.title_value !== "" && title_tab.x + title_tab.width + 12 <= parent.width - anchors.rightMargin - implicitWidth
         anchors.right: parent.right
-        anchors.rightMargin: title_readout.anchors.rightMargin + 4 + (root.st.title_status_place === "badge" && title_badge.item ? title_badge.width + 10 : 0)
+        anchors.rightMargin: title_readout.anchors.rightMargin + 4 + (title_badge.item ? title_badge.width + 10 : 0)
         y: title_tab.y + (title_tab.height - height) / 2
         text: root.title_value
         color: root.st.text_muted

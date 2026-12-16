@@ -41,6 +41,7 @@ ReticleSystemBody {
     }
 
     ReticleSectionLabel {
+        in_grid: true
         label: "Actions"
     }
 

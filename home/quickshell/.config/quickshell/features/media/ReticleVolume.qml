@@ -155,6 +155,7 @@ ReticleSystemBody {
 
             ReticleSectionLabel {
                 id: devices_label
+                in_grid: true
                 visible: root.device_indices.length > 0
                 label: "Devices"
             }
@@ -176,7 +177,6 @@ ReticleSystemBody {
                         id: card
                         in_grid: true
                         required property int modelData
-                        required property int index
                         readonly property var row: root.rows[modelData]
                         readonly property bool is_out: row.type === "sink_device"
                         readonly property bool is_default: root.is_default(row)
@@ -186,7 +186,7 @@ ReticleSystemBody {
                         name: root.row_label(row)
                         key: root.row_key(modelData)
                         kind: "device"
-                        index: card.index
+                        index: root.device_indices.indexOf(card.modelData)
                         selected: root.selected === modelData
                         onClicked: {
                             root.picked(modelData);
@@ -217,6 +217,7 @@ ReticleSystemBody {
 
             ReticleSectionLabel {
                 id: apps_label
+                in_grid: true
                 label: "Apps"
             }
 
