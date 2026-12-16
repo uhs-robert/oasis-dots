@@ -72,10 +72,11 @@ install_devtool_coderabbit() {
 
 # gh-dash is a gh extension, not a package, and `gh extension install` needs a logged-in gh. A fresh machine is
 # usually not logged in yet during install, so that case prints the two commands instead of failing the install.
+# Every handled failure returns 0: install.sh runs under set -e, so a nonzero here would stop the whole install.
 install_devtool_gh_dash() {
   if ! command -v gh &>/dev/null; then
     warn "gh-dash needs the GitHub CLI (gh), skipping"
-    return 1
+    return 0
   fi
   if [[ $(gh extension list 2>/dev/null) == *dlvhdr/gh-dash* ]]; then
     warn "gh-dash already present, skipping"
@@ -87,8 +88,8 @@ install_devtool_gh_dash() {
   fi
   info "Installing gh-dash..."
   if ! gh extension install dlvhdr/gh-dash; then
-    warn "gh-dash install failed"
-    return 1
+    warn "gh-dash install failed, run: gh extension install dlvhdr/gh-dash"
+    return 0
   fi
   success "gh-dash installed, open it with: gh dash"
 }

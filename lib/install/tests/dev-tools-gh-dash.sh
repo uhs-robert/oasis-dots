@@ -46,13 +46,15 @@ STUB
 }
 installs() { [[ -f "$scratch/gh.log" ]] && awk '/extension install/ { n++ } END { print n + 0 }' "$scratch/gh.log" || echo 0; }
 
-# Only the stub dir is on PATH while the picker runs, so command -v cannot find a real gh.
-run_picker() { PATH="$stubs" install_dev_tools 2>&1; }
+# Only the stub dir is on PATH while the picker runs, so command -v cannot find a real gh. The picker runs under
+# set -e, as install.sh runs it, and "continued" proves a handled failure did not stop the install.
+run_picker() { (set -e; PATH="$stubs" install_dev_tools; echo continued) 2>&1; }
 
 OPT_YES=0
 new_case 'no gh is skipped'
 out=$(run_picker)
 check grep -q 'needs the GitHub CLI' <<<"$out"
+check grep -qx continued <<<"$out"
 
 new_case 'already installed is skipped'
 has_gh
@@ -81,6 +83,7 @@ touch "$scratch/gh_logged_in" "$scratch/gh_install_fails"
 out=$(run_picker)
 check grep -q 'install failed' <<<"$out"
 check test -z "$(grep -F 'gh-dash installed' <<<"$out")"
+check grep -qx continued <<<"$out"
 
 new_case 'picker lists gh-dash'
 check grep -qx gh-dash < <(read_ini_section devtools.ini TOOLS)
