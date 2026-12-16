@@ -4,6 +4,17 @@
 // The pause watch for every popup: tinted from the palette, or the classic fixed colours (the watch_colors option).
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_label_font: Watch.mono_font,
+        grid_select_art: "goldeneye/GridSelectArt.qml",
+        grid_tile_art: ({ tile: "goldeneye/GridOctagon.qml", bt_device: "goldeneye/GridDossier.qml", bt_nearby: "goldeneye/GridScope.qml" }),
+        meter_art: ({
+            grid_gauge: "goldeneye/GridGaugeArt.qml",
+            grid_gauge_charge: "goldeneye/GridPlates.qml",
+            grid_gauge_countdown: "goldeneye/GridDimBar.qml"
+        }),
+        grid_clock_art: "goldeneye/GridClockArt.qml",
+        title_status_place: "readout",
         osd_layout: "watch",
         workspace_art: "dial",
         wait_anim: "transmission",

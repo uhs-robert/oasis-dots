@@ -6,6 +6,15 @@ function overrides(t, ctx) {
         const [g0, g1, g2, g3] = shades;
         return Object.assign({}, ctx.defaults, {
             device_model: model,
+            grid_layout: "grid",
+            grid_select_art: "gameboy/GridSelectArt.qml",
+            meter_art: ({ grid_gauge: "gameboy/GridGaugeArt.qml" }),
+            // Start is 372 wide against the reticle's 348 so POWER OFF fits its tile in the 8px font.
+            grid_widths: ({ start: 372 }),
+            grid_caps: true,
+            grid_caps_scope: "all",
+            grid_label_font: "Silkscreen",
+            grid_number_cap: 16,
             wait_anim: "exclaim",
             open_effect: "wipe",
             dir_anim: "stepped",
