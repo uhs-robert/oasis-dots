@@ -29,6 +29,8 @@ ShellRoot {
         property color frame_color: "#070A0E"
         property color accent_color: "#7FA3C9"
         property color frame_border_color: "#4D7FA3C9"
+        // SyncFx takes shade_2, or accent_color where shade_2 is clear.
+        property color shade_2: "transparent"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
@@ -48,10 +50,19 @@ ShellRoot {
         anim_scale: root.plan.anim_scale === undefined ? 1 : root.plan.anim_scale
     }
 
+    // The frame's content layer, which an effect that reads the picture takes as its source.
+    Rectangle {
+        id: content_stub
+        width: 354
+        height: 500
+        color: "#223344"
+    }
+
     // Wired as StyledFrame wires it.
     OpenFx {
         id: host
         st: st
+        source_item: content_stub
         registry: root.registry
         progress: lockon.open_progress
         running: lockon.fx_running
@@ -170,6 +181,13 @@ ShellRoot {
         band_scale_zero: { open_effect: "band", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         band_hidden: { open_effect: "band", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         band_key: { open_effect: "band", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped sync kind (300 ms, after the line): the same gates again.
+        sync_runs: { open_effect: "sync", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        sync_drawer: { open_effect: "sync", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        sync_battery: { open_effect: "sync", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        sync_scale_zero: { open_effect: "sync", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        sync_hidden: { open_effect: "sync", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        sync_key: { open_effect: "sync", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
