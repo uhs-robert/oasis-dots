@@ -142,6 +142,16 @@ def judge_fx_runs(samples):
     )
 
 
+# The settle scenarios bind a content layer offset by (10, 5) and a host inset of 12, so the crop is the host's
+# 354 by 500 rectangle inside the inset, in the content layer's coordinates.
+SETTLE_CROP = [2, 7, 330, 476]
+
+
+def judge_settle_runs(samples):
+    mid = sample(samples, 140)
+    return judge_fx_runs_at(20, 140, 450)(samples) + expect("crop is the content area inside the inset", mid["crop"] == SETTLE_CROP, mid)
+
+
 def judge_fx_runs_at(early_at, mid_at, rest_at):
     def judge(samples):
         early, mid, end = sample(samples, early_at), sample(samples, mid_at), sample(samples, rest_at)
@@ -272,7 +282,7 @@ SCENARIOS = {
     "sync_scale_zero": judge_fx_rests([50, 300]),
     "sync_hidden": judge_fx_rests([50, 300]),
     "sync_key": judge_fx_out(60, [150, 500]),
-    "settle_runs": judge_fx_runs_at(20, 140, 450),
+    "settle_runs": judge_settle_runs,
     "settle_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
     "settle_battery": judge_fx_rests([100, 300]),
     "settle_scale_zero": judge_fx_rests([50, 300]),
