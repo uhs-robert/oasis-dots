@@ -20,6 +20,13 @@ const by_style = {
     reticle: "trace"
 };
 
+// TEMPORARY: the kind Reticle's startup and style change play, set by `transition use` for the mock review.
+let reticle_kind = "trace";
+
+function use_reticle(kind) {
+    reticle_kind = kind;
+}
+
 // [cover, reveal] in ms: the old look is covered, the style swaps, then the new one is revealed.
 const durations = {
     fade: [200, 300],
@@ -35,6 +42,9 @@ const durations = {
     iris: [400, 500],
     grid: [300, 450],
     trace: [350, 500],
+    lockon: [200, 1300],
+    vector: [200, 1300],
+    ranging: [200, 1300],
     cursor: [300, 400],
     sunrise: [400, 600]
 };
@@ -44,6 +54,7 @@ const texture_kinds = ["fade", "blur", "crt", "flash", "palette", "mosaic", "fli
 
 function kind_for(name) {
     if (name in durations) return name;
+    if (name === "reticle") return reticle_kind;
     return by_style[name] || "fade";
 }
 

@@ -176,6 +176,7 @@ Every function the shell exposes, with its typed signature and, where an action 
 | `submap_hints` | `selection(json: string): string` |  |
 | `submap_hints` | `clear(generation: string): void` |  |
 | `transition` | `play(name: string): void` |  |
+| `transition` | `use(kind: string): void` |  |
 | `weather` | `preview(name: string): string` |  |
 | `weather` | `previewing(): string` |  |
 | `zoom` | `start(): void` |  |
