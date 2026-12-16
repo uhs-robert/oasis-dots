@@ -252,13 +252,13 @@ ShellRoot {
         shimmer_scale_zero: { open_effect: "shimmer", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         shimmer_hidden: { open_effect: "shimmer", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         shimmer_key: { open_effect: "shimmer", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
-        // The shipped cursor_box kind (290 ms, after the line): the same gates again.
-        cursor_box_runs: { open_effect: "cursor_box", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
-        cursor_box_drawer: { open_effect: "cursor_box", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
-        cursor_box_battery: { open_effect: "cursor_box", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
-        cursor_box_scale_zero: { open_effect: "cursor_box", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
-        cursor_box_hidden: { open_effect: "cursor_box", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
-        cursor_box_key: { open_effect: "cursor_box", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped print kind (290 ms, after the line): the same gates again.
+        print_runs: { open_effect: "print", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        print_drawer: { open_effect: "print", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        print_battery: { open_effect: "print", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        print_scale_zero: { open_effect: "print", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        print_hidden: { open_effect: "print", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        print_key: { open_effect: "print", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]

@@ -21,7 +21,7 @@ var rows = {
     vector: { file: "VectorFx.qml", ms: 300, drawer: true, at_open: false },
     scan: { file: "AmberFx.qml", ms: 280, drawer: true, at_open: false },
     shimmer: { file: "ShimmerFx.qml", ms: 280, drawer: true, at_open: false },
-    cursor_box: { file: "CursorBoxFx.qml", ms: 290, drawer: true, at_open: false }
+    print: { file: "PrintLinesFx.qml", ms: 290, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {

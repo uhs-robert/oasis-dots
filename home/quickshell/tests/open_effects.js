@@ -370,15 +370,16 @@ t("the shimmer kind is registered after the accent line, plays in drawers, and O
   assert.doesNotMatch(fx, /Animation|Timer/);
 });
 
-t("the cursor_box kind is registered after the accent line, plays in drawers, and terminal sets it", () => {
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.cursor_box)), { file: "CursorBoxFx.qml", ms: 290, drawer: true, at_open: false });
-  assert.match(style, /open_effect: \{[^}]*cursor_box: "Cursor box draw"/);
-  assert.match(read("styles/terminal/tokens.js"), /open_effect: "cursor_box"/);
-  const fx = read("ui/frames/open/CursorBoxFx.qml");
-  assert.match(fx, /component Stroke/);
-  assert.match(fx, /property real border_width: 0/, "the host border width is declared");
-  assert.doesNotMatch(fx, /screen_frame_panes/, "Style does not export the pane pair");
-  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt/);
+t("the print kind is registered after the accent line, plays in drawers, and terminal sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.print)), { file: "PrintLinesFx.qml", ms: 290, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*print: "Print lines"/);
+  assert.match(read("styles/terminal/tokens.js"), /open_effect: "print"/);
+  const fx = read("ui/frames/open/PrintLinesFx.qml");
+  assert.match(fx, /Repeater/);
+  assert.match(fx, /Cuts\.octagon/);
+  assert.match(fx, /maskSource: shape_source/, "the rows are masked to the corner radii");
+  assert.match(fx, /root\.rises/);
+  assert.doesNotMatch(fx, /ShaderEffect\b|Animation|Timer|Canvas/);
 });
 
 let failed = 0;

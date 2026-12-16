@@ -56,7 +56,7 @@ def run_qs(scenario, root_dir):
     shutil.copy(os.path.join(QS, "ui/frames/open/AmberFx.qml"), os.path.join(cfg, "ui", "frames", "open", "AmberFx.qml"))
     for name in ("ShimmerFx.qml", "shimmer.frag.qsb"):
         shutil.copy(os.path.join(QS, "ui/frames/open", name), os.path.join(cfg, "ui", "frames", "open", name))
-    shutil.copy(os.path.join(QS, "ui/frames/open/CursorBoxFx.qml"), os.path.join(cfg, "ui", "frames", "open", "CursorBoxFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/PrintLinesFx.qml"), os.path.join(cfg, "ui", "frames", "open", "PrintLinesFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -330,12 +330,12 @@ SCENARIOS = {
     "shimmer_scale_zero": judge_fx_rests([50, 300]),
     "shimmer_hidden": judge_fx_rests([50, 300]),
     "shimmer_key": judge_fx_out(60, [150, 500]),
-    "cursor_box_runs": judge_fx_runs_at(20, 140, 450),
-    "cursor_box_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
-    "cursor_box_battery": judge_fx_rests([100, 300]),
-    "cursor_box_scale_zero": judge_fx_rests([50, 300]),
-    "cursor_box_hidden": judge_fx_rests([50, 300]),
-    "cursor_box_key": judge_fx_out(60, [150, 500]),
+    "print_runs": judge_fx_runs_at(20, 140, 450),
+    "print_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "print_battery": judge_fx_rests([100, 300]),
+    "print_scale_zero": judge_fx_rests([50, 300]),
+    "print_hidden": judge_fx_rests([50, 300]),
+    "print_key": judge_fx_out(60, [150, 500]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
@@ -354,7 +354,7 @@ SCENARIOS = {
 # Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
 # read an effect's own bindings, so a binding that fails on a missing token would otherwise pass. Add a kind's prefix
 # here once the fixture's st carries every token that kind reads.
-STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_", "scan_", "shimmer_", "cursor_box_")
+STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_", "scan_", "shimmer_", "print_")
 EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+(Fx\.qml|\.frag).*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot )|(TypeError|ReferenceError|Cannot ).*ui/frames/open/\w+(Fx\.qml|\.frag)|OpenFx\.qml.*does not exist")
 
 
