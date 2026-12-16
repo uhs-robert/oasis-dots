@@ -26,6 +26,15 @@ Item {
 
     Component.onCompleted: if (Transitions.intro) root.hold_intro()
 
+    // The item can still be empty when the intro flag arrives, and play() skips an empty item, so the bar would show
+    // until the reveal. Hold again once both sides have a size.
+    function hold_when_sized() {
+        if (Transitions.intro && root.width > 0 && root.height > 0 && !loader.active) root.hold_intro();
+    }
+
+    onWidthChanged: root.hold_when_sized()
+    onHeightChanged: root.hold_when_sized()
+
     Connections {
         target: Transitions
         function onPlay(kind, start_at) {
