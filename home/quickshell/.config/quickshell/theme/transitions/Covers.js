@@ -252,7 +252,133 @@ function sunrise(ctx, t, d, w, h, c) {
     ctx.fill();
 }
 
-const painters = { blocks: blocks, rail: rail, visor: visor, grid: grid, trace: trace, cursor: cursor, sunrise: sunrise };
+
+// TEMPORARY startup mocks for Reticle. The painters know no module positions, so each stands the bar's modules in
+// with equal slots; the real bar's islands still clip what shows.
+function slots(w, h) {
+    const sw = Math.max(64, Math.round(h * 3.6));
+    return { sw: sw, n: Math.ceil(w / sw) };
+}
+
+function bracket(ctx, x, y, w, h, arm, away) {
+    const th = 2;
+    ctx.fillRect(x - away, y - away, arm, th);
+    ctx.fillRect(x - away, y - away, th, arm);
+    ctx.fillRect(x + w - arm + away, y - away, arm, th);
+    ctx.fillRect(x + w - th + away, y - away, th, arm);
+    ctx.fillRect(x - away, y + h - th + away, arm, th);
+    ctx.fillRect(x - away, y + h - arm + away, th, arm);
+    ctx.fillRect(x + w - arm + away, y + h - th + away, arm, th);
+    ctx.fillRect(x + w - th + away, y + h - arm + away, th, arm);
+}
+
+// A: brackets acquire each slot in turn, close in, snap with a flash, and the dark lifts off the slot.
+function lockon(ctx, t, d, w, h, c) {
+    const g = slots(w, h);
+    const arm = Math.max(4, Math.min(9, Math.round(h * 0.25)));
+    const span = 0.32 * d;
+    for (let i = 0; i < g.n; i++) {
+        const start = 0.04 * d + (i / g.n) * 0.58 * d;
+        const u = seg(t, start, start + span);
+        const x = i * g.sw, sw = Math.min(g.sw, w - x);
+        ctx.globalAlpha = 1 - seg(t, start + 0.8 * span, start + span + 0.06 * d);
+        ctx.fillStyle = c.cover;
+        box(ctx, x, 0, sw, h);
+        if (u <= 0 || t > start + span + 0.2 * d) continue;
+        const closing = seg(u, 0, 0.75);
+        const snapped = u >= 0.75;
+        ctx.globalAlpha = snapped ? 1 - seg(t, start + span, start + span + 0.2 * d) : Math.min(1, closing * 3);
+        ctx.fillStyle = snapped ? c.strong : c.accent;
+        bracket(ctx, x + 3, 3, sw - 6, h - 6, arm, 8 * (1 - ease_out(closing)));
+    }
+}
+
+// B: two heads trace the bar's chamfered outline from the top centre and meet at the bottom, then a scan edge
+// sweeps left to right and lifts the dark behind it.
+function vector(ctx, t, d, w, h, c) {
+    const k = Math.min(6, h / 4), i = 1;
+    const l = i, r = w - i, tp = i, b = h - i;
+    const loop = [[w / 2, tp], [r - k, tp], [r, tp + k], [r, b - k], [r - k, b], [w / 2, b]];
+    const sweep = ease_out(seg(t, 0, 0.5 * d));
+    const edge = seg(t, 0.35 * d, 0.9 * d) * (w + 40) - 20;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = c.cover;
+    box(ctx, Math.max(0, edge), 0, w - Math.max(0, edge), h);
+    const line_a = 1 - seg(t, 0.8 * d, d);
+    ctx.globalAlpha = line_a;
+    ctx.strokeStyle = c.accent;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    // The right half runs clockwise along `loop`; the left half is its mirror, so both end at the bottom centre.
+    const half = (mirror) => {
+        const pts = loop.map(p => [mirror ? w - p[0] : p[0], p[1]]);
+        let total = 0;
+        for (let q = 1; q < pts.length; q++) total += Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]);
+        let left = total * sweep;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        let head = pts[0];
+        for (let q = 1; q < pts.length; q++) {
+            const len = Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]);
+            const f = len > 0 ? Math.min(1, left / len) : 1;
+            head = [pts[q - 1][0] + (pts[q][0] - pts[q - 1][0]) * f, pts[q - 1][1] + (pts[q][1] - pts[q - 1][1]) * f];
+            ctx.lineTo(head[0], head[1]);
+            left -= len;
+            if (left <= 0) break;
+        }
+        ctx.stroke();
+        return head;
+    };
+    const heads = [half(false), half(true)];
+    if (sweep < 1) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = c.strong;
+        for (const p of heads) ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6);
+    }
+    // The scan edge and a soft glow on the lifted side.
+    if (edge > -20 && edge < w + 20) {
+        ctx.globalAlpha = line_a;
+        ctx.fillStyle = c.accent;
+        ctx.fillRect(edge - 1, 0, 2, h);
+        ctx.globalAlpha = 0.25 * line_a;
+        ctx.fillRect(edge - 14, 0, 13, h);
+    }
+}
+
+// C: a segmented ranging bar fills along the bottom edge, block by block, and the dark lifts in staggered columns
+// just behind its head, like a range counter locking.
+function ranging(ctx, t, d, w, h, c) {
+    const seg_w = 3, gap = 2, step = seg_w + gap;
+    const count = Math.floor((w - 4) / step);
+    const head = seg(t, 0.05 * d, 0.85 * d) * count;
+    const col = 12;
+    ctx.fillStyle = c.cover;
+    for (let x = 0; x < w; x += col) {
+        const at = (x / w) * count;
+        const lift = seg(head - at - 6 * hash(x / col, 3), 0, 4);
+        ctx.globalAlpha = 1 - lift;
+        box(ctx, x, 0, col, h);
+    }
+    const bar_a = 1 - seg(t, 0.85 * d, d);
+    ctx.fillStyle = c.accent;
+    for (let q = 0; q < count; q++) {
+        const behind = head - q;
+        if (behind < 0) continue;
+        ctx.globalAlpha = bar_a * (behind < 1 ? 1 : 0.55);
+        ctx.fillRect(2 + q * step, h - 4, seg_w, 3);
+    }
+    ctx.fillStyle = c.accent;
+    ctx.globalAlpha = bar_a * 0.7;
+    ctx.fillRect(0, h - 10, 1, 10);
+    ctx.fillRect(w - 1, h - 10, 1, 10);
+    if (head > 0 && head < count) {
+        ctx.fillStyle = c.strong;
+        ctx.globalAlpha = 1;
+        ctx.fillRect(2 + Math.floor(head) * step - 1, h - 6, seg_w + 2, 5);
+    }
+}
+
+const painters = { lockon: lockon, vector: vector, ranging: ranging, blocks: blocks, rail: rail, visor: visor, grid: grid, trace: trace, cursor: cursor, sunrise: sunrise };
 
 // The cover half plays a kind's reveal in reverse; iris has its own two halves.
 function paint(ctx, kind, t, cover, reveal, w, h, c) {
