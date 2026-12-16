@@ -348,6 +348,15 @@ t("the vector kind is registered after the accent line, plays in drawers, and TI
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|Canvas/);
 });
 
+t("the scan kind is registered after the accent line, plays in drawers, and Half-Life sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.scan)), { file: "AmberFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*scan: "Amber scan"/);
+  assert.match(read("styles/halflife/tokens.js"), /open_effect: "scan"/);
+  const fx = read("ui/frames/open/AmberFx.qml");
+  assert.match(fx, /gradient: Gradient/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|Repeater/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

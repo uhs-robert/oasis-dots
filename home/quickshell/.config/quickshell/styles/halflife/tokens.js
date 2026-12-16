@@ -12,6 +12,7 @@ function overrides(t, ctx) {
         grid_layout: "grid",
         meter_art: ({ grid_gauge: "halflife/GridGaugeArt.qml" }),
         grid_caps: true,
+        open_effect: "scan",
         wait_anim: "hev_alert",
         dir_anim: "scramble",
         done_anim: "hev_pickup",
