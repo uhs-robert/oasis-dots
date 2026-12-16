@@ -57,7 +57,8 @@ def run_qs(scenario, root_dir):
     shutil.copy(os.path.join(QS, "ui/frames/open/AmberFx.qml"), os.path.join(cfg, "ui", "frames", "open", "AmberFx.qml"))
     for name in ("ShimmerFx.qml", "shimmer.frag.qsb"):
         shutil.copy(os.path.join(QS, "ui/frames/open", name), os.path.join(cfg, "ui", "frames", "open", name))
-    shutil.copy(os.path.join(QS, "ui/frames/open/PrintLinesFx.qml"), os.path.join(cfg, "ui", "frames", "open", "PrintLinesFx.qml"))
+    for name in ("PrintLinesFx.qml", "print_ink.frag.qsb", "print_plan.frag.qsb", "print_cover.frag.qsb"):
+        shutil.copy(os.path.join(QS, "ui/frames/open", name), os.path.join(cfg, "ui", "frames", "open", name))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(

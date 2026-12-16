@@ -393,12 +393,95 @@ t("the print kind is registered after the accent line, plays in drawers, and ter
   assert.match(style, /open_effect: \{[^}]*print: "Print lines"/);
   assert.match(read("styles/terminal/tokens.js"), /open_effect: "print"/);
   const fx = read("ui/frames/open/PrintLinesFx.qml");
-  assert.match(fx, /Repeater/);
   assert.match(fx, /CornerMask/);
   assert.match(read("ui/frames/open/CornerMask.qml"), /Cuts\.octagon/);
   assert.match(read("ui/frames/open/CornerMask.qml"), /maskSource: shape_source/, "the rows are masked to the corner radii");
   assert.match(fx, /root\.rises/);
-  assert.doesNotMatch(fx, /ShaderEffect\b|Animation|Timer|Canvas/);
+  assert.doesNotMatch(fx, /Repeater|Animation|Timer|Canvas/);
+  for (const shader of ["print_ink", "print_plan", "print_cover"]) {
+    assert.match(fx, new RegExp(shader + "\\.frag\\.qsb"), "the effect loads " + shader);
+    assert.ok(fs.existsSync(path.join(root, "ui/frames/open", shader + ".frag.qsb")), shader + " is built");
+  }
+});
+
+// A JS twin of print_plan.frag and print_cover.frag: which rows get covered, in what order and how far each has wiped.
+// `ink` holds each row's last ink x in px, or -1 for a row with no ink.
+const print_motion = { stagger: 150 / 290, row_span: 110 / 290, margin: 3 };
+function print_plan(ink, progress, rises, row_h) {
+  const inked = ink.map((x, row) => ({ row, x })).filter(r => r.x >= 0);
+  const n = inked.length;
+  const last = Math.max(1, n - 1);
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  inked.forEach((r, rank) => {
+    r.order = rises ? n - 1 - rank : rank;
+    r.edge = r.x + print_motion.margin;
+    r.wiped = clamp01((progress - r.order / last * print_motion.stagger) / print_motion.row_span);
+    r.covered_from = r.wiped >= 1 ? Infinity : r.edge * r.wiped;
+  });
+  const head = clamp01(progress / print_motion.stagger) * Math.max(0, n - 1);
+  const lo = Math.min(Math.max(0, n - 1), Math.floor(head));
+  const hi = Math.min(Math.max(0, n - 1), lo + 1);
+  const at = o => inked.find(r => r.order === o);
+  let cursor = null;
+  if (n > 0) {
+    const a = at(lo), z = at(hi), k = head - lo;
+    cursor = { x: a.edge * a.wiped + (z.edge * z.wiped - a.edge * a.wiped) * k, y: (a.row + (z.row - a.row) * k) * row_h };
+  }
+  return { inked, cursor };
+}
+
+t("print lines wipe each inked row to its own ink and skip empty rows", () => {
+  const ink = [120, -1, 60, 200, -1];
+  const mid = print_plan(ink, 0.2, false, 18);
+  assert.deepStrictEqual(mid.inked.map(r => r.row), [0, 2, 3]);
+  assert.deepStrictEqual(mid.inked.map(r => r.edge), [123, 63, 203]);
+  assert.ok(mid.inked.every(r => Number.isFinite(r.covered_from) || r.wiped === 1), "no NaN while playing");
+  const done = print_plan(ink, 1, false, 18);
+  assert.ok(done.inked.every(r => r.wiped === 1 && r.covered_from === Infinity), "nothing stays covered at progress 1");
+  const start = print_plan(ink, 0, false, 18);
+  assert.ok(start.inked.every(r => r.wiped === 0 && r.covered_from === 0), "every inked row is fully covered at progress 0");
+});
+
+t("print lines spread the stagger and the cursor over the inked rows only", () => {
+  const ink = [50, -1, -1, 70, -1, 90];
+  const plan = print_plan(ink, 0, false, 18);
+  assert.deepStrictEqual(plan.inked.map(r => r.order), [0, 1, 2]);
+  // The third inked row starts at the end of the stagger, the second at half of it, wherever the empty rows lie.
+  const p = print_plan(ink, print_motion.stagger / 2, false, 18);
+  assert.strictEqual(p.inked[1].wiped, 0);
+  assert.ok(p.inked[0].wiped > 0 && p.inked[2].wiped === 0);
+  // The cursor sits on the second inked row (screen row 3) at the middle of the stagger, past the empty rows 1 and 2.
+  assert.strictEqual(p.cursor.y, 3 * 18);
+  const rise = print_plan(ink, 0.3, true, 18);
+  assert.deepStrictEqual(rise.inked.map(r => r.order), [2, 1, 0], "a rising panel prints from the bottom row up");
+  assert.ok(rise.inked[2].wiped > rise.inked[0].wiped);
+});
+
+t("print lines stay finite with no rows, one row, no ink or a partial last row", () => {
+  for (const ink of [[], [-1], [-1, -1, -1], [40], [0], [0, 30]]) {
+    for (const progress of [0, 0.5, 1]) {
+      for (const rises of [false, true]) {
+        const plan = print_plan(ink, progress, rises, 18);
+        for (const r of plan.inked) assert.ok(Number.isFinite(r.wiped) && Number.isFinite(r.edge), JSON.stringify(ink) + " finite");
+        if (plan.cursor) assert.ok(Number.isFinite(plan.cursor.x) && Number.isFinite(plan.cursor.y));
+        else assert.strictEqual(plan.inked.length, 0);
+      }
+    }
+  }
+  const fx = read("ui/frames/open/PrintLinesFx.qml");
+  assert.match(fx, /Math\.max\(1, area\.width\)/);
+  assert.match(fx, /tex_rows: Math\.max\(1, root\.rows\)/);
+  assert.match(read("ui/frames/open/print_plan.frag"), /max\(1, count - 1\)/);
+  assert.match(read("ui/frames/open/print_cover.frag"), /max\(1\.0, count - 1\.0\)/);
+});
+
+t("the print shaders agree with the twin on the constants the motion shares", () => {
+  const fx = read("ui/frames/open/PrintLinesFx.qml");
+  assert.match(fx, /stagger: 150 \/ 290/);
+  assert.match(fx, /row_span: 110 \/ 290/);
+  assert.match(fx, /ink_margin: 3/);
+  assert.match(fx, /max_rows: 128/);
+  assert.match(read("ui/frames/open/print_plan.frag"), /max_rows = 128/);
 });
 
 let failed = 0;
