@@ -263,6 +263,27 @@ t("the host binds each corner radius to the effect, and the frame passes the fou
   assert.ok(F.area_outline(oct, 2).length > 6, "the edge outline at the host's edge keeps the chamfer");
 });
 
+t("the vector trace is the edge outline rotated to start at the bar-far centre, never mirrored", () => {
+  const src = read("ui/frames/open/VectorFx.qml");
+  const body = src.slice(src.indexOf("function trace_loop"), src.indexOf("// The first fraction f"));
+  const make = (edge_outline, rises) => new Function("root", body + "; return trace_loop;")({ edge_outline, rises });
+  const on_outline = (pt, loop) => loop.slice(1).some((b, i) => {
+    const a = loop[i], len2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+    const q = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((pt[0] - a[0]) * (b[0] - a[0]) + (pt[1] - a[1]) * (b[1] - a[1])) / len2));
+    return Math.hypot(pt[0] - (a[0] + (b[0] - a[0]) * q), pt[1] - (a[1] + (b[1] - a[1]) * q)) < 1e-6;
+  });
+  // Unequal ends: the bar side (top for a drop, bottom for a rise) is square, the far side cut.
+  const sq = (top, bottom) => ({ top_left: top, top_right: top, bottom_right: bottom, bottom_left: bottom });
+  for (const [rises, square] of [[false, sq(true, false)], [true, sq(false, true)]]) {
+    const edge = plain(F.area_outline({ kind: "octagon", w: 354, h: 500, cut: 20, square }, 2)).map(p => [p[0] + 1, p[1] + 1]);
+    const loop = make(edge, rises)(354 + 2, 500 + 2);
+    const ys = edge.map(p => p[1]);
+    assert.strictEqual(loop[0][1], rises ? Math.max(...ys) : Math.min(...ys), "rises " + rises + ": starts at the bar-far edge");
+    assert.deepStrictEqual(loop[0], loop[loop.length - 1], "closed");
+    for (const pt of loop) assert.ok(on_outline(pt, edge), "rises " + rises + ": " + pt + " lies on the edge outline");
+  }
+});
+
 t("the sweep falls back to the accent when the border colour is transparent", () => {
   const fx = read("ui/frames/open/SweepFx.qml");
   assert.match(fx, /frame_border_color\.a > 0/);
