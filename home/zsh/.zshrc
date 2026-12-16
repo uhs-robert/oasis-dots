@@ -156,8 +156,9 @@ unsetopt BEEP
 # Vim-style modes. Pickers start in INSERT so typing works at once. The normal keys start
 # unbound (start:unbind) and are rebound only after esc, so they never eat query text.
 _fzf_normal_keys='j,k,g,G,i,/,q,ctrl-d,ctrl-u'
-# Blocks use ANSI palette indices (blue/green, dark text), so the terminal theme sets the colors.
-_fzf_label_insert=$'\e[1;30;42m INSERT \e[0m'
+# Blocks use ANSI palette indices, so the terminal theme sets the shades. They follow the oasis
+# lualine theme in neovim (insert = string/rose = red 41, normal = primary = blue 44).
+_fzf_label_insert=$'\e[1;30;41m INSERT \e[0m'
 _fzf_label_normal=$'\e[1;30;44m NORMAL \e[0m'
 export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview 'bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview --bind='start:unbind($_fzf_normal_keys)' --bind='esc:hide-input+change-border-label($_fzf_label_normal)+rebind($_fzf_normal_keys)' --bind='i,/:show-input+change-border-label($_fzf_label_insert)+unbind($_fzf_normal_keys)' --bind='j:down,k:up,g:first,G:last,ctrl-d:half-page-down,ctrl-u:half-page-up,q:abort'"
 unset _fzf_normal_keys _fzf_label_insert _fzf_label_normal
