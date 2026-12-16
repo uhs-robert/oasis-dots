@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import "../PanelCuts.js" as Cuts
 
 // Two bright vector heads leave the top-centre of the panel, trace its outline both ways and meet at the bottom
 // while a scan edge sweeps down and uncovers the content above it. Plain items and one Shape, no shader: every
@@ -13,25 +12,16 @@ Item {
     property real inset: 0
     // The frame's outline in the area inside `inset` (OpenFx); the cover stays inside it.
     property var frame_outline: []
-    // The corner radii of the area inside `inset`; the traced lines follow them where there is no cut.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
+    // The frame's outline 1 px inside the host's edge, in this item's coordinates (OpenFx): the path the two heads trace.
+    property var edge_outline: []
     // Part of the host contract; the cover is a plain fill and reads no picture.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the heads start at the bottom and the edge sweeps up.
     property bool rises: false
-    // An octagon frame's corner cut inside `inset` (negative when the inset is deeper than the cut) and the corners that stay square (PanelCuts.js).
-    property real cut: 0
-    property var square: Cuts.none
-
     readonly property color vec_color: root.st ? root.st.accent_color : "white"
     readonly property color head_color: root.st ? root.st.text_strong : "white"
     readonly property color cover_color: root.st ? root.st.frame_color : "black"
 
-    // The outline runs this far inside the area, so a 2 px line stays clear of the frame's own border.
-    readonly property real trace_inset: 1
     readonly property real line_width: 2
     readonly property real glow_height: 14
 
@@ -47,46 +37,39 @@ Item {
     readonly property real sweep: root.ease_out(root.clamp01(root.progress / 0.85))
     readonly property real line_alpha: 1 - root.clamp01((root.progress - 0.85) / 0.15)
 
-    // The corner's points from its horizontal-side end to its vertical-side end. (x, y) is the corner, (dx, dy)
-    // points inward on each axis, k the cut and r the radius.
-    function corner(x, y, dx, dy, k, r) {
-        if (k > 0) return [[x + dx * k, y], [x, y + dy * k]];
-        if (r > 0) {
-            const pts = [];
-            for (let i = 0; i <= 4; i++) {
-                const a = i / 4 * Math.PI / 2;
-                pts.push([x + dx * r - dx * r * Math.sin(a), y + dy * r - dy * r * Math.cos(a)]);
-            }
-            return pts;
+    // The edge outline as a closed point list that starts and ends at the top centre and runs clockwise. A rising panel
+    // is flipped, so its heads start at the bottom centre. The loop is cut where its top edge crosses the centre line.
+    function trace_loop(w, h) {
+        const pts = root.edge_outline;
+        if (pts.length < 3) return [[w / 2, 0], [w / 2, 0]];
+        const cx = w / 2;
+        let at = -1, best_y = Infinity, best_x = cx;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1];
+            if (a[0] === b[0] || cx < Math.min(a[0], b[0]) || cx > Math.max(a[0], b[0])) continue;
+            const y = a[1] + (b[1] - a[1]) * (cx - a[0]) / (b[0] - a[0]);
+            if (y < best_y) { best_y = y; at = i; }
         }
-        return [[x, y]];
+        if (at < 0) return pts;
+        const body = pts.slice(0, pts.length - 1);
+        const start = [cx, best_y];
+        const loop = [start].concat(body.slice(at + 1), body.slice(0, at + 1), [start]);
+        return root.rises ? loop.map(p => [p[0], h - p[1]]) : loop;
     }
 
-    // The outline of the area as a closed point list that starts and ends at the top centre and runs clockwise.
-    // A rising panel is built the other way up and flipped, so its heads start at the bottom centre.
-    function outline(w, h) {
-        const flip = root.rises;
-        const sq = root.square || Cuts.none;
-        const pick = (top, bottom) => flip ? bottom : top;
-        const cuts = {
-            tl: pick(sq.top_left, sq.bottom_left) ? 0 : root.edge_cut,
-            tr: pick(sq.top_right, sq.bottom_right) ? 0 : root.edge_cut,
-            br: pick(sq.bottom_right, sq.top_right) ? 0 : root.edge_cut,
-            bl: pick(sq.bottom_left, sq.top_left) ? 0 : root.edge_cut
-        };
-        const i = root.trace_inset;
-        // The radii are the area's; the host's edge is `inset` further out. A square corner (radius 0) stays square.
-        const rad = v => v > 0 ? v + root.inset - i : 0;
-        const rtl = rad(pick(root.top_left_radius, root.bottom_left_radius)), rtr = rad(pick(root.top_right_radius, root.bottom_right_radius));
-        const rbr = rad(pick(root.bottom_right_radius, root.top_right_radius)), rbl = rad(pick(root.bottom_left_radius, root.top_left_radius));
-        const l = i, t = i, r = w - i, b = h - i;
-        let pts = [[w / 2, t]];
-        pts = pts.concat(root.corner(r, t, -1, 1, cuts.tr, rtr));
-        pts = pts.concat(root.corner(r, b, -1, -1, cuts.br, rbr).reverse());
-        pts = pts.concat(root.corner(l, b, 1, -1, cuts.bl, rbl));
-        pts = pts.concat(root.corner(l, t, 1, 1, cuts.tl, rtl).reverse());
-        pts.push([w / 2, t]);
-        return flip ? pts.map(p => [p[0], h - p[1]]) : pts;
+    // The x range the edge outline leaves free at the height y (clamped into the area), as [left, right]; the whole
+    // width where there is no outline.
+    function span_at(y, w, h) {
+        const pts = root.edge_outline, line = Math.max(0.5, Math.min(h - 0.5, y)) + root.inset;
+        let left = Infinity, right = -Infinity;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1];
+            if (a[1] === b[1] || line < Math.min(a[1], b[1]) || line > Math.max(a[1], b[1])) continue;
+            const x = a[0] + (b[0] - a[0]) * (line - a[1]) / (b[1] - a[1]) - root.inset;
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+        }
+        return left > right ? [0, w] : [Math.max(0, left), Math.min(w, right)];
     }
 
     // The first fraction f of a polyline as points, and its head last.
@@ -113,12 +96,6 @@ Item {
         return out;
     }
 
-    // The area's own cut; the trims below read it.
-    readonly property real area_cut: Math.max(0, root.cut)
-    // The trace runs out at the host's edge, just inside the frame's border, not along the inset screen. The cut
-    // there is the area's cut plus 2 * inset. A frame with no octagon passes exactly 0, which stays 0.
-    readonly property real edge_cut: root.cut === 0 ? 0 : Math.max(0, root.cut + 2 * root.inset)
-
     Item {
         id: area
         anchors.fill: parent
@@ -128,11 +105,12 @@ Item {
 
         // The scan edge's distance from the top; the covered side is below it, or above it for a rising panel.
         readonly property real edge_y: root.rises ? area.height * (1 - root.sweep) : area.height * root.sweep
-        readonly property var sq: root.square || Cuts.none
-        // The cut corners' reach at the edge line and at the far end of its glow, for the widest of the two.
+        // The width the outline leaves at the edge line and at the far end of its glow, for the narrower of the two.
         readonly property real glow_y: root.rises ? area.edge_y + root.glow_height : area.edge_y - root.glow_height
-        readonly property real trim_left: Math.max(Cuts.corner_cut(area.sq, true, area.edge_y, root.area_cut, 0, area.height), Cuts.corner_cut(area.sq, true, area.glow_y, root.area_cut, 0, area.height))
-        readonly property real trim_right: Math.max(Cuts.corner_cut(area.sq, false, area.edge_y, root.area_cut, 0, area.height), Cuts.corner_cut(area.sq, false, area.glow_y, root.area_cut, 0, area.height))
+        readonly property var span_edge: root.span_at(area.edge_y, area.width, area.height)
+        readonly property var span_glow: root.span_at(area.glow_y, area.width, area.height)
+        readonly property real trim_left: Math.max(area.span_edge[0], area.span_glow[0])
+        readonly property real trim_right: Math.max(area.width - area.span_edge[1], area.width - area.span_glow[1])
         readonly property real cover_start: root.rises ? 0 : Math.floor(area.edge_y)
         readonly property real cover_end: root.rises ? Math.ceil(area.edge_y) : area.height
 
@@ -180,7 +158,7 @@ Item {
         visible: root.progress > 0 && root.line_alpha > 0
         opacity: root.line_alpha
         preferredRendererType: Shape.CurveRenderer
-        readonly property var loop: root.outline(root.width, root.height)
+        readonly property var loop: root.trace_loop(root.width, root.height)
         readonly property var forward: root.partial(lines.loop, root.sweep * 0.5)
         readonly property var backward: root.partial(lines.loop.slice().reverse(), root.sweep * 0.5)
         ShapePath {

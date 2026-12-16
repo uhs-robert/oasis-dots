@@ -30,7 +30,7 @@ const t = (name, fn) => cases.push([name, fn]);
 // The effects that mask to the frame's outline through CornerMask (PR 2 moves the rest).
 const MASKED = ["AmberFx.qml", "BandFx.qml", "MosaicFx.qml", "MotesFx.qml", "PrintLinesFx.qml", "RowsFx.qml", "StaticFx.qml", "SweepFx.qml", "WipeFx.qml"];
 // Effects that mask to the outline but still read some host properties for the lines or border they draw.
-const MASKED_KEEPING = { "ShimmerFx.qml": [], "VectorFx.qml": ["top_left_radius", "cut", "square"], "FloatFx.qml": ["top_left_radius", "border_width"] };
+const MASKED_KEEPING = { "ShimmerFx.qml": [], "VectorFx.qml": ["edge_outline"], "FloatFx.qml": ["border_width", "border_outline"] };
 const choices = JSON.parse(style.match(/readonly property var open_effects: (\[[^\]]*\])/)[1]);
 
 t("every choice but None has a registry row, a label and a file that exists", () => {
@@ -233,7 +233,7 @@ t("shimmer, vector and float mask to the frame's outline and keep only the prope
     assert.match(fx, /^\s+outline: root\.frame_outline$/m, file + " forwards frame_outline to CornerMask");
     assert.match(fx, /property var frame_outline\b/, file + " declares frame_outline");
     assert.doesNotMatch(fx, /slant_frame/, file + " has no slant_frame");
-    for (const gone of ["top_left_radius", "cut", "square", "border_width"].filter(p => !keep.includes(p))) assert.doesNotMatch(fx, new RegExp("property \\w+ " + gone + "\\b"), file + " has no " + gone);
+    for (const gone of ["top_left_radius", "cut", "square", "border_width", "edge_outline", "border_outline"].filter(p => !keep.includes(p))) assert.doesNotMatch(fx, new RegExp("property \\w+ " + gone + "\\b"), file + " has no " + gone);
     for (const kept of keep) assert.match(fx, new RegExp("property \\w+ " + kept + "\\b"), file + " keeps " + kept);
   }
   assert.doesNotMatch(read("ui/frames/open/VectorFx.qml"), /band_polygon|cut_on/, "the cover is not drawn from the cut");
@@ -250,21 +250,17 @@ t("the host binds each corner radius to the effect, and the frame passes the fou
     assert.match(frame, new RegExp(c + "_radius: Math\\.max\\(0, root\\.inner_" + c + "_radius - step\\)"), "the frame passes " + c);
   }
   assert.match(frame, /inset: step/);
-  assert.match(host, /property: "cut"; value: root\.cut/, "the host binds the octagon cut");
-  assert.match(host, /property: "square"; value: root\.square/, "the host binds the square corners");
-  const open_fx = frame.slice(frame.indexOf("OpenFx {"));
-  assert.match(open_fx, /\n\s+square: root\.square\n/, "the frame passes its square corners to the host");
-  assert.match(open_fx, /readonly property real frame_cut: root\.drawer \? root\.drawer_cut : root\.st\.frame_octagon > 0 \? root\.st\.frame_octagon \+ 1\.5 \* Math\.SQRT2 : 0/, "the frame passes the octagon cut plus its diagonal edge");
+  for (const gone of ["cut", "square"]) assert.doesNotMatch(host, new RegExp('property: "' + gone + '"'), "the host no longer binds " + gone);
+  assert.doesNotMatch(frame.slice(frame.indexOf("OpenFx {")), /frame_cut|\n\s+square: root\.square\n/, "the frame no longer passes a cut or square corners to the host");
+  assert.match(host, /property: "border_outline"[^\n]*hasOwnProperty\("border_outline"\)/);
+  assert.match(host, /property: "edge_outline"[^\n]*hasOwnProperty\("edge_outline"\)/);
   assert.doesNotMatch(frame, /Math\.max\(root\.inner_top_left_radius/, "no uniform max radius");
-  // The geometry itself: evaluate the frame's cut expression for an octagon and for a frame without one.
-  const frame_cut_expr = open_fx.match(/frame_cut: (.*)\n/)[1];
-  const cut_expr = open_fx.match(/\n\s+cut: (frame_cut .*)\n/)[1].replace(/frame_cut/g, "(" + frame_cut_expr + ")");
-  const cut_of = (octagon, step, border, drawer = false, drawer_cut = 0) => new Function("root", "step", "Math", "return " + cut_expr)({ drawer, drawer_cut, st: { frame_octagon: octagon, frame_border_width: border } }, step, Math);
-  assert.strictEqual(cut_of(0, 0, 1), 0, "a frame with no octagon passes cut 0");
-  assert.strictEqual(cut_of(0, 3, 2), 0, "an inset does not make a cut out of no octagon");
-  assert.ok(Math.abs(cut_of(20, 0, 1) - (20 + 1.5 * Math.SQRT2 - 2)) < 1e-9, "an octagon passes its cut plus the diagonal edge, less the offset on both axes");
-  assert.strictEqual(cut_of(20, 0, 1, true, 12), 12, "a drawer passes its own cut");
-  assert.ok(Math.abs(cut_of(20, 12, 1) - (20 + 1.5 * Math.SQRT2 - 2 * 13)) < 1e-9 && cut_of(20, 12, 1) < 0, "a deep inset leaves a negative cut, so an effect can add 2 * inset back");
+  // The edge outline a trace follows, 1 px inside the host's edge: a round drawer corner stays round and a deep inset keeps its chamfer.
+  const drawer_shape = corner => ({ kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner, step: 3, cut: 14 });
+  assert.ok(F.area_outline(drawer_shape("round"), 1).length > F.area_outline(drawer_shape("chamfer"), 1).length * 2, "a round drawer corner traces as an arc, not a chamfer");
+  const oct = { kind: "octagon", w: 354, h: 500, cut: 6, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } };
+  assert.ok(F.area_outline(oct, 13).length <= 6, "the area outline of a deep inset is a plain box");
+  assert.ok(F.area_outline(oct, 2).length > 6, "the edge outline at the host's edge keeps the chamfer");
 });
 
 t("the sweep falls back to the accent when the border colour is transparent", () => {

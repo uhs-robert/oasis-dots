@@ -10,11 +10,12 @@ import "OpenEffects.js" as OpenEffects
 // (the panel grows upward from a bottom bar), reads only those and runs no animation of its own; LockOn owns the clock.
 // An effect that must stay inside the frame declares `property var frame_outline` (FrameOutline.js: the frame's fill outline as
 // a closed [[x, y], ...] loop, moved in by the frame's border and `inset`, with its origin at the area inside `inset`)
-// and hands it to CornerMask. An older effect may instead declare `top_left_radius`, `top_right_radius`, `bottom_left_radius`
-// and `bottom_right_radius` (the corner radii there, each a `property real`), `property real border_width` (the frame
-// border just outside `inset`, 0 where there is none), `property real cut` (the corner cut of an octagon frame inside
-// `inset`, 0 for none, negative when the inset is deeper than the cut) and `property var square` (the corners that touch
-// the bar and stay whole, PanelCuts.js). Every Binding below is guarded, so an effect without a property logs nothing.
+// and hands it to CornerMask. An effect that draws a line along the frame also declares `border_outline` (the centre
+// line of the frame's border ring, for an effect that cools it) or `edge_outline` (the outline 1 px inside the host's edge,
+// for one that traces it), both in the host's coordinates. An older effect may instead declare `top_left_radius`,
+// `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and
+// `property real border_width` (the frame border just outside `inset`, 0 where there is none). Every Binding below is
+// guarded, so an effect without a property logs nothing.
 Loader {
     id: root
 
@@ -34,11 +35,12 @@ Loader {
     property Item source_item: null
     // The panel grows upward from a bottom bar.
     property bool rises: false
-    // The corner cut of the area inside `inset` (an octagon frame; 0 for none) and the corners that stay square because they touch the bar (PanelCuts.js `square`), for an effect that must stay inside a cut frame.
-    property real cut: 0
-    property var square: ({ top_left: false, top_right: false, bottom_right: false, bottom_left: false })
     // The frame's fill outline for an effect that declares `frame_outline` (see above); empty is a plain rectangle.
     property var frame_outline: []
+    // For an effect that declares them: the centre line of the frame's border ring, and the frame's outline 1 px inside
+    // the host's edge, both closed [[x, y], ...] loops in the host's coordinates; empty when there is none.
+    property var border_outline: []
+    property var edge_outline: []
     property var registry: OpenEffects.rows
 
     readonly property string file: OpenEffects.file_of(root.st.open_effect, root.registry)
@@ -56,8 +58,8 @@ Loader {
     Binding { target: root.item; property: "bottom_right_radius"; value: root.bottom_right_radius; when: root.item !== null && root.item.hasOwnProperty("bottom_right_radius") }
     Binding { target: root.item; property: "border_width"; value: root.border_width; when: root.item !== null && root.item.hasOwnProperty("border_width") }
     Binding { target: root.item; property: "rises"; value: root.rises; when: root.item !== null }
-    Binding { target: root.item; property: "cut"; value: root.cut; when: root.item !== null && root.item.hasOwnProperty("cut") }
-    Binding { target: root.item; property: "square"; value: root.square; when: root.item !== null && root.item.hasOwnProperty("square") }
     Binding { target: root.item; property: "frame_outline"; value: root.frame_outline; when: root.item !== null && root.item.hasOwnProperty("frame_outline") }
+    Binding { target: root.item; property: "border_outline"; value: root.border_outline; when: root.item !== null && root.item.hasOwnProperty("border_outline") }
+    Binding { target: root.item; property: "edge_outline"; value: root.edge_outline; when: root.item !== null && root.item.hasOwnProperty("edge_outline") }
     Binding { target: root.item; property: "source_item"; value: root.source_item; when: root.item !== null }
 }
