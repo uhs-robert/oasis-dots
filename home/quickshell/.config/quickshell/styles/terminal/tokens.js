@@ -2,6 +2,15 @@
 
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_footer_size: 15,
+        grid_widths: ({ start: 521 }),
+        grid_label_place: "border",
+        grid_caps: true,
+        grid_caps_scope: "labels",
+        grid_clock_art: "terminal/GridBlockClock.qml",
+        grid_select_art: "terminal/GridSelectArt.qml",
+        meter_art: ({ grid_gauge: "terminal/GridGaugeArt.qml" }),
         bar_icon_set: "terminal",
         bar_meeting_marker: "bracket_tag",
         wait_anim: "cursor",

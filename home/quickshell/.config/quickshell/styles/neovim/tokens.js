@@ -4,6 +4,10 @@
 function overrides(t, ctx) {
     const float_border = Qt.tint(t.bg_mantle, Qt.alpha(t.theme_primary, 0.6));
     return {
+        grid_layout: "grid",
+        grid_label_place: "border",
+        grid_select_art: "neovim/GridSelectArt.qml",
+        meter_art: ({ grid_gauge: "neovim/GridGaugeArt.qml" }),
         workspace_art: "buffers",
         open_effect: "float",
         weather_header: "lsp",
