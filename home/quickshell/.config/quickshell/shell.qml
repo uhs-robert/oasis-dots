@@ -33,7 +33,6 @@ import qs.features.popups
 import qs.features.audio
 import qs.features.style
 import qs.features.submap_hints
-import qs.ui.frames
 import "features/bar/BarLayout.js" as BarLayout
 
 ShellRoot {
@@ -318,7 +317,6 @@ ShellRoot {
     BrightnessIpc {}
     NotificationsIpc {}
     StyleIpc {}
-    LoadingMockDemo {}
     TransitionsIpc {}
     WeatherIpc {}
     SettingsIpc {}
