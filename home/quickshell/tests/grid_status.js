@@ -18,6 +18,10 @@ const cases = [
   ["grid_tracking reads the resolved spacing", () => /grid_tracking: root\.grid_upper \? root\.grid_spacing_resolved/.test(read("theme/Style.qml")), true],
   ["grid_sub_tracking reads the resolved spacing", () => /grid_sub_tracking: root\.grid_sub_upper \? root\.grid_spacing_resolved/.test(read("theme/Style.qml")), true],
   ["spacing falls back to label_spacing on 0", () => /grid_spacing > 0 \? root\.active\.grid_spacing : root\.label_spacing/.test(read("theme/Style.qml")), true],
+  ["clock head hides its date when the art takes it", () => /visible: !date_loader\.item \|\| !date_loader\.item\.takes_date/.test(read("features/clock/ReticleClockHead.qml")), true],
+  ["goldeneye clock art takes the date", () => /takes_date: true/.test(read("styles/goldeneye/widgets/GridClockArt.qml")), true],
+  ["terminal clock art leaves the date to the head", () => !/takes_date/.test(read("styles/terminal/widgets/GridBlockClock.qml")), true],
+  ["schema documents takes_date", () => /takes_date/.test(read("theme/StyleSchema.js")), true],
 ];
 // Every grid popup gives the title a non-empty grid value and turns the status on under the same gate.
 for (const [file, gate] of [["features/start/StartPopup.qml", "grid_active"], ["features/media/VolumePopup.qml", "grid_active"], ["features/system/SystemPopup.qml", "grid_active"], ["features/power/BatteryPopup.qml", "grid_active"], ["features/bluetooth/BluetoothPopup.qml", "grid_active"], ["features/tray/TrayPopup.qml", "grid_layout"]]) {
