@@ -271,6 +271,7 @@ Item {
         progress: root.open_progress
         running: root.open_running
         source_item: root.content_view
+        border_width: root.border_width
         rises: root.open_rises
         // How far the effect's area sits inside the frame's inner edge; each inner corner radius shrinks by the same step.
         readonly property real step: Math.max(0, root.open_inset - (root.drawer ? 0 : root.st.frame_border_width))

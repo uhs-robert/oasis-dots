@@ -83,6 +83,7 @@ ShellRoot {
         progress: lockon.open_progress
         running: lockon.fx_running
         visible: lockon.shown
+        border_width: 1
         width: 354
         height: 500
     }

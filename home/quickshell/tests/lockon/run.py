@@ -313,7 +313,7 @@ SCENARIOS = {
 # Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
 # read an effect's own bindings, so a binding that fails on a missing token would otherwise pass. Add a kind's prefix
 # here once the fixture's st carries every token that kind reads.
-STRICT_EFFECT_LOG = ("band_", "sync_", "settle_")
+STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_")
 EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+(Fx\.qml|\.frag).*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot )|(TypeError|ReferenceError|Cannot ).*ui/frames/open/\w+(Fx\.qml|\.frag)")
 
 
