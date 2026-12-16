@@ -18,6 +18,9 @@ Item {
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the cover keeps the top and the bar travels up.
     property bool rises: false
+    // Part of the host contract (an octagon frame's corner cut and square corners); this effect does not read them.
+    property real cut: 0
+    property var square: null
 
     // OutCubic of the host's linear progress: fast start, soft landing.
     readonly property real eased: 1 - Math.pow(1 - root.progress, 3)

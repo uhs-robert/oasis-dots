@@ -195,7 +195,7 @@ t("the dither effect reveals the cropped content layer through a Bayer threshold
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
   for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml"))) {
     const src = read("ui/frames/open/" + file);
-    for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item", "rises"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+    for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item", "rises", "cut", "square"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
   }
 });
 
@@ -207,6 +207,10 @@ t("the host binds each corner radius to the effect, and the frame passes the fou
     assert.match(frame, new RegExp(c + "_radius: Math\\.max\\(0, root\\.inner_" + c + "_radius - step\\)"), "the frame passes " + c);
   }
   assert.match(frame, /inset: step/);
+  assert.match(host, /property: "cut"; value: root\.cut/, "the host binds the octagon cut");
+  assert.match(host, /property: "square"; value: root\.square/, "the host binds the square corners");
+  assert.match(frame, /square: root\.square\n    \}\n\}/, "the frame passes its square corners to the host");
+  assert.match(frame, /cut: Math\.max\(0, \(root\.drawer \? root\.drawer_cut : root\.st\.frame_octagon\) - 2 \*/, "the frame passes the octagon cut less the offset on both axes");
   assert.doesNotMatch(frame, /Math\.max\(root\.inner_top_left_radius/, "no uniform max radius");
 });
 
