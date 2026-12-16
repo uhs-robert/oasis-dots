@@ -37,7 +37,7 @@ def run_qs(scenario, root_dir):
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
     # The same layout as the real tree, so LockOn's relative import of OpenEffects.js and the host's open/ folder resolve.
-    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/Corners.js", "ui/frames/PanelCuts.js", "ui/frames/IslandOutlines.js", "ui/frames/OpenFx.qml", "ui/frames/open/DitherFx.qml", "ui/frames/open/dither.frag.qsb"):
+    for rel in ("features/popups/frames/LockOn.qml", "ui/frames/OpenEffects.js", "ui/frames/Corners.js", "ui/frames/PanelCuts.js", "ui/frames/IslandOutlines.js", "ui/frames/BandGeometry.js", "ui/frames/DrawerGeometry.js", "ui/frames/FrameOutline.js", "ui/frames/OpenFx.qml", "ui/frames/open/DitherFx.qml", "ui/frames/open/dither.frag.qsb"):
         os.makedirs(os.path.dirname(os.path.join(cfg, rel)), exist_ok=True)
         shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
@@ -178,6 +178,12 @@ def judge_vector_cut(samples):
     scan = mid.get("scan") or {}
     ok = all(name in scan and all(isinstance(v, (int, float)) and v == v for v in scan[name]) and scan[name][1] > 0 for name in ("scan_glow", "scan_edge"))
     return out + expect("scan glow and edge have a finite x and width at 140 ms", ok, scan)
+
+
+def judge_outline(samples):
+    """A cut or slant frame: the effect plays as usual and receives the host's outline, a closed loop of more than a box's points."""
+    mid = sample(samples, 140)
+    return judge_fx_runs_at(20, 140, 450)(samples) + expect("the effect receives the frame outline at 140 ms", mid["item_outline"] > 5, mid)
 
 
 def judge_fx_out(playing_at, rest_at):
@@ -321,7 +327,7 @@ SCENARIOS = {
     "vector_cut_flat": judge_vector_cut,
     "scan_runs": judge_fx_runs_at(20, 140, 450),
     "scan_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
-    "scan_cut": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("the effect receives the cut", sample(samples, 140)["item_cut"] == 12, sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "scan_cut": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("the effect receives the outline", sample(samples, 140)["item_outline"] > 5, sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
     "scan_battery": judge_fx_rests([100, 300]),
     "scan_scale_zero": judge_fx_rests([50, 300]),
     "scan_hidden": judge_fx_rests([50, 300]),
@@ -338,6 +344,22 @@ SCENARIOS = {
     "print_scale_zero": judge_fx_rests([50, 300]),
     "print_hidden": judge_fx_rests([50, 300]),
     "print_key": judge_fx_out(60, [150, 500]),
+    "sweep_cut": judge_outline,
+    "sweep_slant": judge_outline,
+    "wipe_cut": judge_outline,
+    "wipe_slant": judge_outline,
+    "rows_cut": judge_outline,
+    "rows_slant": judge_outline,
+    "motes_cut": judge_outline,
+    "motes_slant": judge_outline,
+    "mosaic_cut": judge_outline,
+    "mosaic_slant": judge_outline,
+    "band_cut": judge_outline,
+    "band_slant": judge_outline,
+    "scan_cut": judge_outline,
+    "scan_slant": judge_outline,
+    "print_cut": judge_outline,
+    "print_slant": judge_outline,
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
@@ -356,7 +378,7 @@ SCENARIOS = {
 # Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
 # read an effect's own bindings, so a binding that fails on a missing token would otherwise pass. Add a kind's prefix
 # here once the fixture's st carries every token that kind reads.
-STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_", "scan_", "shimmer_", "print_", "sweep_")
+STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_", "scan_", "shimmer_", "print_", "sweep_", "wipe_", "rows_", "motes_", "mosaic_")
 EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+(Fx\.qml|\.frag|Mask\.qml).*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot )|(TypeError|ReferenceError|Cannot ).*ui/frames/open/\w+(Fx\.qml|\.frag|Mask\.qml)|OpenFx\.qml.*does not exist")
 
 

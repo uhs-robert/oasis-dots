@@ -8,11 +8,8 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the band is masked to them so it never lights a rounded outside corner.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
+    // The frame's outline in the area inside `inset` (OpenFx); the band is masked to it so it never lights the outside of a cut or rounded corner.
+    property var frame_outline: []
     // Part of the host contract; the band is a plain gradient and reads no picture.
     property Item source_item: null
     // Part of the host contract: the panel grows upward from a bottom bar. Only a directional effect reads it.
@@ -33,10 +30,7 @@ Item {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
-        top_left_radius: root.top_left_radius
-        top_right_radius: root.top_right_radius
-        bottom_left_radius: root.bottom_left_radius
-        bottom_right_radius: root.bottom_right_radius
+        outline: root.frame_outline
 
         Rectangle {
             // Tall enough that the tilted ends stay outside the clip.

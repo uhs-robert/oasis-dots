@@ -40,6 +40,20 @@ function chamfer(w, h, c, o, sq) {
     return [[-o, -o], [w, -o], [w, h - r], [w - r, h], [l - o, h], [-o, h - l], [-o, -o]];
 }
 
+// The visor pane's sizes for a w x h box and its top cut: the notch depth k, the top cut t and the y of the notch step.
+function visor_metrics(w, h, top_cut) {
+    const k = Math.min(18, w / 4, h / 3);
+    return { k: k, t: Math.min(top_cut, h / 4), y: h - k * 0.52 };
+}
+
+// chamfer() as a box inset by i on every side: the cut c moves in with the diagonal, so it shrinks by i * (2 - sqrt 2).
+function chamfer_box(w, h, c, i, sq) {
+    const k = Math.max(0, c - i * (2 - Math.SQRT2));
+    const l = sq.bottom_left ? 0 : k, r = sq.bottom_right ? 0 : k;
+    const x1 = w - i, y1 = h - i;
+    return [[i, i], [x1, i], [x1, y1 - r], [x1 - r, y1], [i + l, y1], [i, y1 - l], [i, i]];
+}
+
 // How far the cut at one side's end of the octagon reaches into a scanline row at row_y: top rows meet the top
 // corners, bottom rows the bottom ones, and a square corner cuts nothing. c is the cut, edge the border's inset.
 function corner_cut(sq, left, row_y, c, edge, h) {

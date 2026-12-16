@@ -14,9 +14,10 @@ Shape {
     property color border_color: Style.frame_border_color
     property real border_width: Math.max(1, Style.frame_border_width)
 
-    readonly property real k: Math.min(18, root.width / 4, root.height / 3)
-    readonly property real t: Math.min(root.top_cut, root.height / 4)
-    readonly property real step_y: root.height - root.k * 0.52
+    readonly property var metrics: Cuts.visor_metrics(root.width, root.height, root.top_cut)
+    readonly property real k: root.metrics.k
+    readonly property real t: root.metrics.t
+    readonly property real step_y: root.metrics.y
 
     visible: Style.frame_visor
     preferredRendererType: Shape.CurveRenderer

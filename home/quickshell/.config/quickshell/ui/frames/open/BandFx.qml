@@ -2,19 +2,16 @@ import QtQuick
 
 // One soft visor-blue band sweeps the body once. A cover in the frame colour fades out behind it, so the content
 // shows through a feathered edge with no hard line. It runs the way the panel opens: down from a top bar, up for a
-// panel that rises from a bottom bar. Two gradient Rectangles, no shader: each is the full area (so the corner radii
-// clip it) with stops placed on the band's knees, clamped into the area.
+// panel that rises from a bottom bar. Two gradient Rectangles, no shader: each is the full area (the frame's
+// outline masks it) with stops placed on the band's knees, clamped into the area.
 Item {
     id: root
 
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the cover and the band take them.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
+    // The frame's outline in the area inside `inset` (OpenFx); the cover and the band stay inside it.
+    property var frame_outline: []
     // Part of the host contract; the cover and band are plain gradients and read no picture.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the band travels up.
@@ -62,20 +59,17 @@ Item {
     }
 
     // The host is a Loader that exists only while the effect plays, so these layers cost nothing at rest.
-    Item {
+    CornerMask {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
+        outline: root.frame_outline
 
         Rectangle {
             anchors.fill: parent
             visible: root.progress < 1
-            // Mirrored for a rising panel, so the travel runs bottom to top and the radii swap sides with it.
+            // Mirrored for a rising panel, so the travel runs bottom to top.
             transform: Scale { yScale: root.rises ? -1 : 1; origin.y: area.height / 2 }
-            topLeftRadius: root.rises ? root.bottom_left_radius : root.top_left_radius
-            topRightRadius: root.rises ? root.bottom_right_radius : root.top_right_radius
-            bottomLeftRadius: root.rises ? root.top_left_radius : root.bottom_left_radius
-            bottomRightRadius: root.rises ? root.top_right_radius : root.bottom_right_radius
             gradient: Gradient {
                 GradientStop { position: 0; color: Qt.rgba(root.cover_color.r, root.cover_color.g, root.cover_color.b, root.cover_alpha(0) * root.cover_color.a) }
                 GradientStop { position: root.at(root.edge - root.feather); color: Qt.rgba(root.cover_color.r, root.cover_color.g, root.cover_color.b, root.cover_alpha(root.at(root.edge - root.feather) * root.span) * root.cover_color.a) }
@@ -88,10 +82,6 @@ Item {
             anchors.fill: parent
             visible: root.progress < 1
             transform: Scale { yScale: root.rises ? -1 : 1; origin.y: area.height / 2 }
-            topLeftRadius: root.rises ? root.bottom_left_radius : root.top_left_radius
-            topRightRadius: root.rises ? root.bottom_right_radius : root.top_right_radius
-            bottomLeftRadius: root.rises ? root.top_left_radius : root.bottom_left_radius
-            bottomRightRadius: root.rises ? root.top_right_radius : root.bottom_right_radius
             gradient: Gradient {
                 GradientStop { position: 0; color: root.band_at(0) }
                 GradientStop { position: root.at(root.band_top); color: root.band_at(root.at(root.band_top) * root.span) }

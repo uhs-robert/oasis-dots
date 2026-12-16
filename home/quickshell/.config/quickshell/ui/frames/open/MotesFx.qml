@@ -9,11 +9,8 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the cover and the haze stay inside them.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
+    // The frame's outline in the area inside `inset` (OpenFx); the cover, the haze and the motes are masked to it.
+    property var frame_outline: []
     // Part of the host contract; the cover is a plain fill and reads no picture.
     property Item source_item: null
     // Part of the host contract; the haze and the motes always rise.
@@ -36,19 +33,16 @@ Item {
         return ((v ^ (v >>> 16)) >>> 0) % 1000 / 1000;
     }
 
-    Item {
+    CornerMask {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
+        outline: root.frame_outline
 
         Rectangle {
             anchors.fill: parent
             color: root.st ? root.st.frame_color : "black"
             opacity: 1 - root.content_in
-            topLeftRadius: root.top_left_radius
-            topRightRadius: root.top_right_radius
-            bottomLeftRadius: root.bottom_left_radius
-            bottomRightRadius: root.bottom_right_radius
         }
 
         Rectangle {
@@ -56,8 +50,6 @@ Item {
             width: parent.width
             height: parent.height * 0.7
             opacity: 1 - root.eased
-            bottomLeftRadius: root.bottom_left_radius
-            bottomRightRadius: root.bottom_right_radius
             gradient: Gradient {
                 GradientStop { position: 0; color: Qt.rgba(root.haze_color.r, root.haze_color.g, root.haze_color.b, 0) }
                 GradientStop { position: 1; color: root.haze_color }
@@ -74,7 +66,7 @@ Item {
                 readonly property real delay: root.seed(index, 3) * 0.3
                 readonly property real edge: 12
                 readonly property real start_y: Math.min(area.height * (0.35 + 0.65 * root.seed(index, 2)), area.height - edge)
-                // The travel stops `edge` short of the top: a floating panel has no clip, and a rectangular clip would cut the rounded corners.
+                // The travel stops `edge` short of the top, so a mote never reaches the top edge.
                 readonly property real rise: Math.min(60 + root.seed(index, 5) * 110, Math.max(0, start_y - edge))
                 readonly property real size: (2 + root.seed(index, 6) * 2.2) * (1 - 0.35 * q)
                 readonly property real q: Math.max(0, Math.min(1, (root.progress - delay) / (1 - delay)))

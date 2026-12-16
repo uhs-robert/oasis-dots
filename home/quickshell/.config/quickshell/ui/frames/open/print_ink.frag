@@ -13,6 +13,7 @@ layout(std140, binding = 0) uniform buf {
     // Size of the content picture in pixels.
     vec2 size;
 };
+// The picture arrives with nearest-pixel filtering (smooth: false on its ShaderEffectSource), so a sample is the one pixel it lands in.
 layout(binding = 1) uniform sampler2D source;
 
 // The row is scanned at this many columns and this many lines; a thinner stroke than the stride can slip between samples,

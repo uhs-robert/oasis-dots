@@ -9,11 +9,8 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the tiles in the four corners take them.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
+    // The frame's outline in the area inside `inset` (OpenFx); the tiles are masked to it.
+    property var frame_outline: []
     // Part of the host contract; the tiles are plain fills and read no picture.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the wave starts at the bottom row.
@@ -42,10 +39,11 @@ Item {
         return 1 - root.in_out_cubic(k);
     }
 
-    Item {
+    CornerMask {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
+        outline: root.frame_outline
 
         Repeater {
             model: root.cols * root.rows
@@ -61,10 +59,6 @@ Item {
                 readonly property real y0: Math.round(row * area.height / root.rows)
                 readonly property real y1: Math.round((row + 1) * area.height / root.rows)
                 readonly property real s: root.tile_scale(row, col)
-                readonly property bool first_col: col === 0
-                readonly property bool last_col: col === root.cols - 1
-                readonly property bool first_row: row === 0
-                readonly property bool last_row: row === root.rows - 1
 
                 width: (x1 - x0) * s
                 height: (y1 - y0) * s
@@ -72,10 +66,6 @@ Item {
                 y: y0 + (y1 - y0 - height) / 2
                 color: root.tile_color
                 visible: s > 0
-                topLeftRadius: first_row && first_col ? root.top_left_radius : 0
-                topRightRadius: first_row && last_col ? root.top_right_radius : 0
-                bottomLeftRadius: last_row && first_col ? root.bottom_left_radius : 0
-                bottomRightRadius: last_row && last_col ? root.bottom_right_radius : 0
             }
         }
     }

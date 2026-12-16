@@ -7,6 +7,7 @@ import "features/popups/frames"
 import "ui/frames"
 import "ui/frames/OpenEffects.js" as OpenEffects
 import "ui/frames/PanelCuts.js" as Cuts
+import "ui/frames/FrameOutline.js" as Outline
 
 // Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/frames/LockOn.qml
 // and the real ui/frames/OpenFx.qml host, in the same tree layout (run.py copies them in). The only effect it loads is
@@ -90,6 +91,8 @@ ShellRoot {
         border_width: 1
         cut: root.plan.cut === undefined ? 0 : root.plan.cut
         square: root.plan.square === undefined ? Cuts.none : root.plan.square
+        // The frame's outline as StyledFrame builds it: `shape` is a FrameOutline.js shape, moved in by the host inset.
+        frame_outline: root.plan.shape === undefined ? [] : Outline.area_outline(root.plan.shape, root.plan.inset === undefined ? 0 : root.plan.inset)
         rises: root.plan.rises === true
         width: 354
         height: 500
@@ -242,8 +245,8 @@ ShellRoot {
         scan_battery: { open_effect: "scan", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
         scan_scale_zero: { open_effect: "scan", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         scan_hidden: { open_effect: "scan", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
-        // A cut frame: the host must hand the cut to the effect, or the cover masks to round corners over the chamfer tips.
-        scan_cut: { open_effect: "scan", drawer: true, cut: 12, square: { top_left: true, top_right: true, bottom_left: false, bottom_right: false }, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        // A chamfered drawer: the host hands the effect the drawer body's outline, or the cover masks to a plain box over the chamfer tips.
+        scan_cut: { open_effect: "scan", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "chamfer", step: 0, cut: 12 }, actions: [[0, "start"]], sample: [140, 450], end: 500 },
         scan_key: { open_effect: "scan", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         // The shipped shimmer kind (280 ms, after the line): the same gates again.
         shimmer_runs: { open_effect: "shimmer", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
@@ -259,6 +262,24 @@ ShellRoot {
         print_scale_zero: { open_effect: "print", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         print_hidden: { open_effect: "print", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         print_key: { open_effect: "print", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // A cut and a slant frame: the host hands each moved effect the frame's outline, which CornerMask masks to. The
+        // octagon keeps its top corners square (a bar above) and rises; the slant sits under a deeper inset.
+        sweep_cut: { open_effect: "sweep", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        sweep_slant: { open_effect: "sweep", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        wipe_cut: { open_effect: "wipe", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        wipe_slant: { open_effect: "wipe", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        rows_cut: { open_effect: "rows", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        rows_slant: { open_effect: "rows", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        motes_cut: { open_effect: "motes", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        motes_slant: { open_effect: "motes", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        mosaic_cut: { open_effect: "mosaic", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        mosaic_slant: { open_effect: "mosaic", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        band_cut: { open_effect: "band", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        band_slant: { open_effect: "band", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        scan_cut: { open_effect: "scan", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        scan_slant: { open_effect: "scan", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        print_cut: { open_effect: "print", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        print_slant: { open_effect: "print", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
@@ -314,7 +335,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, item_cut: host.item && host.item.cut !== undefined ? host.item.cut : -99, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, item_cut: host.item && host.item.cut !== undefined ? host.item.cut : -99, item_outline: host.item && host.item.frame_outline !== undefined ? host.item.frame_outline.length : -1, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
         }
     }
 

@@ -15,10 +15,20 @@ const corners = vm.createContext({ Outlines: outlines });
 vm.runInContext(strip("ui/frames/Corners.js"), corners);
 const O = vm.createContext({ Corners: corners });
 vm.runInContext(strip("ui/frames/OpenEffects.js") + "\nthis.rows = rows;", O);
+const bands = vm.createContext({ Outlines: outlines });
+vm.runInContext(strip("ui/frames/BandGeometry.js"), bands);
+const drawer = vm.createContext({ Outlines: outlines, Band: bands, Corners: corners });
+vm.runInContext(strip("ui/frames/DrawerGeometry.js"), drawer);
+const cuts = vm.createContext({});
+vm.runInContext(strip("ui/frames/PanelCuts.js"), cuts);
+const F = vm.createContext({ Corners: corners, Drawer: drawer, Outlines: outlines, Effects: O, Cuts: cuts });
+vm.runInContext(strip("ui/frames/FrameOutline.js"), F);
 const style = read("theme/Style.qml");
 const cases = [];
 const t = (name, fn) => cases.push([name, fn]);
 
+// The effects that mask to the frame's outline through CornerMask (PR 2 moves the rest).
+const MASKED = ["AmberFx.qml", "BandFx.qml", "MosaicFx.qml", "MotesFx.qml", "PrintLinesFx.qml", "RowsFx.qml", "StaticFx.qml", "SweepFx.qml", "WipeFx.qml"];
 const choices = JSON.parse(style.match(/readonly property var open_effects: (\[[^\]]*\])/)[1]);
 
 t("every choice but None has a registry row, a label and a file that exists", () => {
@@ -195,25 +205,24 @@ t("the dither effect reveals the cropped content layer through a Bayer threshold
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
   for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml") && f !== "CornerMask.qml")) {
     const src = read("ui/frames/open/" + file);
-    for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item", "rises"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+    for (const prop of ["progress", "st", "inset", "source_item", "rises"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
+    // An effect on the shared outline mask takes the frame's outline; the others still take the corner radii.
+    const props = /property var frame_outline\b/.test(src) ? ["frame_outline"] : ["top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius"];
+    for (const prop of props) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
   }
 });
 
 t("the host imports open/ so the effects can name CornerMask", () => {
   assert.match(read("ui/frames/OpenFx.qml"), /^import "open"$/m);
-  for (const file of ["AmberFx.qml", "PrintLinesFx.qml", "SweepFx.qml"]) assert.match(read("ui/frames/open/" + file), /CornerMask \{/, file + " uses CornerMask");
+  for (const file of MASKED) assert.match(read("ui/frames/open/" + file), /CornerMask \{/, file + " uses CornerMask");
 });
 
-t("each masked effect forwards its corner settings to CornerMask", () => {
-  const radii = ["top_left", "top_right", "bottom_left", "bottom_right"];
-  const forwarded = (file, names) => {
+t("each masked effect forwards the frame's outline to CornerMask and keeps no corner settings of its own", () => {
+  for (const file of MASKED) {
     const fx = read("ui/frames/open/" + file);
-    for (const name of names) assert.match(fx, new RegExp("^\\s+" + name + ": root\\." + name + "$", "m"), file + " forwards " + name + " to CornerMask");
-  };
-  const with_radii = extra => radii.map(c => c + "_radius").concat(extra);
-  forwarded("AmberFx.qml", with_radii(["cut", "square"]));
-  forwarded("PrintLinesFx.qml", with_radii(["cut", "square"]));
-  forwarded("SweepFx.qml", with_radii([]));
+    assert.match(fx, /^\s+outline: root\.frame_outline$/m, file + " forwards frame_outline to CornerMask");
+    for (const gone of ["top_left_radius", "cut", "square", "slant_frame"]) assert.doesNotMatch(fx, new RegExp("property \\w+ " + gone + "\\b"), file + " has no " + gone);
+  }
 });
 
 t("the host binds each corner radius to the effect, and the frame passes the four inner radii less the same step as the inset", () => {
@@ -255,7 +264,7 @@ t("the sweep is registered after the accent line, plays in drawers, and FF7 sets
   assert.match(read("ui/frames/open/CornerMask.qml"), /clip: true/);
   assert.match(fx, /root\.st\.frame_border_color/, "the band takes FF7's rim colour, not a fixed one");
   assert.doesNotMatch(fx, /\bShaderEffect\b|Animation|Timer/);
-  assert.match(read("ui/frames/open/CornerMask.qml"), /hideSource: root\.rounded/, "a hidden source item is not drawn, so the mask reads the band through hideSource");
+  assert.match(read("ui/frames/open/CornerMask.qml"), /hideSource: root\.masked/, "a hidden source item is not drawn, so the mask reads the band through hideSource");
 });
 
 t("the wipe is registered after the accent line, plays in drawers, follows the rise, and Game Boy sets it", () => {
@@ -280,7 +289,7 @@ t("the rows effect is registered after the accent line, plays in drawers, follow
   assert.match(fx, /root\.rises/, "the cover keeps the top and the bar runs up for a panel that rises");
   assert.match(fx, /root\.st\.text_strong/);
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
-  assert.match(fx, /mid: Math\.max\(0, Math\.min\(area\.height, /, "the bar centre stays inside the area, so chord() never roots a negative number at progress near 1");
+  assert.doesNotMatch(fx, /chord/, "the mask cuts the bar's ends, so the effect needs no corner maths");
 });
 
 t("the motes kind is registered after the accent line, plays in drawers, and PS2 sets it", () => {
@@ -344,7 +353,7 @@ t("the float kind is registered after the accent line, plays in drawers, and Neo
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt|\.r\b/);});
 
 t("every OpenFx Binding outside the core list is guarded for effects that do not declare the property", () => {
-  const core = ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "rises", "source_item"];
+  const core = ["progress", "st", "inset", "rises", "source_item"];
   const host = read("ui/frames/OpenFx.qml");
   const rows = host.split("\n").filter(l => /^\s*Binding \{/.test(l));
   assert.ok(rows.length >= core.length);
@@ -394,7 +403,7 @@ t("the print kind is registered after the accent line, plays in drawers, and ter
   assert.match(read("styles/terminal/tokens.js"), /open_effect: "print"/);
   const fx = read("ui/frames/open/PrintLinesFx.qml");
   assert.match(fx, /CornerMask/);
-  assert.match(read("ui/frames/open/CornerMask.qml"), /Cuts\.octagon/);
+  assert.match(read("ui/frames/open/CornerMask.qml"), /PathPolyline \{ path: root\.masked \? root\.outline\.map/, "the mask is the outline polyline");
   assert.match(read("ui/frames/open/CornerMask.qml"), /maskSource: shape_source/, "the rows are masked to the corner radii");
   assert.match(fx, /root\.rises/);
   assert.doesNotMatch(fx, /Repeater|Animation|Timer|Canvas/);
@@ -483,6 +492,183 @@ t("the print shaders agree with the twin on the constants the motion shares", ()
   assert.match(fx, /max_rows: 128/);
   assert.match(read("ui/frames/open/print_plan.frag"), /max_rows = 128/);
 });
+
+// FrameOutline.js: the frame's fill outline as one polyline per frame kind (shape fields: see its header).
+const plain = v => JSON.parse(JSON.stringify(v));
+const NONE = { top_left: false, top_right: false, bottom_right: false, bottom_left: false };
+const TOP_SQUARE = Object.assign({}, NONE, { top_left: true, top_right: true });
+const bounds_of = pts => ({ x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) });
+const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+const closed = pts => pts.length > 2 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1];
+// Whether p lies inside the loop or on its edge (ray casting, with a tolerance for the edge).
+const within = (loop, p, tol = 1e-6) => {
+  let inside = false;
+  for (let k = 0; k + 1 < loop.length; k++) {
+    const a = loop[k], b = loop[k + 1];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > 0) {
+      const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (len * len)));
+      if (Math.hypot(a[0] + u * (b[0] - a[0]) - p[0], a[1] + u * (b[1] - a[1]) - p[1]) <= tol) return true;
+    }
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) inside = !inside;
+  }
+  return inside;
+};
+const W = 300, H = 200;
+const shapes = {
+  round: { kind: "round", w: W, h: H, radii: { top_left: 12, top_right: 8, bottom_right: 16, bottom_left: 0 } },
+  octagon: { kind: "octagon", w: W, h: H, cut: 20, square: NONE },
+  octagon_bar: { kind: "octagon", w: W, h: H, cut: 20, square: TOP_SQUARE },
+  slant: { kind: "slant", w: W, h: H, square: NONE },
+  slant_bar: { kind: "slant", w: W, h: H, square: { top_left: false, top_right: false, bottom_left: true, bottom_right: false } },
+  visor: { kind: "visor", w: W, h: H, top_cut: 6, square: NONE },
+  visor_bar: { kind: "visor", w: W, h: H, top_cut: 0, square: TOP_SQUARE },
+  chamfer: { kind: "chamfer", w: W, h: H, cut: 12, square: NONE },
+  chamfer_bar: { kind: "chamfer", w: W, h: H, cut: 12, square: { top_left: false, top_right: false, bottom_left: true, bottom_right: true } },
+  drawer_round: { kind: "drawer", w: W, h: H, edge: "top", kinds: null, corner: "round", step: 0, cut: 12 },
+  drawer_chamfer: { kind: "drawer", w: W, h: H, edge: "bottom", kinds: { start: "fillet", end: "fillet" }, corner: "chamfer", step: 0, cut: 12 },
+  drawer_pixel: { kind: "drawer", w: W, h: H, edge: "top", kinds: null, corner: "pixel", step: 4, cut: 12 },
+  drawer_pocket: { kind: "drawer", w: W, h: H, edge: "top", kinds: { start: "pocket", end: "fillet" }, corner: "round", step: 0, cut: 12 },
+  drawer_side: { kind: "drawer", w: W, h: H, edge: "left", kinds: { start: "fillet", end: "pocket" }, corner: "chamfer", step: 0, cut: 12 }
+};
+
+t("every frame kind has a closed, clockwise outline inside its box that touches all four sides", () => {
+  for (const [name, shape] of Object.entries(shapes)) {
+    const pts = plain(F.fill_outline(shape, 0));
+    assert.ok(closed(pts), name + " is closed");
+    const b = bounds_of(pts);
+    assert.ok(near(b.x0, 0) && near(b.y0, 0) && near(b.x1, W) && near(b.y1, H), name + " spans its box: " + JSON.stringify(b));
+    const area = pts.reduce((sum, p, k) => k === 0 ? 0 : sum + pts[k - 1][0] * p[1] - p[0] * pts[k - 1][1], 0) / 2;
+    assert.ok(area > 0 && area <= W * H + 1e-6, name + " runs clockwise on screen (positive area in y-down) and fits the box");
+    assert.ok(pts.every((p, k) => k === 0 || p[0] !== pts[k - 1][0] || p[1] !== pts[k - 1][1]), name + " has no repeated point");
+  }
+});
+
+t("the octagon outline is the octagon the frame draws, with a square corner left whole", () => {
+  const sq = shapes.octagon.square;
+  assert.deepStrictEqual(plain(F.fill_outline(shapes.octagon, 0)), plain(cuts.octagon(W, H, 0, 20, sq)));
+  assert.strictEqual(F.fill_outline(shapes.octagon, 0).length, 9, "eight corners and the closing point");
+  assert.strictEqual(F.fill_outline(shapes.octagon_bar, 0).length, 7, "two square corners drop two points");
+  assert.deepStrictEqual(plain(F.fill_outline(shapes.octagon_bar, 0)[0]), [0, 0], "the square corner is a point of the box");
+  // A cut over half the box clamps to it, so a small frame never inverts.
+  assert.ok(F.fill_outline({ kind: "octagon", w: 30, h: 200, cut: 20, square: NONE }, 0).every(p => p[0] >= 0 && p[0] <= 30));
+});
+
+t("the octagon area keeps its diagonal 1.5 px clear and a deep inset leaves a plain box", () => {
+  // Inset 4: the diagonal moves in by 4 px, so each corner's cut is 20 + 4 * sqrt 2 - 2 * 4 long.
+  const area = plain(F.area_outline(shapes.octagon, 4)), k = 20 + 4 * Math.SQRT2 - 8;
+  assert.ok(near(area[0][0], k) && near(area[0][1], 0) && near(area[1][0], W - 8 - k), JSON.stringify(area.slice(0, 2)));
+  assert.ok(near(bounds_of(area).x1, W - 8) && near(bounds_of(area).y1, H - 8), "the area is the box inside the inset, from its own origin");
+  // Inset 1: the diagonal is the octagon's own 1.5 px line, kept clear of the border.
+  const thin = plain(F.area_outline(shapes.octagon, 1));
+  assert.ok(near(thin[0][0], 20 + 1.5 * Math.SQRT2 - 2), JSON.stringify(thin[0]));
+  assert.ok(F.is_box(F.area_outline({ kind: "octagon", w: W, h: H, cut: 4, square: NONE }, 12)), "an inset deeper than the cut cuts nothing");
+});
+
+t("the slant outline is the SlantFrame's: a flat top over the foot, and a bar-side corner is square", () => {
+  const foot = cuts.slant_foot(W, H, 0, NONE);
+  assert.deepStrictEqual(plain(F.fill_outline(shapes.slant, 0)), plain([[0, 0], [W, 0]].concat(foot.slice().reverse(), [[0, 0]])));
+  assert.strictEqual(F.fill_outline(shapes.slant, 0).length, 7);
+  const bar = plain(F.fill_outline(shapes.slant_bar, 0));
+  assert.deepStrictEqual(bar[bar.length - 2], [0, H], "the left foot corner is whole");
+  assert.strictEqual(bar.length, 6);
+  assert.ok(F.is_box(F.fill_outline({ kind: "slant", w: W, h: H, square: { top_left: false, top_right: false, bottom_left: true, bottom_right: true } }, 0)), "both foot corners square is a box");
+});
+
+t("the visor outline is VisorGlass's pane, notches and top cuts included", () => {
+  const m = cuts.visor_metrics(W, H, 6);
+  assert.deepStrictEqual(plain(F.fill_outline(shapes.visor, 0)), plain(cuts.visor(W, H, 0, m.k, m.t, m.y, NONE)));
+  assert.strictEqual(F.fill_outline(shapes.visor, 0).length, 13, "top cuts, both notches and the closing point");
+  assert.strictEqual(F.fill_outline(shapes.visor_bar, 0).length, 11, "square top corners drop their cuts, a top cut of 0 is square too");
+  assert.ok(near(m.k, 18) && near(m.y, H - 18 * 0.52) && near(m.t, 6));
+  assert.ok(near(cuts.visor_metrics(40, 30, 6).k, 10) && near(cuts.visor_metrics(40, 30, 99).t, 7.5), "k follows the box and t is a quarter of its height at most");
+});
+
+t("the chamfer outline is the chamfered frame's fill, and an inset moves its diagonal in with it", () => {
+  assert.deepStrictEqual(plain(F.fill_outline(shapes.chamfer, 0)), plain(cuts.chamfer(W, H, 12, 0, NONE)));
+  assert.strictEqual(F.fill_outline(shapes.chamfer, 0).length, 7);
+  const bar = F.fill_outline(shapes.chamfer_bar, 0);
+  assert.ok(F.is_box(bar), "square bottom corners leave a box");
+  const inner = plain(F.fill_outline(shapes.chamfer, 3));
+  assert.ok(near(inner[3][0], W - 3 - (12 - 3 * (2 - Math.SQRT2))) && near(inner[3][1], H - 3), JSON.stringify(inner[3]));
+});
+
+t("the rounded outline follows each corner's own radius, clamped to the box, and shrinks concentrically", () => {
+  const pts = plain(F.fill_outline(shapes.round, 0));
+  // Three arcs of 11 points and the square bottom-left corner, closed.
+  assert.strictEqual(pts.length, 3 * 11 + 1 + 1);
+  const arc_of = (cx, cy, r) => pts.filter(p => near(Math.hypot(p[0] - cx, p[1] - cy), r, 1e-6)).length;
+  assert.ok(arc_of(12, 12, 12) >= 11 && arc_of(W - 8, 8, 8) >= 11 && arc_of(W - 16, H - 16, 16) >= 11);
+  const area = plain(F.area_outline(shapes.round, 4));
+  assert.ok(area.filter(p => near(Math.hypot(p[0] - 8, p[1] - 8), 8, 1e-6)).length >= 11, "the top left arc is 4 px smaller round the same centre, from the area's origin");
+  assert.deepStrictEqual(area[area.length - 2], [0, H - 8], "a square corner stays a corner");
+  // A radius past half the short side is what a Rectangle draws: half the short side.
+  const big = plain(F.fill_outline({ kind: "round", w: 60, h: 40, radii: { top_left: 99, top_right: 99, bottom_right: 99, bottom_left: 99 } }, 0));
+  assert.ok(bounds_of(big).y1 === 40 && big.some(p => near(Math.hypot(p[0] - 20, p[1] - 20), 20, 1e-6)));
+  assert.ok(F.is_box(F.fill_outline({ kind: "round", w: W, h: H, radii: {} }, 0)), "no radius is a box, which needs no mask");
+});
+
+t("a drawer outline rounds its two far corners with the rim's profile and leaves the rest square", () => {
+  const corner_sets = (pts, near_y) => ({ top: pts.some(p => near(p[0], 0) && near(p[1], near_y)) });
+  const top = plain(F.fill_outline(shapes.drawer_round, 0));
+  assert.ok(top.some(p => near(p[0], 0) && near(p[1], 0)) && top.some(p => near(p[0], W) && near(p[1], 0)), "the bar side is square");
+  assert.ok(!top.some(p => near(p[0], 0) && near(p[1], H)) && top.some(p => near(p[0], 12) && near(p[1], H)), "the far corners are cut");
+  assert.strictEqual(top.length, 2 + 2 * 11 + 1);
+  assert.strictEqual(F.fill_outline(shapes.drawer_chamfer, 0).length, 2 + 2 * 2 + 1, "a chamfer corner is two points");
+  assert.deepStrictEqual(plain(F.fill_outline(shapes.drawer_chamfer, 0)).filter(p => near(p[1], 0)).length, 2 + 0, "a bottom drawer hangs from the bottom: its top edge is the free one");
+  const pixel = plain(F.fill_outline(shapes.drawer_pixel, 0));
+  assert.strictEqual(pixel.length, 2 + 2 * 7 + 1, "three 4 px steps make seven points a corner");
+  for (let k = 1; k + 1 < pixel.length; k++) assert.ok(pixel[k][0] === pixel[k + 1][0] || pixel[k][1] === pixel[k + 1][1] || k === 1 || k === pixel.length - 2, "axis-aligned stairs at " + k);
+  const pocket = plain(F.fill_outline(shapes.drawer_pocket, 0));
+  assert.ok(pocket.some(p => near(p[0], 0) && near(p[1], H)), "a pocket end fills its corner square");
+  assert.ok(!pocket.some(p => near(p[0], W) && near(p[1], H)), "the fillet end keeps its cut");
+  const side = plain(F.fill_outline(shapes.drawer_side, 0));
+  assert.ok(side.some(p => near(p[0], 0) && near(p[1], 0)) && side.some(p => near(p[0], 0) && near(p[1], H)), "a left drawer's bar side is its left");
+  assert.ok(side.some(p => near(p[0], W) && near(p[1], H)) && !side.some(p => near(p[0], W) && near(p[1], 0)), "its free corners are on the right, the pocket one (the end) whole");
+});
+
+t("the drawer body's far corners are the ones the drawer's own fill draws", () => {
+  const lay = drawer.drawer_layout({ edge: "top", body_length: W, body_depth: H, extent: H, radius: 12, fillet: 12, start_kind: "fillet", end_kind: "fillet", cover: 3, corner: "round", step: 0 });
+  const fill = drawer.fill_loop(lay), body = plain(F.fill_outline({ kind: "drawer", w: W, h: H, edge: "top", kinds: null, corner: "round", step: 0, cut: lay.radius_eff }, 0));
+  const dx = lay.body.u, dy = lay.body.v;
+  for (const p of body.filter(q => q[1] > H - 13 && q[1] < H)) assert.ok(fill.some(q => near(q[0], p[0] + dx, 1e-6) && near(q[1], p[1] + dy, 1e-6)), "corner point " + JSON.stringify(p) + " is in the fill");
+});
+
+t("an area outline never leaves the frame's silhouette, for every kind and inset", () => {
+  for (const [name, shape] of Object.entries(shapes)) {
+    const skin = plain(F.fill_outline(shape, 0));
+    for (const inset of [1, 3, 6, 12]) {
+      const i = Math.min(inset, W / 2);
+      for (const p of plain(F.area_outline(shape, inset))) assert.ok(within(skin, [p[0] + i, p[1] + i]), name + " inset " + inset + " point " + JSON.stringify(p) + " is outside the frame");
+    }
+  }
+});
+
+t("an inset past half the box stays finite", () => {
+  for (const shape of Object.values(shapes)) {
+    const pts = plain(F.area_outline(shape, 9999));
+    assert.ok(pts.flat().every(Number.isFinite), "finite");
+  }
+});
+
+t("StyledFrame builds the outline from the frame it draws and hands it to the host, only while an effect plays", () => {
+  const frame = read("features/popups/frames/StyledFrame.qml");
+  assert.match(frame, /import "\.\.\/\.\.\/\.\.\/ui\/frames\/FrameOutline\.js" as Outline/);
+  assert.match(frame, /open_outline: root\.open_running \? Outline\.area_outline\(root\.open_shape, Math\.max\(root\.open_inset, root\.drawer \? 0 : root\.st\.frame_border_width\)\) : \[\]/, "the area's inset is the host margin plus the effect's step");
+  const open_fx = frame.slice(frame.indexOf("OpenFx {"));
+  assert.match(open_fx, /\n\s+frame_outline: root\.open_outline\n/);
+  assert.match(open_fx, /anchors\.margins: root\.drawer \? 0 : root\.st\.frame_border_width/);
+  for (const kind of ["drawer", "visor", "slant", "octagon", "chamfer", "round"]) assert.match(frame, new RegExp('kind: "' + kind + '"'), kind + " has a shape");
+  assert.match(frame, /top_left: root\.top_left_radius, top_right: root\.top_right_radius, bottom_right: root\.bottom_right_radius, bottom_left: root\.bottom_left_radius/, "the rounded shape takes the outer radii the fill rectangle draws");
+  assert.match(read("ui/frames/OpenFx.qml"), /property: "frame_outline"[^\n]*root\.item\.hasOwnProperty\("frame_outline"\)/);
+  assert.match(read("ui/frames/VisorGlass.qml"), /Cuts\.visor_metrics/, "the visor pane and its outline share their sizes");
+});
+
+t("print lines read the content with nearest-pixel sampling, so an empty row under ink ending on a row edge stays empty", () => {
+  const fx = read("ui/frames/open/PrintLinesFx.qml");
+  assert.match(fx, /id: picture\n[^}]*\bsmooth: false/, "the picture the ink pass reads is not interpolated");
+});
+
 
 let failed = 0;
 for (const [name, fn] of cases) {
