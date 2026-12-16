@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 
 // A float window drops in empty, then its buffer paints in from the top as one soft wipe while the border cools from
 // a light tint to its resting colour. The wipe is rows of frame colour cover whose opacity fades out in overlapped
@@ -11,11 +12,9 @@ Item {
     property real inset: 0
     // The frame's outline in the area inside `inset` (OpenFx); the cover rows stay inside it.
     property var frame_outline: []
-    // The corner radii of the area inside `inset`; only the cooling border takes them, since it grows outward from them.
-    property real top_left_radius: 0
-    property real top_right_radius: 0
-    property real bottom_left_radius: 0
-    property real bottom_right_radius: 0
+    // The centre line of the frame's border ring in this item's coordinates (OpenFx), the shape the frame's own border
+    // draws, so the cooling border matches it on every frame kind and its outer radii.
+    property var border_outline: []
     // Part of the host contract; the cover is a plain fill and reads no picture.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the buffer paints in from the bottom row.
@@ -70,21 +69,17 @@ Item {
         }
     }
 
-    // The cooling border is drawn over the frame's own border, which lies just outside this item's area: the host
-    // insets the area by the border width. Each corner keeps its own radius, so a corner that is square stays square.
-    Rectangle {
-        readonly property real grow: root.border_width + root.inset
-        x: area.x - grow
-        y: area.y - grow
-        width: area.width + 2 * grow
-        height: area.height + 2 * grow
-        color: "transparent"
-        topLeftRadius: root.top_left_radius > 0 ? root.top_left_radius + grow : 0
-        topRightRadius: root.top_right_radius > 0 ? root.top_right_radius + grow : 0
-        bottomLeftRadius: root.bottom_left_radius > 0 ? root.bottom_left_radius + grow : 0
-        bottomRightRadius: root.bottom_right_radius > 0 ? root.bottom_right_radius + grow : 0
-        border.width: root.border_width
-        border.color: Qt.tint(root.rest_border, Qt.alpha(root.hot_border, 1 - root.cool))
-        visible: root.border_width > 0 && root.progress > 0 && root.progress < 1
+    // The cooling border is drawn over the frame's own border, which lies just outside this item's area.
+    Shape {
+        anchors.fill: parent
+        visible: root.border_width > 0 && root.border_outline.length > 0 && root.progress > 0 && root.progress < 1
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: root.border_width
+            strokeColor: Qt.tint(root.rest_border, Qt.alpha(root.hot_border, 1 - root.cool))
+            fillColor: "transparent"
+            joinStyle: ShapePath.MiterJoin
+            PathPolyline { path: root.border_outline.map(p => Qt.point(p[0], p[1])) }
+        }
     }
 }

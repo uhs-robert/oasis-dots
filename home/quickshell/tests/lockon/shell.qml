@@ -89,10 +89,11 @@ ShellRoot {
         running: lockon.fx_running
         visible: lockon.shown
         border_width: 1
-        cut: root.plan.cut === undefined ? 0 : root.plan.cut
-        square: root.plan.square === undefined ? Cuts.none : root.plan.square
         // The frame's outline as StyledFrame builds it: `shape` is a FrameOutline.js shape, moved in by the host inset.
         frame_outline: root.plan.shape === undefined ? [] : Outline.area_outline(root.plan.shape, root.plan.inset === undefined ? 0 : root.plan.inset)
+        // The effects that trace the edge or draw the border read these: the host sits 1 px inside the shape, as in StyledFrame.
+        border_outline: root.plan.shape === undefined ? [] : Outline.area_outline(root.plan.shape, 0.5).map(p => [p[0] - 0.5, p[1] - 0.5])
+        edge_outline: root.plan.shape === undefined ? [] : Outline.area_outline(root.plan.shape, 2).map(p => [p[0] + 1, p[1] + 1])
         rises: root.plan.rises === true
         width: 354
         height: 500
@@ -237,8 +238,9 @@ ShellRoot {
         vector_hidden: { open_effect: "vector", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         vector_key: { open_effect: "vector", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         // The octagon path: a cut, square bar-side corners, a rising panel and an inset deeper than the cut.
-        vector_cut: { open_effect: "vector", cut: -4, inset: 12, rises: true, square: { top_left: true, top_right: true, bottom_left: false, bottom_right: false }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
-        vector_cut_flat: { open_effect: "vector", cut: 12, square: { top_left: false, top_right: false, bottom_left: true, bottom_right: true }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        // A deep inset flattens the area outline to a box, which the edge trace must not follow.
+        vector_cut: { open_effect: "vector", inset: 12, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 6, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        vector_cut_flat: { open_effect: "vector", shape: { kind: "octagon", w: 354, h: 500, cut: 12, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         // The shipped scan kind (280 ms, after the line): the same gates again.
         scan_runs: { open_effect: "scan", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         scan_drawer: { open_effect: "scan", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
@@ -285,7 +287,7 @@ ShellRoot {
         shimmer_slant: { open_effect: "shimmer", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         shimmer_drawer_round: { open_effect: "shimmer", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "round", step: 0, cut: 14 }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         shimmer_drawer_pixel: { open_effect: "shimmer", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "pixel", step: 3, cut: 14 }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
-        vector_octagon: { open_effect: "vector", inset: 6, rises: true, cut: 14, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false }, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        vector_octagon: { open_effect: "vector", inset: 6, rises: true, shape: { kind: "octagon", w: 354, h: 500, cut: 20, square: { top_left: true, top_right: true, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         vector_slant: { open_effect: "vector", inset: 4, shape: { kind: "slant", w: 354, h: 500, square: { top_left: false, top_right: false, bottom_right: false, bottom_left: false } }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         vector_drawer_round: { open_effect: "vector", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "round", step: 0, cut: 14 }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         vector_drawer_pixel: { open_effect: "vector", drawer: true, shape: { kind: "drawer", w: 354, h: 500, edge: "top", kinds: null, corner: "pixel", step: 3, cut: 14 }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
@@ -348,7 +350,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, item_cut: host.item && host.item.cut !== undefined ? host.item.cut : -99, item_outline: host.item && host.item.frame_outline !== undefined ? host.item.frame_outline.length : -1, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, item_cut: host.item && host.item.cut !== undefined ? host.item.cut : -99, item_edge: host.item && host.item.edge_outline !== undefined ? host.item.edge_outline.length : -1, item_border: host.item && host.item.border_outline !== undefined ? host.item.border_outline.length : -1, item_outline: host.item && host.item.frame_outline !== undefined ? host.item.frame_outline.length : -1, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
         }
     }
 

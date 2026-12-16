@@ -186,9 +186,21 @@ def judge_outline(samples):
     return judge_fx_runs_at(20, 140, 450)(samples) + expect("the effect receives the frame outline at 140 ms", mid["item_outline"] > 5, mid)
 
 
+def judge_vector_deep(samples):
+    """The scan edge geometry stays finite and the host hands the trace its own edge outline, which a deep inset does not flatten."""
+    mid = sample(samples, 140)
+    return judge_vector_cut(samples) + expect("the effect receives the edge outline at 140 ms", mid["item_edge"] > 5, mid)
+
+
 def judge_vector_outline(samples):
-    """A vector under a cut, slant or drawer: the outline arrives and the scan edge geometry stays finite."""
-    return judge_outline(samples) + judge_vector_cut(samples)
+    """A vector under a cut, slant or drawer: the outline and the edge outline arrive and the scan edge geometry stays finite."""
+    return judge_outline(samples) + judge_vector_deep(samples)
+
+
+def judge_float_outline(samples):
+    """A float under a cut, slant or drawer: the outline arrives, and so does the border's centre line."""
+    mid = sample(samples, 140)
+    return judge_outline(samples) + expect("the effect receives the border outline at 140 ms", mid["item_border"] > 5, mid)
 
 
 def judge_fx_out(playing_at, rest_at):
@@ -328,8 +340,8 @@ SCENARIOS = {
     "vector_scale_zero": judge_fx_rests([50, 300]),
     "vector_hidden": judge_fx_rests([50, 300]),
     "vector_key": judge_fx_out(60, [150, 500]),
-    "vector_cut": judge_vector_cut,
-    "vector_cut_flat": judge_vector_cut,
+    "vector_cut": judge_vector_deep,
+    "vector_cut_flat": judge_vector_deep,
     "scan_runs": judge_fx_runs_at(20, 140, 450),
     "scan_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
     "scan_drawer_cut": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("the effect receives the outline", sample(samples, 140)["item_outline"] > 5, sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
@@ -373,10 +385,10 @@ SCENARIOS = {
     "vector_slant": judge_vector_outline,
     "vector_drawer_round": judge_vector_outline,
     "vector_drawer_pixel": judge_vector_outline,
-    "float_cut": judge_outline,
-    "float_slant": judge_outline,
-    "float_drawer_round": judge_outline,
-    "float_drawer_pixel": judge_outline,
+    "float_cut": judge_float_outline,
+    "float_slant": judge_float_outline,
+    "float_drawer_round": judge_float_outline,
+    "float_drawer_pixel": judge_float_outline,
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))

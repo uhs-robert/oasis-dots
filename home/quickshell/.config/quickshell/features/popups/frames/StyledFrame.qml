@@ -82,6 +82,18 @@ Item {
     }
     // The outline of the area the open effect fills: the frame's, inside its border and `open_inset`, built only while an effect plays.
     readonly property var open_outline: root.open_running ? Outline.area_outline(root.open_shape, Math.max(root.open_inset, root.drawer ? 0 : root.st.frame_border_width)) : []
+    // The border the open effect cools, as the centre line of the ring the frame's own border draws, in the host's
+    // coordinates. A round frame's border takes the fill's outer radii, which differ from the open shape's inner-plus-border
+    // radii where a popup squares its top.
+    readonly property var open_border_outline: {
+        if (!root.open_running || root.border_width <= 0) return [];
+        const bw = root.border_width, shape = root.open_shape;
+        const ring = shape.kind === "round" ? Object.assign({}, shape, { radii: { top_left: root.top_left_radius, top_right: root.top_right_radius, bottom_right: root.bottom_right_radius, bottom_left: root.bottom_left_radius } }) : shape;
+        return Outline.area_outline(ring, bw / 2).map(p => [p[0] - bw / 2, p[1] - bw / 2]);
+    }
+    // The frame's outline 1 px inside the host's edge, in the host's coordinates, for an effect that traces it. The
+    // host sits `margin` inside the frame's silhouette, so the outline starts 1 px in from the host's origin.
+    readonly property var open_edge_outline: root.open_running ? Outline.area_outline(root.open_shape, (root.drawer ? 0 : root.st.frame_border_width) + 1).map(p => [p[0] + 1, p[1] + 1]) : []
     // Explicit corner radii antialias differently from `radius` at fractional scales.
     property bool corner_radii: root.top_left_radius !== root.radius || root.top_right_radius !== root.radius || root.bottom_left_radius !== root.radius || root.bottom_right_radius !== root.radius
 
@@ -297,12 +309,8 @@ Item {
         top_right_radius: Math.max(0, root.inner_top_right_radius - step)
         bottom_left_radius: Math.max(0, root.inner_bottom_left_radius - step)
         bottom_right_radius: Math.max(0, root.inner_bottom_right_radius - step)
-        // The octagon's diagonal moves in by the same amount on both axes, so the cut shrinks by twice the offset.
-        // OctagonFrame draws its 1.5 px diagonal edge inside the cut, so the area's cut starts that far in along the diagonal (1.5 * sqrt 2); a frame with no octagon has no cut.
-        // It goes negative when the inset is deeper than the cut, so an effect that draws out to the frame can add 2 * inset back; an effect that stays inside the area clamps it at 0.
-        readonly property real frame_cut: root.drawer ? root.drawer_cut : root.st.frame_octagon > 0 ? root.st.frame_octagon + 1.5 * Math.SQRT2 : 0
-        cut: frame_cut > 0 ? frame_cut - 2 * (step + (root.drawer ? 0 : root.st.frame_border_width)) : 0
-        square: root.square
         frame_outline: root.open_outline
+        border_outline: root.open_border_outline
+        edge_outline: root.open_edge_outline
     }
 }
