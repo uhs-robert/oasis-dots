@@ -172,10 +172,10 @@ _fzf_in_insert='[ "${FZF_BORDER_LABEL#*INSERT}" != "$FZF_BORDER_LABEL" ]'
 # of its state before v. Moving away from the anchor flips the row the range grows over. Moving
 # back flips the row it leaves. Passing the anchor works the same. Flipping twice undoes itself,
 # so no snapshot of the old marks is kept. g, G, ctrl-d and ctrl-u run as that many single
-# steps, built into one action string. A half page is the list height from $FZF_LINES, less
-# the border and prompt rows, halved and rounded up. down is +1 because every picker here uses
+# steps, built into one action string. A half page is (FZF_LINES-2)/2, which matched fzf's own
+# half-page action at every height tried. down is +1 because every picker here uses
 # --layout=reverse.
-_fzf_step_script='if ! @VIS@; then echo $NV; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; c=$FZF_MATCH_COUNT; if [ $D -gt 0 ]; then room=$((c-p)); else room=$((p-1)); fi; case $W in step) N=1;; half) N=$(((FZF_LINES-3)/2)); [ $N -lt 1 ] && N=1;; *) N=$room;; esac; [ $N -gt $room ] && N=$room; out=; i=0; while [ $i -lt $N ]; do away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then out="$out+$DIR+toggle"; else out="$out+toggle+$DIR"; fi; p=$((p+D)); i=$((i+1)); done; if [ -z "$out" ]; then echo ignore; else echo ${out#+}; fi'
+_fzf_step_script='if ! @VIS@; then echo $NV; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; c=$FZF_MATCH_COUNT; if [ $D -gt 0 ]; then room=$((c-p)); else room=$((p-1)); fi; case $W in step) N=1;; half) N=$(((FZF_LINES-2)/2)); [ $N -lt 1 ] && N=1;; *) N=$room;; esac; [ $N -gt $room ] && N=$room; out=; i=0; while [ $i -lt $N ]; do away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then out="$out+$DIR+toggle"; else out="$out+toggle+$DIR"; fi; p=$((p+D)); i=$((i+1)); done; if [ -z "$out" ]; then echo ignore; else echo ${out#+}; fi'
 # v toggles VISUAL. Entering flips the anchor row. Leaving keeps every mark.
 _fzf_normal_fmt='\033[1;30;44m NORMAL \033[0m'
 _fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"toggle+change-border-label(\`printf '$_fzf_visual_fmt' \$FZF_POS\`)\"; fi"
