@@ -95,6 +95,8 @@ Every function the shell exposes, with its typed signature and, where an action 
 | `hyprvim_prompt` | `close(): void` |  |
 | `hyprvim_whichkey` | `open(path: string): void` |  |
 | `hyprvim_whichkey` | `close(): void` |  |
+| `loadmock` | `set(name: string): string` |  |
+| `loadmock` | `demo(state: string): void` |  |
 | `lock` | `lock(): string` | `lock.open` |
 | `lock` | `lock_auto(): string` |  |
 | `lock` | `preview(name: string): string` |  |
