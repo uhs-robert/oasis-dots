@@ -263,7 +263,7 @@ t("the host binds each corner radius to the effect, and the frame passes the fou
   assert.ok(F.area_outline(oct, 2).length > 6, "the edge outline at the host's edge keeps the chamfer");
 });
 
-t("the vector trace is the edge outline rotated to start at the bar-far centre, never mirrored", () => {
+t("the vector trace is the edge outline rotated to start at the bar-side centre, never mirrored", () => {
   const src = read("ui/frames/open/VectorFx.qml");
   const body = src.slice(src.indexOf("function trace_loop"), src.indexOf("// The first fraction f"));
   const make = (edge_outline, rises) => new Function("root", body + "; return trace_loop;")({ edge_outline, rises });
@@ -278,7 +278,7 @@ t("the vector trace is the edge outline rotated to start at the bar-far centre, 
     const edge = plain(F.area_outline({ kind: "octagon", w: 354, h: 500, cut: 20, square }, 2)).map(p => [p[0] + 1, p[1] + 1]);
     const loop = make(edge, rises)(354 + 2, 500 + 2);
     const ys = edge.map(p => p[1]);
-    assert.strictEqual(loop[0][1], rises ? Math.max(...ys) : Math.min(...ys), "rises " + rises + ": starts at the bar-far edge");
+    assert.strictEqual(loop[0][1], rises ? Math.max(...ys) : Math.min(...ys), "rises " + rises + ": starts at the bar-side edge");
     assert.deepStrictEqual(loop[0], loop[loop.length - 1], "closed");
     for (const pt of loop) assert.ok(on_outline(pt, edge), "rises " + rises + ": " + pt + " lies on the edge outline");
   }
