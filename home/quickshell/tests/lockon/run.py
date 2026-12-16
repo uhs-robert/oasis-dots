@@ -165,6 +165,15 @@ def judge_fx_runs_at(early_at, mid_at, rest_at):
     return judge
 
 
+def judge_vector_cut(samples):
+    """The octagon path runs, and the scan glow and edge have a finite x and width (a NaN is lost in JSON as null)."""
+    out = judge_fx_runs_at(20, 140, 450)(samples)
+    mid = sample(samples, 140)
+    scan = mid.get("scan") or {}
+    ok = all(name in scan and all(isinstance(v, (int, float)) and v == v for v in scan[name]) and scan[name][1] > 0 for name in ("scan_glow", "scan_edge"))
+    return out + expect("scan glow and edge have a finite x and width at 140 ms", ok, scan)
+
+
 def judge_fx_out(playing_at, rest_at):
     """Playing at the first time, then at rest (clock, Loader and item) at the others."""
     return lambda samples: expect("playing at %d ms" % playing_at, fx_playing(sample(samples, playing_at)), sample(samples, playing_at)) + [
@@ -302,8 +311,8 @@ SCENARIOS = {
     "vector_scale_zero": judge_fx_rests([50, 300]),
     "vector_hidden": judge_fx_rests([50, 300]),
     "vector_key": judge_fx_out(60, [150, 500]),
-    "vector_cut": judge_fx_runs_at(20, 140, 450),
-    "vector_cut_flat": judge_fx_runs_at(20, 140, 450),
+    "vector_cut": judge_vector_cut,
+    "vector_cut_flat": judge_vector_cut,
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))

@@ -238,6 +238,18 @@ ShellRoot {
     })
     readonly property var plan: root.plans[root.scenario]
 
+    // The x and width of each named item under `item`, for a check that reads an effect's real geometry.
+    function named_geometry(item, names) {
+        const found = {};
+        const walk = node => {
+            if (!node) return;
+            if (names.indexOf(node.objectName) >= 0) found[node.objectName] = [node.x, node.width];
+            for (const child of node.children) walk(child);
+        };
+        walk(item);
+        return found;
+    }
+
     FileView {
         id: result_file
         path: Quickshell.env("XDG_STATE_HOME") + "/result.json"
@@ -277,7 +289,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
         }
     }
 

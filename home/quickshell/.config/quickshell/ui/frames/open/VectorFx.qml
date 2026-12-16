@@ -131,6 +131,8 @@ Item {
         return pts.map(p => Qt.point(p[0], p[1]));
     }
 
+    // The area's own cut; the trims below read it.
+    readonly property real area_cut: Math.max(0, root.cut)
     // The trace runs out at the host's edge, just inside the frame's border, not along the inset screen. The cut
     // there is the area's cut plus 2 * inset. A frame with no octagon passes exactly 0, which stays 0.
     readonly property real edge_cut: root.cut === 0 ? 0 : Math.max(0, root.cut + 2 * root.inset)
@@ -178,6 +180,7 @@ Item {
 
         // The glow behind the scan edge, on the uncovered side, and the edge itself.
         Rectangle {
+            objectName: "scan_glow"
             visible: root.sweep > 0 && root.sweep < 1
             x: area.trim_left
             width: Math.max(0, area.width - area.trim_left - area.trim_right)
@@ -189,6 +192,7 @@ Item {
             }
         }
         Rectangle {
+            objectName: "scan_edge"
             visible: root.sweep > 0 && root.sweep < 1
             x: area.trim_left
             width: Math.max(0, area.width - area.trim_left - area.trim_right)
