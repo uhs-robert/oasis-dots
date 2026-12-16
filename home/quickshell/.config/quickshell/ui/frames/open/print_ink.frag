@@ -18,7 +18,7 @@ layout(binding = 1) uniform sampler2D source;
 // The row is scanned at this many columns and this many lines; a thinner stroke than the stride can slip between samples,
 // which the plan pass's 3 px margin and the glyph widths cover.
 const int cols = 512;
-const int lines = 6;
+const int lines = 18;
 // Premultiplied alpha above this counts as ink; the popup's own faint backdrops stay below it.
 const float ink_alpha = 0.05;
 
