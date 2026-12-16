@@ -4,6 +4,15 @@
 // Each entry is a viewBox of w x h (h is always 24); "body" is SVG path data filled with the icon's tint, "accent" is path data filled with its highlight and drawn on top.
 // Shapes sit on a 2-unit character-cell grid; the floppy has 1-unit scanline gaps cut through its fill. A missing icon or variant falls back to the module's Nerd Font glyph. The clock keeps its VT100 lamp meeting marker, so there is no meeting icon.
 var vectors = {
+    // Start's launch and session glyphs and the Bluetooth trusted shield, for the grid popups (grid_icons); blocky like the rest of the set.
+    "start": {
+        "apps": {"w": 24, "h": 24, "body": "M10 2h4v4h-4ZM8 6h8v4h-8ZM6 10h12v4h-12ZM4 14h6v4h-6ZM14 14h6v4h-6ZM2 18h6v4h-6ZM16 18h6v4h-6Z"},
+        "settings": {"w": 24, "h": 24, "body": "M10 2h4v4h-4ZM4 6h16v12h-16ZM2 10h4v4h-4ZM18 10h4v4h-4ZM10 18h4v4h-4Z", "accent": "M10 10h4v4h-4Z"},
+        "lock": {"w": 24, "h": 24, "body": "M4 10h16v12h-16ZM6 4h2v6h-2ZM16 4h2v6h-2ZM8 2h8v2h-8Z", "accent": "M11 14h2v4h-2Z"},
+        "logout": {"w": 24, "h": 24, "body": "M2 2h10v2h-10ZM2 4h2v16h-2ZM2 20h10v2h-10ZM8 11h10v2h-10Z", "accent": "M16 8h2v8h-2ZM18 10h2v4h-2Z"},
+        "reboot": {"w": 24, "h": 24, "body": "M6 2h12v2h-12ZM4 4h2v2h-2ZM18 4h2v6h-2ZM2 6h2v12h-2ZM4 18h2v2h-2ZM6 20h12v2h-12ZM18 14h2v4h-2Z", "accent": "M14 8h8v2h-8Z"},
+        "poweroff": {"w": 24, "h": 24, "body": "M6 5h2v2h-2ZM16 5h2v2h-2ZM4 7h2v10h-2ZM18 7h2v10h-2ZM6 17h2v2h-2ZM16 17h2v2h-2ZM8 19h8v2h-8Z", "accent": "M11 2h2v10h-2Z"}
+    },
     "notifications": {
         "normal": {"w": 22, "h": 24, "body": "M8 2h6v2h-6ZM6 4h10v2h-10ZM4 6h14v6h-14ZM2 12h18v4h-18ZM0 16h22v2h-22Z", "accent": "M8 18h6v2h-6Z"},
         "dnd": {"w": 22, "h": 24, "body": "M8 2h6v2h-6ZM6 4h2v2h-2ZM14 4h2v2h-2ZM4 6h2v6h-2ZM16 6h2v6h-2ZM2 12h2v4h-2ZM18 12h2v4h-2ZM0 16h22v2h-22ZM8 18h6v2h-6Z"}
@@ -25,6 +34,7 @@ var vectors = {
     },
     "bluetooth": {
         "on": {"w": 10, "h": 24, "body": "M4 3h2v2h-2ZM4 5h4v2h-4ZM0 7h2v2h-2ZM4 7h2v2h-2ZM8 7h2v2h-2ZM2 9h6v2h-6ZM4 11h2v2h-2ZM2 13h6v2h-6ZM0 15h2v2h-2ZM4 15h2v2h-2ZM8 15h2v2h-2ZM4 17h4v2h-4ZM4 19h2v2h-2Z", "accent": "M4 3h2v18h-2Z"},
+        "trusted": {"w": 24, "h": 24, "body": "M4 2h16v2h-16ZM4 4h2v10h-2ZM18 4h2v10h-2ZM6 14h2v4h-2ZM16 14h2v4h-2ZM8 18h8v2h-8Z", "accent": "M8 6h8v8h-8ZM10 14h4v4h-4Z"},
         "blocked": {"w": 18, "h": 24, "body": "M4 3h2v2h-2ZM4 5h4v2h-4ZM0 7h2v2h-2ZM4 7h2v2h-2ZM8 7h2v2h-2ZM2 9h6v2h-6ZM12 9h2v2h-2ZM16 9h2v2h-2ZM4 11h2v2h-2ZM14 11h2v2h-2ZM2 13h6v2h-6ZM12 13h2v2h-2ZM16 13h2v2h-2ZM0 15h2v2h-2ZM4 15h2v2h-2ZM8 15h2v2h-2ZM4 17h4v2h-4ZM4 19h2v2h-2Z", "accent": "M4 3h2v18h-2Z"}
     },
     "battery": {

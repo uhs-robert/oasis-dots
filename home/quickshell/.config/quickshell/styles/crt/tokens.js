@@ -2,6 +2,12 @@
 
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_caps: true,
+        grid_caps_scope: "all",
+        grid_icons: true,
+        grid_select_art: "crt/GridSelectArt.qml",
+        meter_art: ({ grid_gauge: "crt/GridGaugeArt.qml" }),
         wait_anim: "pressanykey",
         dir_anim: "flicker",
         weather_header: "weatherstar",
