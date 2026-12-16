@@ -16,11 +16,19 @@ Item {
     readonly property bool running: Style.scan_line && root.active && root.visible && PowerSource.on_ac
     readonly property bool along_x: root.edge !== "left"
 
-    clip: true
+    // A mock draws past the edge (the lock-on brackets close in from outside), so only the current sweep clips.
+    clip: LoadingMock.mode === "current"
 
     Loader {
         anchors.fill: parent
-        active: root.running
+        active: root.running && LoadingMock.mode !== "current"
+        source: LoadingMock.mode === "lockon" ? "LockOnMock.qml" : LoadingMock.mode === "trace" ? "TraceMock.qml" : LoadingMock.mode === "ranging" ? "RangingMock.qml" : ""
+        onLoaded: if (item.edge !== undefined) item.edge = Qt.binding(() => root.edge)
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root.running && LoadingMock.mode === "current"
 
         // An Item holds the line: a Loader resizes a loaded Rectangle to its own size, which would override the 1px width.
         sourceComponent: Item {
