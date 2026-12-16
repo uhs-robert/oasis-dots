@@ -11,6 +11,7 @@ function overrides(t, ctx) {
         console_views: "snes",
         workspace_art: "map",
         osd_layout: "rpg",
+        open_effect: "mosaic",
         card_layout: "dialogue",
         toast_enter: "mode7",
         picker_skin: "jrpg",

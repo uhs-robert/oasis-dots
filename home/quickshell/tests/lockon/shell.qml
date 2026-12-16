@@ -152,6 +152,13 @@ ShellRoot {
         motes_scale_zero: { open_effect: "motes", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         motes_hidden: { open_effect: "motes", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         motes_key: { open_effect: "motes", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped mosaic kind (280 ms, after the line): the same gates again.
+        mosaic_runs: { open_effect: "mosaic", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        mosaic_drawer: { open_effect: "mosaic", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        mosaic_battery: { open_effect: "mosaic", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        mosaic_scale_zero: { open_effect: "mosaic", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        mosaic_hidden: { open_effect: "mosaic", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        mosaic_key: { open_effect: "mosaic", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
