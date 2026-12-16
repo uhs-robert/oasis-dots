@@ -153,10 +153,7 @@ open_popup() {
 case ${1:-} in
 open) open_popup "$2" "$3" "$4" ;;
 popup) popup "$2" "$3" "$4" ;;
-list) list_rows ;;
 preview) preview_row "$2" ;;
-go) go_row "$2" "${3:-}" ;;
-window) window_row "$2" "$3" ;;
 *)
   echo "usage: $0 open|popup <session|window> <client> <session_id> | preview <row>" >&2
   exit 2
