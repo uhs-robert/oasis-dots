@@ -37,7 +37,7 @@ Item {
     readonly property real sweep: root.ease_out(root.clamp01(root.progress / 0.85))
     readonly property real line_alpha: 1 - root.clamp01((root.progress - 0.85) / 0.15)
 
-    // The edge outline as a closed point list that starts and ends where the bar-far edge crosses the centre line: the
+    // The edge outline as a closed point list that starts and ends where the bar-side edge crosses the centre line: the
     // top for a panel that drops, the bottom for one that rises. The loop is rotated, never mirrored, so square corners
     // on the bar side stay there. It runs clockwise.
     function trace_loop(w, h) {
