@@ -124,8 +124,8 @@ ReticleSystemBody {
             model: root.ppd_available ? root.profiles : []
 
             KeyedButton {
-                in_grid: true
                 id: button
+                in_grid: true
                 required property var modelData
                 required property int index
 

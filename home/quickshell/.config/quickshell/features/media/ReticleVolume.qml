@@ -87,8 +87,8 @@ ReticleSystemBody {
                 implicitHeight: tile.implicitHeight
 
                 Reticle.ReadingTile {
-                    in_grid: true
                     id: tile
+                    in_grid: true
                     anchors.fill: parent
                     // A muted tile dims as a whole; the red edge and chip below stay at full strength.
                     opacity: tile_cell.muted ? 0.65 : 1
@@ -172,8 +172,8 @@ ReticleSystemBody {
                     model: root.device_indices
 
                     Reticle.CardSlot {
-                        in_grid: true
                         id: card
+                        in_grid: true
                         required property int modelData
                         readonly property var row: root.rows[modelData]
                         readonly property bool is_out: row.type === "sink_device"
