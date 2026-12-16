@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
+import qs.ui.grid
 
 // The chosen event at day level: a boxed WHEN, JOIN, WHERE and GUESTS list, then the Join, View and Edit buttons.
 // A view over ClockPopup's state (`popup`): the keys stay the popup's, a click calls the same functions.
@@ -25,19 +26,21 @@ ColumnLayout {
 
     spacing: Math.round(Style.px(8))
 
-    Rectangle {
+    Item {
         Layout.fillWidth: true
-        implicitHeight: rows.implicitHeight + Math.round(Style.px(20))
-        color: "transparent"
-        border.width: 1
-        border.color: Qt.alpha(Style.text_fg, 0.4)
+        implicitHeight: rows.implicitHeight + Math.round(Style.px(20)) + 2 * box.ring
+
+        GridTile {
+            id: box
+            anchors.fill: parent
+        }
 
         ColumnLayout {
             id: rows
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: Math.round(Style.px(10))
+            anchors.margins: Math.round(Style.px(10)) + box.ring
             spacing: Math.round(Style.px(3))
 
             Repeater {
@@ -51,11 +54,11 @@ ColumnLayout {
 
                     Text {
                         Layout.preferredWidth: Math.round(Style.px(54))
-                        text: line.modelData.label.toUpperCase()
+                        text: Style.grid_cased(line.modelData.label)
                         color: Style.text_muted
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-5)
-                        font.letterSpacing: 2
+                        font.letterSpacing: Style.grid_tracking
                     }
 
                     Text {

@@ -75,7 +75,7 @@ Singleton {
     readonly property var renamed_island_shapes: ({ octagon: "watch" })
     // Styles renamed since, applied once to style.json, theme_options.json (version 6) and lock.json: Peak became Reticle.
     readonly property var renamed_styles: ({ peak: "reticle" })
-    readonly property int options_version: 6
+    readonly property int options_version: 7
     // Shape sizes every kit resets before laying its own on, so leaving the capsule drops its inset.
     readonly property var plain_island_shape: ({ bar_capsule: 0, bar_capsule_pad: 0, bar_strip_inset: 0, bar_strip_side: 0 })
     // The corner profiles a style offers (Corners.js), the Corner style row's choices.
@@ -91,14 +91,20 @@ Singleton {
     readonly property var weather_layouts: ["", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "reticle"]
     // KeepTabs popup layouts any style can borrow; the key is the weather layout of the same game or tool, and "" is the plain lists.
     readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "oasis", "wttr", "lsp", "weatherstar", "hero", "reticle"]
-    // Popup layouts any style can borrow (media, network, Bluetooth, system, battery, start, tray, updates, mail, screenshot); one token covers them all so they keep one look. The reticle calendar also needs clock_layout "card", which only reticle sets, and console styles keep their own battery, start and updates views.
-    readonly property var popup_layouts: ["", "reticle"]
-    // Tray popup layouts any style can borrow: "" follows popup_layout, "list" keeps the list, "grid" draws the icon grid in the style's own frame look.
+    // Tray popup layouts any style can borrow: "" follows grid_layout, "list" keeps the list, "grid" draws the icon grid in the style's own frame look.
     readonly property var tray_layouts: ["", "list", "grid"]
     // Open effects any style can borrow (Theme options); "" plays nothing. Each kind is a row of ui/frames/OpenEffects.js.
     readonly property var open_effects: ["", "lockon", "dither", "static", "sweep", "wipe", "rows", "motes", "mosaic", "band", "sync", "settle", "float"]
-    // Whether the tray popup draws its icon grid (FrameTokens.tray_grid_on).
-    readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.active.popup_layout)
+    // Grid choices any style can borrow (Theme options): "" follows the style's popup_layout (the Reticle tiles), "list" keeps the lists, "grid" draws the tiles in the style's own frame look.
+    readonly property var grid_layouts: ["", "list", "grid"]
+    // Whether the six tiled popups draw their tiles (FrameTokens.grid_on), and whether the tray draws its icon grid (FrameTokens.tray_grid_on, which follows it).
+    readonly property bool grid: FrameTokens.grid_on(root.active.grid_layout, root.active.popup_layout)
+    readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.grid)
+    // Grid tile labels: tracked caps where the style sets label_caps (Reticle), the plain text where it does not.
+    readonly property real grid_tracking: root.label_caps ? root.label_spacing : 0
+    function grid_cased(text) {
+        return root.label_caps ? String(text).toUpperCase() : String(text);
+    }
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]
     readonly property var wait_anims: ["bubble", "cursor", "pressanykey", "advance", "hand", "alert", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "exclaim", "atb", "mirage", "sweep"]
@@ -117,8 +123,8 @@ Singleton {
             workspace_art: { "": "Pills", dots: "Dots", diamonds: "Diamonds", squares: "Squares", dial: "Watch Dial", materia: "Materia", doors: "Doors", constellation: "Constellation", buffers: "Buffers", party: "Party", slimes: "Slime Party", qblock: "? Blocks", map: "World Map", slots: "Tactics Tiles", ps2: "Memory Cubes", cells: "Boxed Cells" },
             osd_layout: { "": "Bar", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", reticle: "Reticle" },
             weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle" },
-            popup_layout: { "": "Plain", reticle: "Reticle" },
-            tray_layout: { "": "Follow popup layout", list: "List", grid: "Grid" },
+            grid_layout: { "": "Style default", list: "Lists", grid: "Grid" },
+            tray_layout: { "": "Follow popup grid", list: "List", grid: "Grid" },
             open_effect: { "": "None", lockon: "Lock-on", dither: "Dither reveal", static: "Static", sweep: "Light sweep", wipe: "Scanline wipe", rows: "Dialog rows", motes: "Blue motes", mosaic: "Mosaic tiles", band: "Visor band", sync: "Rolling sync", settle: "Scale and blur settle", float: "Float open" },
             keeptabs_layout: { "": "Plain", battle: "Party", mode7: "Battle", pokedex: "Party", status: "Menu", memcard: "Condition Screen", towers: "Browser", watch: "Mission Status", scan: "Logbook", hev: "Weapon Select", scope: "Targeting", oasis: "Caravan", wttr: "htop", lsp: "Trouble", weatherstar: "Observations", hero: "Live Activities", reticle: "Reticle Saves" },
             done_anim: { hearts: "Hearts", pixel: "Pixel", lcd: "LCD", hev_pickup: "Health Pickup", levelup: "Level Up", fanfare: "Victory Fanfare", item: "Item Acquired", lock: "Target Lock", ring: "Ring Lock", shooting_star: "Shooting Star", sweep: "Scan Sweep" },
@@ -438,6 +444,10 @@ Singleton {
     readonly property string weather_header: root.active.weather_header
     readonly property string popup_layout: root.active.popup_layout
     readonly property string tray_layout: root.active.tray_layout
+    readonly property string grid_layout: root.active.grid_layout
+    readonly property bool grid_square: root.active.grid_square
+    readonly property real grid_width_scale: root.active.grid_width_scale
+    readonly property real grid_number_cap: root.active.grid_number_cap
     readonly property string keeptabs_layout: root.active.keeptabs_layout
     readonly property string clock_layout: root.active.clock_layout
     readonly property string picker_skin: root.active.picker_skin
@@ -731,7 +741,7 @@ Singleton {
         out.push({ key: "overview_skin", label: "Overview skin", type: "choice", default: b.overview_skin || "", choices: root.overview_skins, labels: root.borrow_labels("overview_skin", root.overview_skins) });
         out.push({ key: "osd_layout", label: "OSD layout", type: "choice", default: b.osd_layout || "", choices: root.osd_layouts, labels: root.borrow_labels("osd_layout", root.osd_layouts) });
         out.push({ key: "weather_header", label: "Weather layout", type: "choice", default: b.weather_header || "", choices: root.weather_layouts, labels: root.borrow_labels("weather_header", root.weather_layouts) });
-        out.push({ key: "popup_layout", label: "Popup layout", type: "choice", default: b.popup_layout || "", choices: root.popup_layouts, labels: root.borrow_labels("popup_layout", root.popup_layouts) });
+        out.push({ key: "grid_layout", label: "Popup grid", type: "choice", default: b.grid_layout || "", choices: root.grid_layouts, labels: root.borrow_labels("grid_layout", root.grid_layouts) });
         out.push({ key: "tray_layout", label: "Tray layout", type: "choice", default: b.tray_layout || "", choices: root.tray_layouts, labels: root.borrow_labels("tray_layout", root.tray_layouts) });
         out.push({ key: "open_effect", label: "Open effect", type: "choice", default: b.open_effect || "", choices: root.open_effects, labels: root.borrow_labels("open_effect", root.open_effects) });
         out.push({ key: "keeptabs_layout", label: "KeepTabs layout", type: "choice", default: b.keeptabs_layout || "", choices: root.keeptabs_layouts, labels: root.borrow_labels("keeptabs_layout", root.keeptabs_layouts) });
@@ -882,6 +892,7 @@ Singleton {
             data = Migrations.peak_to_reticle(data);
             migrated = true;
         }
+        const reads_popup_layout = stored < 7;
         if (reads_old_frame) {
             // Saved before the per-style flush key became one setting, so a file stamped 4 never overrides it.
             if (!Migrations.flush_from_styles(data)) root.carry_flush_off();
@@ -901,6 +912,10 @@ Singleton {
                 if (typeof saved.screen_frame === "string") delete saved.screen_frame;
             }
             if (reads_glyph_modes) Object.assign(saved, Migrations.glyphs_to_bool(saved));
+            if (reads_popup_layout) {
+                Object.assign(saved, Migrations.popup_layout_to_grid(saved.popup_layout, base.popup_layout));
+                migrated = true;
+            }
             const mine = {};
             for (const def of root.settings_for(style_name, true)) {
                 let v = saved[def.key];

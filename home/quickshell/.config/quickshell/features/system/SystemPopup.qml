@@ -14,14 +14,14 @@ Popup {
     id: root
 
     popup_name: "system"
-    preferred_width: root.reticle_layout ? 440 : 340
-    title_value: root.reticle_layout ? (root.any_hot ? "HOT" : "NOMINAL") : ""
-    title_status: root.reticle_layout || root.st.title_status
-    footer_override: root.reticle_layout ? "Enter or b open btop · q close" : ""
+    preferred_width: root.grid_active ? Math.round(440 * Style.grid_width_scale) : 340
+    title_value: root.grid_active ? Style.grid_cased(root.any_hot ? "Hot" : "Nominal") : ""
+    title_status: root.grid_active || root.st.title_status
+    footer_override: root.grid_active ? "Enter or b open btop · q close" : ""
     footer_hint: "b/Enter btop · q close"
     body_height: content.implicitHeight + 24
 
-    readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    readonly property bool grid_active: Style.grid
     readonly property bool any_hot: root.stat_rows.some(r => r.kind !== "btop" && root.meter_hot(r.kind))
     // The Reticle tiles read the same text and meters as the rows; the number and unit split at the first non-digit.
     readonly property var reticle_stats: root.stat_rows.filter(r => r.kind !== "btop").map(r => {
@@ -94,7 +94,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.reticle_layout ? reticle_view.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.grid_active ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -107,7 +107,7 @@ Popup {
 
         ReticleSystem {
             id: reticle_view
-            visible: root.reticle_layout
+            visible: root.grid_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -117,7 +117,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.reticle_layout
+            visible: !root.grid_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

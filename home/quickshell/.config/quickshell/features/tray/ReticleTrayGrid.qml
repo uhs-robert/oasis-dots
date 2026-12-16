@@ -1,16 +1,13 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.theme
-import qs.ui.frames
+import qs.ui.grid
 import "ReticleTray.js" as Pt
-import "../../ui/frames/Corners.js" as Corners
 
 // The tray grid: boxed icon cells in three columns (two where a cell cannot fit an app name, see `columns`), the way a
-// phone dock reads, with the app name and its status under the icon. Each cell takes the style's own frame look: its
-// border, corner profile (Corners.js, so pixel and chamfer styles stair-step) and inner ring (FrameInset).
+// phone dock reads, with the app name and its status under the icon. Each cell is a GridTile, so it takes the style's own frame look.
 // A view over TrayPopup (`popup`, which names each app): `cells` is the tray items themselves, so a changing icon or
 // tooltip updates its cell instead of rebuilding them all, and the popup keeps the cursor and the keys.
 // Cells keep a third of the width, so one app does not stretch across the popup.
@@ -71,38 +68,11 @@ GridLayout {
             Layout.maximumWidth: cell.share
             implicitHeight: Math.round(Style.px(84))
 
-            // The style's border, or a faint line where it has none and no inner ring either (ps2, gameboy).
-            readonly property real edge: Style.frame_border_width > 0 ? Style.frame_border_width : root.ring > 0 ? 0 : 1
-            // The cursor needs a line of its own only where the style draws no border (NES keeps just its inner ring).
-            readonly property real line: cell.picked && cell.edge === 0 ? 2 : cell.edge
-            // Reticle keeps its faint ink line: its frame_border_color is fainter than the boxes always drew.
-            readonly property bool own_border: Style.frame_border_width > 0 && Style.frame_border_color.a > 0 && Style.popup_layout !== "reticle"
-            readonly property color edge_color: cell.picked ? Style.text_accent : area.containsMouse ? Style.text_fg : cell.own_border ? Style.frame_border_color : Qt.alpha(Style.text_fg, 0.4)
-            // The frame's corner profile where it is drawn or one was picked, else the style's own rounding (frame_radius), so
-            // Reticle's boxes stay square until a Corner style is chosen. Small cells cap the radius.
-            readonly property bool profiled: Style.screen_frame_on || Style.corner_style_chosen
-            readonly property real radius: Math.min(Style.frame_radius > 0 ? Style.frame_radius : cell.profiled && (Style.corner_style === "pixel" || Style.corner_style === "chamfer") ? 8 : 0, Math.round(Style.px(10)))
-            readonly property string corner: cell.radius > 0 ? (cell.profiled ? Style.corner_style : "round") : "square"
-            // The outline runs half a pixel inside the item: on the edge itself the outer half of the stroke is clipped.
-            readonly property var outline: Corners.box_outline(cell.corner, cell.radius, Style.corner_profile.step, cell.width - cell.line, cell.height - cell.line).map(p => Qt.point(p[0] + cell.line / 2, p[1] + cell.line / 2))
-
-            Shape {
+            GridTile {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                    strokeWidth: cell.line > 0 ? cell.line : -1
-                    strokeColor: cell.edge_color
-                    fillColor: cell.picked ? Style.selection_bg : "transparent"
-                    joinStyle: ShapePath.MiterJoin
-                    PathPolyline { path: cell.outline }
-                }
-            }
-
-            FrameInset {
-                edge: cell.edge
-                top_radius: cell.corner === "round" ? cell.radius : 0
-                bottom_radius: cell.corner === "round" ? cell.radius : 0
+                picked: cell.picked
+                hovered: area.containsMouse
+                keep_square: false
             }
 
             ColumnLayout {

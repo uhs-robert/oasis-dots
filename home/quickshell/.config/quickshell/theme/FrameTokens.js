@@ -13,10 +13,15 @@ function rim_width(panes, bar_border_width) {
     return panes ? 1 : bar_border_width;
 }
 
-// Whether the tray popup draws its icon grid: "grid" always, "list" never, and "" (the default) where the popup layout is
-// Reticle. The value is "grid", not "reticle", so no style's own tray_layout has to name another style.
-function tray_grid_on(tray_layout, popup_layout) {
-    return tray_layout === "grid" || (tray_layout !== "list" && popup_layout === "reticle");
+// Whether the tiled popups (Start, Calendar, Volume, Battery, System, Bluetooth) draw their tiles: "grid" always, "list" never, and "" (the default) where the popup layout is
+// Reticle. The value is "grid", not "reticle", so no style's own grid_layout has to name another style.
+function grid_on(grid_layout, popup_layout) {
+    return grid_layout === "grid" || (grid_layout !== "list" && popup_layout === "reticle");
+}
+
+// Whether the tray popup draws its icon grid: "grid" always, "list" never, and "" (the default) wherever the tiled popups are on (`grid`, from grid_on).
+function tray_grid_on(tray_layout, grid) {
+    return tray_layout === "grid" || (tray_layout !== "list" && grid);
 }
 
 // The Corner style row's choices: the one corner a style is fixed to (`only`), else every corner.

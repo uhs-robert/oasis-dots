@@ -4,6 +4,7 @@ import Quickshell.Services.Pipewire
 import qs.theme
 import qs.ui.menu
 import qs.features.popups.frames
+import qs.ui.grid
 import qs.styles.reticle.widgets as Reticle
 
 // Reticle's volume sheet: the default output and input as reading tiles, the devices as numbered memory-card slots, then
@@ -93,7 +94,7 @@ ReticleSystemBody {
                     clickable: tile_cell.present
                     adjustable: tile_cell.present
                     label: tile_cell.is_out ? "Output" : "Input"
-                    value: !tile_cell.present ? "--" : tile_cell.muted ? "MUTE" : String(Math.round(root.level_of(tile_cell.modelData) * 100))
+                    value: !tile_cell.present ? "--" : tile_cell.muted ? Style.grid_cased("Mute") : String(Math.round(root.level_of(tile_cell.modelData) * 100))
                     unit: tile_cell.present && !tile_cell.muted ? "%" : ""
                     sub: !tile_cell.present ? "None" : root.row_label(root.rows[tile_cell.modelData])
                     gauge: tile_cell.present ? root.level_of(tile_cell.modelData) : -1
@@ -103,34 +104,31 @@ ReticleSystemBody {
                     onWheeled: event => root.wheeled(tile_cell.modelData, event)
                 }
 
-                Rectangle {
+                GridTile {
                     anchors.fill: parent
                     visible: tile_cell.muted
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Style.pal.error
+                    line_color: Style.pal.error
                 }
 
-                Rectangle {
+                GridTile {
                     visible: tile_cell.muted
+                    small: true
                     anchors.top: parent.top
                     anchors.right: parent.right
                     anchors.topMargin: Math.round(Style.px(8))
                     anchors.rightMargin: Math.round(Style.px(10))
                     width: chip_text.implicitWidth + Math.round(Style.px(8))
                     height: chip_text.implicitHeight + Math.round(Style.px(2))
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Style.pal.error
+                    line_color: Style.pal.error
 
                     Text {
                         id: chip_text
                         anchors.centerIn: parent
-                        text: "MUTED"
+                        text: Style.grid_cased("Muted")
                         color: Style.pal.error
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-5)
-                        font.letterSpacing: 1
+                        font.letterSpacing: Style.grid_tracking / 2
                     }
                 }
             }
@@ -180,7 +178,7 @@ ReticleSystemBody {
                         readonly property bool is_default: root.is_default(row)
 
                         Layout.fillWidth: true
-                        label: (is_out ? "OUT" : "IN") + (is_default ? " / DEFAULT" : "")
+                        label: Style.grid_cased((is_out ? "Out" : "In") + (is_default ? " / default" : ""))
                         name: root.row_label(row)
                         mark: root.row_key(modelData)
                         selected: root.selected === modelData
@@ -232,13 +230,12 @@ ReticleSystemBody {
                     width: apps.width
                     height: root.app_row_height
 
-                    Rectangle {
+                    GridTile {
                         anchors.fill: parent
                         anchors.topMargin: 1
                         anchors.bottomMargin: 1
-                        color: app.is_selected ? Style.selection_bg : "transparent"
-                        border.width: app.is_selected ? 1 : 0
-                        border.color: Style.text_accent
+                        visible: app.is_selected
+                        picked: true
                     }
 
                     RowLayout {
@@ -252,14 +249,14 @@ ReticleSystemBody {
                             Layout.preferredWidth: Math.round(Style.px(140))
                             elide: Text.ElideRight
                             label: root.row_label(root.rows[app.modelData])
-                            font.capitalization: Font.AllUppercase
+                            font.capitalization: Style.label_caps ? Font.AllUppercase : Font.MixedCase
                             color: app.muted ? Style.text_muted : Style.text_fg
                             font.family: Style.number_font
                             font.pixelSize: Style.fs(-3)
-                            font.letterSpacing: 1
+                            font.letterSpacing: Style.grid_tracking / 2
                         }
 
-                        Reticle.Gauge {
+                        GridGauge {
                             id: app_gauge
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(Style.px(8))
@@ -287,18 +284,17 @@ ReticleSystemBody {
                         Text {
                             Layout.preferredWidth: Math.round(Style.px(44))
                             horizontalAlignment: Text.AlignRight
-                            text: app.muted ? "MUTE" : Math.round(root.level_of(app.modelData) * 100) + "%"
+                            text: app.muted ? Style.grid_cased("Mute") : Math.round(root.level_of(app.modelData) * 100) + "%"
                             color: app.muted ? Style.pal.error : Style.text_muted
                             font.family: Style.number_font
                             font.pixelSize: Style.fs(-4)
                         }
 
-                        Rectangle {
+                        GridTile {
                             Layout.preferredWidth: Math.round(Style.px(18))
                             Layout.preferredHeight: Math.round(Style.px(18))
-                            color: "transparent"
-                            border.width: 1
-                            border.color: app.muted ? Style.pal.error : Qt.alpha(Style.text_fg, 0.4)
+                            small: true
+                            line_color: app.muted ? Style.pal.error : Qt.alpha(Style.text_fg, 0.4)
 
                             Text {
                                 anchors.centerIn: parent

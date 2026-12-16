@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.ui.grid
 
 // One reading in its own bordered tile: a small caps label, the big number with a unit beside it, a sub line and an
 // optional block gauge (`gauge` below 0 hides it). Selected draws the accent edge and tint, with the inverse repaint
@@ -32,14 +33,15 @@ Item {
     signal moved(int pct)
     signal wheeled(var event)
 
-    implicitHeight: body.implicitHeight + Math.round(Style.px(18))
+    implicitHeight: body.implicitHeight + Math.round(Style.px(18)) + 2 * tile.ring
     implicitWidth: Math.round(Style.px(100))
 
-    Rectangle {
+    GridTile {
+        id: tile
         anchors.fill: parent
-        color: root.selected ? Style.selection_bg : "transparent"
-        border.width: 1
-        border.color: root.selected ? Style.text_accent : area.containsMouse && root.clickable ? Style.text_fg : Qt.alpha(Style.text_fg, 0.4)
+        plain: !Style.grid
+        picked: root.selected
+        hovered: area.containsMouse && root.clickable
     }
 
     ColumnLayout {
@@ -47,19 +49,19 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: Math.round(Style.px(10))
-        anchors.topMargin: Math.round(Style.px(8))
+        anchors.margins: Math.round(Style.px(10)) + tile.ring
+        anchors.topMargin: Math.round(Style.px(8)) + tile.ring
         spacing: Math.round(Style.px(2))
 
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: root.label.toUpperCase()
+            text: Style.grid_cased(root.label)
             textFormat: Text.PlainText
             color: root.muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: 2
+            font.letterSpacing: Style.grid_tracking
         }
 
         RowLayout {
@@ -71,7 +73,7 @@ Item {
                 textFormat: Text.PlainText
                 color: root.hot && !root.inverted ? root.alert : root.ink
                 font.family: Style.number_font
-                font.pixelSize: Style.fs(9)
+                font.pixelSize: Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
             }
 
             Text {
@@ -91,17 +93,17 @@ Item {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: root.sub.toUpperCase()
+            text: Style.grid_cased(root.sub)
             textFormat: Text.PlainText
             color: root.muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: 1
+            font.letterSpacing: Style.grid_tracking / 2
             // Keeps a tile without a sub line as tall as its row neighbors.
             visible: root.sub !== ""
         }
 
-        Gauge {
+        GridGauge {
             Layout.fillWidth: true
             Layout.topMargin: Math.round(Style.px(3))
             visible: root.gauge >= 0
@@ -109,6 +111,8 @@ Item {
             blocks: root.blocks
             value: Math.max(0, root.gauge)
             implicitHeight: Math.round(Style.px(8))
+            hot: root.hot
+            on_selection: root.inverted
             accent: root.hot ? root.alert : root.inverted ? Style.selection_fg : Theme.theme_primary_light
         }
     }

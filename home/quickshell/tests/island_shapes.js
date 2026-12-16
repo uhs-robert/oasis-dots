@@ -237,10 +237,13 @@ for (const f of frame_corners) {
 const FT = vm.createContext({});
 vm.runInContext(read("theme/FrameTokens.js").replace(/^\.pragma.*$/gm, ""), FT);
 const kit_for = vm.runInNewContext("(function(root) { return function" + style.match(/function frame_kit_for(\([^)]*\) \{[^}]*\})/)[1] + "; })", { FrameTokens: FT })({ frame_corners, plain_frame_kit: frame_kit });
-// The tray grid follows popup_layout only while tray_layout is empty; "grid" and "list" decide it alone.
-const tray_cases = [["", "reticle", true], ["", "", false], ["grid", "", true], ["grid", "reticle", true], ["list", "reticle", false], ["list", "", false]];
-for (const [tray, popup, want] of tray_cases) expect(vm.runInContext("tray_grid_on", FT)(tray, popup) === want, "tray_grid_on(" + JSON.stringify(tray) + ", " + JSON.stringify(popup) + ") is not " + want);
-expect(/readonly property bool tray_grid: FrameTokens\.tray_grid_on\(root\.active\.tray_layout, root\.active\.popup_layout\)/.test(style), "Style.tray_grid does not call tray_grid_on on the active tray_layout and popup_layout");
+// The tiled popups follow popup_layout only while grid_layout is empty; "grid" and "list" decide it alone. The tray follows the result while tray_layout is empty.
+const grid_cases = [["", "reticle", true], ["", "", false], ["grid", "", true], ["grid", "reticle", true], ["list", "reticle", false], ["list", "", false]];
+for (const [grid, popup, want] of grid_cases) expect(vm.runInContext("grid_on", FT)(grid, popup) === want, "grid_on(" + JSON.stringify(grid) + ", " + JSON.stringify(popup) + ") is not " + want);
+const tray_cases = [["", true, true], ["", false, false], ["grid", false, true], ["grid", true, true], ["list", true, false], ["list", false, false]];
+for (const [tray, grid, want] of tray_cases) expect(vm.runInContext("tray_grid_on", FT)(tray, grid) === want, "tray_grid_on(" + JSON.stringify(tray) + ", " + grid + ") is not " + want);
+expect(/readonly property bool grid: FrameTokens\.grid_on\(root\.active\.grid_layout, root\.active\.popup_layout\)/.test(style), "Style.grid does not call grid_on on the active grid_layout and popup_layout");
+expect(/readonly property bool tray_grid: FrameTokens\.tray_grid_on\(root\.active\.tray_layout, root\.grid\)/.test(style), "Style.tray_grid does not call tray_grid_on on the active tray_layout and Style.grid");
 expect(kit_for({ bar_lualine: true, screen_frame: true }) !== null, "a lualine style with the frame on gets no frame kit");
 expect(kit_for({ bar_lualine: true, screen_frame: false }) === null, "a lualine style with the frame off gets a kit");
 expect(kit_for({ screen_frame: true, screen_frame_offered: false }) === null, "screen_frame_offered false does not opt out");
@@ -278,7 +281,7 @@ for (const [name, saved, want] of [
   expect(got === want, "migration: glyphs " + name + ": got " + got + ", want " + want);
 }
 const load = style.slice(style.indexOf("function load_options"));
-expect(/options_version: 6/.test(style), "options_version is not 6");
+expect(/options_version: 7/.test(style), "options_version is not 7");
 expect(load.indexOf("screen_frame_from_plain") > 0 && load.indexOf("screen_frame_from_plain") < load.indexOf("valid_option"), "the frame migration does not run before valid_option");
 expect(load.indexOf("frame_to_bool") > load.indexOf("screen_frame_from_plain") && load.indexOf("frame_to_bool") < load.indexOf("valid_option"), "the frame split does not run after plain and before valid_option");
 
@@ -292,7 +295,7 @@ const drops_default_src = style.match(/function drops_default(\(def, value\) \{[
 const make_root = () => {
   const r = { theme_values: {}, frame_corners, renamed_island_shapes: { octagon: "watch" }, flush_single: true, saves: 0, options_saves: 0,
     styles: Object.fromEntries(Object.keys(natural).map(n => [n, Object.assign({ bar_island_shape: "slant", bar_lualine: false }, style_tokens(n))])),
-    state_read: true, flush_unsaved: false, island_shape_filled: () => true, island_shapes: ["slant", "octagon", "watch", "full"], picker_skins: [], overview_skins: [], osd_layouts: [], weather_layouts: [], keeptabs_layouts: [], done_anims: [], wait_anims: [], toast_enters: [], workspace_arts: [], bar_icon_sets: [], bar_meeting_markers: [], font_choices: [],
+    state_read: true, flush_unsaved: false, island_shape_filled: () => true, island_shapes: ["slant", "octagon", "watch", "full"], picker_skins: [], overview_skins: [], osd_layouts: [], grid_layouts: ["", "list", "grid"], tray_layouts: ["", "list", "grid"], weather_layouts: [], keeptabs_layouts: [], done_anims: [], wait_anims: [], toast_enters: [], workspace_arts: [], bar_icon_sets: [], bar_meeting_markers: [], font_choices: [],
     borrow_labels: () => ({}), frame_kit_for: t => (FT.frame_on(t) ? frame_kit : null), plain_frame_kit: frame_kit };
   r.save = () => { r.saves++; };
   r.save_options = () => { r.options_saves++; };
@@ -373,10 +376,10 @@ expect(!("screen_frame_flush" in saved_of({ version: 3, ps2: { screen_frame: "ro
 
 // Idempotent: the migrated file, loaded again, gives the same values and does not migrate or save again.
 const once = run_load(owner_v3());
-const again = run_load(Object.assign({ version: 6 }, plain(once.theme_values)));
+const again = run_load(Object.assign({ version: 7 }, plain(once.theme_values)));
 expect(JSON.stringify(plain(again.theme_values)) === JSON.stringify(plain(once.theme_values)), "loading the migrated file changed it");
 expect(again.options_saves === 0 && again.saves === 0, "the migrated file saved again on load");
-expect(effective(Object.assign({ version: 6 }, plain(once.theme_values)), "tie").corner === "chamfer", "tie lost its corner on the second load");
+expect(effective(Object.assign({ version: 7 }, plain(once.theme_values)), "tie").corner === "chamfer", "tie lost its corner on the second load");
 // A new version 4 file with the frame on and a corner loads as saved.
 const v4 = effective({ version: 4, ps2: { screen_frame: true, corner_style: "pixel" } }, "ps2");
 expect(v4.frame === true && v4.corner === "pixel", "a version 4 file did not load as saved");
@@ -649,7 +652,7 @@ expect(run_load(peak_options()).options_saves === 1, "the renamed options were n
 expect(options_of({ version: 5, peak: { corner_style: "pixel" } }, "reticle").corner_style === "pixel", "a lone peak row did not become reticle's");
 expect(options_of({ version: 5, reticle: { corner_style: "round" } }, "reticle").corner_style === "round", "an old reticle row with no peak row was changed");
 const renamed_once = plain(run_load(peak_options()).theme_values);
-const renamed_twice = run_load(Object.assign({ version: 6 }, renamed_once));
+const renamed_twice = run_load(Object.assign({ version: 7 }, renamed_once));
 expect(JSON.stringify(plain(renamed_twice.theme_values)) === JSON.stringify(renamed_once) && renamed_twice.options_saves === 0, "loading the renamed file again changed or saved it");
 expect(JSON.stringify(load_saved({ version: 6, peak: { corner_style: "pixel" } })) === "{}", "a version 6 file read a peak row");
 for (const [name, data] of [["an empty file", {}], ["only a version", { version: 5 }], ["a null peak row", { version: 5, peak: null }], ["a string peak row", { version: 5, peak: "x" }], ["an empty peak row", { version: 5, peak: {}, reticle: { corner_style: "round" } }]]) {
@@ -664,8 +667,25 @@ for (const [, key, list] of style.matchAll(/out\.push\(\{ key: "(\w+)"[^\n]*?cho
   const choices = array ? JSON.parse(array[1]) : list === "bar_icon_sets" ? Array.from(read("styles/IconSets.js").matchAll(/^    "(\w+)": /gm), m => m[1]) : [];
   if (choices.indexOf("reticle") >= 0) reticle_rows.push(key);
 }
-expect(reticle_rows.length >= 7, "found only " + reticle_rows.length + " choice rows offering reticle");
-expect(JSON.stringify(reticle_rows.slice().sort()) === JSON.stringify(vm.runInContext("borrowed_peak_keys", M).slice().sort()), "borrowed_peak_keys differs from the choice rows offering reticle: " + reticle_rows.join(","));
+expect(reticle_rows.length >= 6, "found only " + reticle_rows.length + " choice rows offering reticle");
+// popup_layout stopped being a row in version 7 (Popup grid took its place), but a file older than 6 may still hold a "peak" value under it.
+const retired_rows = ["popup_layout"];
+expect(JSON.stringify(reticle_rows.concat(retired_rows).sort()) === JSON.stringify(vm.runInContext("borrowed_peak_keys", M).slice().sort()), "borrowed_peak_keys differs from the choice rows offering reticle: " + reticle_rows.join(","));
+// Version 7: a saved popup_layout becomes the grid it meant.
+for (const [name, saved, own, want] of [
+  ["a borrowed reticle turns the grid on", "reticle", "", "grid"],
+  ["reticle on reticle is the style's own", "reticle", "reticle", undefined],
+  ["plain on reticle turns the grid off", "", "reticle", "list"],
+  ["plain on another style changes nothing", "", "", undefined],
+  ["no saved value changes nothing", undefined, "", undefined],
+]) {
+  const got = M.popup_layout_to_grid(saved, own).grid_layout;
+  expect(got === want, "migration: popup_layout " + name + ": got " + got + ", want " + want);
+}
+expect(saved_of({ version: 6, modern: { popup_layout: "reticle" } }, "modern").grid_layout === "grid", "a version 6 borrowed popup_layout reticle did not load as grid_layout grid");
+expect(!("popup_layout" in saved_of({ version: 6, modern: { popup_layout: "reticle" } }, "modern")), "the retired popup_layout row was kept");
+expect(/reads_popup_layout = stored < 7/.test(style) && /popup_layout_to_grid\(saved\.popup_layout, base\.popup_layout\)/.test(style), "load_options does not run the popup_layout migration for a file older than 7");
+
 const borrowed = M.peak_to_reticle({ version: 5, tie: { popup_layout: "peak", osd_layout: "hud", bar_icon_set: "peak" }, peak: { corner_style: "pixel" } });
 expect(borrowed.tie.popup_layout === "reticle" && borrowed.tie.bar_icon_set === "reticle" && borrowed.tie.osd_layout === "hud", "a borrowed peak layout value was not renamed");
 expect(M.renamed_style("peak", { peak: "reticle" }) === "reticle" && M.renamed_style("reticle", { peak: "reticle" }) === "reticle", "renamed_style maps peak once and leaves reticle");
