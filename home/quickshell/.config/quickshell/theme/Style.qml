@@ -466,6 +466,7 @@ Singleton {
     readonly property real grid_width_scale: root.active.grid_width_scale
     readonly property int grid_text_weight: root.active.grid_text_weight
     readonly property bool grid_caps: root.active.grid_caps
+    readonly property bool grid_key_bold: root.active.grid_key_bold
     readonly property string grid_label_font: root.active.grid_label_font !== "" ? root.active.grid_label_font : root.number_font
     readonly property real grid_footer_size: root.active.grid_footer_size
     readonly property string grid_select_art: root.active.grid_select_art

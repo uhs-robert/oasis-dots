@@ -156,6 +156,7 @@ var tokens = [
     tok("grid_width_scale", "real", 1, "Widens the tiled popups by this factor, for a font wider than the reticle's mono (the grid's fixed widths are drawn for it)."),
     tok("grid_text_weight", "int", 0, "Font weight (a Font.* value) of the reading tiles' label and number text in the grid popups; 0 keeps the normal weight."),
     tok("grid_caps", "bool", false, "The grid popups draw tile labels in tracked caps (grid_cased, label_spacing) without turning label_caps on for the style's other popups."),
+    tok("grid_key_bold", "bool", true, "The grid popups draw a tile's key number bold. A style turns it off when its font's bold cut draws a digit badly (Silkscreen Bold turns 4 into a blob)."),
     tok("grid_label_font", "string", "", "Font of a grid tile's label text; empty keeps number_font.", {expr: 'root.active.grid_label_font !== "" ? root.active.grid_label_font : root.number_font'}),
     tok("grid_footer_size", "real", 0, "Footer hint size in px inside the six grid popups; 0 keeps footer_size."),
     tok("grid_select_art", "string", "", 'A "<style>/<File>.qml" widget under styles/<style>/widgets/ drawn over the picked grid tile (a bar, brackets, a cursor); empty draws nothing extra.'),

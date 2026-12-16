@@ -50,6 +50,8 @@ function overrides(t, ctx) {
         key_fg: t.theme_secondary,
         key_border: "transparent",
         key_cap: "snes_pad",
+        // Silkscreen Bold draws a 4 as a solid blob in the tile key badge.
+        grid_key_bold: false,
         section_fg: t.theme_primary_light,
         section_rule: false,
         footer_fg: t.theme_primary_light,

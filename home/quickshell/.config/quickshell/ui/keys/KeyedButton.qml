@@ -164,7 +164,7 @@ Item {
             color: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : Style.text_accent
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.bold: true
+            font.bold: Style.grid_key_bold
         }
     }
 
