@@ -190,6 +190,7 @@ function inset_ring(path, d) {
 // The left and right x where the row at y crosses `inner` (an inset rim path) closed above the screen edge; [0, 0]
 // past its open edge.
 function span_at(inner, y) {
+    if (inner.length === 0) return [0, 0];
     const first = inner[0], last = inner[inner.length - 1];
     const ring = inner.concat([[last[0], -1], [first[0], -1], first]);
     let lo = Infinity, hi = -Infinity;
