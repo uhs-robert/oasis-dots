@@ -11,6 +11,7 @@ after an interruption; and lock-on must play in a drawer on the same clock and g
 """
 
 import json
+import re
 import os
 import shutil
 import signal
@@ -277,6 +278,19 @@ SCENARIOS = {
 }
 
 
+# Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
+# read an effect's own bindings, so a binding that fails on a missing token would otherwise pass. Add a kind's prefix
+# here once the fixture's st carries every token that kind reads.
+STRICT_EFFECT_LOG = ("band_",)
+EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+Fx\.qml.*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot read)|(TypeError|ReferenceError|Cannot read).*ui/frames/open/\w+Fx\.qml")
+
+
+def effect_log_errors(name, out):
+    if not name.startswith(STRICT_EFFECT_LOG):
+        return []
+    return ["effect log: " + line.strip() for line in out.splitlines() if EFFECT_LOG_ERROR.search(line)]
+
+
 def main():
     # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -289,6 +303,7 @@ def main():
         finally:
             shutil.rmtree(root_dir, ignore_errors=True)
         problems = ["no result saved"] if samples is None else SCENARIOS[name](samples)
+        problems += effect_log_errors(name, out)
         print(("FAIL " if problems else "ok   ") + name)
         for problem in problems:
             print("     " + problem)
