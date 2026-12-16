@@ -272,6 +272,16 @@ t("the mosaic kind is registered after the accent line, plays in drawers, and SN
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt\([^)]*-/);
 });
 
+t("the band kind is registered after the accent line, plays in drawers, follows the rise, and Metroid sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.band)), { file: "BandFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*band: "Visor band"/);
+  assert.match(read("styles/metroid/tokens.js"), /open_effect: "band"/);
+  const fx = read("ui/frames/open/BandFx.qml");
+  assert.match(fx, /root\.rises/, "the band runs up for a panel that rises");
+  assert.match(fx, /Math\.max\(1, area\.height\)/, "every division has a divisor of at least 1");
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

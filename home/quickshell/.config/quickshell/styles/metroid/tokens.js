@@ -3,6 +3,7 @@
 function overrides(t, ctx) {
     return {
         workspace_art: "doors",
+        open_effect: "band",
         level_layout: "visor",
         wait_anim: "scan",
         dir_anim: "wipe",
