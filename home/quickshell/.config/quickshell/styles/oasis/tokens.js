@@ -20,6 +20,7 @@ function overrides(t, ctx) {
         keeptabs_layout: "oasis",
         osd_layout: "horizon",
         wait_anim: "mirage",
+        open_effect: "shimmer",
         dir_anim: "slide",
         done_anim: "shooting_star",
         level_layout: "slant",
