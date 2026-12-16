@@ -282,6 +282,19 @@ t("the band kind is registered after the accent line, plays in drawers, follows 
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt/);
 });
 
+t("the sync kind is registered after the accent line, plays in drawers, and CRT sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.sync)), { file: "SyncFx.qml", ms: 300, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*sync: "Rolling sync"/);
+  assert.match(read("styles/crt/tokens.js"), /open_effect: "sync"/);
+  const fx = read("ui/frames/open/SyncFx.qml");
+  assert.match(fx, /sourceRect: root\.crop/);
+  assert.match(fx, /Math\.max\(1, area\.height\)/);
+  assert.doesNotMatch(fx, /Animation|Timer/);
+  const frag = read("ui/frames/open/sync.frag");
+  assert.match(frag, /flip > 0\.5/);
+  assert.ok(fs.existsSync(path.join(root, "ui/frames/open/sync.frag.qsb")));
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

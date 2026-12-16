@@ -14,6 +14,7 @@ function overrides(t, ctx) {
         frame_border_color: Qt.tint(t.bg_crust, Qt.alpha(t.theme_primary, 0.35)),
         frame_glow: t.ui_visual_bg,
         accent_color: t.theme_primary,
+        open_effect: "sync",
         picker_skin: "tvosd",
         picker_hint_keys: "123456789",
         selection_bg: Qt.alpha(t.theme_primary, 0.14),
