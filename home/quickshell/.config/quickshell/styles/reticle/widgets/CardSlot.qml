@@ -84,7 +84,7 @@ Item {
     ColumnLayout {
         id: body
         anchors.fill: parent
-        anchors.leftMargin: Style.px(10) + tile.ring + tile.cursor_room
+        anchors.leftMargin: Style.px(10) + tile.ring + tile.cursor_room + tile.art_room
         anchors.rightMargin: Style.px(10) + tile.ring
         anchors.topMargin: Style.px(7) + tile.ring
         anchors.bottomMargin: Style.px(7) + tile.ring
