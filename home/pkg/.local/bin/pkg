@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Package picker. Install list: repos plus AUR. Remove list: explicitly installed packages.
+#   pkg [-r|--remove] [-a|--all] [-n|--dry-run]
+# -r starts on the remove list, -a makes it list every installed package, -n prints the command
+# and runs nothing. [ and ] move between the two lists; Enter acts on the list shown.
+# The look and the vim modes come from FZF_DEFAULT_OPTS (home/zsh/.zsh/fzf.zsh), so there is no
+# own border label. [ and ] are live in NORMAL mode only: fzf.zsh unbinds them in INSERT so they
+# stay typeable.
+set -euo pipefail
+
+self=$(readlink -f "${BASH_SOURCE[0]}")
+
+# The install list is a static name list on purpose: fzf keeps its own fuzzy match, and the AUR
+# has no cheap per-query listing. pacman -Slq plus paru -Slqa (AUR only) is about 1.5 s.
+list_for() {
+  case $1 in
+    install) pacman -Slq; paru -Slqa 2>/dev/null || true ;;
+    remove) if [[ -n ${PKG_ALL-} ]]; then pacman -Qq; else pacman -Qeq; fi ;;
+  esac
+}
+
+header_for() {
+  case $1 in
+    install) printf 'enter: install marked | [ ] switch to remove list' ;;
+    remove) printf 'enter: remove marked | [ ] switch to install list' ;;
+  esac
+}
+
+# Internal entry points that fzf calls back into. The current view lives in a state file because
+# fzf has no variable that survives between actions.
+case ${1-} in
+  --list) list_for "$(<"$2")"; exit 0 ;;
+  --preview)
+    if [[ $(<"$2") == install ]]; then paru -Si -- "$3" 2>/dev/null; else pacman -Qi -- "$3"; fi
+    exit 0
+    ;;
+  --swap)
+    if [[ $(<"$2") == install ]]; then view=remove; else view=install; fi
+    printf '%s\n' "$view" >"$2"
+    printf 'deselect-all+reload(%q --list %q)+change-prompt(%s > )+change-header(%s)+refresh-preview' \
+      "$self" "$2" "$view" "$(header_for "$view")"
+    exit 0
+    ;;
+esac
+
+view=install dry_run=
+for arg in "$@"; do
+  case $arg in
+    -r | --remove) view=remove ;;
+    -a | --all) export PKG_ALL=1 ;;
+    -n | --dry-run) dry_run=1 ;;
+    *) printf 'pkg: unknown option %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
+
+# Outside an interactive zsh the fzf look is not set. Take it from fzf.zsh; 0x1f splits the two values.
+if [[ -z ${ESCDELAY-} && -r ~/.zsh/fzf.zsh ]]; then
+  loaded=$(zsh -fc 'source ~/.zsh/fzf.zsh >/dev/null 2>&1; print -rn -- "$FZF_DEFAULT_OPTS"$'"'\\037'"'"$ESCDELAY"' 2>/dev/null) || loaded=
+  if [[ -n $loaded ]]; then
+    export FZF_DEFAULT_OPTS=${loaded%%$'\037'*} ESCDELAY=${loaded##*$'\037'}
+  fi
+fi
+
+state_dir=$(mktemp -d)
+trap 'rm -rf "$state_dir"' EXIT
+state=$state_dir/view
+printf '%s\n' "$view" >"$state"
+
+printf -v swap_action 'transform:%q --swap %q' "$self" "$state"
+mapfile -t picks < <(
+  list_for "$view" | fzf --multi --prompt="$view > " --header="$(header_for "$view")" \
+    --preview "$(printf '%q --preview %q {1}' "$self" "$state")" \
+    --preview-window=right:60%:border-left:wrap \
+    --bind "[:$swap_action" --bind "]:$swap_action"
+)
+((${#picks[@]})) || exit 0
+
+view=$(<"$state")
+if [[ $view == install ]]; then
+  cmd=(paru -S -- "${picks[@]}")
+else
+  cmd=(sudo pacman -Rns -- "${picks[@]}")
+fi
+if [[ -n $dry_run ]]; then
+  printf '%q ' "${cmd[@]}"
+  printf '\n'
+else
+  "${cmd[@]}"
+fi
