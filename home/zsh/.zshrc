@@ -161,9 +161,10 @@ unsetopt BEEP
 # lualine theme in neovim (insert = string/rose = red 41, normal = primary = blue 44).
 _fzf_label_insert=$'\e[1;30;41m INSERT \e[0m'
 _fzf_label_normal=$'\e[1;30;44m NORMAL \e[0m'
-# VISUAL carries its anchor row as digits drawn yellow on yellow (invisible). j and k read it
-# back from $FZF_BORDER_LABEL, because fzf has no variable that survives between actions.
-_fzf_visual_fmt='\033[1;30;43m VISUAL \033[33;43m%s\033[0m'
+# VISUAL keeps its anchor row in the list label, which fzf draws only with --list-border, and
+# j and k read it back from $FZF_LIST_LABEL. fzf has no variable that survives between actions.
+# The block is orange: slot 11 of the oasis terminal themes (#F8B471, as in the lualine visual).
+_fzf_visual_fmt='\033[1;30;48;5;11m VISUAL \033[0m'
 _fzf_in_visual='[ "${FZF_BORDER_LABEL#*VISUAL}" != "$FZF_BORDER_LABEL" ]'
 # ctrl-d and ctrl-u keep their INSERT meaning (delete-char/eof, unix-line-discard), because
 # unbind would leave them dead. They are never unbound and pick their action by label instead.
@@ -175,10 +176,10 @@ _fzf_in_insert='[ "${FZF_BORDER_LABEL#*INSERT}" != "$FZF_BORDER_LABEL" ]'
 # steps, built into one action string. A half page is (FZF_LINES-2)/2, which matched fzf's own
 # half-page action at every height tried. down is +1 because every picker here uses
 # --layout=reverse.
-_fzf_step_script='if ! @VIS@; then echo $NV; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; c=$FZF_MATCH_COUNT; if [ $D -gt 0 ]; then room=$((c-p)); else room=$((p-1)); fi; case $W in step) N=1;; half) N=$(((FZF_LINES-2)/2)); [ $N -lt 1 ] && N=1;; *) N=$room;; esac; [ $N -gt $room ] && N=$room; out=; i=0; while [ $i -lt $N ]; do away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then out="$out+$DIR+toggle"; else out="$out+toggle+$DIR"; fi; p=$((p+D)); i=$((i+1)); done; if [ -z "$out" ]; then echo ignore; else echo ${out#+}; fi'
+_fzf_step_script='if ! @VIS@; then echo $NV; exit; fi; a=$FZF_LIST_LABEL; p=$FZF_POS; c=$FZF_MATCH_COUNT; if [ $D -gt 0 ]; then room=$((c-p)); else room=$((p-1)); fi; case $W in step) N=1;; half) N=$(((FZF_LINES-2)/2)); [ $N -lt 1 ] && N=1;; *) N=$room;; esac; [ $N -gt $room ] && N=$room; out=; i=0; while [ $i -lt $N ]; do away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then out="$out+$DIR+toggle"; else out="$out+toggle+$DIR"; fi; p=$((p+D)); i=$((i+1)); done; if [ -z "$out" ]; then echo ignore; else echo ${out#+}; fi'
 # v toggles VISUAL. Entering flips the anchor row. Leaving keeps every mark.
 _fzf_normal_fmt='\033[1;30;44m NORMAL \033[0m'
-_fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"toggle+change-border-label(\`printf '$_fzf_visual_fmt' \$FZF_POS\`)\"; fi"
+_fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"toggle+change-border-label(\`printf '$_fzf_visual_fmt'\`)+change-list-label(\$FZF_POS)\"; fi"
 # Shell text that sets $s $b $q $k $a $w to $ \ " ` ' and ~, so a transform script can print them
 # without writing them. Its delimiter is ~, and quotes would end its echo.
 _fzf_esc_defs='s=`printf "\044"`; b=`printf "\134"`; q=`printf "\042"`; k=`printf "\140"`; a=`printf "\047"`; w=`printf "\176"`;'
