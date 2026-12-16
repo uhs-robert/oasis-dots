@@ -4,7 +4,7 @@ import "OpenEffects.js" as OpenEffects
 // Hosts the open effect of a frame. The Loader is inactive at rest, so the effect exists only while it plays and
 // nothing animates or stays alive once it settles. An effect item declares `property real progress: 0` (so its first
 // frame is the covered start), `property var st` and `property real inset` (how far in from the host's edge an effect
-// that covers only the inner screen draws), `top_left_radius`, `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and `property Item source_item` (the frame's content layer) and `property bool rises` (the panel grows upward from a bottom bar), reads only those and runs no animation of its own; LockOn owns the clock.
+// that covers only the inner screen draws), `top_left_radius`, `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and `property Item source_item` (the frame's content layer) `property real border_width` (the frame border just outside `inset`, 0 where there is none), and `property bool rises` (the panel grows upward from a bottom bar), reads only those and runs no animation of its own; LockOn owns the clock.
 Loader {
     id: root
 
@@ -17,6 +17,9 @@ Loader {
     property real top_right_radius: 0
     property real bottom_left_radius: 0
     property real bottom_right_radius: 0
+    // The width of the frame border that lies just outside `inset`, for an effect that draws over it: the frame border
+    // width of a bordered float, 0 in a drawer and in a style that draws no frame border.
+    property real border_width: 0
     // The item whose picture an effect reads, the frame's content layer.
     property Item source_item: null
     // The panel grows upward from a bottom bar.
@@ -36,6 +39,7 @@ Loader {
     Binding { target: root.item; property: "top_right_radius"; value: root.top_right_radius; when: root.item !== null }
     Binding { target: root.item; property: "bottom_left_radius"; value: root.bottom_left_radius; when: root.item !== null }
     Binding { target: root.item; property: "bottom_right_radius"; value: root.bottom_right_radius; when: root.item !== null }
+    Binding { target: root.item; property: "border_width"; value: root.border_width; when: root.item !== null }
     Binding { target: root.item; property: "rises"; value: root.rises; when: root.item !== null }
     Binding { target: root.item; property: "source_item"; value: root.source_item; when: root.item !== null }
 }

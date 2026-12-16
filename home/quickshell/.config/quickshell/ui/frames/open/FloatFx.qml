@@ -18,6 +18,8 @@ Item {
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the buffer paints in from the bottom row.
     property bool rises: false
+    // The width of the frame border just outside the area; the host passes 0 where there is none (a drawer).
+    property real border_width: 0
 
     readonly property real run_ms: 280
     readonly property real row_height: 26
@@ -74,7 +76,7 @@ Item {
     // The cooling border is drawn over the frame's own border, which lies just outside this item's area: the host
     // insets the area by the border width. Each corner keeps its own radius, so a corner that is square stays square.
     Rectangle {
-        readonly property real grow: (root.st ? root.st.frame_border_width : 1) + root.inset
+        readonly property real grow: root.border_width + root.inset
         x: area.x - grow
         y: area.y - grow
         width: area.width + 2 * grow
@@ -84,8 +86,8 @@ Item {
         topRightRadius: root.top_right_radius > 0 ? root.top_right_radius + grow : 0
         bottomLeftRadius: root.bottom_left_radius > 0 ? root.bottom_left_radius + grow : 0
         bottomRightRadius: root.bottom_right_radius > 0 ? root.bottom_right_radius + grow : 0
-        border.width: Math.max(1, root.st ? root.st.frame_border_width : 1)
+        border.width: root.border_width
         border.color: Qt.tint(root.rest_border, Qt.alpha(root.hot_border, 1 - root.cool))
-        visible: root.progress > 0 && root.progress < 1
+        visible: root.border_width > 0 && root.progress > 0 && root.progress < 1
     }
 }
