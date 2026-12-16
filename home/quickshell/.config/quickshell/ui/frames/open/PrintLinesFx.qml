@@ -1,10 +1,11 @@
 import QtQuick
 import "../PanelCuts.js" as Cuts
 
-// The frame opens empty and the rows print top to bottom like command output. Each row is one cover in the frame
-// colour that shrinks from the right, so the row wipes in with no character steps, and one block cursor rides the
-// print head and fades at the end. A rising panel prints from the bottom up. Plain Rectangles masked to the corner
-// radii, or to the octagon where the frame has cut corners, no shader of its own.
+// The frame opens empty and the rows print top to bottom like command output. Each row is covered in the frame colour
+// and wipes in from the left only up to its own last ink (plus 3 px), so a short line is done early and an empty row
+// is left alone. One block cursor rides the print head and fades at the end. A rising panel prints from the bottom up.
+// Three shader passes (the .frag files named below) find the ink, rank the inked rows and paint the covers and the
+// cursor; no QML item moves while it plays. The stagger and the cursor spread over the inked rows only.
 Item {
     id: root
 
@@ -19,7 +20,7 @@ Item {
     // An octagon frame's corner cut inside `inset` (negative when the inset is deeper than the cut) and the corners that stay square (PanelCuts.js).
     property real cut: 0
     property var square: Cuts.none
-    // Part of the host contract; the covers are plain fills and read no picture.
+    // What draws the frame's content on screen; the ink pass reads it and does not hide it.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the rows print from the bottom up.
     property bool rises: false
@@ -33,34 +34,83 @@ Item {
     readonly property real row_h: 18
     readonly property real cursor_w: 8
     readonly property real cursor_h: root.row_h - 3
-    readonly property int rows: Math.max(0, Math.ceil(area.height / root.row_h))
+    // print_plan.frag walks at most this many rows; a taller area leaves the rows below it unplayed.
+    readonly property int max_rows: 128
+    readonly property int rows: Math.max(0, Math.min(root.max_rows, Math.ceil(area.height / root.row_h)))
+    // The intermediate textures are never empty, so an area with no rows still builds valid sources.
+    readonly property int tex_rows: Math.max(1, root.rows)
+
+    // The wipe stays past the last ink by this many pixels, as in the mock.
+    readonly property real ink_margin: 3
+
+    // Where the area inside `inset` lies in the content layer, so the ink rows line up with what is on screen.
+    readonly property rect crop: root.source_item === null || area.width <= 0 ? Qt.rect(0, 0, 1, 1) : area.mapToItem(root.source_item, 0, 0, area.width, area.height)
 
     readonly property color cursor_color: root.st ? root.st.accent_color : "white"
     readonly property color cover_color: root.st ? root.st.frame_color : "black"
 
-    function clamp01(v) {
-        return Math.max(0, Math.min(1, v));
+    // Qt.color is not premultiplied, the shader blends premultiplied.
+    function premult(c) {
+        return Qt.vector4d(c.r * c.a, c.g * c.a, c.b * c.a, c.a);
     }
 
-    // How far the `order`-th printed row has wiped in, 0 to 1.
-    function wiped(order) {
-        const start = order / Math.max(1, root.rows - 1) * root.stagger;
-        return root.clamp01((root.progress - start) / root.row_span);
+    visible: root.source_item !== null
+
+    // Pass 1: each row's last ink x, one texel per row, read live so content that arrives mid-open is caught.
+    ShaderEffectSource {
+        id: picture
+        sourceItem: root.source_item
+        sourceRect: root.crop
+        live: true
+        visible: false
     }
 
-    // Swaps a screen row and its print order: top first, bottom first when the panel rises.
-    function flip(k) {
-        return root.rises ? root.rows - 1 - k : k;
+    ShaderEffect {
+        id: ink
+        width: 1
+        height: root.tex_rows
+        blending: false
+        property variant source: picture
+        property real rows: root.tex_rows
+        property real row_h: root.row_h
+        property size size: Qt.size(Math.max(1, area.width), Math.max(1, area.height))
+        fragmentShader: Qt.resolvedUrl("print_ink.frag.qsb")
     }
 
-    // The cursor's continuous place in print order: it crosses all the rows during the stagger.
-    readonly property real head_order: root.clamp01(root.progress / root.stagger) * Math.max(0, root.rows - 1)
-    readonly property int head_lo: Math.min(Math.max(0, root.rows - 1), Math.floor(root.head_order))
-    readonly property int head_hi: Math.min(Math.max(0, root.rows - 1), root.head_lo + 1)
-    readonly property real head_k: root.head_order - root.head_lo
-    readonly property real head_x: area.width * (root.wiped(root.head_lo) + (root.wiped(root.head_hi) - root.wiped(root.head_lo)) * root.head_k)
-    readonly property real head_y: (root.flip(root.head_lo) + (root.flip(root.head_hi) - root.flip(root.head_lo)) * root.head_k) * root.row_h
-    readonly property real cursor_alpha: 1 - root.clamp01((root.progress - root.fade_start) / (1 - root.fade_start))
+    ShaderEffectSource {
+        id: ink_texture
+        sourceItem: ink
+        hideSource: true
+        live: true
+        smooth: false
+        visible: false
+    }
+
+    // Pass 2: print order of the inked rows and the cursor's place.
+    ShaderEffect {
+        id: plan
+        width: 1
+        height: root.tex_rows + 2
+        blending: false
+        property variant ink: ink_texture
+        property real rows: root.tex_rows
+        property real row_h: root.row_h
+        property real progress: root.progress
+        property real stagger: root.stagger
+        property real row_span: root.row_span
+        property real rises: root.rises ? 1 : 0
+        property real margin: root.ink_margin
+        fragmentShader: Qt.resolvedUrl("print_plan.frag.qsb")
+    }
+
+    ShaderEffectSource {
+        id: plan_texture
+        sourceItem: plan
+        hideSource: true
+        live: true
+        smooth: false
+        visible: false
+    }
 
     // The host is a Loader that exists only while the effect plays, so these layers cost nothing at rest.
     CornerMask {
@@ -74,28 +124,23 @@ Item {
         cut: root.cut
         square: root.square
 
-        Repeater {
-            model: root.rows
-            Rectangle {
-                required property int index
-                readonly property real done: root.wiped(root.flip(index))
-                x: area.width * done
-                y: index * root.row_h
-                width: area.width - x
-                height: Math.min(root.row_h, area.height - y)
-                color: root.cover_color
-                visible: width > 0
-            }
-        }
-
-        Rectangle {
-            x: Math.max(0, Math.min(area.width - root.cursor_w, root.head_x))
-            y: root.head_y + 1
-            width: root.cursor_w
-            height: root.cursor_h
-            color: root.cursor_color
-            opacity: root.cursor_alpha
-            visible: root.rows > 0 && root.cursor_alpha > 0
+        // Pass 3: the covers and the cursor.
+        ShaderEffect {
+            anchors.fill: parent
+            visible: root.rows > 0
+            property variant plan: plan_texture
+            property real rows: root.tex_rows
+            property real row_h: root.row_h
+            property real progress: root.progress
+            property real stagger: root.stagger
+            property real row_span: root.row_span
+            property real fade_start: root.fade_start
+            property real cursor_w: root.cursor_w
+            property real cursor_h: root.cursor_h
+            property size size: Qt.size(Math.max(1, width), Math.max(1, height))
+            property vector4d cover_color: root.premult(root.cover_color)
+            property vector4d cursor_color: root.premult(root.cursor_color)
+            fragmentShader: Qt.resolvedUrl("print_cover.frag.qsb")
         }
     }
 }
