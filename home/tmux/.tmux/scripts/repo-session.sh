@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Repo picker for the tmux session and window menus (C-a s g, C-a w g).
 # Usage: repo-session.sh open <session|window> <client> <session_id> | popup <mode> <client> <session_id>
-#        | list | preview <row> | go <row> [client] | window <row> <session_id>
-# A row is two tab-separated fields: the repo folder path and its label. The label starts with
-# "*" when a session for the repo already exists.
+#        | preview <row>
+# A row has three tab-separated fields: the repo folder, its label and its session name. The label
+# starts with "*" when a session for the repo already exists.
 set -u
 self=$(readlink -f "${BASH_SOURCE[0]}")
 tab=$'\t'
@@ -25,6 +25,12 @@ repo_folders() {
   for d in "$root"/*/*/; do [[ -d ${d}.git ]] && printf '%s\n' "${d%/}"; done
 }
 
+# One list-sessions call per run, as "name<tab>path" lines.
+sessions=
+load_sessions() {
+  sessions=$(tmux list-sessions -F "#{session_name}${tab}#{session_path}" 2>/dev/null)
+}
+
 # The session for a repo folder: one with its name, else one started in the folder. Prints the
 # session name, or nothing.
 session_for() {
@@ -34,15 +40,18 @@ session_for() {
       printf '%s\n' "$sname"
       return
     fi
-  done < <(tmux list-sessions -F "#{session_name}${tab}#{session_path}" 2>/dev/null)
+  done <<<"$sessions"
 }
 
-# Label is the session name only, so fzf matches on nothing else. Two repos with the same name
-# get " (group)" after it, where group is the parent folder. Repos with a session come first.
+# A row is path, label, session name. The label is the session name only (plus a "*" mark), so fzf
+# matches on nothing else. Two repos with the same folder name get "-group" after the session name
+# and " (group)" after the label, where group is the parent folder, so each has its own session.
+# Repos with a session come first, each bucket sorted by label.
 list_rows() {
-  local d name mark i
+  local d name label mark i group
   local -a dirs=() names=() with=() without=()
   local -A count=()
+  load_sessions
   while IFS= read -r d; do
     name=$(repo_session_name "$d")
     [[ -n $name ]] || continue
@@ -52,21 +61,34 @@ list_rows() {
   done < <(repo_folders | sort -u)
   for i in "${!dirs[@]}"; do
     d=${dirs[i]} name=${names[i]}
+    label=$name
+    if ((${count[$name]} > 1)); then
+      group=$(repo_session_name "$(dirname "$d")")
+      label+=" ($(basename "$(dirname "$d")"))"
+      name+="-$group"
+    fi
     mark=' '
     [[ -n $(session_for "$name" "$d") ]] && mark='*'
-    ((${count[$name]} > 1)) && name+=" ($(basename "$(dirname "$d")"))"
     if [[ $mark == '*' ]]; then
-      with+=("$d${tab}$mark $name")
+      with+=("$d${tab}$mark $label${tab}$name")
     else
-      without+=("$d${tab}$mark $name")
+      without+=("$d${tab}$mark $label${tab}$name")
     fi
   done
-  printf '%s\n' "${with[@]}" "${without[@]}" | grep .
+  {
+    printf '%s\n' "${with[@]}" | sort -t"$tab" -k2,2
+    printf '%s\n' "${without[@]}" | sort -t"$tab" -k2,2
+  } | grep .
 }
 
+row_path() { printf '%s\n' "${1%%"$tab"*}"; }
+row_name() { printf '%s\n' "${1##*"$tab"}"; }
+
 preview_row() {
-  local d=${1%%"$tab"*} name sess
-  name=$(repo_session_name "$d")
+  local d name sess
+  d=$(row_path "$1")
+  name=$(row_name "$1")
+  load_sessions
   sess=$(session_for "$name" "$d")
   if [[ -n $sess ]]; then
     printf 'session: %s (exists)\n' "$sess"
@@ -80,10 +102,12 @@ preview_row() {
 }
 
 go_row() {
-  local d=${1%%"$tab"*} name sess
+  local d name sess
   local -a c=()
+  d=$(row_path "$1")
+  name=$(row_name "$1")
   [[ -n ${2:-} ]] && c=(-c "$2")
-  name=$(repo_session_name "$d")
+  load_sessions
   sess=$(session_for "$name" "$d")
   if [[ -z $sess ]]; then
     # has-session first: a session made since the list was drawn must not fail the create.
@@ -95,8 +119,7 @@ go_row() {
 
 # Always a new window, even when the repo already has one here. -n also stops automatic-rename.
 window_row() {
-  local d=${1%%"$tab"*} session_id=$2
-  tmux new-window -t "$session_id:" -c "$d" -n "$(repo_session_name "$d")"
+  tmux new-window -t "$2:" -c "$(row_path "$1")" -n "$(row_name "$1")"
 }
 
 # Always read the opts from fzf.zsh: the tmux server's inherited FZF_DEFAULT_OPTS is missing in a
@@ -135,7 +158,7 @@ preview) preview_row "$2" ;;
 go) go_row "$2" "${3:-}" ;;
 window) window_row "$2" "$3" ;;
 *)
-  echo "usage: $0 open|popup <session|window> <client> <session_id> | list | preview <row> | go <row> [client] | window <row> <session_id>" >&2
+  echo "usage: $0 open|popup <session|window> <client> <session_id> | preview <row>" >&2
   exit 2
   ;;
 esac
