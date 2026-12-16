@@ -14,8 +14,7 @@ import "OpenEffects.js" as OpenEffects
 // and `bottom_right_radius` (the corner radii there, each a `property real`), `property real border_width` (the frame
 // border just outside `inset`, 0 where there is none), `property real cut` (the corner cut of an octagon frame inside
 // `inset`, 0 for none, negative when the inset is deeper than the cut) and `property var square` (the corners that touch
-// the bar and stay whole, PanelCuts.js) and `property bool slant_frame` (the frame is Oasis's SlantFrame, so its bottom
-// corners are cut at the slant; false in a drawer). Every Binding below is guarded, so an effect without a property logs nothing.
+// the bar and stay whole, PanelCuts.js). Every Binding below is guarded, so an effect without a property logs nothing.
 Loader {
     id: root
 
@@ -38,8 +37,6 @@ Loader {
     // The corner cut of the area inside `inset` (an octagon frame; 0 for none) and the corners that stay square because they touch the bar (PanelCuts.js `square`), for an effect that must stay inside a cut frame.
     property real cut: 0
     property var square: ({ top_left: false, top_right: false, bottom_right: false, bottom_left: false })
-    // The frame is a SlantFrame (st.slant_frame), whose bottom corners are cut at the slant, for an effect that must stay inside it.
-    property bool slant_frame: false
     // The frame's fill outline for an effect that declares `frame_outline` (see above); empty is a plain rectangle.
     property var frame_outline: []
     property var registry: OpenEffects.rows
@@ -61,7 +58,6 @@ Loader {
     Binding { target: root.item; property: "rises"; value: root.rises; when: root.item !== null }
     Binding { target: root.item; property: "cut"; value: root.cut; when: root.item !== null && root.item.hasOwnProperty("cut") }
     Binding { target: root.item; property: "square"; value: root.square; when: root.item !== null && root.item.hasOwnProperty("square") }
-    Binding { target: root.item; property: "slant_frame"; value: root.slant_frame; when: root.item !== null && root.item.hasOwnProperty("slant_frame") }
     Binding { target: root.item; property: "frame_outline"; value: root.frame_outline; when: root.item !== null && root.item.hasOwnProperty("frame_outline") }
     Binding { target: root.item; property: "source_item"; value: root.source_item; when: root.item !== null }
 }

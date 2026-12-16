@@ -29,6 +29,8 @@ const t = (name, fn) => cases.push([name, fn]);
 
 // The effects that mask to the frame's outline through CornerMask (PR 2 moves the rest).
 const MASKED = ["AmberFx.qml", "BandFx.qml", "MosaicFx.qml", "MotesFx.qml", "PrintLinesFx.qml", "RowsFx.qml", "StaticFx.qml", "SweepFx.qml", "WipeFx.qml"];
+// Effects that mask to the outline but still read some host properties for the lines or border they draw.
+const MASKED_KEEPING = { "ShimmerFx.qml": [], "VectorFx.qml": ["top_left_radius", "cut", "square"], "FloatFx.qml": ["top_left_radius", "border_width"] };
 const choices = JSON.parse(style.match(/readonly property var open_effects: (\[[^\]]*\])/)[1]);
 
 t("every choice but None has a registry row, a label and a file that exists", () => {
@@ -214,7 +216,7 @@ t("every effect file declares the host's whole property contract, so no binding 
 
 t("the host imports open/ so the effects can name CornerMask", () => {
   assert.match(read("ui/frames/OpenFx.qml"), /^import "open"$/m);
-  for (const file of MASKED) assert.match(read("ui/frames/open/" + file), /CornerMask \{/, file + " uses CornerMask");
+  for (const file of [...MASKED, ...Object.keys(MASKED_KEEPING)]) assert.match(read("ui/frames/open/" + file), /CornerMask \{/, file + " uses CornerMask");
 });
 
 t("each masked effect forwards the frame's outline to CornerMask and keeps no corner settings of its own", () => {
@@ -223,6 +225,21 @@ t("each masked effect forwards the frame's outline to CornerMask and keeps no co
     assert.match(fx, /^\s+outline: root\.frame_outline$/m, file + " forwards frame_outline to CornerMask");
     for (const gone of ["top_left_radius", "cut", "square", "slant_frame"]) assert.doesNotMatch(fx, new RegExp("property \\w+ " + gone + "\\b"), file + " has no " + gone);
   }
+});
+
+t("shimmer, vector and float mask to the frame's outline and keep only the properties their own drawing needs", () => {
+  for (const [file, keep] of Object.entries(MASKED_KEEPING)) {
+    const fx = read("ui/frames/open/" + file);
+    assert.match(fx, /^\s+outline: root\.frame_outline$/m, file + " forwards frame_outline to CornerMask");
+    assert.match(fx, /property var frame_outline\b/, file + " declares frame_outline");
+    assert.doesNotMatch(fx, /slant_frame/, file + " has no slant_frame");
+    for (const gone of ["top_left_radius", "cut", "square", "border_width"].filter(p => !keep.includes(p))) assert.doesNotMatch(fx, new RegExp("property \\w+ " + gone + "\\b"), file + " has no " + gone);
+    for (const kept of keep) assert.match(fx, new RegExp("property \\w+ " + kept + "\\b"), file + " keeps " + kept);
+  }
+  assert.doesNotMatch(read("ui/frames/open/VectorFx.qml"), /band_polygon|cut_on/, "the cover is not drawn from the cut");
+  assert.doesNotMatch(read("ui/frames/open/ShimmerFx.qml"), /Shape\b|Cuts\./, "shimmer draws no Shape of its own");
+  assert.doesNotMatch(read("ui/frames/OpenFx.qml"), /slant_frame/, "the host no longer passes slant_frame");
+  assert.doesNotMatch(read("features/popups/frames/StyledFrame.qml"), /slant_frame: /, "the frame no longer passes slant_frame");
 });
 
 t("the host binds each corner radius to the effect, and the frame passes the four inner radii less the same step as the inset", () => {
@@ -350,7 +367,9 @@ t("the float kind is registered after the accent line, plays in drawers, and Neo
   assert.match(read("styles/neovim/tokens.js"), /open_effect: "float"/);
   const fx = read("ui/frames/open/FloatFx.qml");
   assert.match(fx, /Repeater/);
-  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt|\.r\b/);});
+  assert.match(fx, /CornerMask/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt|\.r\b/);
+});
 
 t("every OpenFx Binding outside the core list is guarded for effects that do not declare the property", () => {
   const core = ["progress", "st", "inset", "rises", "source_item"];
@@ -369,7 +388,7 @@ t("the vector kind is registered after the accent line, plays in drawers, and TI
   assert.match(style, /open_effect: \{[^}]*vector: "Vector draw"/);
   assert.match(read("styles/tie/tokens.js"), /open_effect: "vector"/);
   const fx = read("ui/frames/open/VectorFx.qml");
-  assert.match(fx, /Cuts\.octagon/);
+  assert.match(fx, /CornerMask/);
   assert.match(fx, /root\.rises/);
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|Canvas/);
 });
@@ -391,9 +410,7 @@ t("the shimmer kind is registered after the accent line, plays in drawers, and O
   assert.match(read("styles/oasis/tokens.js"), /open_effect: "shimmer"/);
   const fx = read("ui/frames/open/ShimmerFx.qml");
   assert.match(fx, /shimmer\.frag\.qsb/);
-  assert.match(fx, /property bool slant_frame/);
-  assert.match(fx, /Cuts\.slant_foot/);
-  assert.match(read("ui/frames/OpenFx.qml"), /property: "slant_frame"[^\n]*root\.item\.hasOwnProperty\("slant_frame"\)/);
+  assert.match(fx, /CornerMask/);
   assert.doesNotMatch(fx, /Animation|Timer/);
 });
 

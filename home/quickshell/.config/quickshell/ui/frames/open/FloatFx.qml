@@ -9,7 +9,9 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the first and last cover rows and the border take them.
+    // The frame's outline in the area inside `inset` (OpenFx); the cover rows stay inside it.
+    property var frame_outline: []
+    // The corner radii of the area inside `inset`; only the cooling border takes them, since it grows outward from them.
     property real top_left_radius: 0
     property real top_right_radius: 0
     property real bottom_left_radius: 0
@@ -43,10 +45,11 @@ Item {
         return 1 - root.smooth((root.now_ms - (70 + order / root.row_count * 100)) / 110);
     }
 
-    Item {
+    CornerMask {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
+        outline: root.frame_outline
 
         Repeater {
             model: root.row_count
@@ -56,8 +59,6 @@ Item {
                 required property int index
                 readonly property real y0: Math.round(index * area.height / root.row_count)
                 readonly property real y1: Math.round((index + 1) * area.height / root.row_count)
-                readonly property bool first_row: index === 0
-                readonly property bool last_row: index === root.row_count - 1
 
                 y: y0
                 width: area.width
@@ -65,10 +66,6 @@ Item {
                 color: root.cover_color
                 opacity: root.cover_opacity(index)
                 visible: opacity > 0
-                topLeftRadius: first_row ? root.top_left_radius : 0
-                topRightRadius: first_row ? root.top_right_radius : 0
-                bottomLeftRadius: last_row ? root.bottom_left_radius : 0
-                bottomRightRadius: last_row ? root.bottom_right_radius : 0
             }
         }
     }
