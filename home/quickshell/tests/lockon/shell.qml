@@ -29,6 +29,9 @@ ShellRoot {
         property color frame_color: "#070A0E"
         property color accent_color: "#7FA3C9"
         property color frame_border_color: "#4D7FA3C9"
+        property color selection_brackets: "#FF7B72"
+        property color text_accent: "#E2E68C"
+        property color text_strong: "#E8FFE0"
         // SyncFx takes shade_2, or accent_color where shade_2 is clear.
         property color shade_2: "transparent"
     }
@@ -219,6 +222,13 @@ ShellRoot {
         float_scale_zero: { open_effect: "float", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         float_hidden: { open_effect: "float", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         float_key: { open_effect: "float", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped targeting kind (300 ms, after the line): the same gates again.
+        targeting_runs: { open_effect: "targeting", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        targeting_drawer: { open_effect: "targeting", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        targeting_battery: { open_effect: "targeting", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        targeting_scale_zero: { open_effect: "targeting", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        targeting_hidden: { open_effect: "targeting", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        targeting_key: { open_effect: "targeting", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
