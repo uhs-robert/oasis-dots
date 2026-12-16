@@ -23,10 +23,17 @@ Item {
 
     // easeOutCubic of the host's linear progress.
     readonly property real eased: 1 - Math.pow(1 - root.progress, 3)
-    // Where this rectangle lies in the content layer, so the crop lines up with the settled picture.
-    readonly property rect crop: root.source_item === null || root.width <= 0 ? Qt.rect(0, 0, 1, 1) : root.mapToItem(root.source_item, 0, 0, root.width, root.height)
+    // The settle runs on the content rect inside `inset`, so it scales about that rect's centre and the content
+    // stays put against the frame's decor. Where that rect lies in the content layer sets the crop.
+    readonly property rect crop: root.source_item === null || area.width <= 0 ? Qt.rect(0, 0, 1, 1) : area.mapToItem(root.source_item, 0, 0, area.width, area.height)
 
     visible: root.source_item !== null
+
+    Item {
+        id: area
+        anchors.fill: parent
+        anchors.margins: root.inset
+    }
 
     ShaderEffectSource {
         id: picture
@@ -39,14 +46,14 @@ Item {
     }
 
     MultiEffect {
-        anchors.fill: parent
+        anchors.fill: area
         source: picture
         autoPaddingEnabled: false
         blurEnabled: true
         blurMax: 32
         // 0.2 of blurMax is about 5 px at the start, none at the end.
-        blur: 0.2 * (1 - root.eased)
-        opacity: root.eased
+        blur: Math.max(0, Math.min(1, 0.2 * (1 - root.eased)))
+        opacity: Math.max(0, Math.min(1, root.eased))
         scale: 0.975 + 0.025 * root.eased
     }
 }
