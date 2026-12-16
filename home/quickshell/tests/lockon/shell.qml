@@ -35,8 +35,6 @@ ShellRoot {
         property color shade_2: "transparent"
         // AmberFx draws its line in key_fg.
         property color key_fg: "#f0e68c"
-        // The terminal pane pair, which the cursor_box border reads.
-        property var screen_frame_panes: ({ active: "#81c0ff", inactive: "#536b83" })
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.

@@ -376,6 +376,8 @@ t("the cursor_box kind is registered after the accent line, plays in drawers, an
   assert.match(read("styles/terminal/tokens.js"), /open_effect: "cursor_box"/);
   const fx = read("ui/frames/open/CursorBoxFx.qml");
   assert.match(fx, /component Stroke/);
+  assert.match(fx, /property real border_width: 0/, "the host border width is declared");
+  assert.doesNotMatch(fx, /screen_frame_panes/, "Style does not export the pane pair");
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt/);
 });
 
