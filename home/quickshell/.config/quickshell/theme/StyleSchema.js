@@ -160,6 +160,7 @@ var tokens = [
     tok("grid_label_font", "string", "", "Font of a grid tile's label text; empty keeps number_font.", {expr: 'root.active.grid_label_font !== "" ? root.active.grid_label_font : root.number_font'}),
     tok("grid_footer_size", "real", 0, "Footer hint size in px inside the six grid popups; 0 keeps footer_size."),
     tok("grid_select_art", "string", "", 'A "<style>/<File>.qml" widget under styles/<style>/widgets/ drawn over the picked grid tile (a bar, brackets, a cursor); empty draws nothing extra.'),
+    tok("grid_spacing", "real", 0, "Letter spacing of grid titles and sub lines in px; 0 follows label_spacing, so a style can track the grid without tracking its other labels."),
     tok("grid_number_cap", "real", 0, "Largest big-number size in a grid tile in px; 0 keeps the default size, a pixel font draws its 8 px grid at a size it can fill."),
     tok("grid_widths", "var", () => ({}), "Width in px of one tiled popup by name (start, clock, volume, battery, system, bluetooth), in place of its reticle width times grid_width_scale; a popup left out keeps that. Read it through Style.grid_width.", {expr: "root.active.grid_widths || ({})"}),
     tok("grid_label_place", "string", "", 'Where a grid tile draws its label and key: "" inside the tile, "border" set into the tile\'s top border (label at the left, key at the right), with the picked tile\'s label as an inverse chip.'),
