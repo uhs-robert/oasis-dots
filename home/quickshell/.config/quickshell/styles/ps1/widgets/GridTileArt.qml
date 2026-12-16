@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 
-// PS1's grid_tile_art: the BiosPanel, deep blue with a glossy upper half, lit when picked. A calendar day is the MemBlock, a dark card with a grey border.
+// PS1's grid_tile_art: the BiosPanel, deep blue with a glossy upper half and a lit rim when picked. A calendar day is the MemBlock, a dark card with a grey border.
 Item {
     id: root
 
@@ -31,7 +31,8 @@ Item {
     BiosPanel {
         visible: !(root.tile && root.tile.dashed) && !root.day
         anchors.fill: parent
-        lit: root.picked
+        // The lit fill is too bright for the muted label text, so a picked panel keeps the plain fill and takes only the lit rim.
+        border.color: root.picked ? Theme.theme_primary_light : Qt.alpha(Theme.blue, 0.55)
     }
 
     MemBlock {
