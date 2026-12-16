@@ -25,6 +25,10 @@ ShellRoot {
         property int lockon_ms: 400
         property int lockon_content_delay: 100
         property int lockon_content_ms: 200
+        // The colours the shipped effect items read, with Metroid's look.
+        property color frame_color: "#070A0E"
+        property color accent_color: "#7FA3C9"
+        property color frame_border_color: "#4D7FA3C9"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
