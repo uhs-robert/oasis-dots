@@ -354,7 +354,8 @@ t("the scan kind is registered after the accent line, plays in drawers, and Half
   assert.match(read("styles/halflife/tokens.js"), /open_effect: "scan"/);
   const fx = read("ui/frames/open/AmberFx.qml");
   assert.match(fx, /gradient: Gradient/);
-  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|Repeater/);
+  assert.match(fx, /maskSource: shape_source/, "the layers are masked to the corner radii");
+  assert.doesNotMatch(fx, /ShaderEffect\b|Animation|Timer|Repeater/);
 });
 
 let failed = 0;
