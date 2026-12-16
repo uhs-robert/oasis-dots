@@ -30,7 +30,7 @@ ColumnLayout {
         }
 
         Loader {
-            id: date_loader
+            id: art_loader
             active: Style.grid_clock_art !== ""
             visible: active
             source: StyleArt.widget_url(Style.grid_clock_art)
@@ -38,7 +38,7 @@ ColumnLayout {
         }
 
         Text {
-            visible: !date_loader.item || !date_loader.item.takes_date
+            visible: !art_loader.item || !art_loader.item.takes_date
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignBottom
             Layout.bottomMargin: Math.round(Style.px(4))

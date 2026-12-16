@@ -3,8 +3,8 @@ import qs.theme
 import qs.styles.goldeneye as Watch
 import "../Watch.js" as W
 
-// Goldeneye's grid_clock_art: the calendar head's watch dial, 60 px, beside the time in seven-segment digits with the date under them (`takes_date` hides the head's own date). The dial shows the
-// minute hand and ticks seconds only on AC, as the native clock popup's ClockFace does.
+// Goldeneye's grid_clock_art: the calendar head's watch dial, 60 px, beside the time in seven-segment digits with the
+// date under them (`takes_date` hides the head's own date). The dial shows the minute hand and ticks seconds only on AC, as the native clock popup's ClockFace does.
 Item {
     id: root
 
@@ -15,7 +15,7 @@ Item {
     readonly property real k: face.panel_item.height / 485
 
     implicitHeight: 60
-    implicitWidth: face.width + 10 + Math.max(digits.implicitWidth, date.implicitWidth)
+    implicitWidth: face.width + 10 + Math.max(digits.implicitWidth, date.width)
 
     DialFace {
         id: face
@@ -45,6 +45,8 @@ Item {
 
     Text {
         id: date
+        width: Math.min(implicitWidth, Style.px(220))
+        elide: Text.ElideRight
         anchors.left: digits.left
         anchors.top: parent.verticalCenter
         anchors.topMargin: 5
