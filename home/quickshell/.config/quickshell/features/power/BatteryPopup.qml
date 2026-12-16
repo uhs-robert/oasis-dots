@@ -23,10 +23,10 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: root.reticle_active ? 440 : 260
-    title_value: root.reticle_active ? root.state_label.toUpperCase() : ""
-    title_status: root.reticle_active || root.st.title_status
-    footer_override: root.reticle_active ? "j/k move · h/l adjust · s/b/p profile · q close" : ""
+    preferred_width: root.grid_active ? Math.round(440 * Style.grid_width_scale) : 260
+    title_value: root.grid_active ? Style.grid_cased(root.state_label) : ""
+    title_status: root.grid_active || root.st.title_status
+    footer_override: root.grid_active ? "j/k move · h/l adjust · s/b/p profile · q close" : ""
     footer_hint: "j/k move · gg/G first/last · h/l adjust · Enter profile · s/b/p profile · q close"
     body_height: content.implicitHeight + 24
     jumps_enabled: true
@@ -52,9 +52,8 @@ Popup {
 
     readonly property bool ppd_available: Power.ppd_available
     readonly property bool nes: root.st.console_views === "nes"
-    readonly property bool reticle_layout: Style.popup_layout === "reticle"
-    // The console styles keep their own views; Reticle's tiles show only where none is set.
-    readonly property bool reticle_active: root.reticle_layout && root.st.console_views === ""
+    // The tiles replace the style's own battery view, a console style's included.
+    readonly property bool grid_active: Style.grid
     readonly property real status_indent: root.nes ? 22 : 0
     readonly property real percent_width: percent_metrics.height > 0 ? Math.max(32, Math.ceil(percent_metrics.advanceWidth("100%"))) : 32
     property int selected: 0
@@ -123,7 +122,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.reticle_active ? reticle_view.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.grid_active ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -179,7 +178,7 @@ Popup {
 
         ReticleBattery {
             id: reticle_view
-            visible: root.reticle_active
+            visible: root.grid_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -209,7 +208,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.reticle_active
+            visible: !root.grid_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

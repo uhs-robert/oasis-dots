@@ -72,3 +72,12 @@ function peak_to_reticle(data) {
 function renamed_style(name, renamed) {
     return typeof name === "string" && Object.prototype.hasOwnProperty.call(renamed, name) ? renamed[name] : name;
 }
+
+// Version 7 replaced the Popup layout row with Popup grid. A saved choice is carried over as the grid it meant, against `style_layout`, the
+// style's own popup_layout: "reticle" on a style that is not Reticle turns the grid on, "" on a style that is turns it off, and anything else
+// (the style's own value) changes nothing.
+function popup_layout_to_grid(saved, style_layout) {
+    if (saved === "reticle" && style_layout !== "reticle") return { grid_layout: "grid" };
+    if (saved === "" && style_layout === "reticle") return { grid_layout: "list" };
+    return {};
+}

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.ui.grid
 
 // A memory-card slot: an outlined box with a small state label over a name, a mark at the top right, and a content
 // area below for whatever the caller puts in (a battery, a note). Selected draws the accent edge and tint; `dashed`
@@ -23,15 +24,15 @@ Item {
 
     signal clicked()
 
-    implicitHeight: Math.max(Math.round(Style.px(66)), body.implicitHeight + Style.px(14))
+    implicitHeight: Math.max(Math.round(Style.px(66)), body.implicitHeight + Style.px(14) + 2 * tile.ring)
     Layout.fillHeight: true
 
-    Rectangle {
+    GridTile {
+        id: tile
         anchors.fill: parent
+        plain: !Style.grid
         visible: !root.dashed
-        color: root.selected ? Style.selection_bg : "transparent"
-        border.width: 1
-        border.color: root.selected ? Style.text_accent : Qt.alpha(Style.text_fg, 0.4)
+        picked: root.selected
     }
 
     // A dashed edge is short segments along each side.
@@ -65,10 +66,10 @@ Item {
     ColumnLayout {
         id: body
         anchors.fill: parent
-        anchors.leftMargin: Style.px(10)
-        anchors.rightMargin: Style.px(10)
-        anchors.topMargin: Style.px(7)
-        anchors.bottomMargin: Style.px(7)
+        anchors.leftMargin: Style.px(10) + tile.ring
+        anchors.rightMargin: Style.px(10) + tile.ring
+        anchors.topMargin: Style.px(7) + tile.ring
+        anchors.bottomMargin: Style.px(7) + tile.ring
         spacing: Style.px(2)
 
         // A slot with neither label, mark nor name is a bare frame around its content (the launcher's browse cards).
@@ -82,7 +83,7 @@ Item {
                 color: root.inverted ? Style.selection_fg : root.label_color
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-5)
-                font.letterSpacing: 2
+                font.letterSpacing: Style.grid_tracking
             }
 
             Text {

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.theme
 import qs.features.popups.frames
+import qs.ui.grid
 
 // Reticle's Start view: Apps and Settings as wide launch rows (glyph box, label, hint, key box), a SESSION label, then
 // one row of four tall buttons for the Power actions, Power Off with a red edge. A view over StartPopup's state: the
@@ -34,25 +35,24 @@ ReticleSystemBody {
             Layout.fillWidth: true
             implicitHeight: Math.round(Style.px(launch.main_row ? 72 : 62))
 
-            Rectangle {
+            GridTile {
+                id: tile
                 anchors.fill: parent
-                color: launch.chosen ? Style.selection_bg : "transparent"
-                border.width: 1
-                border.color: launch.chosen ? Style.text_accent : area.containsMouse ? Style.text_fg : Qt.alpha(Style.text_fg, 0.4)
+                picked: launch.chosen
+                hovered: area.containsMouse
             }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Math.round(Style.px(10))
-                anchors.rightMargin: Math.round(Style.px(10))
+                anchors.leftMargin: Math.round(Style.px(10)) + tile.ring
+                anchors.rightMargin: Math.round(Style.px(10)) + tile.ring
                 spacing: Math.round(Style.px(12))
 
-                Rectangle {
+                GridTile {
                     Layout.preferredWidth: Math.round(Style.px(launch.main_row ? 44 : 36))
                     Layout.preferredHeight: Math.round(Style.px(launch.main_row ? 44 : 36))
-                    color: "transparent"
-                    border.width: 1
-                    border.color: launch.inverted ? Style.selection_fg : Qt.alpha(Style.text_fg, 0.4)
+                    small: true
+                    line_color: launch.inverted ? Style.selection_fg : Qt.alpha(Style.text_fg, 0.4)
 
                     Text {
                         anchors.centerIn: parent
@@ -80,20 +80,19 @@ ReticleSystemBody {
                     Text {
                         Layout.alignment: Qt.AlignLeft
                         visible: root.hints[launch.index] !== ""
-                        text: (root.hints[launch.index] || "").toUpperCase()
+                        text: Style.grid_cased(root.hints[launch.index] || "")
                         color: launch.inverted ? Style.selection_fg : Style.text_muted
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-5)
-                        font.letterSpacing: 1
+                        font.letterSpacing: Style.grid_tracking / 2
                     }
                 }
 
-                Rectangle {
+                GridTile {
                     Layout.preferredWidth: Math.round(Style.px(16))
                     Layout.preferredHeight: Math.round(Style.px(16))
-                    color: "transparent"
-                    border.width: 1
-                    border.color: launch.inverted ? Style.selection_fg : Qt.alpha(Style.text_fg, 0.4)
+                    small: true
+                    line_color: launch.inverted ? Style.selection_fg : Qt.alpha(Style.text_fg, 0.4)
 
                     Text {
                         anchors.centerIn: parent

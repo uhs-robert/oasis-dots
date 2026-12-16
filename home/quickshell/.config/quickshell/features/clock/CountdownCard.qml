@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.styles.reticle.widgets
+import qs.ui.grid
 
-// The clock popup's countdown card, drawn when Style.clock_layout is "card" (reticle): an outlined box with the meeting's time, title and a status word, a 15-block
+// The clock popup's countdown card, drawn with the grid calendar: a GridTile box with the meeting's time, title and a status word, a 15-block
 // gauge (one block per minute of the lead-in) and a scale line. Every input is a plain property so a shot with fake
 // values checks it; the caller (ClockPopup) reads the calendar and decides the words.
 Item {
@@ -11,36 +11,35 @@ Item {
 
     property string time_text: ""
     property string title_text: ""
-    // "IN", "NOW" or empty, drawn small before value_text.
+    // "In", "Now" or empty, drawn small before value_text (in caps where the style sets label_caps).
     property string tag_text: ""
-    // "12M", "5H 27M", "ENDS 10:00" or empty.
+    // "12m", "5h 27m", "Ends 10:00" or empty.
     property string value_text: ""
     // 0-1 of the lead-in used; the gauge lights one block per 1/15.
     property real progress: 0
     property bool mark_last: false
     // Nothing is counting down: the words and the empty blocks draw at the faint ink.
     property bool dim: false
-    // A line in place of the scale, e.g. "COUNTS DOWN FROM 09:15"; empty draws the scale.
+    // A line in place of the scale, e.g. "Counts down from 09:15"; empty draws the scale.
     property string foot_text: ""
-    readonly property var scale_labels: ["-15", "-10", "-5", "START"]
+    readonly property var scale_labels: ["-15", "-10", "-5", "Start"]
 
     readonly property color fg: root.dim ? Style.text_dim : Style.text_fg
     readonly property int pad: 12
 
-    implicitHeight: column.implicitHeight + root.pad * 2 - 4
+    implicitHeight: column.implicitHeight + root.pad * 2 - 4 + 2 * tile.ring
 
-    // "59M" under an hour, then hours and padded minutes ("1H 01M", "5H 27M").
+    // "59m" under an hour, then hours and padded minutes ("1h 01m", "5h 27m").
     function minutes_text(total) {
-        if (total < 60) return total + "M";
+        if (total < 60) return total + "m";
         const m = total % 60;
-        return Math.floor(total / 60) + "H " + (m < 10 ? "0" : "") + m + "M";
+        return Math.floor(total / 60) + "h " + (m < 10 ? "0" : "") + m + "m";
     }
 
-    Rectangle {
+    GridTile {
+        id: tile
         anchors.fill: parent
-        color: "transparent"
-        border.width: 1
-        border.color: Style.hairline.a > 0 ? Style.hairline : Style.frame_border_color
+        line_color: Style.hairline.a > 0 ? Style.hairline : Style.frame_border_color
     }
 
     ColumnLayout {
@@ -48,7 +47,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.margins: root.pad
+        anchors.margins: root.pad + tile.ring
         spacing: 6
 
         RowLayout {
@@ -76,23 +75,23 @@ Item {
 
             Text {
                 visible: root.tag_text !== ""
-                text: root.tag_text
+                text: Style.grid_cased(root.tag_text)
                 color: Style.text_dim
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-4)
-                font.letterSpacing: 1
+                font.letterSpacing: Style.grid_tracking / 2
             }
 
             Text {
                 visible: root.value_text !== ""
-                text: root.value_text
+                text: Style.grid_cased(root.value_text)
                 color: root.fg
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(2)
             }
         }
 
-        Gauge {
+        GridGauge {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(Style.px(16))
             mode: "blocks"
@@ -103,11 +102,11 @@ Item {
 
         Text {
             visible: root.foot_text !== ""
-            text: root.foot_text
+            text: Style.grid_cased(root.foot_text)
             color: Style.text_dim
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: 1
+            font.letterSpacing: Style.grid_tracking / 2
         }
 
         RowLayout {
@@ -126,11 +125,11 @@ Item {
                     spacing: 0
 
                     Text {
-                        text: tick.modelData
+                        text: Style.grid_cased(tick.modelData)
                         color: Style.text_dim
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-5)
-                        font.letterSpacing: 1
+                        font.letterSpacing: Style.grid_tracking / 2
                     }
 
                     Item {

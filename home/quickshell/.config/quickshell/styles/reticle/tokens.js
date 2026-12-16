@@ -61,6 +61,8 @@ function overrides(t, ctx) {
         meter_off: ink_22,
         meter_hot: t.theme_label,
         meter_radius: 0,
+        grid_square: true,
+        meter_art: ({ grid_gauge: "reticle/GridGaugeArt.qml" }),
         tick_ruler: true,
         title_bg: "transparent",
         title_fg: ink,

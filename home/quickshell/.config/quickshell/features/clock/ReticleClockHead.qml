@@ -28,12 +28,12 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignBottom
             Layout.bottomMargin: Math.round(Style.px(4))
-            text: Qt.formatDate(root.popup.title_now, "ddd MMM dd").toUpperCase() + " / " + (Timezones.abbrevs[Timezones.index] || "")
+            text: Style.grid_cased(Qt.formatDate(root.popup.title_now, "ddd MMM dd") + " / " + (Timezones.abbrevs[Timezones.index] || ""))
             elide: Text.ElideRight
             color: Style.text_muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-3)
-            font.letterSpacing: 2
+            font.letterSpacing: Style.grid_tracking
         }
     }
 
@@ -41,13 +41,13 @@ ColumnLayout {
         id: countdown
         Layout.fillWidth: true
         time_text: root.popup.card_event ? root.popup.clock_text(root.popup.card_event.start_ms) : ""
-        title_text: root.popup.card_event ? root.popup.card_event.title : root.popup.agenda_on ? "NO MEETING TODAY" : "NO CALENDAR"
-        tag_text: root.popup.card_live ? "NOW" : root.popup.card_event ? "IN" : ""
-        value_text: root.popup.card_live ? "ENDS " + root.popup.clock_text(root.popup.card_event.end_ms) : root.popup.card_event ? countdown.minutes_text(root.popup.card_minutes) : ""
+        title_text: root.popup.card_event ? root.popup.card_event.title : Style.grid_cased(root.popup.agenda_on ? "No meeting today" : "No calendar")
+        tag_text: root.popup.card_live ? "Now" : root.popup.card_event ? "In" : ""
+        value_text: root.popup.card_live ? "Ends " + root.popup.clock_text(root.popup.card_event.end_ms) : root.popup.card_event ? countdown.minutes_text(root.popup.card_minutes) : ""
         progress: root.popup.card_progress
         mark_last: root.popup.card_live || (root.popup.card_counting && root.popup.card_progress > 0.9)
         dim: !root.popup.card_live && !root.popup.card_counting
-        foot_text: root.popup.card_live ? "STARTED " + root.popup.clock_text(root.popup.card_event.start_ms) : root.popup.card_counting ? "" : !root.popup.card_event ? (root.popup.agenda_on ? "NO COUNTDOWN" : "CALENDAR NOT SET UP") : "COUNTS DOWN FROM " + root.popup.clock_text(root.popup.card_event.start_ms - CalendarState.chip_window_minutes * 60000)
+        foot_text: root.popup.card_live ? "Started " + root.popup.clock_text(root.popup.card_event.start_ms) : root.popup.card_counting ? "" : !root.popup.card_event ? (root.popup.agenda_on ? "No countdown" : "Calendar not set up") : "Counts down from " + root.popup.clock_text(root.popup.card_event.start_ms - CalendarState.chip_window_minutes * 60000)
     }
 
     Row {
@@ -62,7 +62,7 @@ ColumnLayout {
 
                 readonly property bool active: index === Timezones.index
 
-                text: (Timezones.abbrevs[index] || "...").toUpperCase()
+                text: Style.grid_cased(Timezones.abbrevs[index] || "...")
                 color: active ? Style.chip_active_fg : Style.chip_fg
                 leftPadding: Math.round(Style.px(10))
                 rightPadding: Math.round(Style.px(10))
@@ -70,7 +70,7 @@ ColumnLayout {
                 bottomPadding: Math.round(Style.px(5))
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-3)
-                font.letterSpacing: 1
+                font.letterSpacing: Style.grid_tracking / 2
 
                 Rectangle {
                     z: -1

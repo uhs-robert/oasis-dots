@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.features.audio
 import qs.features.popups.frames
+import qs.ui.grid
 import "ReticleCalendar.js" as Pc
 
 // The Reticle calendar, a wide layout. The left column holds the clock head and the agenda rows, the
@@ -48,11 +49,11 @@ Item {
 
                 Text {
                     visible: root.day_count === 0
-                    text: !root.popup.agenda_on ? "CALENDAR NOT SET UP" : CalendarState.is_synced(root.popup.selected) ? "NO EVENTS" : "NOT SYNCED"
+                    text: Style.grid_cased(!root.popup.agenda_on ? "Calendar not set up" : CalendarState.is_synced(root.popup.selected) ? "No events" : "Not synced")
                     color: Style.text_dim
                     font.family: Style.number_font
                     font.pixelSize: Style.fs(-3)
-                    font.letterSpacing: 2
+                    font.letterSpacing: Style.grid_tracking
                 }
 
                 Repeater {
@@ -72,14 +73,12 @@ Item {
                         width: parent.width
                         height: root.row_height
 
-                        Rectangle {
+                        GridTile {
                             anchors.fill: parent
                             anchors.topMargin: 1
                             anchors.bottomMargin: 1
                             visible: row.chosen
-                            color: Style.selection_bg
-                            border.width: 1
-                            border.color: Style.text_accent
+                            picked: true
                         }
 
                         RowLayout {
@@ -90,7 +89,7 @@ Item {
 
                             Text {
                                 Layout.preferredWidth: Math.round(Style.px(52))
-                                text: row.modelData.all_day ? "ALL DAY" : TimeFormat.format(Timezones.shift(new Date(row.modelData.start_ms)))
+                                text: row.modelData.all_day ? Style.grid_cased("All day") : TimeFormat.format(Timezones.shift(new Date(row.modelData.start_ms)))
                                 color: row.inverted ? Style.selection_fg : row.live ? Style.pal.today : Style.text_muted
                                 font.family: Style.number_font
                                 font.pixelSize: Style.fs(-3)
@@ -122,11 +121,11 @@ Item {
 
             Text {
                 visible: root.day_count > root.first_row + root.agenda_rows
-                text: "+" + (root.day_count - root.first_row - root.agenda_rows) + " MORE"
+                text: Style.grid_cased("+" + (root.day_count - root.first_row - root.agenda_rows) + " more")
                 color: Style.text_muted
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-5)
-                font.letterSpacing: 1
+                font.letterSpacing: Style.grid_tracking / 2
             }
 
             Item { Layout.fillHeight: true }
@@ -141,11 +140,11 @@ Item {
             spacing: Math.round(Style.px(6))
 
             Text {
-                text: Qt.formatDate(new Date(root.popup.view_year, root.popup.view_month, 1), "MMMM yyyy").toUpperCase()
+                text: Style.grid_cased(Qt.formatDate(new Date(root.popup.view_year, root.popup.view_month, 1), "MMMM yyyy"))
                 color: Style.text_muted
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-4)
-                font.letterSpacing: 2
+                font.letterSpacing: Style.grid_tracking
             }
 
             RowLayout {
@@ -160,11 +159,11 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         horizontalAlignment: Text.AlignHCenter
-                        text: modelData.toUpperCase()
+                        text: Style.grid_cased(modelData)
                         color: Style.text_muted
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-5)
-                        font.letterSpacing: 1
+                        font.letterSpacing: Style.grid_tracking / 2
                     }
                 }
             }
@@ -196,11 +195,11 @@ Item {
                         Layout.preferredHeight: 1
                         opacity: cell.synced ? 1 : 0.4
 
-                        Rectangle {
+                        GridTile {
+                            id: tile
                             anchors.fill: parent
-                            color: cell.chosen ? Style.selection_bg : "transparent"
-                            border.width: 1
-                            border.color: cell.chosen ? Style.text_accent : Qt.alpha(Style.text_fg, cell.in_month ? 0.4 : 0.18)
+                            picked: cell.chosen
+                            line_color: cell.chosen || cell.in_month ? tile.base_line : Qt.alpha(Style.text_fg, 0.18)
                         }
 
                         Text {

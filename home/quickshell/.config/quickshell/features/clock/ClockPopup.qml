@@ -16,8 +16,8 @@ Popup {
 
     popup_name: "clock"
     title: root.card ? "Clock" : root.nes ? root.day_title : Qt.formatDate(new Date(root.view_year, root.view_month, 1), "MMM yyyy").toUpperCase()
-    preferred_width: root.reticle_cal ? 780 : root.card ? 420 : 320
-    footer_override: root.reticle_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · q close" : "h/l day · j/k week · H/L month · " + (root.agenda_on ? "Enter day · " : "") + "o view · c create · Tab zone · q close") : ""
+    preferred_width: root.grid_cal ? Math.round(780 * Style.grid_width_scale) : root.card ? 420 : 320
+    footer_override: root.grid_cal ? (root.day_level ? "j/k event · Enter join · o view · e edit · c create · h back · Tab zone · q close" : "h/l day · j/k week · H/L month · " + (root.agenda_on ? "Enter day · " : "") + "o view · c create · Tab zone · q close") : ""
     footer_hint: root.card && !root.day_level && root.agenda_on ? "Enter day / n next event" : root.day_level ? "j/k event · n/N event day · Enter join · o view · e edit · h/Esc back · c create · t/gg today · Tab/[ ] zone · q close" : root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter day · o day view · c create · t/gg today · Tab/[ ] zone · q close" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
     // The ? view describes both levels, whichever one is showing.
     key_help: root.agenda_on ? "h/l day · j/k week · H/L month · J/K year · n/N event day · Enter open the day · o day view · c create · t/gg today · Tab/[ ] zone · q close · j/k event (in a day) · Enter join (in a day) · o view event (in a day) · e edit event (in a day) · h/Esc back to the grid" : "h/l day · j/k week · H/L month · J/K year · o day view · c create · t/gg today · Tab/[ ] zone · q close"
@@ -29,10 +29,10 @@ Popup {
     jumps_enabled: true
     cursor_state: [root.view_year, root.view_month, Timezones.index, root.selected.getTime(), root.event_index, root.day_level]
 
-    // Reticle: the time row and the countdown card above the zones, outlined chips and agenda rows below.
-    readonly property bool card: root.st.clock_layout === "card"
-    // Reticle's own calendar body, in place of the card's grid. The other card styles keep the body below.
-    readonly property bool reticle_cal: root.card && Style.popup_layout === "reticle"
+    // The time row and the countdown card above the zones, outlined chips and agenda rows below: Reticle's clock layout, and with it every style that turns the grid on.
+    readonly property bool card: root.st.clock_layout === "card" || Style.grid
+    // The grid calendar body, in place of the card's grid. A style with a card clock and no grid keeps the body below.
+    readonly property bool grid_cal: root.card && Style.grid
     readonly property bool bios: root.st.console_views === "ps1"
     readonly property bool is_open: Popups.open_name === "clock"
     // A Dragon Quest adventure-log title, the day of the year ("DAY 284"), with the time at the right; the viewed month moves into the body.
@@ -45,7 +45,7 @@ Popup {
     }
     readonly property string day_title: "DAY " + root.day_of_year
     title_status: root.nes || root.card || root.st.title_status
-    title_value: root.nes ? TimeFormat.format(root.title_now) : root.card ? "WEEK " + root.week_number(root.title_now) : ""
+    title_value: root.grid_cal ? Style.grid_cased("Week " + root.week_number(root.title_now)) : root.nes ? TimeFormat.format(root.title_now) : root.card ? "WEEK " + root.week_number(root.title_now) : ""
 
     // The card's time row shows seconds, so it ticks only while the popup is open and on AC (as the bar clock does).
     SystemClock {
@@ -386,7 +386,7 @@ exit 0
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.reticle_cal ? reticle_view.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.grid_cal ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -460,7 +460,7 @@ exit 0
 
         // SNES: the zones and calendar sit in their own RPG window.
         Loader {
-            active: root.st.console_views === "snes"
+            active: root.st.console_views === "snes" && !root.grid_cal
             x: main_column.x
             y: main_column.y + zone_row.y - 8
             width: main_column.width
@@ -470,7 +470,7 @@ exit 0
 
         Loader {
             id: reticle_view
-            active: root.reticle_cal
+            active: root.grid_cal
             visible: active
             anchors.left: parent.left
             anchors.right: parent.right
@@ -482,7 +482,7 @@ exit 0
 
         ColumnLayout {
             id: main_column
-            visible: !root.reticle_cal
+            visible: !root.grid_cal
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

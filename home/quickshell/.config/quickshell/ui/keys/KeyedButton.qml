@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.ui.keys
+import qs.ui.grid
 
 // An outlined button with a key cap and a label: `[ENTER] OPEN`. The edge is the dim ink; hover, focus or `active` (a
 // switch that is on, the current tab) turn it to the accent. A style with chip_outline off paints a focused button
@@ -73,17 +74,21 @@ Item {
             color: root.solid ? Style.pal.bg_crust : root.inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active && !root.lit ? Style.text_accent : Style.text_fg
             font.family: Style.number_font
             font.pixelSize: Style.fs(-3)
-            font.letterSpacing: 1.5
-            font.capitalization: Font.AllUppercase
+            // Inside the grid popups the caps follow the style (label_caps); elsewhere the button is always tracked caps.
+            font.letterSpacing: Style.grid ? Style.grid_tracking * 0.75 : 1.5
+            font.capitalization: Style.grid && !Style.label_caps ? Font.MixedCase : Font.AllUppercase
         }
     }
 
-    Rectangle {
+    // Outside the grid popups the tile stays the square Reticle box (plain); inside them it takes the style's frame look.
+    GridTile {
+        id: tall_tile
         visible: root.tall
         anchors.fill: parent
-        color: root.tall_lit ? Style.selection_bg : "transparent"
-        border.width: 1
-        border.color: root.has_edge ? root.edge : root.tall_lit ? Style.text_accent : root.hovered ? Style.text_fg : Qt.alpha(Style.text_fg, 0.4)
+        plain: !Style.grid
+        picked: root.tall_lit
+        hovered: root.hovered
+        line_color: root.has_edge ? root.edge : tall_tile.base_line
     }
 
     ColumnLayout {
@@ -116,16 +121,16 @@ Item {
         Text {
             Layout.alignment: Qt.AlignHCenter
             visible: root.hint !== ""
-            text: root.hint.toUpperCase()
+            text: Style.grid_cased(root.hint)
             color: root.tall_muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: 1
+            font.letterSpacing: Style.grid_tracking / 2
         }
     }
 
     // The tile's key cap is a plain box so it can take the edge or the inverse ink, which KeyBadge cannot.
-    Rectangle {
+    GridTile {
         visible: root.tall && root.key !== ""
         anchors.right: parent.right
         anchors.top: parent.top
@@ -134,9 +139,9 @@ Item {
         implicitHeight: Math.round(Style.px(15))
         width: implicitWidth
         height: implicitHeight
-        color: "transparent"
-        border.width: 1
-        border.color: root.tall_inverted ? Style.selection_fg : Qt.alpha(root.has_edge ? root.edge : Style.text_accent, 0.7)
+        small: true
+        plain: !Style.grid
+        line_color: root.tall_inverted ? Style.selection_fg : Qt.alpha(root.has_edge ? root.edge : Style.text_accent, 0.7)
 
         Text {
             id: tall_key

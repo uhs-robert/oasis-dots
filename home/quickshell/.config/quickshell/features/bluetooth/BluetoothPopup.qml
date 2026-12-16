@@ -12,15 +12,16 @@ import qs.styles.snes.popups as Snes
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
+import qs.ui.grid
 
 Popup {
     id: root
 
     popup_name: "bluetooth"
-    preferred_width: root.reticle_layout ? 520 : 260
-    title_value: root.reticle_layout && root.scanning ? "SCANNING" : ""
-    title_status: root.reticle_layout || root.st.title_status
-    footer_override: root.reticle_layout ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
+    preferred_width: root.grid_active ? Math.round(520 * Style.grid_width_scale) : 260
+    title_value: root.grid_active && root.scanning ? Style.grid_cased("Scanning") : ""
+    title_status: root.grid_active || root.st.title_status
+    footer_override: root.grid_active ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
     footer_hint: root.forget_confirm ? "y forget · n keep" : "j/k move · gg/G first/last · Enter connect · s scan · T trust · x forget · t toggle · q close"
     body_height: Math.max(340, content.implicitHeight + 24)
     jumps_enabled: !root.forget_confirm
@@ -32,9 +33,9 @@ Popup {
         if (!horizontal && !root.slots_hidden) root.selected = root.clamp_index(root.selected, dir, min, root.rows.length - min);
     }
 
-    readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    readonly property bool grid_active: Style.grid
     // Reticle hides the device slots while the adapter is off or missing, so no key may act on a device then.
-    readonly property bool slots_hidden: root.reticle_layout && (!root.has_adapter || !root.adapter.enabled)
+    readonly property bool slots_hidden: root.grid_active && (!root.has_adapter || !root.adapter.enabled)
     onSlots_hiddenChanged: if (root.slots_hidden) root.selected = root.has_adapter ? -1 : 0
     readonly property var adapter: QsBt.Bluetooth.defaultAdapter
     readonly property bool has_adapter: !!adapter
@@ -181,7 +182,7 @@ Popup {
     // Keeps the selected card in view for every way the selection moves (keys, clicks, search, follow, wheel).
     onSelectedChanged: root.reveal_selected()
     function reveal_selected() {
-        if (root.reticle_layout && !root.slots_hidden) reticle_slots.reveal(root.selected);
+        if (root.grid_active && !root.slots_hidden) reticle_slots.reveal(root.selected);
     }
 
     // Reticle's keys over its two grids: the power row (-1), the paired grid, then the nearby grid, each a separate
@@ -294,7 +295,7 @@ Popup {
                     ThemeAudio.play("confirm");
                 }
                 event.accepted = true;
-            } else if (root.reticle_layout && (event.key === Qt.Key_H || event.key === Qt.Key_J || event.key === Qt.Key_K || event.key === Qt.Key_L)) {
+            } else if (root.grid_active && (event.key === Qt.Key_H || event.key === Qt.Key_J || event.key === Qt.Key_K || event.key === Qt.Key_L)) {
                 root.selected = root.reticle_step(event.key === Qt.Key_L ? 1 : event.key === Qt.Key_H ? -1 : 0, event.key === Qt.Key_J ? 1 : event.key === Qt.Key_K ? -1 : 0);
                 root.play_if_moved(before);
                 event.accepted = true;
@@ -331,7 +332,7 @@ Popup {
             spacing: 4
 
             Loader {
-                active: root.link_watch && !root.reticle_layout
+                active: root.link_watch && !root.grid_active
                 visible: active
                 Layout.fillWidth: true
                 Layout.bottomMargin: 4
@@ -357,13 +358,17 @@ Popup {
                 }
             }
 
-            Rectangle {
-                visible: root.reticle_layout
+            Item {
+                visible: root.grid_active
                 Layout.fillWidth: true
                 implicitHeight: reticle_power.implicitHeight + Style.px(14)
-                color: root.selected === -1 ? Style.selection_bg : "transparent"
-                border.width: 1
-                border.color: root.selected === -1 ? Style.text_accent : Style.hairline
+
+                GridTile {
+                    id: power_tile
+                    anchors.fill: parent
+                    picked: root.selected === -1
+                    line_color: root.selected === -1 ? power_tile.base_line : Style.hairline
+                }
 
                 ToggleRow {
                     id: reticle_power
@@ -384,7 +389,7 @@ Popup {
             }
 
             ToggleRow {
-                visible: !root.reticle_layout
+                visible: !root.grid_active
                 label: root.has_adapter ? root.adapter.name : "No adapter"
                 checked: root.has_adapter && root.adapter.enabled
                 show_state: root.has_adapter
@@ -397,7 +402,7 @@ Popup {
 
             ReticleBluetoothSlots {
                 id: reticle_slots
-                visible: root.reticle_layout && root.has_adapter && root.adapter.enabled
+                visible: root.grid_active && root.has_adapter && root.adapter.enabled
                 Layout.fillWidth: true
                 rows: root.rows
                 paired_count: root.devices.length
@@ -411,28 +416,26 @@ Popup {
                 onActivated: device => root.activate(device)
             }
 
-            Rectangle {
-                visible: root.forget_confirm && root.reticle_layout
+            GridTile {
+                visible: root.forget_confirm && root.grid_active
                 Layout.fillWidth: true
                 Layout.topMargin: 6
                 implicitHeight: reticle_forget.implicitHeight + Style.px(16)
-                color: "transparent"
-                border.width: 1
-                border.color: Style.pal.error
+                line_color: Style.pal.error
 
                 Text {
                     id: reticle_forget
                     anchors.centerIn: parent
-                    text: ("Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n").toUpperCase()
+                    text: Style.grid_cased("Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n")
                     color: Style.pal.error
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-2)
-                    font.letterSpacing: 2
+                    font.letterSpacing: Style.grid_tracking
                 }
             }
 
             Text {
-                visible: root.reticle_layout && (!root.has_adapter || !root.adapter.enabled)
+                visible: root.grid_active && (!root.has_adapter || !root.adapter.enabled)
                 Layout.topMargin: 6
                 text: root.has_adapter ? "Bluetooth is off" : "No adapter"
                 color: root.st.text_dim
@@ -441,7 +444,7 @@ Popup {
             }
 
             Text {
-                visible: root.forget_confirm && !root.reticle_layout
+                visible: root.forget_confirm && !root.grid_active
                 Layout.topMargin: 6
                 text: "Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n"
                 color: Style.pal.error
@@ -450,14 +453,14 @@ Popup {
             }
 
             MenuSection {
-                visible: root.link_watch && !root.reticle_layout
+                visible: root.link_watch && !root.grid_active
                 Layout.fillWidth: true
                 Layout.topMargin: 6
                 label: root.has_adapter && root.adapter.enabled ? "GADGETS" : "GADGETS OFFLINE"
             }
 
             Text {
-                visible: root.devices.length === 0 && !root.reticle_layout
+                visible: root.devices.length === 0 && !root.grid_active
                 Layout.topMargin: 6
                 text: "No paired devices"
                 color: root.st.text_dim
@@ -466,24 +469,24 @@ Popup {
             }
 
             Repeater {
-                model: root.party && !root.reticle_layout ? root.devices : []
+                model: root.party && !root.grid_active ? root.devices : []
                 delegate: party_delegate
             }
 
             Repeater {
-                model: root.party || root.reticle_layout ? [] : root.devices
+                model: root.party || root.grid_active ? [] : root.devices
                 delegate: row_delegate
             }
 
             MenuSection {
-                visible: (root.scanning || root.nearby.length > 0) && !root.reticle_layout
+                visible: (root.scanning || root.nearby.length > 0) && !root.grid_active
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 label: root.link_watch ? (root.scanning ? "NEARBY · SCANNING..." : "NEARBY") : root.scanning ? "Nearby · scanning" : "Nearby"
             }
 
             Text {
-                visible: root.scanning && root.nearby.length === 0 && !root.reticle_layout
+                visible: root.scanning && root.nearby.length === 0 && !root.grid_active
                 text: "Looking for devices"
                 color: root.st.text_dim
                 font.family: root.st.font_family
@@ -491,12 +494,12 @@ Popup {
             }
 
             Repeater {
-                model: root.party && !root.reticle_layout ? root.nearby : []
+                model: root.party && !root.grid_active ? root.nearby : []
                 delegate: party_delegate
             }
 
             Repeater {
-                model: root.party || root.reticle_layout ? [] : root.nearby
+                model: root.party || root.grid_active ? [] : root.nearby
                 delegate: row_delegate
             }
         }

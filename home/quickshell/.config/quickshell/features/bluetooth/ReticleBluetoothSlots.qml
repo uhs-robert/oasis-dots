@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Bluetooth as QsBt
 import qs.theme
 import qs.styles.reticle.widgets as Reticle
+import qs.ui.grid
 import "ReticleBluetooth.js" as Pb
 
 // Reticle's device view: the paired devices as memory-card slots in two columns, then the nearby ones under a rule. A
@@ -87,7 +88,8 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 dashed: slot.modelData.kind === "empty"
-                label: slot.state_text
+                // The state words are the keys label_color matches, in caps; a style without label_caps shows them in sentence case.
+                label: Style.label_caps ? slot.state_text : slot.state_text.charAt(0) + slot.state_text.slice(1).toLowerCase()
                 label_color: root.label_color(slot.state_text)
                 name: slot.device ? slot.device.name : slot.modelData.text
                 mark: slot.device && slot.device.paired && slot.device.trusted ? "\u{f0565}" : ""
@@ -101,7 +103,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Style.px(8)
 
-                    Reticle.Gauge {
+                    GridGauge {
                         visible: !!slot.device && slot.device.batteryAvailable
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.px(8)
@@ -113,11 +115,11 @@ Flickable {
                     }
 
                     Text {
-                        text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : "NO BATTERY"
+                        text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : Style.grid_cased("No battery")
                         color: slot.muted
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-4)
-                        font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : 1.5
+                        font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : Style.grid_tracking * 0.75
                     }
                 }
             }
@@ -142,11 +144,11 @@ Flickable {
             Rectangle { Layout.preferredWidth: Style.px(14); implicitHeight: 1; color: Style.hairline }
 
             Text {
-                text: root.scanning ? "NEARBY / SCANNING" : "NEARBY"
+                text: Style.grid_cased(root.scanning ? "Nearby / scanning" : "Nearby")
                 color: Style.text_muted
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-5)
-                font.letterSpacing: 2
+                font.letterSpacing: Style.grid_tracking
             }
 
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Style.hairline }

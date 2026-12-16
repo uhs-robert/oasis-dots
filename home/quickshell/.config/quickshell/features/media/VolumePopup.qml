@@ -23,12 +23,12 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: root.reticle_layout ? 520 : 320
+    preferred_width: root.grid_active ? Math.round(520 * Style.grid_width_scale) : 320
     footer_hint: "j/k move · gg/G first/last · 1-9 device · h/l adjust · m mute · M mic · Enter default · q close"
-    footer_override: root.reticle_layout ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
-    title_value: root.reticle_layout ? root.streams.length + (root.streams.length === 1 ? " APP" : " APPS") : ""
-    title_status: root.reticle_layout || root.st.title_status
-    readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    footer_override: root.grid_active ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
+    title_value: root.grid_active ? Style.grid_cased(root.streams.length + (root.streams.length === 1 ? " app" : " apps")) : ""
+    title_status: root.grid_active || root.st.title_status
+    readonly property bool grid_active: Style.grid
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
     body_height: content.implicitHeight + 24
@@ -42,7 +42,7 @@ Popup {
     // Reticle lists the two level rows first, as its tiles, so j/k walks the sheet top to bottom.
     readonly property var rows: {
         const list = [];
-        if (root.reticle_layout) {
+        if (root.grid_active) {
             if (Pipewire.defaultAudioSink) list.push({ type: "sink_slider", node: Pipewire.defaultAudioSink });
             if (Pipewire.defaultAudioSource) list.push({ type: "source_slider", node: Pipewire.defaultAudioSource });
             for (const d of output_devices) list.push({ type: "sink_device", node: d });
@@ -167,7 +167,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        implicitHeight: root.reticle_layout ? reticle_body.implicitHeight : main_column.implicitHeight
+        implicitHeight: root.grid_active ? reticle_body.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -205,7 +205,7 @@ Popup {
 
         Loader {
             id: reticle_body
-            active: root.reticle_layout
+            active: root.grid_active
             visible: active
             anchors.left: parent.left
             anchors.right: parent.right
@@ -229,7 +229,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.reticle_layout
+            visible: !root.grid_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -298,10 +298,10 @@ Popup {
                 id: rows_list
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, root.max_list_height)
-                visible: !root.reticle_layout
+                visible: !root.grid_active
                 clip: true
                 spacing: 2
-                model: root.reticle_layout ? [] : root.rows
+                model: root.grid_active ? [] : root.rows
                 currentIndex: root.selected
 
                 delegate: Column {
@@ -493,7 +493,7 @@ Popup {
             }
 
             Text {
-                visible: !root.reticle_layout && root.streams.length === 0
+                visible: !root.grid_active && root.streams.length === 0
                 Layout.topMargin: 6
                 text: "No apps playing"
                 color: root.st.text_dim
