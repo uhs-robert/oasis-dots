@@ -48,7 +48,11 @@ installs() { [[ -f "$scratch/gh.log" ]] && awk '/extension install/ { n++ } END 
 
 # Only the stub dir is on PATH while the picker runs, so command -v cannot find a real gh. The picker runs under
 # set -e, as install.sh runs it, and "continued" proves a handled failure did not stop the install.
-run_picker() { (set -e; PATH="$stubs" install_dev_tools; echo continued) 2>&1; }
+run_picker() { (
+  set -e
+  PATH="$stubs" install_dev_tools
+  echo continued
+) 2>&1; }
 
 OPT_YES=0
 new_case 'no gh is skipped'
