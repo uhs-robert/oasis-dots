@@ -2,6 +2,11 @@
 
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_tile_art: ({ tile: "nes/GridTileArt.qml" }),
+        grid_caps: true,
+        grid_select_art: "nes/GridSelectArt.qml",
+        grid_width_scale: 1.2,
         wait_anim: "advance",
         open_effect: "rows",
         dir_anim: "type",
@@ -72,6 +77,6 @@ function overrides(t, ctx) {
         workspace_art: "slimes",
         toast_enter: "type",
         picker_skin: "duckhunt",
-        meter_art: ({ volume: "nes/HeartMeter.qml", battery: "nes/EnergyBar.qml", osd: "nes/EnergyBar.qml", media: "nes/PianoRoll.qml" })
+        meter_art: ({ grid_gauge: "nes/GridGaugeArt.qml", volume: "nes/HeartMeter.qml", battery: "nes/EnergyBar.qml", osd: "nes/EnergyBar.qml", media: "nes/PianoRoll.qml" })
     };
 }

@@ -2,6 +2,10 @@
 
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_tile_art: ({ tile: "ps2/GridTileArt.qml" }),
+        grid_caps_scope: "labels",
+        grid_caps: true,
         wait_anim: "rumble",
         open_effect: "motes",
         weather_header: "towers",
@@ -75,6 +79,7 @@ function overrides(t, ctx) {
         console_views: "ps2",
         workspace_art: "ps2",
         toast_enter: "bloom",
-        picker_skin: "scopeitem"
+        picker_skin: "scopeitem",
+        meter_art: ({ grid_gauge: "ps2/GridGaugeArt.qml" })
     };
 }
