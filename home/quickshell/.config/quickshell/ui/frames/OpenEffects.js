@@ -18,7 +18,7 @@ var rows = {
     sync: { file: "SyncFx.qml", ms: 300, drawer: true, at_open: false },
     settle: { file: "SettleFx.qml", ms: 280, drawer: true, at_open: false },
     float: { file: "FloatFx.qml", ms: 280, drawer: true, at_open: false },
-    targeting: { file: "TargetingFx.qml", ms: 300, drawer: true, at_open: false }
+    vector: { file: "VectorFx.qml", ms: 300, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {
