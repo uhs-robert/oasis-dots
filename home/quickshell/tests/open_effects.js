@@ -324,6 +324,15 @@ t("every OpenFx Binding outside the core list is guarded for effects that do not
   }
 });
 
+t("the targeting kind is registered after the accent line, plays in drawers, and TIE sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.targeting)), { file: "TargetingFx.qml", ms: 300, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*targeting: "Targeting resolve"/);
+  assert.match(read("styles/tie/tokens.js"), /open_effect: "targeting"/);
+  const fx = read("ui/frames/open/TargetingFx.qml");
+  assert.match(fx, /Repeater/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|Canvas/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }
