@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Shapes
+import "../PanelCuts.js" as Cuts
 
 // Oasis's open effect, a heat shimmer: the panel content rides one slow sideways wave that relaxes to still while it
 // fades up, and a faint sand glow sinks off the far end (shimmer.frag). The picture is the frame's content view, cropped
@@ -19,6 +21,12 @@ Item {
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the glow gathers at the top, the end away from the bar.
     property bool rises: false
+    // Optional host properties, declared only here. `slant_frame`: the frame is Oasis's SlantFrame (flat top, bottom corners
+    // cut at the slant). `cut`: the corner cut of a drawer or octagon frame inside `inset`, 0 for none. `square`: the corners
+    // that touch the bar and stay whole. The glow stays inside whichever outline they give.
+    property bool slant_frame: false
+    property real cut: 0
+    property var square: Cuts.none
 
     // Squared ease: the wave is at full swing at progress 0 and exactly still at 1.
     readonly property real calm: (1 - root.progress) * (1 - root.progress)
@@ -26,6 +34,17 @@ Item {
     readonly property real glow_alpha: 0.12 * root.calm
     // Where the area inside `inset` lies in the content layer, so the crop lines up with the settled picture.
     readonly property rect crop: root.source_item === null || area.width <= 0 ? Qt.rect(0, 0, 1, 1) : area.mapToItem(root.source_item, 0, 0, area.width, area.height)
+
+    readonly property bool cornered: root.cut > 0 || root.slant_frame
+    // The frame's outline as a point list in the area: the drawer or octagon cut, else the slant foot under a flat top.
+    readonly property var outline: {
+        const w = Math.max(1, area.width), h = Math.max(1, area.height), sq = root.square || Cuts.none;
+        if (root.cut > 0) return Cuts.octagon(w, h, 0, root.cut, sq).map(p => Qt.point(p[0], p[1]));
+        if (!root.slant_frame) return [];
+        const pts = [Qt.point(0, 0), Qt.point(w, 0)].concat(Cuts.slant_foot(w, h, 0, sq).reverse().map(p => Qt.point(p[0], p[1])));
+        pts.push(pts[0]);
+        return pts;
+    }
 
     visible: root.source_item !== null
 
@@ -56,6 +75,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
+            visible: !root.cornered
             topLeftRadius: root.top_left_radius
             topRightRadius: root.top_right_radius
             bottomLeftRadius: root.bottom_left_radius
@@ -65,6 +85,26 @@ Item {
                 GradientStop { position: 0; color: root.rises ? Qt.alpha(root.glow_color, root.glow_alpha) : Qt.alpha(root.glow_color, 0) }
                 GradientStop { position: root.rises ? 0.65 : 0.35; color: Qt.alpha(root.glow_color, 0) }
                 GradientStop { position: 1; color: root.rises ? Qt.alpha(root.glow_color, 0) : Qt.alpha(root.glow_color, root.glow_alpha) }
+            }
+        }
+
+        // The same glow cut to the frame's outline, so it never paints into a cut corner.
+        Shape {
+            anchors.fill: parent
+            visible: root.cornered
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    x1: 0
+                    y1: root.rises ? area.height * 0.65 : area.height * 0.35
+                    x2: 0
+                    y2: root.rises ? 0 : area.height
+                    GradientStop { position: 0; color: Qt.alpha(root.glow_color, 0) }
+                    GradientStop { position: 1; color: Qt.alpha(root.glow_color, root.glow_alpha) }
+                }
+                PathPolyline { path: root.outline }
             }
         }
     }

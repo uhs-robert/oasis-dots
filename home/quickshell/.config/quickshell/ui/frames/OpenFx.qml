@@ -4,7 +4,7 @@ import "OpenEffects.js" as OpenEffects
 // Hosts the open effect of a frame. The Loader is inactive at rest, so the effect exists only while it plays and
 // nothing animates or stays alive once it settles. An effect item declares `property real progress: 0` (so its first
 // frame is the covered start), `property var st` and `property real inset` (how far in from the host's edge an effect
-// that covers only the inner screen draws), `top_left_radius`, `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and `property Item source_item` (the frame's content layer), and `property bool rises` (the panel grows upward from a bottom bar), reads only those and runs no animation of its own; LockOn owns the clock. An effect may also declare `property real border_width` (the frame border just outside `inset`, 0 where there is none), `property real cut` (the corner cut of an octagon frame inside `inset`, 0 for none, negative when the inset is deeper than the cut) and `property var square` (the corners that touch the bar and stay whole, PanelCuts.js); their Bindings are guarded, so an effect without them logs nothing.
+// that covers only the inner screen draws), `top_left_radius`, `top_right_radius`, `bottom_left_radius` and `bottom_right_radius` (the corner radii there, each a `property real`) and `property Item source_item` (the frame's content layer), and `property bool rises` (the panel grows upward from a bottom bar), reads only those and runs no animation of its own; LockOn owns the clock. An effect may also declare `property real border_width` (the frame border just outside `inset`, 0 where there is none), `property real cut` (the corner cut of an octagon frame inside `inset`, 0 for none, negative when the inset is deeper than the cut) and `property var square` (the corners that touch the bar and stay whole, PanelCuts.js); their Bindings are guarded, so an effect without them logs nothing. It may also declare `property bool slant_frame` (the frame is Oasis's SlantFrame, so its bottom corners are cut at the slant; false in a drawer), guarded the same way.
 Loader {
     id: root
 
@@ -27,6 +27,8 @@ Loader {
     // The corner cut of the area inside `inset` (an octagon frame; 0 for none) and the corners that stay square because they touch the bar (PanelCuts.js `square`), for an effect that must stay inside a cut frame.
     property real cut: 0
     property var square: ({ top_left: false, top_right: false, bottom_right: false, bottom_left: false })
+    // The frame is a SlantFrame (st.slant_frame), whose bottom corners are cut at the slant, for an effect that must stay inside it.
+    property bool slant_frame: false
     property var registry: OpenEffects.rows
 
     readonly property string file: OpenEffects.file_of(root.st.open_effect, root.registry)
@@ -46,5 +48,6 @@ Loader {
     Binding { target: root.item; property: "rises"; value: root.rises; when: root.item !== null }
     Binding { target: root.item; property: "cut"; value: root.cut; when: root.item !== null && root.item.hasOwnProperty("cut") }
     Binding { target: root.item; property: "square"; value: root.square; when: root.item !== null && root.item.hasOwnProperty("square") }
+    Binding { target: root.item; property: "slant_frame"; value: root.slant_frame; when: root.item !== null && root.item.hasOwnProperty("slant_frame") }
     Binding { target: root.item; property: "source_item"; value: root.source_item; when: root.item !== null }
 }

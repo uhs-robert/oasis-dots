@@ -364,6 +364,9 @@ t("the shimmer kind is registered after the accent line, plays in drawers, and O
   assert.match(read("styles/oasis/tokens.js"), /open_effect: "shimmer"/);
   const fx = read("ui/frames/open/ShimmerFx.qml");
   assert.match(fx, /shimmer\.frag\.qsb/);
+  assert.match(fx, /property bool slant_frame/);
+  assert.match(fx, /Cuts\.slant_foot/);
+  assert.match(read("ui/frames/OpenFx.qml"), /property: "slant_frame"[^\n]*root\.item\.hasOwnProperty\("slant_frame"\)/);
   assert.doesNotMatch(fx, /Animation|Timer/);
 });
 
