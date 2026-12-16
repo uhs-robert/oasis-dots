@@ -245,6 +245,13 @@ ShellRoot {
         // A cut frame: the host must hand the cut to the effect, or the cover masks to round corners over the chamfer tips.
         scan_cut: { open_effect: "scan", drawer: true, cut: 12, square: { top_left: true, top_right: true, bottom_left: false, bottom_right: false }, actions: [[0, "start"]], sample: [140, 450], end: 500 },
         scan_key: { open_effect: "scan", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped shimmer kind (280 ms, after the line): the same gates again.
+        shimmer_runs: { open_effect: "shimmer", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        shimmer_drawer: { open_effect: "shimmer", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        shimmer_battery: { open_effect: "shimmer", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        shimmer_scale_zero: { open_effect: "shimmer", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        shimmer_hidden: { open_effect: "shimmer", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        shimmer_key: { open_effect: "shimmer", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]

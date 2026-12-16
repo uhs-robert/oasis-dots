@@ -358,6 +358,15 @@ t("the scan kind is registered after the accent line, plays in drawers, and Half
   assert.doesNotMatch(fx, /ShaderEffect\b|Animation|Timer|Repeater/);
 });
 
+t("the shimmer kind is registered after the accent line, plays in drawers, and Oasis sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.shimmer)), { file: "ShimmerFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*shimmer: "Heat shimmer"/);
+  assert.match(read("styles/oasis/tokens.js"), /open_effect: "shimmer"/);
+  const fx = read("ui/frames/open/ShimmerFx.qml");
+  assert.match(fx, /shimmer\.frag\.qsb/);
+  assert.doesNotMatch(fx, /Animation|Timer/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }
