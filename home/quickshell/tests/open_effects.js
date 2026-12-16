@@ -295,6 +295,15 @@ t("the sync kind is registered after the accent line, plays in drawers, and CRT 
   assert.ok(fs.existsSync(path.join(root, "ui/frames/open/sync.frag.qsb")));
 });
 
+t("the settle kind is registered after the accent line, plays in drawers, and Modern sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.settle)), { file: "SettleFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*settle: "Scale and blur settle"/);
+  assert.match(read("styles/modern/tokens.js"), /open_effect: "settle"/);
+  const fx = read("ui/frames/open/SettleFx.qml");
+  assert.match(fx, /MultiEffect/);
+  assert.doesNotMatch(fx, /fragmentShader|Animation|Timer/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

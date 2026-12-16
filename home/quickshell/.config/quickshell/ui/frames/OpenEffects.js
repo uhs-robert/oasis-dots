@@ -15,7 +15,8 @@ var rows = {
     motes: { file: "MotesFx.qml", ms: 280, drawer: true, at_open: false },
     mosaic: { file: "MosaicFx.qml", ms: 280, drawer: true, at_open: false },
     band: { file: "BandFx.qml", ms: 280, drawer: true, at_open: false },
-    sync: { file: "SyncFx.qml", ms: 300, drawer: true, at_open: false }
+    sync: { file: "SyncFx.qml", ms: 300, drawer: true, at_open: false },
+    settle: { file: "SettleFx.qml", ms: 280, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {
