@@ -1,6 +1,4 @@
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Shapes
 import "../PanelCuts.js" as Cuts
 
 // The frame opens empty and the rows print top to bottom like command output. Each row is one cover in the frame
@@ -13,7 +11,7 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the layers are masked to them, so nothing paints a rounded outside corner.
+    // The corner radii of the area inside `inset`; CornerMask masks the layers to them.
     property real top_left_radius: 0
     property real top_right_radius: 0
     property real bottom_left_radius: 0
@@ -25,9 +23,6 @@ Item {
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the rows print from the bottom up.
     property bool rises: false
-
-    readonly property bool cut_on: root.cut > 0
-    readonly property bool rounded: root.cut_on || root.top_left_radius > 0 || root.top_right_radius > 0 || root.bottom_left_radius > 0 || root.bottom_right_radius > 0
 
     // The motion's own 290 ms, as fractions of it: row starts spread over the stagger, each row wipes for row_span, the cursor fades last.
     readonly property real stagger: 150 / 290
@@ -68,92 +63,39 @@ Item {
     readonly property real cursor_alpha: 1 - root.clamp01((root.progress - root.fade_start) / (1 - root.fade_start))
 
     // The host is a Loader that exists only while the effect plays, so these layers cost nothing at rest.
-    Item {
+    CornerMask {
         id: area
         anchors.fill: parent
         anchors.margins: root.inset
+        top_left_radius: root.top_left_radius
+        top_right_radius: root.top_right_radius
+        bottom_left_radius: root.bottom_left_radius
+        bottom_right_radius: root.bottom_right_radius
+        cut: root.cut
+        square: root.square
 
-        Item {
-            id: print_layer
-            anchors.fill: parent
-            clip: true
-
-            Repeater {
-                model: root.rows
-                Rectangle {
-                    required property int index
-                    readonly property real done: root.wiped(root.flip(index))
-                    x: area.width * done
-                    y: index * root.row_h
-                    width: area.width - x
-                    height: Math.min(root.row_h, area.height - y)
-                    color: root.cover_color
-                    visible: width > 0
-                }
-            }
-
+        Repeater {
+            model: root.rows
             Rectangle {
-                x: Math.max(0, Math.min(area.width - root.cursor_w, root.head_x))
-                y: root.head_y + 1
-                width: root.cursor_w
-                height: root.cursor_h
-                color: root.cursor_color
-                opacity: root.cursor_alpha
-                visible: root.rows > 0 && root.cursor_alpha > 0
+                required property int index
+                readonly property real done: root.wiped(root.flip(index))
+                x: area.width * done
+                y: index * root.row_h
+                width: area.width - x
+                height: Math.min(root.row_h, area.height - y)
+                color: root.cover_color
+                visible: width > 0
             }
         }
 
-        Item {
-            id: shape
-            anchors.fill: parent
-
-            Rectangle {
-                anchors.fill: parent
-                visible: !root.cut_on
-                topLeftRadius: root.top_left_radius
-                topRightRadius: root.top_right_radius
-                bottomLeftRadius: root.bottom_left_radius
-                bottomRightRadius: root.bottom_right_radius
-            }
-
-            // A cut corner is a straight chamfer, so a round mask would leave the tips painted.
-            Shape {
-                anchors.fill: parent
-                visible: root.cut_on
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeWidth: -1
-                    fillColor: "white"
-                    PathPolyline { path: root.cut_on ? Cuts.octagon(shape.width, shape.height, 0, root.cut, root.square || Cuts.none).map(p => Qt.point(p[0], p[1])) : [] }
-                }
-            }
-        }
-
-        // hideSource keeps drawing the hidden item into the texture; an item set `visible: false` itself is not
-        // drawn at all, and the mask came out empty.
-        ShaderEffectSource {
-            id: print_source
-            anchors.fill: parent
-            sourceItem: print_layer
-            hideSource: root.rounded
-            visible: false
-        }
-
-        ShaderEffectSource {
-            id: shape_source
-            anchors.fill: parent
-            sourceItem: shape
-            hideSource: true
-            visible: false
-        }
-
-        MultiEffect {
-            anchors.fill: parent
-            visible: root.rounded
-            source: print_source
-            maskEnabled: true
-            maskSource: shape_source
-            autoPaddingEnabled: false
+        Rectangle {
+            x: Math.max(0, Math.min(area.width - root.cursor_w, root.head_x))
+            y: root.head_y + 1
+            width: root.cursor_w
+            height: root.cursor_h
+            color: root.cursor_color
+            opacity: root.cursor_alpha
+            visible: root.rows > 0 && root.cursor_alpha > 0
         }
     }
 }
