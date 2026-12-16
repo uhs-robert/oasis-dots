@@ -535,7 +535,7 @@ exit 0
             // Console clock screens above the calendar.
             Loader {
                 readonly property Component view: root.st.frame_watch ? watch_clock : ({ snes: snes_clock, ps1: ps1_clock, ps2: ps2_clock })[root.st.console_views] || null
-                active: !!view
+                active: !!view && !root.grid_cal
                 visible: active
                 Layout.fillWidth: true
                 sourceComponent: view

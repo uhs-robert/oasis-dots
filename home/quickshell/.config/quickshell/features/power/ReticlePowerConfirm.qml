@@ -10,6 +10,7 @@ ColumnLayout {
     id: root
 
     property string action: ""
+    property bool in_grid: false
     property string question: ""
     property string yes_label: ""
     property string no_label: "Cancel"
@@ -40,6 +41,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             tall: true
+            in_grid: root.in_grid
             focused: true
             key: "y"
             glyph: root.question !== "" ? "\u{f012c}" : Power.glyphs[root.action] || ""
@@ -53,6 +55,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             tall: true
+            in_grid: root.in_grid
             key: "n"
             glyph: "\u{f0156}"
             label: root.question !== "" ? "No" : root.no_label

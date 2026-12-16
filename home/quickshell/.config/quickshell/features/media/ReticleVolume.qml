@@ -87,6 +87,7 @@ ReticleSystemBody {
                 implicitHeight: tile.implicitHeight
 
                 Reticle.ReadingTile {
+                    in_grid: true
                     id: tile
                     anchors.fill: parent
                     // A muted tile dims as a whole; the red edge and chip below stay at full strength.
@@ -171,6 +172,7 @@ ReticleSystemBody {
                     model: root.device_indices
 
                     Reticle.CardSlot {
+                        in_grid: true
                         id: card
                         required property int modelData
                         readonly property var row: root.rows[modelData]
@@ -201,6 +203,7 @@ ReticleSystemBody {
 
                 // An odd count leaves the last cell as the empty slot.
                 Reticle.CardSlot {
+                    in_grid: true
                     visible: root.device_indices.length % 2 === 1
                     Layout.fillWidth: true
                     dashed: true
@@ -250,7 +253,7 @@ ReticleSystemBody {
                             elide: Text.ElideRight
                             label: root.row_label(root.rows[app.modelData])
                             font.capitalization: Style.label_caps ? Font.AllUppercase : Font.MixedCase
-                            color: app.muted ? Style.text_muted : Style.text_fg
+                            color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.text_muted : Style.text_fg
                             font.family: Style.number_font
                             font.pixelSize: Style.fs(-3)
                             font.letterSpacing: Style.grid_tracking / 2
@@ -285,7 +288,7 @@ ReticleSystemBody {
                             Layout.preferredWidth: Math.round(Style.px(44))
                             horizontalAlignment: Text.AlignRight
                             text: app.muted ? Style.grid_cased("Mute") : Math.round(root.level_of(app.modelData) * 100) + "%"
-                            color: app.muted ? Style.pal.error : Style.text_muted
+                            color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : Style.text_muted
                             font.family: Style.number_font
                             font.pixelSize: Style.fs(-4)
                         }
@@ -294,12 +297,12 @@ ReticleSystemBody {
                             Layout.preferredWidth: Math.round(Style.px(18))
                             Layout.preferredHeight: Math.round(Style.px(18))
                             small: true
-                            line_color: app.muted ? Style.pal.error : Qt.alpha(Style.text_fg, 0.4)
+                            line_color: app.muted ? Style.pal.error : app.is_selected && Style.selection_inverse ? Style.selection_fg : Qt.alpha(Style.text_fg, 0.4)
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "M"
-                                color: app.muted ? Style.pal.error : Style.text_muted
+                                color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : Style.text_muted
                                 font.family: Style.number_font
                                 font.pixelSize: Style.fs(-5)
                             }

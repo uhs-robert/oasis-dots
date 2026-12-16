@@ -166,7 +166,7 @@ Popup {
         }
 
         Loader {
-            active: root.nes && root.has_battery
+            active: root.nes && root.has_battery && !root.grid_active
             width: 14
             height: Math.max(0, brightness_row.y - 10)
             sourceComponent: Nes.EnergyBar {

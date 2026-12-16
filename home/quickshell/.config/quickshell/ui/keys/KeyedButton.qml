@@ -23,6 +23,8 @@ Item {
     // The most width the button may take; a longer label is elided. 0 means no limit.
     property real max_width: 0
     property bool tall: false
+    // Set by the grid popups' views: the tile and caps then follow the style (Style.grid_*); elsewhere the button keeps the Reticle look in any style.
+    property bool in_grid: false
     property string glyph: ""
     property string hint: ""
     property color edge: "transparent"
@@ -75,8 +77,8 @@ Item {
             font.family: Style.number_font
             font.pixelSize: Style.fs(-3)
             // Inside the grid popups the caps follow the style (label_caps); elsewhere the button is always tracked caps.
-            font.letterSpacing: Style.grid ? Style.grid_tracking * 0.75 : 1.5
-            font.capitalization: Style.grid && !Style.label_caps ? Font.MixedCase : Font.AllUppercase
+            font.letterSpacing: root.in_grid ? Style.grid_tracking * 0.75 : 1.5
+            font.capitalization: root.in_grid && !Style.label_caps ? Font.MixedCase : Font.AllUppercase
         }
     }
 
@@ -85,7 +87,7 @@ Item {
         id: tall_tile
         visible: root.tall
         anchors.fill: parent
-        plain: !Style.grid
+        plain: !root.in_grid
         picked: root.tall_lit
         hovered: root.hovered
         line_color: root.has_edge ? root.edge : tall_tile.base_line
@@ -121,11 +123,11 @@ Item {
         Text {
             Layout.alignment: Qt.AlignHCenter
             visible: root.hint !== ""
-            text: Style.grid_cased(root.hint)
+            text: root.in_grid ? Style.grid_cased(root.hint) : root.hint.toUpperCase()
             color: root.tall_muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: Style.grid_tracking / 2
+            font.letterSpacing: root.in_grid ? Style.grid_tracking / 2 : 1
         }
     }
 
@@ -140,7 +142,7 @@ Item {
         width: implicitWidth
         height: implicitHeight
         small: true
-        plain: !Style.grid
+        plain: !root.in_grid
         line_color: root.tall_inverted ? Style.selection_fg : Qt.alpha(root.has_edge ? root.edge : Style.text_accent, 0.7)
 
         Text {

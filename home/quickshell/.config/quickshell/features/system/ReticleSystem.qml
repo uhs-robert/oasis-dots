@@ -23,6 +23,7 @@ ReticleSystemBody {
             model: root.stats
 
             Reticle.ReadingTile {
+                in_grid: true
                 required property var modelData
 
                 Layout.fillWidth: true
@@ -43,6 +44,7 @@ ReticleSystemBody {
     }
 
     KeyedButton {
+        in_grid: true
         // The popup's one action, so it is always the selected one.
         focused: true
         key: "b"

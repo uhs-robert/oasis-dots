@@ -38,6 +38,7 @@ ReticleSystemBody {
         spacing: Math.round(Style.px(8))
 
         Reticle.ReadingTile {
+            in_grid: true
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 1
@@ -51,6 +52,7 @@ ReticleSystemBody {
         }
 
         Reticle.ReadingTile {
+            in_grid: true
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 1
@@ -59,6 +61,7 @@ ReticleSystemBody {
         }
 
         Reticle.ReadingTile {
+            in_grid: true
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 1
@@ -74,6 +77,7 @@ ReticleSystemBody {
         spacing: Math.round(Style.px(8))
 
         Reticle.ReadingTile {
+            in_grid: true
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             clickable: true
@@ -90,6 +94,7 @@ ReticleSystemBody {
         }
 
         Reticle.ReadingTile {
+            in_grid: true
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             visible: root.has_kbd
@@ -119,6 +124,7 @@ ReticleSystemBody {
             model: root.ppd_available ? root.profiles : []
 
             KeyedButton {
+                in_grid: true
                 id: button
                 required property var modelData
                 required property int index

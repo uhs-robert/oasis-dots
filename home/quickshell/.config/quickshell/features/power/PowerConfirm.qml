@@ -43,6 +43,7 @@ RowLayout {
 
     ReticlePowerConfirm {
         visible: root.reticle_layout
+        in_grid: root.grid
         Layout.fillWidth: true
         action: root.action
         question: root.question
