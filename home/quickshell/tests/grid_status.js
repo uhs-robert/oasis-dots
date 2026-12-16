@@ -19,6 +19,13 @@ const cases = [
   ["grid_sub_tracking reads the resolved spacing", () => /grid_sub_tracking: root\.grid_sub_upper \? root\.grid_spacing_resolved/.test(read("theme/Style.qml")), true],
   ["spacing falls back to label_spacing on 0", () => /grid_spacing > 0 \? root\.active\.grid_spacing : root\.label_spacing/.test(read("theme/Style.qml")), true],
 ];
+// Every grid popup gives the title a non-empty grid value and turns the status on under the same gate.
+for (const [file, gate] of [["features/start/StartPopup.qml", "grid_active"], ["features/media/VolumePopup.qml", "grid_active"], ["features/system/SystemPopup.qml", "grid_active"], ["features/power/BatteryPopup.qml", "grid_active"], ["features/bluetooth/BluetoothPopup.qml", "grid_active"], ["features/tray/TrayPopup.qml", "grid_layout"]]) {
+  const src = read(file);
+  const value = src.match(/title_value:.*/), status = src.match(/title_status:.*/);
+  cases.push([file + " sets a grid title value", () => !!value && value[0].includes(gate) && !/\? ""/.test(value[0]), true]);
+  cases.push([file + " turns the title status on for the grid", () => !!status && status[0].includes(gate), true]);
+}
 // Only gameboy sets grid_spacing, so every other style tracks its grid as before.
 for (const style of fs.readdirSync(path.join(qs, "styles"))) {
   const dir = path.join(qs, "styles", style);
