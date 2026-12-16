@@ -1,9 +1,12 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
+import "../PanelCuts.js" as Cuts
 
 // A cover in the frame colour that shrinks away behind one thin amber scan line with a soft glow on the revealed
 // side, so the content appears under the line. It runs the way the panel opens: down from a top bar, up for a panel
-// that rises from a bottom bar. Three Rectangles masked to the corner radii, no shader of its own.
+// that rises from a bottom bar. Three Rectangles masked to the corner radii, or to the octagon where the frame has
+// cut corners, no shader of its own.
 Item {
     id: root
 
@@ -15,12 +18,16 @@ Item {
     property real top_right_radius: 0
     property real bottom_left_radius: 0
     property real bottom_right_radius: 0
+    // An octagon frame's corner cut inside `inset` (negative when the inset is deeper than the cut) and the corners that stay square (PanelCuts.js).
+    property real cut: 0
+    property var square: Cuts.none
     // Part of the host contract; the cover is a plain fill and reads no picture.
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the line starts at the bottom and travels up.
     property bool rises: false
 
-    readonly property bool rounded: root.top_left_radius > 0 || root.top_right_radius > 0 || root.bottom_left_radius > 0 || root.bottom_right_radius > 0
+    readonly property bool cut_on: root.cut > 0
+    readonly property bool rounded: root.cut_on || root.top_left_radius > 0 || root.top_right_radius > 0 || root.bottom_left_radius > 0 || root.bottom_right_radius > 0
     // InOutQuad of the host's linear progress: the line leaves and lands softly.
     readonly property real eased: root.progress < 0.5 ? 2 * root.progress * root.progress : 1 - Math.pow(-2 * root.progress + 2, 2) / 2
     readonly property real line_height: 2
@@ -75,13 +82,30 @@ Item {
             }
         }
 
-        Rectangle {
+        Item {
             id: shape
             anchors.fill: parent
-            topLeftRadius: root.top_left_radius
-            topRightRadius: root.top_right_radius
-            bottomLeftRadius: root.bottom_left_radius
-            bottomRightRadius: root.bottom_right_radius
+
+            Rectangle {
+                anchors.fill: parent
+                visible: !root.cut_on
+                topLeftRadius: root.top_left_radius
+                topRightRadius: root.top_right_radius
+                bottomLeftRadius: root.bottom_left_radius
+                bottomRightRadius: root.bottom_right_radius
+            }
+
+            // A cut corner is a straight chamfer, so a round mask would leave the tips painted.
+            Shape {
+                anchors.fill: parent
+                visible: root.cut_on
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: "white"
+                    PathPolyline { path: root.cut_on ? Cuts.octagon(shape.width, shape.height, 0, root.cut, root.square || Cuts.none).map(p => Qt.point(p[0], p[1])) : [] }
+                }
+            }
         }
 
         // hideSource keeps drawing the hidden item into the texture; an item set `visible: false` itself is not
