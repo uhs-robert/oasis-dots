@@ -34,6 +34,7 @@ Item {
             width: root.width
             height: Math.round(Style.px(12))
             value: root.level
+            low_from: root.gauge && root.gauge.hot ? 1 : -1
         }
     }
 
