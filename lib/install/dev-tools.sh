@@ -53,6 +53,7 @@ install_devtool_deno() {
 
 # The installer is the official unpinned one-liner. An existing install is never re-run; `coderabbit update` updates it.
 # CR_CLI_SKIP_LOGIN keeps the installer from prompting for a login mid-install.
+# A failed download returns 0: install.sh runs under set -e, so a nonzero here would stop the whole install.
 install_devtool_coderabbit() {
   if command -v coderabbit &>/dev/null; then
     warn "coderabbit already present, skipping"
@@ -64,8 +65,8 @@ install_devtool_coderabbit() {
     set -o pipefail
     curl -fsSL https://cli.coderabbit.ai/install.sh | CR_CLI_SKIP_LOGIN=1 sh
   ); then
-    warn "coderabbit install failed"
-    return 1
+    warn "coderabbit install failed, run: curl -fsSL https://cli.coderabbit.ai/install.sh | sh"
+    return 0
   fi
   success "coderabbit installed, run: coderabbit auth login"
 }

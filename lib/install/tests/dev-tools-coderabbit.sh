@@ -39,8 +39,13 @@ STUB
 has_coderabbit() { printf '#!/bin/sh\n' >"$stubs/coderabbit" && chmod +x "$stubs/coderabbit"; }
 curl_calls() { [[ -f "$scratch/curl.log" ]] && wc -l <"$scratch/curl.log" || echo 0; }
 
-# Only the stub dir is on PATH while the picker runs, so command -v cannot find a real coderabbit.
-run_picker() { PATH="$stubs" install_dev_tools 2>&1; }
+# Only the stub dir is on PATH while the picker runs, so command -v cannot find a real coderabbit. The picker runs under
+# set -e, as install.sh runs it, and "continued" proves a handled failure did not stop the install.
+run_picker() { (
+  set -e
+  PATH="$stubs" install_dev_tools
+  echo continued
+) 2>&1; }
 
 OPT_YES=0
 new_case 'already installed is skipped'
@@ -62,12 +67,14 @@ out=$(run_picker)
 check test "$(curl_calls)" = 1
 check test ! -f "$scratch/sh.log"
 check test -z "$(grep -F -e 'coderabbit installed' -e 'coderabbit auth login' <<<"$out")"
+check grep -qF 'coderabbit install failed, run: curl -fsSL https://cli.coderabbit.ai/install.sh' <<<"$out"
+check grep -qx continued <<<"$out"
 # Status as seen by a caller whose shell never set pipefail.
 (
   set +o pipefail
   PATH="$stubs" install_devtool_coderabbit >/dev/null 2>&1
 )
-check test $? -ne 0
+check test $? -eq 0
 
 new_case '--yes selects nothing'
 OPT_YES=1
