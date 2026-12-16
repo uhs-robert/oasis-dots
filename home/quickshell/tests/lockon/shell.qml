@@ -33,6 +33,8 @@ ShellRoot {
         property color text_strong: "#E8FFE0"
         // SyncFx takes shade_2, or accent_color where shade_2 is clear.
         property color shade_2: "transparent"
+        // AmberFx draws its line in key_fg.
+        property color key_fg: "#f0e68c"
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
@@ -234,6 +236,13 @@ ShellRoot {
         // The octagon path: a cut, square bar-side corners, a rising panel and an inset deeper than the cut.
         vector_cut: { open_effect: "vector", cut: -4, inset: 12, rises: true, square: { top_left: true, top_right: true, bottom_left: false, bottom_right: false }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         vector_cut_flat: { open_effect: "vector", cut: 12, square: { top_left: false, top_right: false, bottom_left: true, bottom_right: true }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        // The shipped scan kind (280 ms, after the line): the same gates again.
+        scan_runs: { open_effect: "scan", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        scan_drawer: { open_effect: "scan", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        scan_battery: { open_effect: "scan", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        scan_scale_zero: { open_effect: "scan", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        scan_hidden: { open_effect: "scan", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        scan_key: { open_effect: "scan", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
