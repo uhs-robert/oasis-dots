@@ -10,6 +10,7 @@ Item {
     property int drop: 3
     // Lights the border for the window that holds the cursor.
     property bool lit: false
+    property color line_color: root.lit ? Theme.theme_secondary : Theme.fg_strong
     property color top_color: Qt.tint(Theme.bg_crust, Qt.alpha(Theme.theme_primary_strong, 0.72))
     property color bottom_color: Qt.tint(Theme.bg_crust, Qt.alpha(Theme.theme_primary_strong, 0.16))
     readonly property alias panel: panel
@@ -32,7 +33,7 @@ Item {
         anchors.bottomMargin: root.drop
         radius: root.radius
         border.width: 2
-        border.color: root.lit ? Theme.theme_secondary : Theme.fg_strong
+        border.color: root.line_color
         gradient: Gradient {
             GradientStop { position: 0; color: root.top_color }
             GradientStop { position: 1; color: root.bottom_color }

@@ -9,6 +9,8 @@ Item {
     property var tile: null
     readonly property bool picked: root.tile ? root.tile.picked : false
     readonly property bool day: root.tile ? root.tile.kind === "day" : false
+    // A caller's explicit line color (Power Off's red edge) wins over the style's own colors.
+    readonly property bool overridden: root.tile ? !Qt.colorEqual(root.tile.line_color, root.tile.base_line) : false
 
     // A dashed slot draws nothing of its own, so the art draws its muted dashed edge.
     Shape {
@@ -18,7 +20,7 @@ Item {
 
         ShapePath {
             strokeWidth: 1
-            strokeColor: Style.text_muted
+            strokeColor: root.overridden ? root.tile.line_color : Style.text_muted
             fillColor: "transparent"
             strokeStyle: ShapePath.DashLine
             dashPattern: [4, 3]
@@ -32,6 +34,7 @@ Item {
         visible: !(root.tile && root.tile.dashed)
         anchors.fill: parent
         lit: root.picked
+        line_color: root.overridden ? root.tile.line_color : lit ? Theme.theme_secondary : Theme.fg_strong
         drop: root.day ? 0 : 2
         radius: 4
     }

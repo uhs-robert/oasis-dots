@@ -109,6 +109,7 @@ ReticleSystemBody {
                 GridTile {
                     anchors.fill: parent
                     visible: tile_cell.muted
+                    plain: true
                     line_color: Style.pal.error
                 }
 

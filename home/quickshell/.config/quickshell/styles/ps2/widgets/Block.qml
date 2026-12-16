@@ -6,6 +6,7 @@ Item {
     id: root
 
     property bool selected: false
+    property color line_color: Qt.alpha(Theme.theme_primary_light, root.selected ? 0.5 : 0.16)
     property real radius: 6
 
     Rectangle {
@@ -29,7 +30,7 @@ Item {
         anchors.fill: parent
         radius: root.radius
         border.width: 1
-        border.color: Qt.alpha(Theme.theme_primary_light, root.selected ? 0.5 : 0.16)
+        border.color: root.line_color
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.alpha(Theme.theme_primary, root.selected ? 0.3 : 0.12) }
             GradientStop { position: 1; color: Qt.alpha(Theme.theme_primary_strong, root.selected ? 0.16 : 0.05) }

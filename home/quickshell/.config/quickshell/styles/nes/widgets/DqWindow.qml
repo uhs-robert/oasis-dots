@@ -7,6 +7,7 @@ Rectangle {
 
     property string title: ""
     property int inner_gap: 3
+    property color ring_color: Theme.fg_strong
 
     color: Theme.bg_crust
     border.width: 2
@@ -18,7 +19,7 @@ Rectangle {
         anchors.margins: 2 + root.inner_gap
         color: "transparent"
         border.width: 1
-        border.color: Theme.fg_strong
+        border.color: root.ring_color
         radius: 1
     }
 
