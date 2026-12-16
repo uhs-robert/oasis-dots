@@ -101,9 +101,10 @@ Singleton {
     readonly property bool grid: FrameTokens.grid_on(root.active.grid_layout, root.active.popup_layout)
     readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.grid)
     // Grid tile labels: tracked caps where the style sets label_caps (Reticle), the plain text where it does not.
-    readonly property real grid_tracking: root.label_caps ? root.label_spacing : 0
+    readonly property bool grid_upper: root.label_caps || root.active.grid_caps
+    readonly property real grid_tracking: root.grid_upper ? root.label_spacing : 0
     function grid_cased(text) {
-        return root.label_caps ? String(text).toUpperCase() : String(text);
+        return root.grid_upper ? String(text).toUpperCase() : String(text);
     }
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]
@@ -447,6 +448,11 @@ Singleton {
     readonly property string grid_layout: root.active.grid_layout
     readonly property bool grid_square: root.active.grid_square
     readonly property real grid_width_scale: root.active.grid_width_scale
+    readonly property int grid_text_weight: root.active.grid_text_weight
+    readonly property bool grid_caps: root.active.grid_caps
+    readonly property string grid_label_font: root.active.grid_label_font !== "" ? root.active.grid_label_font : root.number_font
+    readonly property real grid_footer_size: root.active.grid_footer_size
+    readonly property string grid_select_art: root.active.grid_select_art
     readonly property real grid_number_cap: root.active.grid_number_cap
     readonly property string keeptabs_layout: root.active.keeptabs_layout
     readonly property string clock_layout: root.active.clock_layout

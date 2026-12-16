@@ -83,7 +83,7 @@ Item {
                 Layout.fillWidth: true
                 text: root.label
                 color: root.inverted ? Style.selection_fg : root.label_color
-                font.family: Style.number_font
+                font.family: root.in_grid ? Style.grid_label_font : Style.number_font
                 font.pixelSize: Style.fs(-5)
                 font.letterSpacing: root.in_grid ? Style.grid_tracking : 2
             }

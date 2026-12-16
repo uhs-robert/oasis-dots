@@ -74,11 +74,11 @@ Item {
             elide: Text.ElideRight
             text: root.label
             color: root.solid ? Style.pal.bg_crust : root.inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active && !root.lit ? Style.text_accent : Style.text_fg
-            font.family: Style.number_font
+            font.family: root.in_grid ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-3)
             // Inside the grid popups the caps follow the style (label_caps); elsewhere the button is always tracked caps.
             font.letterSpacing: root.in_grid ? Style.grid_tracking * 0.75 : 1.5
-            font.capitalization: root.in_grid && !Style.label_caps ? Font.MixedCase : Font.AllUppercase
+            font.capitalization: root.in_grid && !Style.grid_upper ? Font.MixedCase : Font.AllUppercase
         }
     }
 
@@ -125,7 +125,7 @@ Item {
             visible: root.hint !== ""
             text: root.in_grid ? Style.grid_cased(root.hint) : root.hint.toUpperCase()
             color: root.tall_muted
-            font.family: Style.number_font
+            font.family: root.in_grid ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
             font.letterSpacing: root.in_grid ? Style.grid_tracking / 2 : 1
         }

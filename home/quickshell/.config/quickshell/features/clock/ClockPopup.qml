@@ -599,7 +599,7 @@ exit 0
                         readonly property bool is_active: index === Timezones.index
 
                         text: Timezones.abbrevs[index] || "..."
-                        color: root.card ? (is_active ? root.st.chip_active_fg : root.st.chip_fg) : is_active ? (root.st.marker_fill ? root.st.title_fg : root.st.text_accent) : root.st.text_muted
+                        color: root.card ? (is_active ? root.st.chip_active_fg : root.st.chip_fg.a > 0 ? root.st.chip_fg : Style.pal.secondary) : is_active ? (root.st.marker_fill ? root.st.title_fg : root.st.text_accent) : root.st.text_muted
                         leftPadding: root.card ? 10 : 0
                         rightPadding: root.card ? 10 : 0
                         topPadding: root.card ? 6 : 0

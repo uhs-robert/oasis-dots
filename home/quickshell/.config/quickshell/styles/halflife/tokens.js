@@ -9,6 +9,9 @@ function overrides(t, ctx) {
     const hl_d = Qt.alpha(hl, 0.3);
     const hl_f = Qt.alpha(hl, 0.13);
     return {
+        grid_layout: "grid",
+        meter_art: ({ grid_gauge: "halflife/GridGaugeArt.qml" }),
+        grid_caps: true,
         wait_anim: "hev_alert",
         dir_anim: "scramble",
         done_anim: "hev_pickup",

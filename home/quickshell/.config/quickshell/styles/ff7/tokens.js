@@ -1,4 +1,5 @@
 .pragma library
+.import QtQuick as QtQuick
 
 // Final Fantasy VII materia menus: blue diagonal windows in a light rim, orbs for keys and a pointing hand.
 function overrides(t, ctx) {
@@ -8,6 +9,10 @@ function overrides(t, ctx) {
     const win_end = Qt.tint(t.bg_crust, Qt.alpha(t.ui_visual_bg, 0.14));
     const label = Qt.tint(t.fg_strong, Qt.alpha(t.theme_primary_light, 0.15));
     return {
+        grid_layout: "grid",
+        grid_text_weight: QtQuick.Font.Bold,
+        grid_select_art: "ff7/GridSelectArt.qml",
+        meter_art: ({ grid_gauge: "ff7/GridGaugeArt.qml" }),
         workspace_art: "materia",
         wait_anim: "atb",
         open_effect: "sweep",

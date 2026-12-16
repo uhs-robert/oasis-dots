@@ -127,7 +127,7 @@ ReticleSystemBody {
                         anchors.centerIn: parent
                         text: Style.grid_cased("Muted")
                         color: Style.pal.error
-                        font.family: Style.number_font
+                        font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_tracking / 2
                     }
@@ -252,9 +252,9 @@ ReticleSystemBody {
                             Layout.preferredWidth: Math.round(Style.px(140))
                             elide: Text.ElideRight
                             label: root.row_label(root.rows[app.modelData])
-                            font.capitalization: Style.label_caps ? Font.AllUppercase : Font.MixedCase
+                            font.capitalization: Style.grid_upper ? Font.AllUppercase : Font.MixedCase
                             color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.text_muted : Style.text_fg
-                            font.family: Style.number_font
+                            font.family: Style.grid_label_font
                             font.pixelSize: Style.fs(-3)
                             font.letterSpacing: Style.grid_tracking / 2
                         }
@@ -289,7 +289,7 @@ ReticleSystemBody {
                             horizontalAlignment: Text.AlignRight
                             text: app.muted ? Style.grid_cased("Mute") : Math.round(root.level_of(app.modelData) * 100) + "%"
                             color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : Style.text_muted
-                            font.family: Style.number_font
+                            font.family: Style.grid_label_font
                             font.pixelSize: Style.fs(-4)
                         }
 

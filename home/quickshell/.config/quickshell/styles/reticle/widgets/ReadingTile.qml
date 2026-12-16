@@ -61,8 +61,9 @@ Item {
             text: root.in_grid ? Style.grid_cased(root.label) : root.label.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
-            font.family: Style.number_font
+            font.family: root.in_grid ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
+            font.weight: root.in_grid && Style.grid_text_weight > 0 ? Style.grid_text_weight : Font.Normal
             font.letterSpacing: root.in_grid ? Style.grid_tracking : 2
         }
 
@@ -75,6 +76,7 @@ Item {
                 textFormat: Text.PlainText
                 color: root.hot && !root.inverted ? root.alert : root.ink
                 font.family: Style.number_font
+                font.weight: root.in_grid && Style.grid_text_weight > 0 ? Style.grid_text_weight : Font.Normal
                 font.pixelSize: root.in_grid && Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
             }
 
@@ -98,7 +100,7 @@ Item {
             text: root.in_grid ? Style.grid_cased(root.sub) : root.sub.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
-            font.family: Style.number_font
+            font.family: root.in_grid ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
             font.letterSpacing: root.in_grid ? Style.grid_tracking / 2 : 1
             // Keeps a tile without a sub line as tall as its row neighbors.
