@@ -23,7 +23,7 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: root.grid_active ? Math.round(440 * Style.grid_width_scale) : 260
+    preferred_width: root.grid_active ? Style.grid_width("battery", 440) : 260
     title_value: root.grid_active ? Style.grid_cased(root.state_label) : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? "j/k move · h/l adjust · s/b/p profile · q close" : ""

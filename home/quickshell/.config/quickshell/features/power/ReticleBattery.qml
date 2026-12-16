@@ -42,6 +42,7 @@ ReticleSystemBody {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 1
+            kind: "charge"
             label: "Charge"
             value: root.has_battery ? String(Math.round(root.percent)) : "--"
             unit: root.has_battery ? "%" : ""
@@ -56,6 +57,7 @@ ReticleSystemBody {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 1
+            kind: "time"
             label: root.charging ? "Until full" : "Time left"
             value: root.time_text !== "" ? root.time_text : "--"
         }
@@ -65,6 +67,7 @@ ReticleSystemBody {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 1
+            kind: "rate"
             label: "Rate"
             value: root.rate > 0 ? root.rate.toFixed(1) : "--"
             unit: root.rate > 0 ? "W" : ""
@@ -83,6 +86,7 @@ ReticleSystemBody {
             clickable: true
             adjustable: true
             floor_pct: 1
+            kind: "brightness"
             label: "Brightness"
             value: String(root.brightness)
             unit: "%"
@@ -100,6 +104,7 @@ ReticleSystemBody {
             visible: root.has_kbd
             clickable: true
             adjustable: true
+            kind: "keyboard"
             label: "Keyboard"
             value: String(root.kbd)
             unit: "%"

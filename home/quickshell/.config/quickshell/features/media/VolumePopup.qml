@@ -23,7 +23,7 @@ Popup {
     WheelStepper {
         id: stepper
     }
-    preferred_width: root.grid_active ? Math.round(520 * Style.grid_width_scale) : 320
+    preferred_width: root.grid_active ? Style.grid_width("volume", 520) : 320
     footer_hint: "j/k move · gg/G first/last · 1-9 device · h/l adjust · m mute · M mic · Enter default · q close"
     footer_override: root.grid_active ? "j/k move · h/l level · 1-9 device · m mute · M mic · Enter default · / search · q close" : ""
     title_value: root.grid_active ? Style.grid_cased(root.streams.length + (root.streams.length === 1 ? " app" : " apps")) : ""

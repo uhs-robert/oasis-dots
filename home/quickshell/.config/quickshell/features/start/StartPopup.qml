@@ -16,10 +16,10 @@ Popup {
     id: root
 
     popup_name: "start"
-    // The grid is 348 px of content plus 16 px side margins, 380 px in all (start-C): wider than the shared island width the other styles and the app picker use. A wider font scales it (grid_width_scale).
-    preferred_width: root.grid_active ? Math.round(348 * Style.grid_width_scale) : Pickers.island_min_width
+    // The grid is 348 px of content plus 16 px side margins, 380 px in all (start-C): wider than the shared island width the other styles and the app picker use. A wider font scales it (grid_width_scale), or the style sets its own width (grid_widths).
+    preferred_width: root.grid_active ? Style.grid_width("start", 348) : Pickers.island_min_width
     fit_island: true
-    min_width: root.grid_active ? Math.round(348 * Style.grid_width_scale) : Pickers.island_min_width
+    min_width: root.grid_active ? Style.grid_width("start", 348) : Pickers.island_min_width
     title_value: root.grid_active ? Style.grid_cased(root.confirm ? "Confirm" : root.actions.length + " actions") : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k h/l move · Enter run · 1-" + root.actions.length + " pick · q close") : ""

@@ -4,6 +4,7 @@ import Quickshell.Bluetooth as QsBt
 import qs.theme
 import qs.styles.reticle.widgets as Reticle
 import qs.ui.grid
+import qs.features.bar
 import "ReticleBluetooth.js" as Pb
 
 // Reticle's device view: the paired devices as memory-card slots in two columns, then the nearby ones under a rule. A
@@ -27,9 +28,9 @@ Flickable {
 
     signal activated(var device)
 
-    Layout.preferredHeight: Math.min(body.implicitHeight, Math.max(Style.px(120), root.max_height))
+    Layout.preferredHeight: Math.min(body.implicitHeight + body.y, Math.max(Style.px(120), root.max_height))
     contentWidth: width
-    contentHeight: body.implicitHeight
+    contentHeight: body.implicitHeight + body.y
     clip: true
     interactive: contentHeight > height
     boundsBehavior: Flickable.StopAtBounds
@@ -47,7 +48,7 @@ Flickable {
         const in_paired = index < root.paired_count;
         const item = in_paired ? paired_grid.repeater.itemAt(index) : nearby_grid.repeater.itemAt(index - root.paired_count);
         if (!item) return;
-        const top = item.mapToItem(body, 0, 0).y;
+        const top = item.mapToItem(body, 0, 0).y + body.y;
         if (top < root.contentY) root.contentY = top;
         else if (top + item.height > root.contentY + root.height) root.contentY = Math.min(root.contentHeight, top + item.height) - root.height;
     }
@@ -88,12 +89,29 @@ Flickable {
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
+                kind: slot.device ? "bt_device" : "bt_nearby"
+                index: slot.device ? slot.modelData.row : -1
                 dashed: slot.modelData.kind === "empty"
                 // The state words are the keys label_color matches, in caps; a style without label_caps shows them in sentence case.
                 label: Style.grid_upper ? slot.state_text : slot.state_text.charAt(0) + slot.state_text.slice(1).toLowerCase()
                 label_color: root.label_color(slot.state_text)
                 name: slot.device ? slot.device.name : slot.modelData.text
                 mark: slot.device && slot.device.paired && slot.device.trusted ? "\u{f0565}" : ""
+                // The style's own shield where its icon set draws one (grid_icons); BarIcon falls back to the glyph.
+                mark_art: Style.grid_icons && slot.mark !== "" ? trusted_icon : null
+
+                Component {
+                    id: trusted_icon
+
+                    BarIcon {
+                        name: "bluetooth"
+                        variant: "trusted"
+                        glyph: slot.mark
+                        tint: slot.muted
+                        font_family: Style.font_family
+                        glyph_size: Style.fs(-2)
+                    }
+                }
                 selected: !!slot.device && slot.modelData.row === root.selected
                 onClicked: if (slot.device) root.activated(slot.device)
 
@@ -105,6 +123,7 @@ Flickable {
                     spacing: Style.px(8)
 
                     GridGauge {
+                        kind: "bt_battery"
                         visible: !!slot.device && slot.device.batteryAvailable
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.px(8)
@@ -117,11 +136,11 @@ Flickable {
                     }
 
                     Text {
-                        text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : Style.grid_cased("No battery")
+                        text: slot.device && slot.device.batteryAvailable ? Math.round(slot.device.battery * 100) + "%" : Style.grid_sub_cased("No battery")
                         color: slot.muted
                         font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-4)
-                        font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : Style.grid_tracking * 0.75
+                        font.letterSpacing: slot.device && slot.device.batteryAvailable ? 0 : Style.grid_sub_tracking * 0.75
                     }
                 }
             }
@@ -130,6 +149,8 @@ Flickable {
 
     ColumnLayout {
         id: body
+        // The viewport clips, so a label set into the top border of the first row needs room above it.
+        y: Style.grid_label_place === "border" ? Math.ceil(Style.fs(-5) / 2) : 0
         width: root.width
         spacing: Style.px(8)
 

@@ -73,6 +73,8 @@ GridLayout {
                 picked: cell.picked
                 hovered: area.containsMouse
                 keep_square: false
+                kind: "tray"
+                index: cell.index
             }
 
             ColumnLayout {

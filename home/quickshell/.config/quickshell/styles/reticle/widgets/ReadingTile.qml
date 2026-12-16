@@ -20,6 +20,8 @@ Item {
     property bool hot: false
     // Set by the grid popups' views; elsewhere (mail, updates) the tile keeps the Reticle box, caps and gauge in any style.
     property bool in_grid: false
+    // What the reading is (charge, cpu, output...), for a style's tile and gauge art (GridTile.kind, GridGauge.kind).
+    property string kind: "reading"
     property color alert: Style.pal.error
     // Selecting by pointer is the popup's call; the tile only reports the click.
     property bool clickable: false
@@ -44,6 +46,8 @@ Item {
         plain: !root.in_grid
         picked: root.selected
         hovered: area.containsMouse && root.clickable
+        kind: root.kind
+        label: root.in_grid ? Style.grid_cased(root.label) : ""
     }
 
     ColumnLayout {
@@ -52,11 +56,13 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Math.round(Style.px(10)) + tile.ring
+        anchors.leftMargin: Math.round(Style.px(10)) + tile.ring + tile.cursor_room
         anchors.topMargin: Math.round(Style.px(8)) + tile.ring
         spacing: Math.round(Style.px(2))
 
         Text {
             Layout.fillWidth: true
+            visible: !tile.label_in_border
             elide: Text.ElideRight
             text: root.in_grid ? Style.grid_cased(root.label) : root.label.toUpperCase()
             textFormat: Text.PlainText
@@ -97,12 +103,12 @@ Item {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: root.in_grid ? Style.grid_cased(root.sub) : root.sub.toUpperCase()
+            text: root.in_grid ? Style.grid_sub_cased(root.sub) : root.sub.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
             font.family: root.in_grid ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: root.in_grid ? Style.grid_tracking / 2 : 1
+            font.letterSpacing: root.in_grid ? Style.grid_sub_tracking / 2 : 1
             // Keeps a tile without a sub line as tall as its row neighbors.
             visible: root.sub !== ""
         }
@@ -122,6 +128,7 @@ Item {
             Layout.fillWidth: true
             Layout.topMargin: Math.round(Style.px(3))
             visible: root.in_grid && root.gauge >= 0
+            kind: root.kind
             mode: "blocks"
             blocks: root.blocks
             value: Math.max(0, root.gauge)

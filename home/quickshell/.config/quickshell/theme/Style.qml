@@ -101,10 +101,26 @@ Singleton {
     readonly property bool grid: FrameTokens.grid_on(root.active.grid_layout, root.active.popup_layout)
     readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.grid)
     // Grid tile labels: tracked caps where the style sets label_caps (Reticle), the plain text where it does not.
+    // grid_caps_scope narrows the caps to the labels (grid_cased) or widens them to every grid text (grid_all_cased);
+    // the sub lines (grid_sub_cased) take them in between.
     readonly property bool grid_upper: root.label_caps || root.active.grid_caps
     readonly property real grid_tracking: root.grid_upper ? root.label_spacing : 0
+    readonly property bool grid_sub_upper: root.grid_upper && root.active.grid_caps_scope !== "labels"
+    readonly property real grid_sub_tracking: root.grid_sub_upper ? root.label_spacing : 0
+    readonly property bool grid_all_upper: root.grid_upper && root.active.grid_caps_scope === "all"
     function grid_cased(text) {
         return root.grid_upper ? String(text).toUpperCase() : String(text);
+    }
+    function grid_sub_cased(text) {
+        return root.grid_sub_upper ? String(text).toUpperCase() : String(text);
+    }
+    function grid_all_cased(text) {
+        return root.grid_all_upper ? String(text).toUpperCase() : String(text);
+    }
+    // A tiled popup's width: the style's own for it (grid_widths), else the reticle width `base` times grid_width_scale.
+    function grid_width(popup, base) {
+        const own = root.grid_widths[popup];
+        return own > 0 ? own : Math.round(base * root.grid_width_scale);
     }
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]
@@ -454,6 +470,12 @@ Singleton {
     readonly property real grid_footer_size: root.active.grid_footer_size
     readonly property string grid_select_art: root.active.grid_select_art
     readonly property real grid_number_cap: root.active.grid_number_cap
+    readonly property var grid_widths: root.active.grid_widths || ({})
+    readonly property string grid_label_place: root.active.grid_label_place
+    readonly property string grid_caps_scope: root.active.grid_caps_scope
+    readonly property var grid_tile_art: root.active.grid_tile_art || ({})
+    readonly property bool grid_icons: root.active.grid_icons
+    readonly property string grid_clock_art: root.active.grid_clock_art
     readonly property string keeptabs_layout: root.active.keeptabs_layout
     readonly property string clock_layout: root.active.clock_layout
     readonly property string picker_skin: root.active.picker_skin
@@ -579,6 +601,7 @@ Singleton {
     readonly property color tab_active_shade: root.active.tab_active_shade
     readonly property bool tab_key_plain: root.active.tab_key_plain
     readonly property bool title_status: root.active.title_status
+    readonly property string title_status_place: root.active.title_status_place
     readonly property color chip_fg: root.active.chip_fg
     readonly property int bar_capsule: root.bar.bar_capsule
     readonly property int bar_capsule_pad: root.bar.bar_capsule_pad

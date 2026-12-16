@@ -18,7 +18,7 @@ Popup {
     id: root
 
     popup_name: "bluetooth"
-    preferred_width: root.grid_active ? Math.round(520 * Style.grid_width_scale) : 260
+    preferred_width: root.grid_active ? Style.grid_width("bluetooth", 520) : 260
     title_value: root.grid_active && root.scanning ? Style.grid_cased("Scanning") : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
@@ -368,6 +368,7 @@ Popup {
                     anchors.fill: parent
                     picked: root.selected === -1
                     line_color: root.selected === -1 ? power_tile.base_line : Style.hairline
+                    kind: "adapter"
                 }
 
                 ToggleRow {
@@ -427,11 +428,11 @@ Popup {
                 Text {
                     id: reticle_forget
                     anchors.centerIn: parent
-                    text: Style.grid_cased("Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n")
+                    text: Style.grid_sub_cased("Forget " + (root.forget_target ? root.forget_target.name : "this device") + "? y/n")
                     color: Style.pal.error
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-2)
-                    font.letterSpacing: Style.grid_tracking
+                    font.letterSpacing: Style.grid_sub_tracking
                 }
             }
 

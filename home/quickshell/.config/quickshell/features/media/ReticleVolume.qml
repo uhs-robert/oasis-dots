@@ -94,6 +94,7 @@ ReticleSystemBody {
                     opacity: tile_cell.muted ? 0.65 : 1
                     clickable: tile_cell.present
                     adjustable: tile_cell.present
+                    kind: tile_cell.is_out ? "output" : "input"
                     label: tile_cell.is_out ? "Output" : "Input"
                     value: !tile_cell.present ? "--" : tile_cell.muted ? Style.grid_cased("Mute") : String(Math.round(root.level_of(tile_cell.modelData) * 100))
                     unit: tile_cell.present && !tile_cell.muted ? "%" : ""
@@ -175,6 +176,7 @@ ReticleSystemBody {
                         id: card
                         in_grid: true
                         required property int modelData
+                        required property int index
                         readonly property var row: root.rows[modelData]
                         readonly property bool is_out: row.type === "sink_device"
                         readonly property bool is_default: root.is_default(row)
@@ -182,7 +184,9 @@ ReticleSystemBody {
                         Layout.fillWidth: true
                         label: Style.grid_cased((is_out ? "Out" : "In") + (is_default ? " / default" : ""))
                         name: root.row_label(row)
-                        mark: root.row_key(modelData)
+                        key: root.row_key(modelData)
+                        kind: "device"
+                        index: card.index
                         selected: root.selected === modelData
                         onClicked: {
                             root.picked(modelData);
@@ -204,6 +208,7 @@ ReticleSystemBody {
                 // An odd count leaves the last cell as the empty slot.
                 Reticle.CardSlot {
                     in_grid: true
+                    kind: "device"
                     visible: root.device_indices.length % 2 === 1
                     Layout.fillWidth: true
                     dashed: true
@@ -234,16 +239,18 @@ ReticleSystemBody {
                     height: root.app_row_height
 
                     GridTile {
+                        id: app_tile
                         anchors.fill: parent
                         anchors.topMargin: 1
                         anchors.bottomMargin: 1
                         visible: app.is_selected
                         picked: true
+                        kind: "app"
                     }
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: Math.round(Style.px(8))
+                        anchors.leftMargin: Math.round(Style.px(8)) + (app.is_selected ? app_tile.cursor_room : 0)
                         anchors.rightMargin: Math.round(Style.px(8))
                         spacing: Math.round(Style.px(12))
 
@@ -252,15 +259,16 @@ ReticleSystemBody {
                             Layout.preferredWidth: Math.round(Style.px(140))
                             elide: Text.ElideRight
                             label: root.row_label(root.rows[app.modelData])
-                            font.capitalization: Style.grid_upper ? Font.AllUppercase : Font.MixedCase
+                            font.capitalization: Style.grid_sub_upper ? Font.AllUppercase : Font.MixedCase
                             color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.text_muted : Style.text_fg
                             font.family: Style.grid_label_font
                             font.pixelSize: Style.fs(-3)
-                            font.letterSpacing: Style.grid_tracking / 2
+                            font.letterSpacing: Style.grid_sub_tracking / 2
                         }
 
                         GridGauge {
                             id: app_gauge
+                            kind: "app"
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(Style.px(8))
                             mode: "blocks"
@@ -328,7 +336,7 @@ ReticleSystemBody {
 
             Text {
                 visible: root.app_indices.length === 0
-                text: "No apps playing"
+                text: Style.grid_all_cased("No apps playing")
                 color: Style.text_dim
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-2)
