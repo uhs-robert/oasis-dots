@@ -381,6 +381,7 @@ Popup {
                     label: root.has_adapter ? root.adapter.name : "No adapter"
                     checked: root.has_adapter && root.adapter.enabled
                     show_state: root.has_adapter
+                    selected: root.selected === -1
                     onToggled: {
                         root.selected = -1;
                         root.toggle_power();

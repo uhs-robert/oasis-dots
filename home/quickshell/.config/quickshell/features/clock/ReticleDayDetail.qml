@@ -83,6 +83,7 @@ ColumnLayout {
         spacing: Math.round(Style.px(8))
 
         KeyedButton {
+            in_grid: true
             key: "↵"
             label: "Join"
             active: true
@@ -90,12 +91,14 @@ ColumnLayout {
         }
 
         KeyedButton {
+            in_grid: true
             key: "o"
             label: "View"
             onActivated: root.popup.view_in_calendar()
         }
 
         KeyedButton {
+            in_grid: true
             key: "e"
             label: "Edit"
             onActivated: root.popup.edit_in_calendar()

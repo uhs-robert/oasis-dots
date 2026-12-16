@@ -79,6 +79,7 @@ Flickable {
             model: grid.cells
 
             Reticle.CardSlot {
+                in_grid: true
                 id: slot
                 required property var modelData
                 readonly property var device: slot.modelData.kind === "device" ? root.rows[slot.modelData.row] : null
@@ -111,6 +112,7 @@ Flickable {
                         mode: "blocks"
                         blocks: 10
                         value: slot.blocks / 10
+                        on_selection: slot.selected && Style.selection_inverse
                         accent: Style.pal.ok
                     }
 

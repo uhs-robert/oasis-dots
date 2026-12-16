@@ -18,6 +18,8 @@ Item {
     property int blocks: 10
     property bool selected: false
     property bool hot: false
+    // Set by the grid popups' views; elsewhere (mail, updates) the tile keeps the Reticle box, caps and gauge in any style.
+    property bool in_grid: false
     property color alert: Style.pal.error
     // Selecting by pointer is the popup's call; the tile only reports the click.
     property bool clickable: false
@@ -39,7 +41,7 @@ Item {
     GridTile {
         id: tile
         anchors.fill: parent
-        plain: !Style.grid
+        plain: !root.in_grid
         picked: root.selected
         hovered: area.containsMouse && root.clickable
     }
@@ -56,12 +58,12 @@ Item {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: Style.grid_cased(root.label)
+            text: root.in_grid ? Style.grid_cased(root.label) : root.label.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: Style.grid_tracking
+            font.letterSpacing: root.in_grid ? Style.grid_tracking : 2
         }
 
         RowLayout {
@@ -73,7 +75,7 @@ Item {
                 textFormat: Text.PlainText
                 color: root.hot && !root.inverted ? root.alert : root.ink
                 font.family: Style.number_font
-                font.pixelSize: Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
+                font.pixelSize: root.in_grid && Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
             }
 
             Text {
@@ -93,20 +95,31 @@ Item {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: Style.grid_cased(root.sub)
+            text: root.in_grid ? Style.grid_cased(root.sub) : root.sub.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
-            font.letterSpacing: Style.grid_tracking / 2
+            font.letterSpacing: root.in_grid ? Style.grid_tracking / 2 : 1
             // Keeps a tile without a sub line as tall as its row neighbors.
             visible: root.sub !== ""
+        }
+
+        Gauge {
+            Layout.fillWidth: true
+            Layout.topMargin: Math.round(Style.px(3))
+            visible: !root.in_grid && root.gauge >= 0
+            mode: "blocks"
+            blocks: root.blocks
+            value: Math.max(0, root.gauge)
+            implicitHeight: Math.round(Style.px(8))
+            accent: root.hot ? root.alert : root.inverted ? Style.selection_fg : Theme.theme_primary_light
         }
 
         GridGauge {
             Layout.fillWidth: true
             Layout.topMargin: Math.round(Style.px(3))
-            visible: root.gauge >= 0
+            visible: root.in_grid && root.gauge >= 0
             mode: "blocks"
             blocks: root.blocks
             value: Math.max(0, root.gauge)

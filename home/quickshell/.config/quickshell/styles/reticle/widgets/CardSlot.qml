@@ -15,6 +15,8 @@ Item {
     property string mark: ""
     property bool selected: false
     property bool dashed: false
+    // Set by the grid popups' views; elsewhere (overview, launcher) the slot is the square Reticle box.
+    property bool in_grid: false
     // Inverse-selection styles repaint a selected slot's text in one color.
     readonly property bool inverted: root.selected && Style.selection_inverse
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
@@ -30,7 +32,7 @@ Item {
     GridTile {
         id: tile
         anchors.fill: parent
-        plain: !Style.grid
+        plain: !root.in_grid
         visible: !root.dashed
         picked: root.selected
     }
@@ -83,7 +85,7 @@ Item {
                 color: root.inverted ? Style.selection_fg : root.label_color
                 font.family: Style.number_font
                 font.pixelSize: Style.fs(-5)
-                font.letterSpacing: Style.grid_tracking
+                font.letterSpacing: root.in_grid ? Style.grid_tracking : 2
             }
 
             Text {
