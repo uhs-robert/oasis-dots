@@ -262,6 +262,16 @@ t("the motes kind is registered after the accent line, plays in drawers, and PS2
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer/);
 });
 
+t("the mosaic kind is registered after the accent line, plays in drawers, and SNES sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.mosaic)), { file: "MosaicFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*mosaic: "Mosaic tiles"/);
+  assert.match(read("styles/snes/tokens.js"), /open_effect: "mosaic"/);
+  const fx = read("ui/frames/open/MosaicFx.qml");
+  assert.match(fx, /Repeater/);
+  assert.match(fx, /max_tiles: 220/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt\([^)]*-/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

@@ -12,7 +12,8 @@ var rows = {
     sweep: { file: "SweepFx.qml", ms: 280, drawer: true, at_open: false },
     wipe: { file: "WipeFx.qml", ms: 280, drawer: true, at_open: false },
     rows: { file: "RowsFx.qml", ms: 280, drawer: true, at_open: false },
-    motes: { file: "MotesFx.qml", ms: 280, drawer: true, at_open: false }
+    motes: { file: "MotesFx.qml", ms: 280, drawer: true, at_open: false },
+    mosaic: { file: "MosaicFx.qml", ms: 280, drawer: true, at_open: false }
 };
 
 function row_of(kind, registry) {
