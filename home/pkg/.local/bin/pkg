@@ -17,45 +17,57 @@ self=$(readlink -f "${BASH_SOURCE[0]}")
 # rows' tags, so a swap that races Enter cannot send an install row to a removal.
 list_for() {
   case $1 in
-    install) { pacman -Slq; paru -Slqa 2>/dev/null || true; } ;;
-    remove) if [[ -n ${PKG_ALL-} ]]; then pacman -Qq; else pacman -Qeq; fi ;;
+  install) {
+    pacman -Slq
+    paru -Slqa 2>/dev/null || true
+  } ;;
+  remove) if [[ -n ${PKG_ALL-} ]]; then pacman -Qq; else pacman -Qeq; fi ;;
   esac | sed "s/^/$1\t/"
 }
 
 header_for() {
   case $1 in
-    install) printf 'enter: install marked | esc, [ ]: remove list' ;;
-    remove) printf 'enter: remove marked | esc, [ ]: install list' ;;
+  install) printf 'enter: install marked | esc, [ ]: remove list' ;;
+  remove) printf 'enter: remove marked | esc, [ ]: install list' ;;
   esac
 }
 
 # Internal entry points that fzf calls back into. The current view lives in a state file because
 # fzf has no variable that survives between actions.
 case ${1-} in
-  --list) list_for "$(<"$2")"; exit 0 ;;
-  --preview)
-    if [[ $2 == install ]]; then paru -Si -- "$3" 2>/dev/null; else pacman -Qi -- "$3"; fi
+--list)
+  list_for "$(<"$2")"
+  exit 0
+  ;;
+--preview)
+  if [[ $2 == install ]]; then paru -Si -- "$3" 2>/dev/null; else pacman -Qi -- "$3"; fi
+  exit 0
+  ;;
+--swap)
+  # In VISUAL a swap would leave a stale label and anchor, so it does nothing, as fzf.zsh does.
+  if [[ ${FZF_BORDER_LABEL-} == *VISUAL* ]]; then
+    printf ignore
     exit 0
-    ;;
-  --swap)
-    # In VISUAL a swap would leave a stale label and anchor, so it does nothing, as fzf.zsh does.
-    if [[ ${FZF_BORDER_LABEL-} == *VISUAL* ]]; then printf ignore; exit 0; fi
-    if [[ $(<"$2") == install ]]; then view=remove; else view=install; fi
-    printf '%s\n' "$view" >"$2"
-    printf 'deselect-all+reload(%q --list %q)+change-prompt(%s > )+change-header(%s)+refresh-preview' \
-      "$self" "$2" "$view" "$(header_for "$view")"
-    exit 0
-    ;;
+  fi
+  if [[ $(<"$2") == install ]]; then view=remove; else view=install; fi
+  printf '%s\n' "$view" >"$2"
+  printf 'deselect-all+reload(%q --list %q)+change-prompt(%s > )+change-header(%s)+refresh-preview' \
+    "$self" "$2" "$view" "$(header_for "$view")"
+  exit 0
+  ;;
 esac
 
 view=install dry_run='' wait=''
 for arg in "$@"; do
   case $arg in
-    -r | --remove) view=remove ;;
-    -a | --all) export PKG_ALL=1 ;;
-    -n | --dry-run) dry_run=1 ;;
-    --wait) wait=1 ;;
-    *) printf 'pkg: unknown option %s\n' "$arg" >&2; exit 2 ;;
+  -r | --remove) view=remove ;;
+  -a | --all) export PKG_ALL=1 ;;
+  -n | --dry-run) dry_run=1 ;;
+  --wait) wait=1 ;;
+  *)
+    printf 'pkg: unknown option %s\n' "$arg" >&2
+    exit 2
+    ;;
   esac
 done
 
