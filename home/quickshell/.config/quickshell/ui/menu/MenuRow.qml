@@ -10,6 +10,8 @@ Rectangle {
     readonly property var st: Style.for_item(root)
 
     property bool selected: false
+    // Sets only the inverse text color for a row whose selection is drawn by something else (a tile behind it).
+    property bool ink_selected: false
     property real base_radius: 4
     // A slot number a style with a row gutter shows; -1 for none.
     property int slot: -1
@@ -41,7 +43,7 @@ Rectangle {
 
     // Styles with an inverse selection repaint the row's text and glyphs in one color.
     function fg(c) {
-        return root.selected && root.st.selection_inverse ? root.st.selection_fg : c;
+        return (root.selected || root.ink_selected) && root.st.selection_inverse ? root.st.selection_fg : c;
     }
 
     FadeFill {

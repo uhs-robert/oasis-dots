@@ -79,8 +79,8 @@ Flickable {
             model: grid.cells
 
             Reticle.CardSlot {
-                in_grid: true
                 id: slot
+                in_grid: true
                 required property var modelData
                 readonly property var device: slot.modelData.kind === "device" ? root.rows[slot.modelData.row] : null
                 readonly property string state_text: slot.device ? Pb.slot_label({ paired: slot.device.paired, connected: slot.device.connected, link: root.link_of(slot.device) }, root.pair_of(slot.device)) : "NEARBY"

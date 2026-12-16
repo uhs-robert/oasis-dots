@@ -125,8 +125,8 @@ ReticleSystemBody {
             model: Math.max(0, root.labels.length - 2)
 
             KeyedButton {
-                in_grid: true
                 id: session
+                in_grid: true
                 required property int index
 
                 readonly property int slot: session.index + 2
