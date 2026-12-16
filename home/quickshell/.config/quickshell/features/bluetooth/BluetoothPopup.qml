@@ -19,7 +19,7 @@ Popup {
 
     popup_name: "bluetooth"
     preferred_width: root.grid_active ? Style.grid_width("bluetooth", 520) : 260
-    title_value: root.grid_active && root.scanning ? Style.grid_cased("Scanning") : ""
+    title_value: root.grid_active ? Style.grid_cased(root.status_text) : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? (root.forget_confirm ? "y forget · n keep" : "h/j/k/l move · Enter connect · t power · Shift+t trust · s scan · x forget · q close") : ""
     footer_hint: root.forget_confirm ? "y forget · n keep" : "j/k move · gg/G first/last · Enter connect · s scan · T trust · x forget · t toggle · q close"
@@ -40,6 +40,8 @@ Popup {
     readonly property var adapter: QsBt.Bluetooth.defaultAdapter
     readonly property bool has_adapter: !!adapter
     readonly property bool scanning: has_adapter && adapter.discovering
+    // The grid title status: the scan while it runs, else how many paired devices are linked, "Off" without a powered adapter.
+    readonly property string status_text: !root.has_adapter || !root.adapter.enabled ? "Off" : root.scanning ? "Scanning" : root.connected_devices.length + " linked"
     readonly property var devices: has_adapter ? adapter.devices.values.filter(d => d.paired) : []
     // Named unpaired devices while scanning, capped so a busy area cannot outgrow the popup.
     readonly property var nearby: has_adapter ? adapter.devices.values.filter(d => !d.paired && (d === root.pair_target || root.scanning && d.deviceName !== "")).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8) : []
