@@ -58,11 +58,27 @@ ShellRoot {
         color: "#223344"
     }
 
+    // For a plan with `with_source`: a content layer offset from the host so the crop has to map between them. The host
+    // joins this tree then, since mapToItem needs one. Other plans keep the host unparented on `content_stub`.
+    Item {
+        id: stage
+        Item {
+            id: content
+            x: 10
+            y: 5
+            width: 354
+            height: 500
+            Rectangle { anchors.fill: parent; color: "#223344" }
+        }
+    }
+
     // Wired as StyledFrame wires it.
     OpenFx {
         id: host
+        parent: root.plan.with_source === true ? stage : null
+        inset: root.plan.inset === undefined ? 0 : root.plan.inset
         st: st
-        source_item: content_stub
+        source_item: root.plan.with_source === true ? content : content_stub
         registry: root.registry
         progress: lockon.open_progress
         running: lockon.fx_running
@@ -189,12 +205,12 @@ ShellRoot {
         sync_hidden: { open_effect: "sync", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         sync_key: { open_effect: "sync", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         // The shipped settle kind (280 ms, after the line): the same gates again.
-        settle_runs: { open_effect: "settle", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
-        settle_drawer: { open_effect: "settle", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
-        settle_battery: { open_effect: "settle", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
-        settle_scale_zero: { open_effect: "settle", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
-        settle_hidden: { open_effect: "settle", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
-        settle_key: { open_effect: "settle", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        settle_runs: { open_effect: "settle", with_source: true, inset: 12, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        settle_drawer: { open_effect: "settle", with_source: true, inset: 12, drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        settle_battery: { open_effect: "settle", with_source: true, inset: 12, actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        settle_scale_zero: { open_effect: "settle", with_source: true, inset: 12, anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        settle_hidden: { open_effect: "settle", with_source: true, inset: 12, hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        settle_key: { open_effect: "settle", with_source: true, inset: 12, actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
@@ -238,7 +254,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, level: host.item && host.item.level !== undefined ? host.item.level : -1 }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
         }
     }
 
