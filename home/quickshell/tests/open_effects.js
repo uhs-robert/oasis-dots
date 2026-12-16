@@ -312,6 +312,18 @@ t("the float kind is registered after the accent line, plays in drawers, and Neo
   assert.match(fx, /Repeater/);
   assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt|\.r\b/);});
 
+t("every OpenFx Binding outside the core list is guarded for effects that do not declare the property", () => {
+  const core = ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "rises", "source_item"];
+  const host = read("ui/frames/OpenFx.qml");
+  const rows = host.split("\n").filter(l => /^\s*Binding \{/.test(l));
+  assert.ok(rows.length >= core.length);
+  for (const row of rows) {
+    const prop = row.match(/property: "(\w+)"/)[1];
+    if (core.includes(prop)) continue;
+    assert.match(row, new RegExp('root\\.item\\.hasOwnProperty\\("' + prop + '"\\)'), "Binding for " + prop + " needs a hasOwnProperty guard");
+  }
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }
