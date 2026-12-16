@@ -104,7 +104,7 @@ Singleton {
     // grid_caps_scope narrows the caps to the labels (grid_cased) or widens them to every grid text (grid_all_cased);
     // the sub lines (grid_sub_cased) take them in between.
     readonly property bool grid_upper: root.label_caps || root.active.grid_caps
-    readonly property real grid_spacing_resolved: root.active.grid_spacing > 0 ? root.active.grid_spacing : root.label_spacing
+    readonly property real grid_spacing_resolved: root.grid_spacing > 0 ? root.grid_spacing : root.label_spacing
     readonly property real grid_tracking: root.grid_upper ? root.grid_spacing_resolved : 0
     readonly property bool grid_sub_upper: root.grid_upper && root.active.grid_caps_scope !== "labels"
     readonly property real grid_sub_tracking: root.grid_sub_upper ? root.grid_spacing_resolved : 0
@@ -471,6 +471,7 @@ Singleton {
     readonly property string grid_label_font: root.active.grid_label_font !== "" ? root.active.grid_label_font : root.number_font
     readonly property real grid_footer_size: root.active.grid_footer_size
     readonly property string grid_select_art: root.active.grid_select_art
+    readonly property real grid_spacing: root.active.grid_spacing
     readonly property real grid_number_cap: root.active.grid_number_cap
     readonly property var grid_widths: root.active.grid_widths || ({})
     readonly property string grid_label_place: root.active.grid_label_place
