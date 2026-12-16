@@ -1,4 +1,6 @@
 import QtQuick
+// Quickshell installs a folder's types only when a scanned file imports it. The effects load by url, so this import lets them name the shared CornerMask.
+import "open"
 import "OpenEffects.js" as OpenEffects
 
 // Hosts the open effect of a frame. The Loader is inactive at rest, so the effect exists only while it plays and

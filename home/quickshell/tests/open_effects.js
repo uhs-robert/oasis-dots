@@ -193,10 +193,15 @@ t("the dither effect reveals the cropped content layer through a Bayer threshold
 });
 
 t("every effect file declares the host's whole property contract, so no binding hits a missing property", () => {
-  for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml"))) {
+  for (const file of fs.readdirSync(path.join(root, "ui/frames/open")).filter(f => f.endsWith(".qml") && f !== "CornerMask.qml")) {
     const src = read("ui/frames/open/" + file);
     for (const prop of ["progress", "st", "inset", "top_left_radius", "top_right_radius", "bottom_left_radius", "bottom_right_radius", "source_item", "rises"]) assert.match(src, new RegExp("property \\w+ " + prop + "\\b"), file + " declares " + prop);
   }
+});
+
+t("the host imports open/ so the effects can name CornerMask", () => {
+  assert.match(read("ui/frames/OpenFx.qml"), /^import "open"$/m);
+  for (const file of ["AmberFx.qml", "PrintLinesFx.qml", "SweepFx.qml"]) assert.match(read("ui/frames/open/" + file), /CornerMask \{/, file + " uses CornerMask");
 });
 
 t("the host binds each corner radius to the effect, and the frame passes the four inner radii less the same step as the inset", () => {
@@ -235,10 +240,10 @@ t("the sweep is registered after the accent line, plays in drawers, and FF7 sets
   assert.match(style, /open_effect: \{[^}]*sweep: "Light sweep"/);
   assert.match(read("styles/ff7/tokens.js"), /open_effect: "sweep"/);
   const fx = read("ui/frames/open/SweepFx.qml");
-  assert.match(fx, /clip: true/);
+  assert.match(read("ui/frames/open/CornerMask.qml"), /clip: true/);
   assert.match(fx, /root\.st\.frame_border_color/, "the band takes FF7's rim colour, not a fixed one");
   assert.doesNotMatch(fx, /\bShaderEffect\b|Animation|Timer/);
-  assert.match(fx, /hideSource: root\.rounded/, "a hidden source item is not drawn, so the mask reads the band through hideSource");
+  assert.match(read("ui/frames/open/CornerMask.qml"), /hideSource: root\.rounded/, "a hidden source item is not drawn, so the mask reads the band through hideSource");
 });
 
 t("the wipe is registered after the accent line, plays in drawers, follows the rise, and Game Boy sets it", () => {
@@ -354,7 +359,8 @@ t("the scan kind is registered after the accent line, plays in drawers, and Half
   assert.match(read("styles/halflife/tokens.js"), /open_effect: "scan"/);
   const fx = read("ui/frames/open/AmberFx.qml");
   assert.match(fx, /gradient: Gradient/);
-  assert.match(fx, /maskSource: shape_source/, "the layers are masked to the corner radii");
+  assert.match(fx, /CornerMask/);
+  assert.match(read("ui/frames/open/CornerMask.qml"), /maskSource: shape_source/, "the layers are masked to the corner radii");
   assert.doesNotMatch(fx, /ShaderEffect\b|Animation|Timer|Repeater/);
 });
 
@@ -376,8 +382,9 @@ t("the print kind is registered after the accent line, plays in drawers, and ter
   assert.match(read("styles/terminal/tokens.js"), /open_effect: "print"/);
   const fx = read("ui/frames/open/PrintLinesFx.qml");
   assert.match(fx, /Repeater/);
-  assert.match(fx, /Cuts\.octagon/);
-  assert.match(fx, /maskSource: shape_source/, "the rows are masked to the corner radii");
+  assert.match(fx, /CornerMask/);
+  assert.match(read("ui/frames/open/CornerMask.qml"), /Cuts\.octagon/);
+  assert.match(read("ui/frames/open/CornerMask.qml"), /maskSource: shape_source/, "the rows are masked to the corner radii");
   assert.match(fx, /root\.rises/);
   assert.doesNotMatch(fx, /ShaderEffect\b|Animation|Timer|Canvas/);
 });

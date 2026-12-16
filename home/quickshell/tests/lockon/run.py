@@ -42,6 +42,7 @@ def run_qs(scenario, root_dir):
         shutil.copy(os.path.join(QS, rel), os.path.join(cfg, rel))
     os.makedirs(os.path.join(cfg, "ui", "frames", "open"), exist_ok=True)
     shutil.copy(os.path.join(HERE, "ProbeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "ProbeFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/CornerMask.qml"), os.path.join(cfg, "ui", "frames", "open", "CornerMask.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/SweepFx.qml"), os.path.join(cfg, "ui", "frames", "open", "SweepFx.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/WipeFx.qml"), os.path.join(cfg, "ui", "frames", "open", "WipeFx.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/RowsFx.qml"), os.path.join(cfg, "ui", "frames", "open", "RowsFx.qml"))
@@ -354,8 +355,8 @@ SCENARIOS = {
 # Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
 # read an effect's own bindings, so a binding that fails on a missing token would otherwise pass. Add a kind's prefix
 # here once the fixture's st carries every token that kind reads.
-STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_", "scan_", "shimmer_", "print_")
-EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+(Fx\.qml|\.frag).*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot )|(TypeError|ReferenceError|Cannot ).*ui/frames/open/\w+(Fx\.qml|\.frag)|OpenFx\.qml.*does not exist")
+STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_", "scan_", "shimmer_", "print_", "sweep_")
+EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+(Fx\.qml|\.frag|Mask\.qml).*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot )|(TypeError|ReferenceError|Cannot ).*ui/frames/open/\w+(Fx\.qml|\.frag|Mask\.qml)|OpenFx\.qml.*does not exist")
 
 
 def effect_log_errors(name, out):
