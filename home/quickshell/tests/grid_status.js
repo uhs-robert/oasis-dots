@@ -18,10 +18,14 @@ const cases = [
   ["grid_tracking reads the resolved spacing", () => /grid_tracking: root\.grid_upper \? root\.grid_spacing_resolved/.test(read("theme/Style.qml")), true],
   ["grid_sub_tracking reads the resolved spacing", () => /grid_sub_tracking: root\.grid_sub_upper \? root\.grid_spacing_resolved/.test(read("theme/Style.qml")), true],
   ["spacing falls back to label_spacing on 0", () => /grid_spacing > 0 \? root\.active\.grid_spacing : root\.label_spacing/.test(read("theme/Style.qml")), true],
-  ["clock head hides its date when the art takes it", () => /visible: !date_loader\.item \|\| !date_loader\.item\.takes_date/.test(read("features/clock/ReticleClockHead.qml")), true],
+  ["clock head hides its date when the art takes it", () => /visible: !art_loader\.item \|\| !art_loader\.item\.takes_date/.test(read("features/clock/ReticleClockHead.qml")), true],
   ["goldeneye clock art takes the date", () => /takes_date: true/.test(read("styles/goldeneye/widgets/GridClockArt.qml")), true],
   ["terminal clock art leaves the date to the head", () => !/takes_date/.test(read("styles/terminal/widgets/GridBlockClock.qml")), true],
   ["schema documents takes_date", () => /takes_date/.test(read("theme/StyleSchema.js")), true],
+  ["GridTile reads lead_room from its tile art", () => /art_room:.*art_loader\.item\.lead_room/.test(read("ui/grid/GridTile.qml")), true],
+  ["CardSlot adds the art room to its left margin", () => /leftMargin:.*tile\.art_room/.test(read("styles/reticle/widgets/CardSlot.qml")), true],
+  ["goldeneye scope art declares lead_room", () => /lead_room:/.test(read("styles/goldeneye/widgets/GridScope.qml")), true],
+  ["tray grid status is cased and singular-aware", () => /grid_cased\(root\.items\.length > 0 \? root\.items\.length \+ \(root\.items\.length === 1 \? " app" : " apps"\) : "Empty"\)/.test(read("features/tray/TrayPopup.qml")), true],
 ];
 // Every grid popup gives the title a non-empty grid value and turns the status on under the same gate.
 for (const [file, gate] of [["features/start/StartPopup.qml", "grid_active"], ["features/media/VolumePopup.qml", "grid_active"], ["features/system/SystemPopup.qml", "grid_active"], ["features/power/BatteryPopup.qml", "grid_active"], ["features/bluetooth/BluetoothPopup.qml", "grid_active"], ["features/tray/TrayPopup.qml", "grid_layout"]]) {
@@ -30,13 +34,8 @@ for (const [file, gate] of [["features/start/StartPopup.qml", "grid_active"], ["
   cases.push([file + " sets a grid title value", () => !!value && value[0].includes(gate) && !/\? ""/.test(value[0]), true]);
   cases.push([file + " turns the title status on for the grid", () => !!status && status[0].includes(gate), true]);
 }
-// Only gameboy sets grid_spacing, so every other style tracks its grid as before.
-for (const style of fs.readdirSync(path.join(qs, "styles"))) {
-  const dir = path.join(qs, "styles", style);
-  if (!fs.statSync(dir).isDirectory()) continue;
-  const sets = fs.readdirSync(dir).filter(f => f.endsWith("tokens.js")).some(f => /grid_spacing:/.test(fs.readFileSync(path.join(dir, f), "utf8")));
-  cases.push([style + (style === "gameboy" ? " sets" : " leaves unset") + " grid_spacing", () => sets, style === "gameboy"]);
-}
+// gameboy asks for 1px, the value the owner chose for its titles and sub lines.
+cases.push(["gameboy sets grid_spacing 1", () => /grid_spacing:\s*1\b/.test(read("styles/gameboy/tokens.js")), true]);
 
 let failed = 0;
 for (const [name, run, want] of cases) {

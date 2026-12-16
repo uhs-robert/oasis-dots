@@ -17,7 +17,7 @@ Popup {
 
     popup_name: "tray"
     preferred_width: root.grid_layout ? 400 : 300
-    title_value: root.reticle_layout || root.grid_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : ""
+    title_value: root.reticle_layout ? (root.items.length > 0 ? root.items.length + " APPS" : "EMPTY") : root.grid_layout ? Style.grid_cased(root.items.length > 0 ? root.items.length + (root.items.length === 1 ? " app" : " apps") : "Empty") : ""
     title_status: root.reticle_layout || root.grid_layout || root.st.title_status
     footer_override: root.menu_shown ? "j/k move · Enter trigger · 1-9 pick · h back · q close" : root.grid_layout ? "h/j/k/l move · Enter activate · m menu · q close" : ""
     footer_hint: "j/k move · gg/G first/last · Enter open · m/l menu · q close"
