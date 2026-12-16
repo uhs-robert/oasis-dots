@@ -35,6 +35,8 @@ ShellRoot {
         property color shade_2: "transparent"
         // AmberFx draws its line in key_fg.
         property color key_fg: "#f0e68c"
+        // The terminal pane pair, which the cursor_box border reads.
+        property var screen_frame_panes: ({ active: "#81c0ff", inactive: "#536b83" })
     }
 
     // The shipped rows plus two test-only kinds: one that plays in a drawer and one that does not.
@@ -252,6 +254,13 @@ ShellRoot {
         shimmer_scale_zero: { open_effect: "shimmer", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         shimmer_hidden: { open_effect: "shimmer", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         shimmer_key: { open_effect: "shimmer", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped cursor_box kind (290 ms, after the line): the same gates again.
+        cursor_box_runs: { open_effect: "cursor_box", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        cursor_box_drawer: { open_effect: "cursor_box", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        cursor_box_battery: { open_effect: "cursor_box", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        cursor_box_scale_zero: { open_effect: "cursor_box", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        cursor_box_hidden: { open_effect: "cursor_box", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        cursor_box_key: { open_effect: "cursor_box", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]

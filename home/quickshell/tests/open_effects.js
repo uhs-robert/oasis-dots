@@ -370,6 +370,15 @@ t("the shimmer kind is registered after the accent line, plays in drawers, and O
   assert.doesNotMatch(fx, /Animation|Timer/);
 });
 
+t("the cursor_box kind is registered after the accent line, plays in drawers, and terminal sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.cursor_box)), { file: "CursorBoxFx.qml", ms: 290, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*cursor_box: "Cursor box draw"/);
+  assert.match(read("styles/terminal/tokens.js"), /open_effect: "cursor_box"/);
+  const fx = read("ui/frames/open/CursorBoxFx.qml");
+  assert.match(fx, /component Stroke/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt/);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }
