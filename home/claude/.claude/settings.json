@@ -292,7 +292,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$TMUX_PANE\" ] && timeout 1 tmux set -pu -t \"$TMUX_PANE\" @claude_ctx \\; set -pu -t \"$TMUX_PANE\" @claude_ctx_level >/dev/null 2>&1; exit 0"
+            "command": "~/.claude/hooks/clear-context-tag.sh"
           }
         ]
       },

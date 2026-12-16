@@ -6,7 +6,8 @@
 # handoff point (hand off now). Both sit a fixed distance below the budget, not a fraction of it, because the work
 # they make room for has a fixed size: the handoff point leaves 25k for the handoff itself (~20k), which keeps
 # forwarding its agents' reports until the last piece moves, and the wind-down point 40k more, so one in-flight PR
-# cycle (30-45k) can finish. CLAUDE_CONTEXT_WIND_DOWN and CLAUDE_CONTEXT_HANDOFF override either point. The handoff note carries the steps so the
+# cycle (30-45k) can finish. statusline-command.sh uses the same formula and variables for its colours and the tmux tab
+# tag, so change them together. CLAUDE_CONTEXT_WIND_DOWN and CLAUDE_CONTEXT_HANDOFF override either point. The handoff note carries the steps so the
 # session need not load the orchestrator-handoff skill just to start; the sizes in the first note are rough
 # measurements of orchestrator context per kind of piece.
 # The owner can state a different budget in chat: the orchestrator writes the number to <state dir>/<session id>.budget,

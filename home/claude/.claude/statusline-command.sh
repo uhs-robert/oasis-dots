@@ -52,17 +52,18 @@ if jq -e '.enabledPlugins["caveman@caveman"] == true' "$HOME/.claude/settings.js
 fi
 
 # Context used against the model's window. The colour follows the owner's smaller working budget instead, turning at
-# the same fractions of it (235k and 275k of 300k) as the context-budget hook's wind-down and handoff points, since a
-# 1M window's percentage barely moves before them. The budget file wins over the env var, as in hooks/context-budget.sh.
+# the context-budget hook's wind-down and handoff points, since a 1M window's percentage barely moves before them.
+# Budget and points use the hook's formula and variables: keep them in step with hooks/context-budget.sh.
 budget=${CLAUDE_CONTEXT_BUDGET:-300000}
-budget_file="${XDG_RUNTIME_DIR:-/tmp}/claude-context-budget/$session.budget"
+state_dir=${CLAUDE_CONTEXT_STATE_DIR:-${XDG_RUNTIME_DIR:-/tmp}/claude-context-budget}
+budget_file="$state_dir/$session.budget"
 if [ -n "$session" ] && [ -f "$budget_file" ]; then
   file_budget=$(head -c 16 "$budget_file" 2>/dev/null)
   case $file_budget in '' | *[!0-9]*) ;; *) budget=$((10#$file_budget)) ;; esac
 fi
 [ "$budget" -gt 0 ] 2>/dev/null || budget=300000
-handoff=$((budget * 275 / 300))
-wind_down=$((budget * 235 / 300))
+handoff=${CLAUDE_CONTEXT_HANDOFF:-$((budget - 25000))}
+wind_down=${CLAUDE_CONTEXT_WIND_DOWN:-$((handoff - 40000))}
 if [ "${used:-0}" -eq 0 ] && [ -f "$transcript" ]; then
   # Older versions send no context_window: take the latest main-chain response's usage from the transcript.
   used=$(tac "$transcript" | grep -F '"usage"' | grep -v -F '"isSidechain":true' -m1 |
@@ -77,15 +78,21 @@ if [ "${used:-0}" -gt 0 ] 2>/dev/null; then
   context=$(printf '\033[38;5;%sm%sk/%s %s%%\033[0m' "$colour" "$((used / 1000))" "$size" "$((used * 100 / window))")
 fi
 
-# Tab tag: the used tokens and a colour level on this pane's options, drawn by the tab format in .tmux.conf. A pane
-# option, so two Claude panes in one window keep their own values; SessionEnd unsets it. Never lets tmux fail or stall
-# the footer: errors are dropped, the call is a local socket write and timeout caps a stuck server.
+# Tab tag: the used tokens, a colour level and the session id on this pane's options, drawn by the tab format in
+# .tmux.conf. A pane option, so two Claude panes in one window keep their own values. The id lets SessionEnd clear only
+# its own session's tag. tmux redraws every client on any set, so one `if -F` writes only when a value changed. Never
+# lets tmux fail or stall the footer: errors are dropped and timeout caps a stuck server.
 if [ -n "${TMUX_PANE:-}" ] && command -v tmux >/dev/null 2>&1; then
   if [ "${used:-0}" -gt 0 ] 2>/dev/null; then
     if [ "$used" -ge 1000000 ]; then tag="$((used / 1000000))M"; else tag="$((used / 1000))K"; fi
-    timeout 1 tmux set -p -t "$TMUX_PANE" @claude_ctx "$tag" \; set -p -t "$TMUX_PANE" @claude_ctx_level "$level" >/dev/null 2>&1
+    timeout 1 tmux if -F -t "$TMUX_PANE" \
+      "#{&&:#{&&:#{==:#{@claude_ctx},$tag},#{==:#{@claude_ctx_level},$level}},#{==:#{@claude_ctx_sid},$session}}" '' \
+      "set -p -t $TMUX_PANE @claude_ctx $tag ; set -p -t $TMUX_PANE @claude_ctx_level $level ; set -p -t $TMUX_PANE @claude_ctx_sid '$session'" \
+      >/dev/null 2>&1
   else
-    timeout 1 tmux set -pu -t "$TMUX_PANE" @claude_ctx \; set -pu -t "$TMUX_PANE" @claude_ctx_level >/dev/null 2>&1
+    timeout 1 tmux if -F -t "$TMUX_PANE" '#{==:#{@claude_ctx},}' '' \
+      "set -pu -t $TMUX_PANE @claude_ctx ; set -pu -t $TMUX_PANE @claude_ctx_level ; set -pu -t $TMUX_PANE @claude_ctx_sid" \
+      >/dev/null 2>&1
   fi
 fi
 
