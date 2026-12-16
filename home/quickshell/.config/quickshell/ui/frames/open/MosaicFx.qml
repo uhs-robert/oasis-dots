@@ -18,6 +18,9 @@ Item {
     property Item source_item: null
     // The panel grows upward from a bottom bar, so the wave starts at the bottom row.
     property bool rises: false
+    // Part of the host contract (an octagon frame's corner cut and square corners); this effect does not read them.
+    property real cut: 0
+    property var square: null
 
     readonly property int max_tiles: 220
     // 48 px tiles on a popup, 24 px on a short body such as the which-key. A large body gets bigger tiles to stay under the cap.

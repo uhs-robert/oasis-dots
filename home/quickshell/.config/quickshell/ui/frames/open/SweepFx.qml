@@ -19,6 +19,9 @@ Item {
     property Item source_item: null
     // Part of the host contract: the panel grows upward from a bottom bar. Only a directional effect reads it.
     property bool rises: false
+    // Part of the host contract (an octagon frame's corner cut and square corners); this effect does not read them.
+    property real cut: 0
+    property var square: null
 
     // InOutCubic of the host's linear progress: slow, fast, slow.
     readonly property real eased: root.progress < 0.5 ? 4 * root.progress * root.progress * root.progress : 1 - Math.pow(-2 * root.progress + 2, 3) / 2

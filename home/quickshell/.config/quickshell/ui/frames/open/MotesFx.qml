@@ -18,6 +18,9 @@ Item {
     property Item source_item: null
     // Part of the host contract; the haze and the motes always rise.
     property bool rises: false
+    // Part of the host contract (an octagon frame's corner cut and square corners); this effect does not read them.
+    property real cut: 0
+    property var square: null
 
     // OutCubic of the host's linear progress.
     readonly property real eased: 1 - Math.pow(1 - root.progress, 3)

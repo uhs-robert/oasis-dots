@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Shapes
+import "../PanelCuts.js" as Cuts
 
 // A targeting computer locking on: a crosshair and a faint grid appear, four red brackets grow from a centre
 // diamond to the corners and turn yellow, and the content resolves outward from the centre behind two covers in
@@ -18,6 +20,9 @@ Item {
     property Item source_item: null
     // The resolve runs from the centre both ways, so a panel that rises needs nothing different.
     property bool rises: false
+    // An octagon frame's corner cut inside `inset` and the corners that stay square (PanelCuts.js). Every layer stays inside the cut.
+    property real cut: 0
+    property var square: Cuts.none
 
     readonly property color vec_color: root.st ? root.st.accent_color : "white"
     readonly property color acquire_color: root.st ? root.st.selection_brackets : "red"
@@ -27,10 +32,44 @@ Item {
 
     readonly property real grid_cell: 36
     readonly property real bracket_arm: 22
-    readonly property real bracket_edge: 8
+    // A bracket corner sits at least this far in from each side, so it clears the diagonal of a cut corner.
+    readonly property real bracket_edge: Math.max(8, root.cut / 2 + 4)
+    readonly property bool cut_on: root.cut > 0
+    readonly property var corner_cuts: root.square ? ({
+            top_left: root.square.top_left ? 0 : root.cut,
+            top_right: root.square.top_right ? 0 : root.cut,
+            bottom_left: root.square.bottom_left ? 0 : root.cut,
+            bottom_right: root.square.bottom_right ? 0 : root.cut
+        }) : ({ top_left: root.cut, top_right: root.cut, bottom_left: root.cut, bottom_right: root.cut })
 
     function clamp01(v) {
         return Math.max(0, Math.min(1, v));
+    }
+
+    // The octagon of the area (w by h) clipped to the rows from y0 to y1, as a point list.
+    function band_polygon(w, h, y0, y1) {
+        const poly = Cuts.octagon(w, h, 0, root.cut, root.square || Cuts.none);
+        const out = [];
+        // Sutherland-Hodgman against y >= y0, then y <= y1.
+        const clip = (pts, inside, cross) => {
+            const res = [];
+            for (let i = 0; i < pts.length; i++) {
+                const a = pts[i], b = pts[(i + 1) % pts.length];
+                if (inside(a)) res.push(a);
+                if (inside(a) !== inside(b)) res.push(cross(a, b));
+            }
+            return res;
+        };
+        const at_y = y => (a, b) => [a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y];
+        let pts = poly.slice(0, poly.length - 1);
+        pts = clip(pts, p => p[1] >= y0, at_y(y0));
+        pts = clip(pts, p => p[1] <= y1, at_y(y1));
+        return pts.map(p => Qt.point(p[0], p[1]));
+    }
+
+    // How far the cut corners reach in at distance d from the top (or left) edge, for the two ends of a line.
+    function reach(c_start, c_end, d, length) {
+        return Math.max(0, c_start - d, c_end - (length - d));
     }
 
     function ease_out(v) {
@@ -62,7 +101,7 @@ Item {
             width: parent.width
             height: h
             color: root.cover_color
-            visible: h > 0
+            visible: h > 0 && !root.cut_on
             topLeftRadius: root.top_left_radius
             topRightRadius: root.top_right_radius
         }
@@ -72,9 +111,26 @@ Item {
             width: parent.width
             height: area.height - top_edge
             color: root.cover_color
-            visible: height > 0
+            visible: height > 0 && !root.cut_on
             bottomLeftRadius: root.bottom_left_radius
             bottomRightRadius: root.bottom_right_radius
+        }
+
+        // The same two covers, shaped to the octagon where the frame has cut corners.
+        Shape {
+            anchors.fill: parent
+            visible: root.cut_on
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillColor: root.cover_color
+                PathPolyline { path: root.band_polygon(area.width, area.height, -1, Math.ceil((area.height - area.band_height) / 2)) }
+            }
+            ShapePath {
+                strokeWidth: -1
+                fillColor: root.cover_color
+                PathPolyline { path: root.band_polygon(area.width, area.height, Math.floor((area.height + area.band_height) / 2), area.height + 1) }
+            }
         }
 
         Item {
@@ -87,8 +143,11 @@ Item {
                 Rectangle {
                     required property int index
                     x: Math.round(area.cx % root.grid_cell + index * root.grid_cell)
+                    readonly property real trim_top: root.reach(root.corner_cuts.top_left, root.corner_cuts.top_right, x, area.width)
+                    readonly property real trim_bottom: root.reach(root.corner_cuts.bottom_left, root.corner_cuts.bottom_right, x, area.width)
+                    y: trim_top
                     width: 1
-                    height: area.height
+                    height: Math.max(0, area.height - trim_top - trim_bottom)
                     color: root.vec_color
                     visible: x < area.width
                 }
@@ -98,7 +157,10 @@ Item {
                 Rectangle {
                     required property int index
                     y: Math.round(area.cy % root.grid_cell + index * root.grid_cell)
-                    width: area.width
+                    readonly property real trim_left: root.reach(root.corner_cuts.top_left, root.corner_cuts.bottom_left, y, area.height)
+                    readonly property real trim_right: root.reach(root.corner_cuts.top_right, root.corner_cuts.bottom_right, y, area.height)
+                    x: trim_left
+                    width: Math.max(0, area.width - trim_left - trim_right)
                     height: 1
                     color: root.vec_color
                     visible: y < area.height
