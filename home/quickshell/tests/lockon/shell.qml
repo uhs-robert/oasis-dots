@@ -6,6 +6,7 @@ import qs.core
 import "features/popups/frames"
 import "ui/frames"
 import "ui/frames/OpenEffects.js" as OpenEffects
+import "ui/frames/PanelCuts.js" as Cuts
 
 // Harness shell for run.py: plays the scenario named by $SCENARIO against the real features/popups/frames/LockOn.qml
 // and the real ui/frames/OpenFx.qml host, in the same tree layout (run.py copies them in). The only effect it loads is
@@ -85,6 +86,9 @@ ShellRoot {
         running: lockon.fx_running
         visible: lockon.shown
         border_width: 1
+        cut: root.plan.cut === undefined ? 0 : root.plan.cut
+        square: root.plan.square === undefined ? Cuts.none : root.plan.square
+        rises: root.plan.rises === true
         width: 354
         height: 500
     }
@@ -227,6 +231,9 @@ ShellRoot {
         vector_scale_zero: { open_effect: "vector", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         vector_hidden: { open_effect: "vector", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         vector_key: { open_effect: "vector", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The octagon path: a cut, square bar-side corners, a rising panel and an inset deeper than the cut.
+        vector_cut: { open_effect: "vector", cut: -4, inset: 12, rises: true, square: { top_left: true, top_right: true, bottom_left: false, bottom_right: false }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        vector_cut_flat: { open_effect: "vector", cut: 12, square: { top_left: false, top_right: false, bottom_left: true, bottom_right: true }, actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]

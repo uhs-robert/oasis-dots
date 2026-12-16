@@ -302,6 +302,8 @@ SCENARIOS = {
     "vector_scale_zero": judge_fx_rests([50, 300]),
     "vector_hidden": judge_fx_rests([50, 300]),
     "vector_key": judge_fx_out(60, [150, 500]),
+    "vector_cut": judge_fx_runs_at(20, 140, 450),
+    "vector_cut_flat": judge_fx_runs_at(20, 140, 450),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
