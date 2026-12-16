@@ -4,7 +4,7 @@ import "../PanelCuts.js" as Cuts
 
 // A targeting computer locking on: a crosshair and a faint grid appear, four red brackets grow from a centre
 // diamond to the corners and turn yellow, and the content resolves outward from the centre behind two covers in
-// the frame colour. Plain Rectangles, no shader: every piece reads the one progress value.
+// the frame colour. Rectangles and polygon Shapes, no shader: every piece reads the one progress value.
 Item {
     id: root
 

@@ -211,7 +211,7 @@ t("the host binds each corner radius to the effect, and the frame passes the fou
   assert.match(host, /property: "square"; value: root\.square/, "the host binds the square corners");
   const open_fx = frame.slice(frame.indexOf("OpenFx {"));
   assert.match(open_fx, /\n\s+square: root\.square\n/, "the frame passes its square corners to the host");
-  assert.match(open_fx, /cut: Math\.max\(0, \(root\.drawer \? root\.drawer_cut : root\.st\.frame_octagon\) - 2 \*/, "the frame passes the octagon cut less the offset on both axes");
+  assert.match(open_fx, /cut: Math\.max\(0, \(root\.drawer \? root\.drawer_cut : root\.st\.frame_octagon \+ 1\.5 \* Math\.SQRT2\) - 2 \*/, "the frame passes the octagon cut plus its diagonal edge, less the offset on both axes");
   assert.doesNotMatch(frame, /Math\.max\(root\.inner_top_left_radius/, "no uniform max radius");
 });
 
