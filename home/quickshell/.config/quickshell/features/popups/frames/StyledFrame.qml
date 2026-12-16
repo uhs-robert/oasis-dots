@@ -281,7 +281,8 @@ Item {
         bottom_left_radius: Math.max(0, root.inner_bottom_left_radius - step)
         bottom_right_radius: Math.max(0, root.inner_bottom_right_radius - step)
         // The octagon's diagonal moves in by the same amount on both axes, so the cut shrinks by twice the offset.
-        cut: Math.max(0, (root.drawer ? root.drawer_cut : root.st.frame_octagon) - 2 * (step + (root.drawer ? 0 : root.st.frame_border_width)))
+        // OctagonFrame draws its 1.5 px diagonal edge inside the cut, so the area's cut starts that far in along the diagonal (1.5 * sqrt 2).
+        cut: Math.max(0, (root.drawer ? root.drawer_cut : root.st.frame_octagon + 1.5 * Math.SQRT2) - 2 * (step + (root.drawer ? 0 : root.st.frame_border_width)))
         square: root.square
     }
 }
