@@ -188,6 +188,13 @@ ShellRoot {
         sync_scale_zero: { open_effect: "sync", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         sync_hidden: { open_effect: "sync", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         sync_key: { open_effect: "sync", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped settle kind (280 ms, after the line): the same gates again.
+        settle_runs: { open_effect: "settle", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        settle_drawer: { open_effect: "settle", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        settle_battery: { open_effect: "settle", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        settle_scale_zero: { open_effect: "settle", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        settle_hidden: { open_effect: "settle", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        settle_key: { open_effect: "settle", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
