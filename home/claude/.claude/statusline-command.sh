@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2154 # cwd, thinking and agent are assigned by the eval below
+# shellcheck disable=SC2154 # cwd, session, thinking and agent are assigned by the eval below
 input=$(cat)
 
 eval "$(printf '%s' "$input" | jq -r '
   @sh "cwd=\(.cwd // "")",
+  @sh "session=\(.session_id // "")",
   @sh "name=\(.session_name // "")",
   @sh "agent=\(.agent.name // "")",
   @sh "model=\(.model.display_name // "")",
@@ -51,11 +52,17 @@ if jq -e '.enabledPlugins["caveman@caveman"] == true' "$HOME/.claude/settings.js
 fi
 
 # Context used against the model's window. The colour follows the owner's smaller working budget instead, turning at
-# the context-budget hook's wind-down and handoff points, since a 1M window's percentage barely moves before them.
-# Keep these defaults in step with hooks/context-budget.sh.
+# the same fractions of it (235k and 275k of 300k) as the context-budget hook's wind-down and handoff points, since a
+# 1M window's percentage barely moves before them. The budget file wins over the env var, as in hooks/context-budget.sh.
 budget=${CLAUDE_CONTEXT_BUDGET:-300000}
-handoff=${CLAUDE_CONTEXT_HANDOFF:-$((budget - 25000))}
-wind_down=${CLAUDE_CONTEXT_WIND_DOWN:-$((handoff - 40000))}
+budget_file="${XDG_RUNTIME_DIR:-/tmp}/claude-context-budget/$session.budget"
+if [ -n "$session" ] && [ -f "$budget_file" ]; then
+  file_budget=$(head -c 16 "$budget_file" 2>/dev/null)
+  case $file_budget in '' | *[!0-9]*) ;; *) budget=$((10#$file_budget)) ;; esac
+fi
+[ "$budget" -gt 0 ] 2>/dev/null || budget=300000
+handoff=$((budget * 275 / 300))
+wind_down=$((budget * 235 / 300))
 if [ "${used:-0}" -eq 0 ] && [ -f "$transcript" ]; then
   # Older versions send no context_window: take the latest main-chain response's usage from the transcript.
   used=$(tac "$transcript" | grep -F '"usage"' | grep -v -F '"isSidechain":true' -m1 |
@@ -63,11 +70,23 @@ if [ "${used:-0}" -eq 0 ] && [ -f "$transcript" ]; then
 fi
 context=""
 if [ "${used:-0}" -gt 0 ] 2>/dev/null; then
-  colour=114
-  [ "$used" -ge "$wind_down" ] && colour=179
-  [ "$used" -ge "$handoff" ] && colour=167
+  colour=114 level=green
+  [ "$used" -ge "$wind_down" ] && colour=179 level=yellow
+  [ "$used" -ge "$handoff" ] && colour=167 level=red
   if [ "$window" -ge 1000000 ]; then size="$((window / 1000000))M"; else size="$((window / 1000))k"; fi
   context=$(printf '\033[38;5;%sm%sk/%s %s%%\033[0m' "$colour" "$((used / 1000))" "$size" "$((used * 100 / window))")
+fi
+
+# Tab tag: the used tokens and a colour level on this pane's options, drawn by the tab format in .tmux.conf. A pane
+# option, so two Claude panes in one window keep their own values; SessionEnd unsets it. Never lets tmux fail or stall
+# the footer: errors are dropped, the call is a local socket write and timeout caps a stuck server.
+if [ -n "${TMUX_PANE:-}" ] && command -v tmux >/dev/null 2>&1; then
+  if [ "${used:-0}" -gt 0 ] 2>/dev/null; then
+    if [ "$used" -ge 1000000 ]; then tag="$((used / 1000000))M"; else tag="$((used / 1000))K"; fi
+    timeout 1 tmux set -p -t "$TMUX_PANE" @claude_ctx "$tag" \; set -p -t "$TMUX_PANE" @claude_ctx_level "$level" >/dev/null 2>&1
+  else
+    timeout 1 tmux set -pu -t "$TMUX_PANE" @claude_ctx \; set -pu -t "$TMUX_PANE" @claude_ctx_level >/dev/null 2>&1
+  fi
 fi
 
 sep=" \033[38;5;240m·\033[0m "

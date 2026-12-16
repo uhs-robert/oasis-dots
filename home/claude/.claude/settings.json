@@ -292,6 +292,14 @@
         "hooks": [
           {
             "type": "command",
+            "command": "[ -n \"$TMUX_PANE\" ] && timeout 1 tmux set -pu -t \"$TMUX_PANE\" @claude_ctx \\; set -pu -t \"$TMUX_PANE\" @claude_ctx_level >/dev/null 2>&1; exit 0"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "~/.claude/hooks/name-tmux-window.sh end",
             "timeout": 5
           }
