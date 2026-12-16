@@ -51,6 +51,7 @@ def run_qs(scenario, root_dir):
     for name in ("SyncFx.qml", "sync.frag.qsb"):
         shutil.copy(os.path.join(QS, "ui/frames/open", name), os.path.join(cfg, "ui", "frames", "open", name))
     shutil.copy(os.path.join(QS, "ui/frames/open/SettleFx.qml"), os.path.join(cfg, "ui", "frames", "open", "SettleFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/FloatFx.qml"), os.path.join(cfg, "ui", "frames", "open", "FloatFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -288,6 +289,12 @@ SCENARIOS = {
     "settle_scale_zero": judge_fx_rests([50, 300]),
     "settle_hidden": judge_fx_rests([50, 300]),
     "settle_key": judge_fx_out(60, [150, 500]),
+    "float_runs": judge_fx_runs_at(20, 140, 450),
+    "float_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "float_battery": judge_fx_rests([100, 300]),
+    "float_scale_zero": judge_fx_rests([50, 300]),
+    "float_hidden": judge_fx_rests([50, 300]),
+    "float_key": judge_fx_out(60, [150, 500]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
