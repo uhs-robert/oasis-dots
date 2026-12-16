@@ -34,7 +34,7 @@ Item {
     readonly property real row_h: 18
     readonly property real cursor_w: 8
     readonly property real cursor_h: root.row_h - 3
-    // print_plan.frag walks at most this many rows; a taller area leaves the rows below it unplayed.
+    // print_plan.frag walks at most this many rows; the rows below that reuse the last played row's cover.
     readonly property int max_rows: 128
     readonly property int rows: Math.max(0, Math.min(root.max_rows, Math.ceil(area.height / root.row_h)))
     // The intermediate textures are never empty, so an area with no rows still builds valid sources.

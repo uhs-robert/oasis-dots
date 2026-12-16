@@ -46,7 +46,7 @@ void main() {
         float ord = floor(t.b * 255.0 + 0.5);
         float wiped = clamp((progress - ord / max(1.0, count - 1.0) * stagger) / row_span, 0.0, 1.0);
         // One pixel of soft edge; a finished row has no cover left.
-        float c = wiped >= 1.0 ? 0.0 : clamp(p.x - edge * wiped + 0.5, 0.0, 1.0);
+        float c = wiped >= 1.0 ? 0.0 : (wiped <= 0.0 ? 1.0 : clamp(p.x - edge * wiped + 0.5, 0.0, 1.0));
         out_px = cover_color * c;
     }
 
