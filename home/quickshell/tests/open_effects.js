@@ -304,6 +304,14 @@ t("the settle kind is registered after the accent line, plays in drawers, and Mo
   assert.doesNotMatch(fx, /fragmentShader|Animation|Timer/);
 });
 
+t("the float kind is registered after the accent line, plays in drawers, and Neovim sets it", () => {
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(O.rows.float)), { file: "FloatFx.qml", ms: 280, drawer: true, at_open: false });
+  assert.match(style, /open_effect: \{[^}]*float: "Float open"/);
+  assert.match(read("styles/neovim/tokens.js"), /open_effect: "float"/);
+  const fx = read("ui/frames/open/FloatFx.qml");
+  assert.match(fx, /Repeater/);
+  assert.doesNotMatch(fx, /ShaderEffect|Animation|Timer|sqrt|\.r\b/);});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

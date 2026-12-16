@@ -211,6 +211,13 @@ ShellRoot {
         settle_scale_zero: { open_effect: "settle", with_source: true, inset: 12, anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         settle_hidden: { open_effect: "settle", with_source: true, inset: 12, hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         settle_key: { open_effect: "settle", with_source: true, inset: 12, actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped float kind (280 ms, after the line): the same gates again.
+        float_runs: { open_effect: "float", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        float_drawer: { open_effect: "float", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        float_battery: { open_effect: "float", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        float_scale_zero: { open_effect: "float", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        float_hidden: { open_effect: "float", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        float_key: { open_effect: "float", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]

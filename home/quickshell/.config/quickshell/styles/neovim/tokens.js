@@ -5,6 +5,7 @@ function overrides(t, ctx) {
     const float_border = Qt.tint(t.bg_mantle, Qt.alpha(t.theme_primary, 0.6));
     return {
         workspace_art: "buffers",
+        open_effect: "float",
         weather_header: "lsp",
         keeptabs_layout: "lsp",
         card_layout: "notify",
