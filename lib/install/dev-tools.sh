@@ -70,6 +70,29 @@ install_devtool_coderabbit() {
   success "coderabbit installed, run: coderabbit auth login"
 }
 
+# gh-dash is a gh extension, not a package, and `gh extension install` needs a logged-in gh. A fresh machine is
+# usually not logged in yet during install, so that case prints the two commands instead of failing the install.
+install_devtool_gh_dash() {
+  if ! command -v gh &>/dev/null; then
+    warn "gh-dash needs the GitHub CLI (gh), skipping"
+    return 1
+  fi
+  if [[ $(gh extension list 2>/dev/null) == *dlvhdr/gh-dash* ]]; then
+    warn "gh-dash already present, skipping"
+    return
+  fi
+  if ! gh auth status &>/dev/null; then
+    warn "gh is not logged in, run: gh auth login && gh extension install dlvhdr/gh-dash"
+    return
+  fi
+  info "Installing gh-dash..."
+  if ! gh extension install dlvhdr/gh-dash; then
+    warn "gh-dash install failed"
+    return 1
+  fi
+  success "gh-dash installed, open it with: gh dash"
+}
+
 # Presents an fzf picker of optional runtimes and dispatches to the right installer.
 install_dev_tools() {
   echo ""
@@ -90,6 +113,7 @@ install_dev_tools() {
     go) install_devtool_go ;;
     deno) install_devtool_deno ;;
     coderabbit) install_devtool_coderabbit ;;
+    gh-dash) install_devtool_gh_dash ;;
     *) warn "Unknown dev tool: $tool, skipping" ;;
     esac
   done
