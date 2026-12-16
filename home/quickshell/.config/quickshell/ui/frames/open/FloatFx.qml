@@ -69,15 +69,23 @@ Item {
                 bottomRightRadius: last_row ? root.bottom_right_radius : 0
             }
         }
+    }
 
-        // A Rectangle border takes one radius, so a float with unequal corners gets the largest.
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            radius: Math.max(root.top_left_radius, root.top_right_radius, root.bottom_left_radius, root.bottom_right_radius)
-            border.width: 1
-            border.color: Qt.tint(root.rest_border, Qt.alpha(root.hot_border, 1 - root.cool))
-            visible: root.progress > 0 && root.progress < 1
-        }
+    // The cooling border is drawn over the frame's own border, which lies just outside this item's area: the host
+    // insets the area by the border width. Each corner keeps its own radius, so a corner that is square stays square.
+    Rectangle {
+        readonly property real grow: (root.st ? root.st.frame_border_width : 1) + root.inset
+        x: area.x - grow
+        y: area.y - grow
+        width: area.width + 2 * grow
+        height: area.height + 2 * grow
+        color: "transparent"
+        topLeftRadius: root.top_left_radius > 0 ? root.top_left_radius + grow : 0
+        topRightRadius: root.top_right_radius > 0 ? root.top_right_radius + grow : 0
+        bottomLeftRadius: root.bottom_left_radius > 0 ? root.bottom_left_radius + grow : 0
+        bottomRightRadius: root.bottom_right_radius > 0 ? root.bottom_right_radius + grow : 0
+        border.width: Math.max(1, root.st ? root.st.frame_border_width : 1)
+        border.color: Qt.tint(root.rest_border, Qt.alpha(root.hot_border, 1 - root.cool))
+        visible: root.progress > 0 && root.progress < 1
     }
 }
