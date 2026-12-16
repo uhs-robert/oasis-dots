@@ -685,5 +685,8 @@ const lock_load = data => { const r = lock_root(); run_fn("load_lock", r, data);
 expect(lock_load({ lock_style: "peak" }).lock_style === "reticle" && lock_load({ lock_style: "peak" }).saves === 1, "a saved peak lock style was not renamed and written back");
 expect(lock_load({ lock_style: "reticle" }).saves === 0 && lock_load({}).lock_style === "follow" && lock_load({}).saves === 0, "an unchanged lock file was rewritten");
 
+// Island.qml's outline_inner is [] for a moment after a switch to an outlined shape.
+expect(JSON.stringify(plain(O.span_at([], 10))) === "[0,0]", "span_at gave a span for an empty inner path");
+
 if (failed) process.exit(1);
 console.log("island shapes: " + (cases.length + shapes.length * 3 + strip_kits.length + 1 + frame_checks + end_checks + pane_checks) + " checks passed");

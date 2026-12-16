@@ -52,7 +52,7 @@ Rectangle {
         }
         case "nes_black": return { top: "#161616", bottom: "#161616", edge: "#6a6a6a", hi: "transparent", round: 0, fg: Qt.tint("#c8102e", Qt.alpha(Theme.red, 0.45)), text_dy: -1 };
         }
-        return { top: "transparent", bottom: "transparent", edge: "transparent", hi: "transparent", round: 0, fg: "transparent" };
+        return { top: "transparent", bottom: "transparent", edge: "transparent", hi: "transparent", round: 0, fg: "transparent", text_dy: 0 };
     }
 
     implicitWidth: root.bare ? key_text.implicitWidth + (root.boxed ? 8 : 0) : root.pad ? pad_loader.implicitWidth : root.ps_circle ? implicitHeight : Math.max(implicitHeight, key_text.implicitWidth + KeyHints.cap_pad_w(root.st) + root.ring_width * 2)
