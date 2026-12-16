@@ -242,6 +242,8 @@ ShellRoot {
         scan_battery: { open_effect: "scan", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
         scan_scale_zero: { open_effect: "scan", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         scan_hidden: { open_effect: "scan", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        // A cut frame: the host must hand the cut to the effect, or the cover masks to round corners over the chamfer tips.
+        scan_cut: { open_effect: "scan", drawer: true, cut: 12, square: { top_left: true, top_right: true, bottom_left: false, bottom_right: false }, actions: [[0, "start"]], sample: [140, 450], end: 500 },
         scan_key: { open_effect: "scan", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
@@ -298,7 +300,7 @@ ShellRoot {
             required property var modelData
             interval: modelData
             running: true
-            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
+            onTriggered: root.samples = root.samples.concat([{ t: modelData, lockon: lockon.lockon, content: lockon.lockon_content, running: lockon.running, open: lockon.open_progress, fx_running: lockon.fx_running, host_active: host.active, item: host.item !== null, item_progress: host.item ? host.item.progress : -1, item_st: host.item ? host.item.st === st : false, item_cut: host.item && host.item.cut !== undefined ? host.item.cut : -99, scan: root.named_geometry(host.item, ["scan_glow", "scan_edge"]), level: host.item && host.item.level !== undefined ? host.item.level : -1, crop: host.item && host.item.crop !== undefined ? [host.item.crop.x, host.item.crop.y, host.item.crop.width, host.item.crop.height] : null }])
         }
     }
 
