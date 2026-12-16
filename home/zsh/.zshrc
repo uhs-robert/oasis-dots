@@ -155,13 +155,16 @@ unsetopt BEEP
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 # Vim-style modes. Pickers start in INSERT so typing works at once. The normal keys start
 # unbound (start:unbind) and are rebound only after esc, so they never eat query text.
-_fzf_normal_keys='j,k,g,G,i,/,q,ctrl-d,ctrl-u'
+# The query stays visible in both modes. fzf has no word-end action, so e is forward-word.
+_fzf_normal_keys='j,k,g,G,q,ctrl-d,ctrl-u,i,/,I,a,A,C,S,0,$,w,b,e,h,l,x,D'
 # Blocks use ANSI palette indices, so the terminal theme sets the shades. They follow the oasis
 # lualine theme in neovim (insert = string/rose = red 41, normal = primary = blue 44).
 _fzf_label_insert=$'\e[1;30;41m INSERT \e[0m'
 _fzf_label_normal=$'\e[1;30;44m NORMAL \e[0m'
-export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview 'bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview --bind='start:unbind($_fzf_normal_keys)' --bind='esc:hide-input+change-border-label($_fzf_label_normal)+rebind($_fzf_normal_keys)' --bind='i,/:show-input+change-border-label($_fzf_label_insert)+unbind($_fzf_normal_keys)' --bind='j:down,k:up,g:first,G:last,ctrl-d:half-page-down,ctrl-u:half-page-up,q:abort'"
-unset _fzf_normal_keys _fzf_label_insert _fzf_label_normal
+_fzf_to_insert="change-border-label($_fzf_label_insert)+unbind($_fzf_normal_keys)"
+_fzf_normal_binds='j:down,k:up,g:first,G:last,ctrl-d:half-page-down,ctrl-u:half-page-up,q:abort,0:beginning-of-line,$:end-of-line,w:forward-word,b:backward-word,e:forward-word,h:backward-char,l:forward-char,x:delete-char,D:kill-line'
+export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview 'bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview --bind='start:unbind($_fzf_normal_keys)' --bind='esc:change-border-label($_fzf_label_normal)+rebind($_fzf_normal_keys)' --bind='i,/:$_fzf_to_insert' --bind='I:beginning-of-line+$_fzf_to_insert' --bind='a:forward-char+$_fzf_to_insert' --bind='A:end-of-line+$_fzf_to_insert' --bind='C:kill-line+$_fzf_to_insert' --bind='S:clear-query+$_fzf_to_insert' --bind='$_fzf_normal_binds'"
+unset _fzf_normal_keys _fzf_label_insert _fzf_label_normal _fzf_to_insert _fzf_normal_binds
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 f(){ local file; file="$(fzf)" && [[ -n $file ]] && "${EDITOR:-nvim}" -- "$file"; }
 
