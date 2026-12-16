@@ -153,50 +153,76 @@ unsetopt BEEP
 
 # Install fzf if available
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
-# Vim-style modes. Pickers start in INSERT so typing works at once. The normal keys start
-# unbound (start:unbind) and are rebound only after esc, so they never eat query text.
-# The query stays visible in all modes. fzf has no word-end action, so e is forward-word.
+# Vim-style modes. Pickers start in INSERT so typing works at once. Every mode key starts
+# unbound (start:unbind) and is rebound only after esc, so none eats query text in INSERT.
+# Outside INSERT the query stays visible, so every printable key without a mode action is bound
+# to ignore. Else it would type into the query. The ignore set leaves out ( ) , : ' " \ and `
+# because they break the bind syntax, and ~ because it delimits the transform scripts. fzf has no word-end action, so e is forward-word.
 # Blocks use ANSI palette indices, so the terminal theme sets the shades. They follow the oasis
 # lualine theme in neovim (insert = string/rose = red 41, normal = primary = blue 44).
 _fzf_label_insert=$'\e[1;30;41m INSERT \e[0m'
 _fzf_label_normal=$'\e[1;30;44m NORMAL \e[0m'
-_fzf_label_visual=$'\e[1;30;43m VISUAL \e[0m'
-# j and k mark the row they move to while the label says VISUAL. fzf cannot rebind a key to a new
-# action, so they test $FZF_BORDER_LABEL. VISUAL drops the insert keys until esc rebinds them.
-# select and toggle do nothing in a picker without --multi, so v and space are harmless there.
-_fzf_test_visual='[ "${FZF_BORDER_LABEL#*VISUAL}" != "$FZF_BORDER_LABEL" ]'
-# Fills $reply with the binds for the key list in $1. fzf-tab keeps "/" for its continuous
-# trigger, so its list leaves "/" out and gets no "/" bind. fzf-tab joins the binds with commas,
-# so transform uses its parenthesized form.
+# VISUAL carries its anchor row as digits drawn yellow on yellow (invisible). j and k read it
+# back from $FZF_BORDER_LABEL, because fzf has no variable that survives between actions.
+_fzf_visual_fmt='\033[1;30;43m VISUAL \033[33;43m%s\033[0m'
+_fzf_in_visual='[ "${FZF_BORDER_LABEL#*VISUAL}" != "$FZF_BORDER_LABEL" ]'
+# ctrl-d and ctrl-u keep their INSERT meaning (delete-char/eof, unix-line-discard), because
+# unbind would leave them dead. They are never unbound and pick their action by label instead.
+_fzf_in_insert='[ "${FZF_BORDER_LABEL#*INSERT}" != "$FZF_BORDER_LABEL" ]'
+# j and k follow vim ranges: moving away from the anchor marks the row, moving back toward it
+# unmarks the row left, and passing the anchor starts the range on the other side. The cursor
+# row is always marked. down is +1 because every picker here uses --layout=reverse.
+_fzf_step_script='if ! @VIS@; then echo $DIR; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; n=`expr $p + $D`; if [ $n -lt 1 ] || [ $n -gt $FZF_MATCH_COUNT ]; then echo $DIR; exit; fi; away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then echo $DIR+select; else echo deselect+$DIR; fi'
+# v toggles VISUAL. Entering marks the anchor row. Leaving keeps every mark.
+_fzf_normal_fmt='\033[1;30;44m NORMAL \033[0m'
+_fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"select+change-border-label(\`printf '$_fzf_visual_fmt' \$FZF_POS\`)\"; fi"
+# Fills $reply with the binds for picker kind $1: default (all keys) or tab. fzf-tab keeps "/"
+# for its continuous trigger, so its key list leaves "/" out. fzf-tab joins the binds with
+# commas. The transforms use ~...~ because their text holds parentheses.
 _fzf_vim_binds() {
-  local nk=$1 slash= to_insert="change-border-label($_fzf_label_insert)+unbind($1)"
-  [[ $nk == *,/ ]] && slash=,/
+  local chars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#%&*+-./;<=>?@[]^_{|}$'
+  local mode_keys='jkgGq0$wbehlxDiIaACSv' c nk to_insert guard
+  local -a ign_keys
+  [[ $1 == default ]] && mode_keys+=/
+  for c in ${(s::)chars}; do
+    [[ $mode_keys == *"$c"* ]] && continue
+    [[ $1 == tab && $c == / ]] && continue
+    ign_keys+=($c)
+  done
+  nk=${(j:,:)${(s::)mode_keys}},${(j:,:)ign_keys},space
+  to_insert="change-border-label($_fzf_label_insert)+unbind($nk)"
+  # In VISUAL the insert keys do nothing. Elsewhere they edit, then switch to INSERT.
+  guard() { echo "${1}:transform~if $_fzf_in_visual; then echo ignore; else echo \"$2$to_insert\"; fi~" }
   reply=(
+    # A caller's own --bind start:... replaces this, so its pickers keep the mode keys live.
     "start:unbind($nk)"
     "esc:change-border-label($_fzf_label_normal)+rebind($nk)"
-    "i:$to_insert"
-    "I:beginning-of-line+$to_insert" "a:forward-char+$to_insert" "A:end-of-line+$to_insert"
-    "C:kill-line+$to_insert" "S:clear-query+$to_insert"
-    "v:select+change-border-label($_fzf_label_visual)+unbind(i,I,a,A,C,S,v$slash)"
+    "${(j:,:)ign_keys}:ignore"
+    "$(guard i '')" "$(guard I beginning-of-line+)" "$(guard a forward-char+)"
+    "$(guard A end-of-line+)" "$(guard C kill-line+)" "$(guard S clear-query+)"
+    "v:transform~${_fzf_v_script//@VIS@/$_fzf_in_visual}~"
     'space:toggle'
-    'g:first' 'G:last' 'ctrl-d:half-page-down' 'ctrl-u:half-page-up' 'q:abort'
+    'g:first' 'G:last' 'q:abort'
+    "ctrl-d:transform~if $_fzf_in_insert; then echo delete-char/eof; else echo half-page-down; fi~"
+    "ctrl-u:transform~if $_fzf_in_insert; then echo unix-line-discard; else echo half-page-up; fi~"
     '0:beginning-of-line' '$:end-of-line' 'w:forward-word' 'b:backward-word' 'e:forward-word'
     'h:backward-char' 'l:forward-char' 'x:delete-char' 'D:kill-line'
-    "j:transform($_fzf_test_visual && echo down+select || echo down)"
-    "k:transform($_fzf_test_visual && echo up+select || echo up)"
+    "j:transform~D=1 DIR=down; ${_fzf_step_script//@VIS@/$_fzf_in_visual}~"
+    "k:transform~D=-1 DIR=up; ${_fzf_step_script//@VIS@/$_fzf_in_visual}~"
   )
-  [[ -n $slash ]] && reply+=("/:$to_insert")
+  [[ $1 == default ]] && reply+=("$(guard / '')")
 }
-_fzf_vim_keys='j,k,g,G,q,ctrl-d,ctrl-u,i,I,a,A,C,S,0,$,w,b,e,h,l,x,D,v,space'
-_fzf_vim_binds "$_fzf_vim_keys,/"
+_fzf_vim_binds default
 _fzf_default_binds=()
-for _fzf_b in $reply; do _fzf_default_binds+=("--bind='$_fzf_b'"); done
-_fzf_vim_binds "$_fzf_vim_keys"
+for _fzf_b in $reply; do _fzf_default_binds+=("--bind=${(qq)_fzf_b}"); done
+_fzf_vim_binds tab
 zstyle ':fzf-tab:*' fzf-flags --border --border-label-pos=2 --border-label=$_fzf_label_insert
 zstyle ':fzf-tab:*' fzf-bindings $reply
+# The border takes two rows. Without the extra pad fzf-tab hides the last two candidates.
+zstyle ':fzf-tab:*' fzf-pad 4
 export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview '[ -f {} ] && { bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}; }' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview $_fzf_default_binds"
-unset _fzf_vim_keys _fzf_default_binds _fzf_b _fzf_label_insert _fzf_label_normal _fzf_label_visual _fzf_test_visual reply
-unfunction _fzf_vim_binds
+unset _fzf_default_binds _fzf_b _fzf_label_insert _fzf_label_normal _fzf_visual_fmt _fzf_normal_fmt _fzf_in_visual _fzf_in_insert _fzf_step_script _fzf_v_script reply
+unfunction _fzf_vim_binds guard
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 f(){ local file; file="$(fzf)" && [[ -n $file ]] && "${EDITOR:-nvim}" -- "$file"; }
 
