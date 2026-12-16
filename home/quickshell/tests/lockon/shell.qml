@@ -159,6 +159,13 @@ ShellRoot {
         mosaic_scale_zero: { open_effect: "mosaic", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         mosaic_hidden: { open_effect: "mosaic", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
         mosaic_key: { open_effect: "mosaic", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
+        // The shipped band kind (280 ms, after the line): the same gates again.
+        band_runs: { open_effect: "band", actions: [[0, "start"]], sample: [20, 140, 450], end: 500 },
+        band_drawer: { open_effect: "band", drawer: true, actions: [[0, "start"]], sample: [140, 450], end: 500 },
+        band_battery: { open_effect: "band", actions: [[0, "lose_ac"], [50, "start"]], sample: [100, 300], end: 350 },
+        band_scale_zero: { open_effect: "band", anim_scale: 0, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        band_hidden: { open_effect: "band", hidden: true, actions: [[0, "start"]], sample: [50, 300], end: 350 },
+        band_key: { open_effect: "band", actions: [[0, "start"], [100, "finish"]], sample: [60, 150, 500], end: 550 },
         fx_drawer_appears: { open_effect: "probe_flat", actions: [[0, "start"], [100, "drawer_on"]], sample: [60, 150, 500], end: 550 }
     })
     readonly property var plan: root.plans[root.scenario]
