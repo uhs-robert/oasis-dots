@@ -168,13 +168,15 @@ _fzf_in_visual='[ "${FZF_BORDER_LABEL#*VISUAL}" != "$FZF_BORDER_LABEL" ]'
 # ctrl-d and ctrl-u keep their INSERT meaning (delete-char/eof, unix-line-discard), because
 # unbind would leave them dead. They are never unbound and pick their action by label instead.
 _fzf_in_insert='[ "${FZF_BORDER_LABEL#*INSERT}" != "$FZF_BORDER_LABEL" ]'
-# j and k follow vim ranges: moving away from the anchor marks the row, moving back toward it
-# unmarks the row left, and passing the anchor starts the range on the other side. The cursor
-# row is always marked. down is +1 because every picker here uses --layout=reverse.
-_fzf_step_script='if ! @VIS@; then echo $DIR; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; n=`expr $p + $D`; if [ $n -lt 1 ] || [ $n -gt $FZF_MATCH_COUNT ]; then echo $DIR; exit; fi; away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then echo $DIR+select; else echo deselect+$DIR; fi'
-# v toggles VISUAL. Entering marks the anchor row. Leaving keeps every mark.
+# j and k follow yazi's visual mode: every row from the anchor to the cursor shows the opposite
+# of its state before v. Moving away from the anchor flips the row the range grows over. Moving
+# back flips the row it leaves. Passing the anchor works the same. Flipping twice undoes itself,
+# so no snapshot of the old marks is kept. down is +1 because every picker here uses
+# --layout=reverse.
+_fzf_step_script='if ! @VIS@; then echo $DIR; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; n=`expr $p + $D`; if [ $n -lt 1 ] || [ $n -gt $FZF_MATCH_COUNT ]; then echo $DIR; exit; fi; away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then echo $DIR+toggle; else echo toggle+$DIR; fi'
+# v toggles VISUAL. Entering flips the anchor row. Leaving keeps every mark.
 _fzf_normal_fmt='\033[1;30;44m NORMAL \033[0m'
-_fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"select+change-border-label(\`printf '$_fzf_visual_fmt' \$FZF_POS\`)\"; fi"
+_fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"toggle+change-border-label(\`printf '$_fzf_visual_fmt' \$FZF_POS\`)\"; fi"
 # Shell text that sets $s $b $q $k $a $w to $ \ " ` ' and ~, so a transform script can print them
 # without writing them. Its delimiter is ~, and quotes would end its echo.
 _fzf_esc_defs='s=`printf "\044"`; b=`printf "\134"`; q=`printf "\042"`; k=`printf "\140"`; a=`printf "\047"`; w=`printf "\176"`;'
