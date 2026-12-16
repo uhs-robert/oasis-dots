@@ -11,8 +11,6 @@ Item {
     property real bottom_right_radius: 0
     property Item source_item: null
     property bool rises: false
-    property real cut: 0
-    property var square: null
 
     Rectangle {
         anchors.fill: parent
