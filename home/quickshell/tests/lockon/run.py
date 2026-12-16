@@ -52,7 +52,7 @@ def run_qs(scenario, root_dir):
         shutil.copy(os.path.join(QS, "ui/frames/open", name), os.path.join(cfg, "ui", "frames", "open", name))
     shutil.copy(os.path.join(QS, "ui/frames/open/SettleFx.qml"), os.path.join(cfg, "ui", "frames", "open", "SettleFx.qml"))
     shutil.copy(os.path.join(QS, "ui/frames/open/FloatFx.qml"), os.path.join(cfg, "ui", "frames", "open", "FloatFx.qml"))
-    shutil.copy(os.path.join(QS, "ui/frames/open/TargetingFx.qml"), os.path.join(cfg, "ui", "frames", "open", "TargetingFx.qml"))
+    shutil.copy(os.path.join(QS, "ui/frames/open/VectorFx.qml"), os.path.join(cfg, "ui", "frames", "open", "VectorFx.qml"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
@@ -296,12 +296,12 @@ SCENARIOS = {
     "float_scale_zero": judge_fx_rests([50, 300]),
     "float_hidden": judge_fx_rests([50, 300]),
     "float_key": judge_fx_out(60, [150, 500]),
-    "targeting_runs": judge_fx_runs_at(20, 140, 450),
-    "targeting_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
-    "targeting_battery": judge_fx_rests([100, 300]),
-    "targeting_scale_zero": judge_fx_rests([50, 300]),
-    "targeting_hidden": judge_fx_rests([50, 300]),
-    "targeting_key": judge_fx_out(60, [150, 500]),
+    "vector_runs": judge_fx_runs_at(20, 140, 450),
+    "vector_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "vector_battery": judge_fx_rests([100, 300]),
+    "vector_scale_zero": judge_fx_rests([50, 300]),
+    "vector_hidden": judge_fx_rests([50, 300]),
+    "vector_key": judge_fx_out(60, [150, 500]),
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
@@ -320,7 +320,7 @@ SCENARIOS = {
 # Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
 # read an effect's own bindings, so a binding that fails on a missing token would otherwise pass. Add a kind's prefix
 # here once the fixture's st carries every token that kind reads.
-STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "targeting_")
+STRICT_EFFECT_LOG = ("band_", "sync_", "settle_", "float_", "vector_")
 EFFECT_LOG_ERROR = re.compile(r"ui/frames/open/\w+(Fx\.qml|\.frag).*(TypeError|ReferenceError|Binding loop|Unable to assign|Cannot )|(TypeError|ReferenceError|Cannot ).*ui/frames/open/\w+(Fx\.qml|\.frag)|OpenFx\.qml.*does not exist")
 
 

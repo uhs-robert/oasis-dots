@@ -7,7 +7,7 @@ function overrides(t, ctx) {
     const lock = t.theme_label;
     return {
         wait_anim: "comms",
-        open_effect: "targeting",
+        open_effect: "vector",
         dir_anim: "scramble",
         screen_frame_corners: "chamfer",
         done_anim: "lock",
