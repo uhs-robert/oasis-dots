@@ -204,6 +204,18 @@ t("the host imports open/ so the effects can name CornerMask", () => {
   for (const file of ["AmberFx.qml", "PrintLinesFx.qml", "SweepFx.qml"]) assert.match(read("ui/frames/open/" + file), /CornerMask \{/, file + " uses CornerMask");
 });
 
+t("each masked effect forwards its corner settings to CornerMask", () => {
+  const radii = ["top_left", "top_right", "bottom_left", "bottom_right"];
+  const forwarded = (file, names) => {
+    const fx = read("ui/frames/open/" + file);
+    for (const name of names) assert.match(fx, new RegExp("^\\s+" + name + ": root\\." + name + "$", "m"), file + " forwards " + name + " to CornerMask");
+  };
+  const with_radii = extra => radii.map(c => c + "_radius").concat(extra);
+  forwarded("AmberFx.qml", with_radii(["cut", "square"]));
+  forwarded("PrintLinesFx.qml", with_radii(["cut", "square"]));
+  forwarded("SweepFx.qml", with_radii([]));
+});
+
 t("the host binds each corner radius to the effect, and the frame passes the four inner radii less the same step as the inset", () => {
   const host = read("ui/frames/OpenFx.qml");
   const frame = read("features/popups/frames/StyledFrame.qml");
