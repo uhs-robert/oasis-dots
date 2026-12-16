@@ -71,12 +71,14 @@ Item {
     readonly property var open_shape: {
         const w = root.drawer && root.drawer_bounds ? root.drawer_bounds.width : root.width;
         const h = root.drawer && root.drawer_bounds ? root.drawer_bounds.height : root.height;
+        // The effects round to the inner radii (the corners of the layers inside the border), which differ from the fill's own where a popup squares its top, so the outer radius is inner plus border.
+        const bw = root.st.frame_border_width;
         if (root.drawer) return { kind: "drawer", w: w, h: h, edge: root.drawer_edge, kinds: root.drawer_kinds, corner: root.drawer_corner, step: root.drawer_step, cut: root.drawer_cut };
         if (root.st.frame_visor) return { kind: "visor", w: w, h: h, top_cut: root.visor_top_cut, square: root.square };
         if (root.st.slant_frame && !root.device) return { kind: "slant", w: w, h: h, square: root.square };
         if (root.st.frame_octagon > 0) return { kind: "octagon", w: w, h: h, cut: root.st.frame_octagon, square: root.square };
         if (root.st.frame_chamfer > 0) return { kind: "chamfer", w: w, h: h, cut: root.st.frame_chamfer, square: root.square };
-        return { kind: "round", w: w, h: h, radii: { top_left: root.top_left_radius, top_right: root.top_right_radius, bottom_right: root.bottom_right_radius, bottom_left: root.bottom_left_radius } };
+        return { kind: "round", w: w, h: h, radii: { top_left: root.inner_top_left_radius + bw, top_right: root.inner_top_right_radius + bw, bottom_right: root.inner_bottom_right_radius + bw, bottom_left: root.inner_bottom_left_radius + bw } };
     }
     // The outline of the area the open effect fills: the frame's, inside its border and `open_inset`, built only while an effect plays.
     readonly property var open_outline: root.open_running ? Outline.area_outline(root.open_shape, Math.max(root.open_inset, root.drawer ? 0 : root.st.frame_border_width)) : []

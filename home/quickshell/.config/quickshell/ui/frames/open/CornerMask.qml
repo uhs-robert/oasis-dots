@@ -9,7 +9,7 @@ import "../FrameOutline.js" as Frame
 Item {
     id: root
 
-    // The frame's fill outline in this item's coordinates, a closed [[x, y], ...] loop (OpenFx `outline`); empty or a plain box masks nothing.
+    // The frame's fill outline in this item's coordinates, a closed [[x, y], ...] loop (OpenFx `frame_outline`); empty or a plain box masks nothing.
     property var outline: []
 
     default property alias content: layer.data

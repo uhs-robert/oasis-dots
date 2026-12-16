@@ -327,7 +327,7 @@ SCENARIOS = {
     "vector_cut_flat": judge_vector_cut,
     "scan_runs": judge_fx_runs_at(20, 140, 450),
     "scan_drawer": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
-    "scan_cut": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("the effect receives the outline", sample(samples, 140)["item_outline"] > 5, sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
+    "scan_drawer_cut": lambda samples: expect("plays in a drawer", fx_playing(sample(samples, 140)), sample(samples, 140)) + expect("the effect receives the outline", sample(samples, 140)["item_outline"] > 5, sample(samples, 140)) + expect("at rest", at_rest(sample(samples, 450)), sample(samples, 450)),
     "scan_battery": judge_fx_rests([100, 300]),
     "scan_scale_zero": judge_fx_rests([50, 300]),
     "scan_hidden": judge_fx_rests([50, 300]),
