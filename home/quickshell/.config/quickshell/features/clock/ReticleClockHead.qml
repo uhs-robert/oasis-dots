@@ -7,11 +7,13 @@ import qs.features.audio
 // The head of the Reticle calendar: the time row, the countdown card and the zone chips. A view over
 // ClockPopup's state (`popup`), which keeps the clock, the countdown words and the zone choice. A style's grid_clock_art
 // draws the time in place of the digits, given this head as `head` (popup.title_now is the time, `digits` the text).
+// An art that sets `takes_date: true` draws `date_text` itself, and the head leaves its own date out.
 ColumnLayout {
     id: root
 
     property var popup: null
     readonly property string digits: TimeFormat.digits(root.popup.title_now, PowerSource.on_ac)
+    readonly property string date_text: Style.grid_sub_cased(Qt.formatDate(root.popup.title_now, "ddd MMM dd") + " / " + (Timezones.abbrevs[Timezones.index] || ""))
 
     spacing: Math.round(Style.px(10))
 
@@ -28,6 +30,7 @@ ColumnLayout {
         }
 
         Loader {
+            id: date_loader
             active: Style.grid_clock_art !== ""
             visible: active
             source: StyleArt.widget_url(Style.grid_clock_art)
@@ -35,10 +38,11 @@ ColumnLayout {
         }
 
         Text {
+            visible: !date_loader.item || !date_loader.item.takes_date
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignBottom
             Layout.bottomMargin: Math.round(Style.px(4))
-            text: Style.grid_sub_cased(Qt.formatDate(root.popup.title_now, "ddd MMM dd") + " / " + (Timezones.abbrevs[Timezones.index] || ""))
+            text: root.date_text
             elide: Text.ElideRight
             color: Style.text_muted
             font.family: Style.grid_label_font
