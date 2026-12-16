@@ -16,6 +16,7 @@ function overrides(t, ctx) {
             grid_caps_scope: "all",
             grid_label_font: "Silkscreen",
             grid_number_cap: 16,
+            grid_spacing: 1,
             wait_anim: "exclaim",
             open_effect: "wipe",
             dir_anim: "stepped",
