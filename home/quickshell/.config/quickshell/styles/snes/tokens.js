@@ -2,6 +2,10 @@
 
 function overrides(t, ctx) {
     return {
+        grid_layout: "grid",
+        grid_tile_art: ({ tile: "snes/GridTileArt.qml" }),
+        grid_select_art: "snes/GridSelectArt.qml",
+        grid_width_scale: 1.2,
         wait_anim: "hand",
         dir_anim: "stepped",
         done_anim: "pixel",
@@ -79,6 +83,7 @@ function overrides(t, ctx) {
         bar_workspace_ring: t.theme_primary,
         bar_hover_bg: Qt.alpha(t.theme_primary, 0.3),
         bar_glow_color: t.bg_shadow,
-        bar_text_raised: true
+        bar_text_raised: true,
+        meter_art: ({ grid_gauge: "snes/GridGaugeArt.qml" })
     };
 }

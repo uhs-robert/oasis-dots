@@ -3,6 +3,11 @@
 function overrides(t, ctx) {
     const bar_fg_dim = Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.3));
     return {
+        grid_layout: "grid",
+        grid_tile_art: ({ tile: "ps1/GridTileArt.qml" }),
+        grid_caps_scope: "labels",
+        grid_caps: true,
+        grid_select_art: "ps1/GridSelectArt.qml",
         controller: "ps1",
         toast_enter: "wobble",
         console_views: "ps1",
@@ -66,6 +71,7 @@ function overrides(t, ctx) {
         bar_updates_accent: t.theme_primary,
         bar_text_raised: true,
         bar_icon_set: "ps1",
-        bar_meeting_marker: "memory_card"
+        bar_meeting_marker: "memory_card",
+        meter_art: ({ grid_gauge: "ps1/GridGaugeArt.qml" })
     };
 }
