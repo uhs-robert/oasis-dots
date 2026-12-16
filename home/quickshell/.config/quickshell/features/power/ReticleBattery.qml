@@ -117,6 +117,7 @@ ReticleSystemBody {
     }
 
     ReticleSectionLabel {
+        in_grid: true
         label: root.ppd_available ? "Power profile" : "power-profiles-daemon not running"
     }
 

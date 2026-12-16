@@ -48,9 +48,11 @@ Flickable {
         const in_paired = index < root.paired_count;
         const item = in_paired ? paired_grid.repeater.itemAt(index) : nearby_grid.repeater.itemAt(index - root.paired_count);
         if (!item) return;
-        const top = item.mapToItem(body, 0, 0).y + body.y;
+        const card_top = item.mapToItem(body, 0, 0).y + body.y;
+        // A label set into the border stands body.y above the card, so the scroll keeps it in view.
+        const top = Math.max(0, card_top - body.y);
         if (top < root.contentY) root.contentY = top;
-        else if (top + item.height > root.contentY + root.height) root.contentY = Math.min(root.contentHeight, top + item.height) - root.height;
+        else if (card_top + item.height > root.contentY + root.height) root.contentY = Math.min(root.contentHeight, card_top + item.height) - root.height;
     }
 
     // The pair phase of `device`, or "" when it is not the one being paired.
