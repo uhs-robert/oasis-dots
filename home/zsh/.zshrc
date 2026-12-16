@@ -155,16 +155,48 @@ unsetopt BEEP
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 # Vim-style modes. Pickers start in INSERT so typing works at once. The normal keys start
 # unbound (start:unbind) and are rebound only after esc, so they never eat query text.
-# The query stays visible in both modes. fzf has no word-end action, so e is forward-word.
-_fzf_normal_keys='j,k,g,G,q,ctrl-d,ctrl-u,i,/,I,a,A,C,S,0,$,w,b,e,h,l,x,D'
+# The query stays visible in all modes. fzf has no word-end action, so e is forward-word.
 # Blocks use ANSI palette indices, so the terminal theme sets the shades. They follow the oasis
 # lualine theme in neovim (insert = string/rose = red 41, normal = primary = blue 44).
 _fzf_label_insert=$'\e[1;30;41m INSERT \e[0m'
 _fzf_label_normal=$'\e[1;30;44m NORMAL \e[0m'
-_fzf_to_insert="change-border-label($_fzf_label_insert)+unbind($_fzf_normal_keys)"
-_fzf_normal_binds='j:down,k:up,g:first,G:last,ctrl-d:half-page-down,ctrl-u:half-page-up,q:abort,0:beginning-of-line,$:end-of-line,w:forward-word,b:backward-word,e:forward-word,h:backward-char,l:forward-char,x:delete-char,D:kill-line'
-export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview '[ -f {} ] && { bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}; }' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview --bind='start:unbind($_fzf_normal_keys)' --bind='esc:change-border-label($_fzf_label_normal)+rebind($_fzf_normal_keys)' --bind='i,/:$_fzf_to_insert' --bind='I:beginning-of-line+$_fzf_to_insert' --bind='a:forward-char+$_fzf_to_insert' --bind='A:end-of-line+$_fzf_to_insert' --bind='C:kill-line+$_fzf_to_insert' --bind='S:clear-query+$_fzf_to_insert' --bind='$_fzf_normal_binds'"
-unset _fzf_normal_keys _fzf_label_insert _fzf_label_normal _fzf_to_insert _fzf_normal_binds
+_fzf_label_visual=$'\e[1;30;43m VISUAL \e[0m'
+# j and k mark the row they move to while the label says VISUAL. fzf cannot rebind a key to a new
+# action, so they test $FZF_BORDER_LABEL. VISUAL drops the insert keys until esc rebinds them.
+# select and toggle do nothing in a picker without --multi, so v and space are harmless there.
+_fzf_test_visual='[ "${FZF_BORDER_LABEL#*VISUAL}" != "$FZF_BORDER_LABEL" ]'
+# Fills $reply with the binds for the key list in $1. fzf-tab keeps "/" for its continuous
+# trigger, so its list leaves "/" out and gets no "/" bind. fzf-tab joins the binds with commas,
+# so transform uses its parenthesized form.
+_fzf_vim_binds() {
+  local nk=$1 slash= to_insert="change-border-label($_fzf_label_insert)+unbind($1)"
+  [[ $nk == *,/ ]] && slash=,/
+  reply=(
+    "start:unbind($nk)"
+    "esc:change-border-label($_fzf_label_normal)+rebind($nk)"
+    "i:$to_insert"
+    "I:beginning-of-line+$to_insert" "a:forward-char+$to_insert" "A:end-of-line+$to_insert"
+    "C:kill-line+$to_insert" "S:clear-query+$to_insert"
+    "v:select+change-border-label($_fzf_label_visual)+unbind(i,I,a,A,C,S,v$slash)"
+    'space:toggle'
+    'g:first' 'G:last' 'ctrl-d:half-page-down' 'ctrl-u:half-page-up' 'q:abort'
+    '0:beginning-of-line' '$:end-of-line' 'w:forward-word' 'b:backward-word' 'e:forward-word'
+    'h:backward-char' 'l:forward-char' 'x:delete-char' 'D:kill-line'
+    "j:transform($_fzf_test_visual && echo down+select || echo down)"
+    "k:transform($_fzf_test_visual && echo up+select || echo up)"
+  )
+  [[ -n $slash ]] && reply+=("/:$to_insert")
+}
+_fzf_vim_keys='j,k,g,G,q,ctrl-d,ctrl-u,i,I,a,A,C,S,0,$,w,b,e,h,l,x,D,v,space'
+_fzf_vim_binds "$_fzf_vim_keys,/"
+_fzf_default_binds=()
+for _fzf_b in $reply; do _fzf_default_binds+=("--bind='$_fzf_b'"); done
+_fzf_vim_binds "$_fzf_vim_keys"
+zstyle ':fzf-tab:*' fzf-flags --border --border-label-pos=2 --border-label=$_fzf_label_insert
+zstyle ':fzf-tab:*' fzf-bindings $reply
+export FZF_DEFAULT_OPTS="--height=80% --layout=reverse --border --border-label-pos=2 --border-label='$_fzf_label_insert' --preview '[ -f {} ] && { bat --style=numbers --color=always {} || sed -n \"1,200p\" -- {}; }' --preview-window=right:60%:border-left --bind=ctrl-p:toggle-preview $_fzf_default_binds"
+unset _fzf_vim_keys _fzf_default_binds _fzf_b _fzf_label_insert _fzf_label_normal _fzf_label_visual _fzf_test_visual reply
+unfunction _fzf_vim_binds
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 f(){ local file; file="$(fzf)" && [[ -n $file ]] && "${EDITOR:-nvim}" -- "$file"; }
 
