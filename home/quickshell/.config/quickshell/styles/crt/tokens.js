@@ -7,7 +7,6 @@ function overrides(t, ctx) {
         grid_caps_scope: "all",
         grid_icons: true,
         grid_select_art: "crt/GridSelectArt.qml",
-        meter_art: ({ grid_gauge: "crt/GridGaugeArt.qml" }),
         wait_anim: "pressanykey",
         dir_anim: "flicker",
         weather_header: "weatherstar",
