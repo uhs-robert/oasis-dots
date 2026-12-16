@@ -7,6 +7,10 @@ set -euo pipefail
 
 letters=asdeopuwyzb
 i=0
+# The session hooks run this in the background, so two runs can overlap. The lock covers the snapshot and every
+# write, so an older run cannot hand out letters from a stale session list.
+exec 9>"$(tmux display-message -p '#{socket_path}').tree-keys.lock"
+flock 9
 # choose-tree lists sessions by creation order, which is session id order.
 while read -r session_id; do
     tmux set-option -t "$session_id" @tree_key "${letters:i:1}"
