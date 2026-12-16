@@ -171,9 +171,11 @@ _fzf_in_insert='[ "${FZF_BORDER_LABEL#*INSERT}" != "$FZF_BORDER_LABEL" ]'
 # j and k follow yazi's visual mode: every row from the anchor to the cursor shows the opposite
 # of its state before v. Moving away from the anchor flips the row the range grows over. Moving
 # back flips the row it leaves. Passing the anchor works the same. Flipping twice undoes itself,
-# so no snapshot of the old marks is kept. down is +1 because every picker here uses
+# so no snapshot of the old marks is kept. g, G, ctrl-d and ctrl-u run as that many single
+# steps, built into one action string. A half page is the list height from $FZF_LINES, less
+# the border and prompt rows, halved and rounded up. down is +1 because every picker here uses
 # --layout=reverse.
-_fzf_step_script='if ! @VIS@; then echo $DIR; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; n=`expr $p + $D`; if [ $n -lt 1 ] || [ $n -gt $FZF_MATCH_COUNT ]; then echo $DIR; exit; fi; away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then echo $DIR+toggle; else echo toggle+$DIR; fi'
+_fzf_step_script='if ! @VIS@; then echo $NV; exit; fi; a=${FZF_BORDER_LABEL##*33;43m}; a=${a%%[!0-9]*}; p=$FZF_POS; c=$FZF_MATCH_COUNT; if [ $D -gt 0 ]; then room=$((c-p)); else room=$((p-1)); fi; case $W in step) N=1;; half) N=$(((FZF_LINES-3)/2)); [ $N -lt 1 ] && N=1;; *) N=$room;; esac; [ $N -gt $room ] && N=$room; out=; i=0; while [ $i -lt $N ]; do away=0; [ $p -gt $a ] && [ $D -gt 0 ] && away=1; [ $p -lt $a ] && [ $D -lt 0 ] && away=1; if [ $p -eq $a ] || [ $away = 1 ]; then out="$out+$DIR+toggle"; else out="$out+toggle+$DIR"; fi; p=$((p+D)); i=$((i+1)); done; if [ -z "$out" ]; then echo ignore; else echo ${out#+}; fi'
 # v toggles VISUAL. Entering flips the anchor row. Leaving keeps every mark.
 _fzf_normal_fmt='\033[1;30;44m NORMAL \033[0m'
 _fzf_v_script="if @VIS@; then echo \"change-border-label(\`printf '$_fzf_normal_fmt'\`)\"; else echo \"toggle+change-border-label(\`printf '$_fzf_visual_fmt' \$FZF_POS\`)\"; fi"
@@ -187,6 +189,7 @@ _fzf_vim_binds() {
   local chars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#%&*+-./;<=>?@[]^_{|}$'
   local mode_keys='jkgGq0$wbehlxDiIaACSv' c nk nk_esc hard hard_esc to_insert
   local -a ign_keys
+  local _fzf_step=${_fzf_step_script//@VIS@/$_fzf_in_visual}
   [[ $1 == default ]] && mode_keys+=/
   for c in ${(s::)chars}; do
     [[ $mode_keys == *"$c"* ]] && continue
@@ -213,13 +216,15 @@ _fzf_vim_binds() {
     "$(_fzf_guard x delete-char)" "$(_fzf_guard D kill-line)"
     "v:transform~${_fzf_v_script//@VIS@/$_fzf_in_visual}~"
     'space:toggle'
-    'g:first' 'G:last' 'q:abort'
-    "ctrl-d:transform~if $_fzf_in_insert; then echo delete-char/eof; else echo half-page-down; fi~"
-    "ctrl-u:transform~if $_fzf_in_insert; then echo unix-line-discard; else echo half-page-up; fi~"
+    'q:abort'
+    "g:transform~D=-1 DIR=up NV=first W=first; $_fzf_step~"
+    "G:transform~D=1 DIR=down NV=last W=last; $_fzf_step~"
+    "ctrl-d:transform~D=1 DIR=down W=half; if $_fzf_in_insert; then NV=delete-char/eof; else NV=half-page-down; fi; $_fzf_step~"
+    "ctrl-u:transform~D=-1 DIR=up W=half; if $_fzf_in_insert; then NV=unix-line-discard; else NV=half-page-up; fi; $_fzf_step~"
     '0:beginning-of-line' '$:end-of-line' 'w:forward-word' 'b:backward-word' 'e:forward-word'
     'h:backward-char' 'l:forward-char'
-    "j:transform~D=1 DIR=down; ${_fzf_step_script//@VIS@/$_fzf_in_visual}~"
-    "k:transform~D=-1 DIR=up; ${_fzf_step_script//@VIS@/$_fzf_in_visual}~"
+    "j:transform~D=1 DIR=down NV=down W=step; $_fzf_step~"
+    "k:transform~D=-1 DIR=up NV=up W=step; $_fzf_step~"
   )
   [[ $1 == default ]] && reply+=("$(_fzf_guard / "$to_insert")")
 }
