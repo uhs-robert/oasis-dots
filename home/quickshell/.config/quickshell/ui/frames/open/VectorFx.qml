@@ -11,7 +11,9 @@ Item {
     property real progress: 0
     property var st
     property real inset: 0
-    // The corner radii of the area inside `inset`; the outline and the cover follow them where there is no cut.
+    // The frame's outline in the area inside `inset` (OpenFx); the cover stays inside it.
+    property var frame_outline: []
+    // The corner radii of the area inside `inset`; the traced lines follow them where there is no cut.
     property real top_left_radius: 0
     property real top_right_radius: 0
     property real bottom_left_radius: 0
@@ -32,7 +34,6 @@ Item {
     readonly property real trace_inset: 1
     readonly property real line_width: 2
     readonly property real glow_height: 14
-    readonly property bool cut_on: root.cut > 0
 
     function clamp01(v) {
         return Math.max(0, Math.min(1, v));
@@ -112,25 +113,6 @@ Item {
         return out;
     }
 
-    // The octagon of the area clipped to the rows from y0 to y1, as a point list.
-    function band_polygon(w, h, y0, y1) {
-        const poly = Cuts.octagon(w, h, 0, root.cut, root.square || Cuts.none);
-        const clip = (pts, inside, cross) => {
-            const res = [];
-            for (let i = 0; i < pts.length; i++) {
-                const a = pts[i], b = pts[(i + 1) % pts.length];
-                if (inside(a)) res.push(a);
-                if (inside(a) !== inside(b)) res.push(cross(a, b));
-            }
-            return res;
-        };
-        const at_y = y => (a, b) => [a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y];
-        let pts = poly.slice(0, poly.length - 1);
-        pts = clip(pts, p => p[1] >= y0, at_y(y0));
-        pts = clip(pts, p => p[1] <= y1, at_y(y1));
-        return pts.map(p => Qt.point(p[0], p[1]));
-    }
-
     // The area's own cut; the trims below read it.
     readonly property real area_cut: Math.max(0, root.cut)
     // The trace runs out at the host's edge, just inside the frame's border, not along the inset screen. The cut
@@ -154,27 +136,15 @@ Item {
         readonly property real cover_start: root.rises ? 0 : Math.floor(area.edge_y)
         readonly property real cover_end: root.rises ? Math.ceil(area.edge_y) : area.height
 
-        Rectangle {
-            y: area.cover_start
-            width: parent.width
-            height: Math.max(0, area.cover_end - area.cover_start)
-            color: root.cover_color
-            visible: height > 0 && !root.cut_on
-            topLeftRadius: root.rises ? root.top_left_radius : 0
-            topRightRadius: root.rises ? root.top_right_radius : 0
-            bottomLeftRadius: root.rises ? 0 : root.bottom_left_radius
-            bottomRightRadius: root.rises ? 0 : root.bottom_right_radius
-        }
-
-        // The same cover, shaped to the octagon where the area still has cut corners.
-        Shape {
+        CornerMask {
             anchors.fill: parent
-            visible: root.cut_on && area.cover_end > area.cover_start
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: -1
-                fillColor: root.cover_color
-                PathPolyline { path: root.band_polygon(area.width, area.height, area.cover_start - 1, area.cover_end + 1) }
+            outline: root.frame_outline
+            Rectangle {
+                y: area.cover_start
+                width: parent.width
+                height: Math.max(0, area.cover_end - area.cover_start)
+                color: root.cover_color
+                visible: height > 0
             }
         }
 

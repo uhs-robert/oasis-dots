@@ -303,7 +303,6 @@ Item {
         readonly property real frame_cut: root.drawer ? root.drawer_cut : root.st.frame_octagon > 0 ? root.st.frame_octagon + 1.5 * Math.SQRT2 : 0
         cut: frame_cut > 0 ? frame_cut - 2 * (step + (root.drawer ? 0 : root.st.frame_border_width)) : 0
         square: root.square
-        slant_frame: root.st.slant_frame && !root.device && !root.drawer
         frame_outline: root.open_outline
     }
 }

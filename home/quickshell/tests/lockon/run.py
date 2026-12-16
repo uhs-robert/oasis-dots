@@ -186,6 +186,11 @@ def judge_outline(samples):
     return judge_fx_runs_at(20, 140, 450)(samples) + expect("the effect receives the frame outline at 140 ms", mid["item_outline"] > 5, mid)
 
 
+def judge_vector_outline(samples):
+    """A vector under a cut, slant or drawer: the outline arrives and the scan edge geometry stays finite."""
+    return judge_outline(samples) + judge_vector_cut(samples)
+
+
 def judge_fx_out(playing_at, rest_at):
     """Playing at the first time, then at rest (clock, Loader and item) at the others."""
     return lambda samples: expect("playing at %d ms" % playing_at, fx_playing(sample(samples, playing_at)), sample(samples, playing_at)) + [
@@ -360,6 +365,18 @@ SCENARIOS = {
     "scan_slant": judge_outline,
     "print_cut": judge_outline,
     "print_slant": judge_outline,
+    "shimmer_cut": judge_outline,
+    "shimmer_slant": judge_outline,
+    "shimmer_drawer_round": judge_outline,
+    "shimmer_drawer_pixel": judge_outline,
+    "vector_octagon": judge_vector_outline,
+    "vector_slant": judge_vector_outline,
+    "vector_drawer_round": judge_vector_outline,
+    "vector_drawer_pixel": judge_vector_outline,
+    "float_cut": judge_outline,
+    "float_slant": judge_outline,
+    "float_drawer_round": judge_outline,
+    "float_drawer_pixel": judge_outline,
     "open_late_start": judge_fx_rests([50, 300]),
     "open_start": judge_fx_out(100, [450]),
     "open_pending": lambda samples: expect("waits while hidden", at_rest(sample(samples, 30)), sample(samples, 30))
