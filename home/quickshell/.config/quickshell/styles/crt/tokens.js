@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        toggle_form: "brackets",
         grid_layout: "grid",
         grid_caps: true,
         grid_caps_scope: "all",

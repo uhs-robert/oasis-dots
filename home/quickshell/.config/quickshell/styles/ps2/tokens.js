@@ -55,6 +55,7 @@ function overrides(t, ctx) {
         toggle_brackets: false,
         toggle_on: t.theme_primary,
         toggle_off: t.fg_dim,
+        toggle_form: "pill",
         marker_fill: false,
         bar_font_family: "Exo 2",
         bar_font_size: t.font_size + 2,

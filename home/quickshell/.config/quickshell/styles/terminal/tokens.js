@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        toggle_form: "brackets",
         grid_layout: "grid",
         grid_footer_size: 15,
         grid_widths: ({ start: 521 }),

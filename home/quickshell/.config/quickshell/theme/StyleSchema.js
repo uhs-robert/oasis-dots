@@ -99,7 +99,7 @@ var tokens = [
     tok("chip_border", "color", "transparent", ""),
     tok("card_edge", "color", "transparent", ""),
     tok("toggle_brackets", "bool", true, ""),
-    tok("toggle_box", "bool", false, "A settings on/off value draws as a small outlined ON or OFF box instead of plain text."),
+    tok("toggle_form", "string", "box", "How a settings on/off value draws, coloured by toggle_on and toggle_off: box (outlined ON/OFF), pill (rounded outline), brackets ([ON]) or glyph (a filled or hollow square marker and the word)."),
     tok("choice_brackets", "bool", false, "A settings choice row shows its angle brackets on every row, not only the selected one."),
     tok("row_rule", "color", "transparent", "A hairline under each settings row; transparent draws none."),
     tok("toggle_on", "color", t => t.ok, ""),
