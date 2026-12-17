@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.theme
+import qs.ui.effects
 
 // Workspaces as a constellation: a star per workspace with its apps beside it, stars linked across the gaps; the focused one a sand sparkle.
 Item {
@@ -43,7 +44,7 @@ Item {
         for (const w of root.workspaces) {
             const k = root.windows_on(w).length, wd = root.slot_width(k);
             const end = k > 0 ? x + root.apps_x + k * root.glyph + (k - 1) * root.gap : x + root.star_x;
-            out.push({ label: root.host.label_of(w), mark: root.host.mark_color(w), x: x, w: wd, cx: x + root.star_x, cy: root.bar_height / 2 + root.lifts[Math.abs(w.id) % 5], end: end, k: k, focused: root.host.is_focused(w), active: root.host.is_active(w) });
+            out.push({ label: root.host.label_of(w), mark: root.host.mark_color(w), x: x, w: wd, cx: x + root.star_x, cy: root.bar_height / 2 + root.lifts[Math.abs(w.id) % 5], end: end, k: k, focused: root.host.is_focused(w), active: root.host.is_active(w), attention: root.host.is_attention(w) });
             x += wd;
         }
         return out;
@@ -164,6 +165,17 @@ Item {
             strokeColor: Theme.fg_dim
             fillColor: "transparent"
             PathSvg { path: root.slots.filter(s => !s.focused && !s.k).map(s => root.circle(s.cx, s.cy, 3)).join("") || "M0 0" }
+        }
+    }
+
+    // A corner dot beside the star of a workspace that wants attention.
+    Repeater {
+        model: root.slots.filter(s => s.attention)
+
+        AttentionDot {
+            required property var modelData
+            x: modelData.cx + 6
+            y: modelData.cy - 12
         }
     }
 
