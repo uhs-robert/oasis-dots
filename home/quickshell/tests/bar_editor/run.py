@@ -29,6 +29,9 @@ QS_DIR = os.path.join(HERE, "..", "..", ".config", "quickshell")
 IN_MOVED_TO, IN_CLOSE_WRITE = 0x80, 0x8
 EVENT_HEAD = struct.Struct("iIII")
 PARALLEL = 3
+# These two time steps hundreds of milliseconds apart, so a stall of about half a second under pool load
+# fails them. They run one after the other once the pool is empty.
+RUN_ALONE = ("external", "editor_popups")
 COPY_IGNORE = shutil.ignore_patterns("sounds", "assets", "*.wav", "*.ogg")
 
 
@@ -142,13 +145,12 @@ def changes(before, after):
     )
 
 
-def make_shared_config(base):
-    """The one config copy of the run, with the harness as shell.qml; its folder is outside every scenario root."""
-    shared = tempfile.mkdtemp(prefix="df-be-cfg-", dir=base)
+def copy_shared_config(shared):
+    """The one config copy of the run, with the harness as shell.qml, below a folder outside every scenario root."""
     cfg = os.path.join(shared, "cfg")
     shutil.copytree(QS_DIR, cfg, symlinks=False, ignore=COPY_IGNORE)
     shutil.copy(os.path.join(HERE, "shell.qml"), os.path.join(cfg, "shell.qml"))
-    return shared, cfg
+    return cfg
 
 
 def run_qs(scenario, root, cfg, seed=None):
@@ -422,14 +424,20 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
-    shared, cfg = make_shared_config(socket_base_dir())
+    shared = tempfile.mkdtemp(prefix="df-be-cfg-", dir=socket_base_dir())
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=PARALLEL)
     try:
+        cfg = copy_shared_config(shared)
         before = snapshot(cfg)
-        futures = [pool.submit(run_scenario, name, cfg) for name in names]
+        futures = {name: pool.submit(run_scenario, name, cfg) for name in names if name not in RUN_ALONE}
+        concurrent.futures.wait(futures.values())
+        for name in names:
+            if name in RUN_ALONE:
+                futures[name] = pool.submit(run_scenario, name, cfg)
+                concurrent.futures.wait([futures[name]])
         # Printed in the order given, whichever scenario ends first.
-        for name, future in zip(names, futures):
-            problems = future.result()
+        for name in names:
+            problems = futures[name].result()
             print(("FAIL " if problems else "ok   ") + name, flush=True)
             for problem in problems:
                 print("     " + problem)
