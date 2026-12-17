@@ -25,6 +25,28 @@ spec = json.loads(sys.argv[2])
 os.chdir(runner.REPO_DIR)
 if spec.get("select_always_ready"):
     runner.select = types.SimpleNamespace(select=lambda readers, writers, errors, timeout: (list(readers), [], []))
+if "grace" in spec:
+    runner.STOP_GRACE_SECS = spec["grace"]
+if "scan_delay" in spec:
+    # Stands for a /proc scan on a loaded machine: whatever forks meanwhile is missing from it.
+    scan = runner.live_processes
+    def slow_scan():
+        found = scan()
+        runner.time.sleep(spec["scan_delay"])
+        return found
+    runner.live_processes = slow_scan
+if "unkillable" in spec:
+    # Stands for a process no signal ends (stuck in the kernel, or another user's): signals to it are dropped.
+    send = runner.send_signal
+    def send_unless_unkillable(target, signum):
+        try:
+            with open(f"/proc/{target[0]}/cmdline", "rb") as handle:
+                if handle.read().replace(b"\\0", b" ").strip() == spec["unkillable"].encode():
+                    return
+        except OSError:
+            pass
+        send(target, signum)
+    runner.send_signal = send_unless_unkillable
 pool = runner.StepPool(spec["logs"], spec["jobs"])
 # Stands for a check started at a terminal. A check run as a background job (ship-batch runs it with `&`) starts with
 # INT ignored, and the runner keeps it ignored, which would leave the Ctrl-C case nothing to test.
@@ -203,6 +225,51 @@ class StepTimeoutTest(unittest.TestCase):
                 self.assertEqual(self.failed_line(output), "failed: spawner")
                 self.assert_all_gone(("spawned",))
 
+    def test_children_started_during_a_slow_scan_are_killed_too(self):
+        # Every scan takes longer than the grace period, so the children the spawner starts during the last scan
+        # before its KILL are found only by a scan that ends after the deadline.
+        command = "trap '' TERM; while :; do sleep 300 & echo $! >>\"$SCRATCH/spawned\"; sleep 0.01; done"
+        for jobs in (1, 2):
+            with self.subTest(jobs=jobs):
+                self.kill_recorded()
+                output, _ = self.run_steps(
+                    [{"name": "spawner", "command": command, "timeout": 0.3}], jobs, scan_delay=0.3, grace=0.2
+                )
+                self.assertEqual(self.failed_line(output), "failed: spawner")
+                self.assert_all_gone(("spawned",))
+
+    def test_a_child_that_moved_to_a_group_of_its_own_is_killed(self):
+        moved = 'trap "" TERM; echo $$ >"$SCRATCH/moved"; exec sleep 300'
+        command = f"trap '' TERM; setsid sh -c '{moved}' & wait"
+        for jobs in (1, 2):
+            with self.subTest(jobs=jobs):
+                self.kill_recorded()
+                output, _ = self.run_steps([{"name": "mover", "command": command, "timeout": 0.5}], jobs)
+                self.assertEqual(self.failed_line(output), "failed: mover")
+                self.assert_all_gone(("moved",))
+
+    def test_a_process_the_stop_cannot_end_is_named_in_the_step_output(self):
+        command = f"{sleeper('stuck')}; sleep 301 & echo $! >\"$SCRATCH/unkillable\"; wait"
+        for jobs in (1, 2):
+            with self.subTest(jobs=jobs):
+                self.kill_recorded()
+                output, _ = self.run_steps(
+                    [{"name": "stuck", "command": command, "timeout": 0.3}], jobs, unkillable="sleep 301", grace=0.2
+                )
+                self.assertEqual(self.failed_line(output), "failed: stuck")
+                [unkillable] = self.recorded_pids(("unkillable",))
+                self.assertIn(
+                    "check: stuck: 1 of its processes outlived the stop (TERM, then KILL for 0.2s) and may be left"
+                    f" running: {unkillable} (sleep 301)\n",
+                    output,
+                )
+                self.assert_all_gone(("stuck",))
+
+    def test_a_step_whose_processes_all_end_names_none(self):
+        output, _ = self.run_steps([{"name": "hung", "command": self.HUNG, "timeout": 0.3}], jobs=2)
+        self.assertEqual(self.failed_line(output), "failed: hung")
+        self.assertNotIn("may be left running", output)
+
     def test_the_override_sets_the_limit_per_step(self):
         output, _ = self.run_steps(
             [
@@ -271,6 +338,25 @@ class StepTimeoutTest(unittest.TestCase):
                 process.stdout.close()
                 self.assert_all_gone(("child", "grandchild", "orphan") + (("deaf",) if jobs > 1 else ()))
                 self.assertFalse(os.path.exists(self.logs))
+
+
+class PidReuseTest(unittest.TestCase):
+    """A pid the stop signalled can end and go to an unrelated process before the next round."""
+
+    def test_a_reused_pid_is_neither_signalled_nor_waited_for(self):
+        sys.path.insert(0, CHECK_DIR)
+        import runner
+
+        unrelated = subprocess.Popen(("sleep", "300"))
+        self.addCleanup(unrelated.wait)
+        self.addCleanup(unrelated.kill)
+        # The stop's first scan found a process with this pid that has since ended: its start time differs.
+        scans = iter([{(unrelated.pid, b"0")}])
+        started = time.monotonic()
+        left = runner.end_processes(lambda processes: next(scans, set()))
+        self.assertEqual(left, set())
+        self.assertLess(time.monotonic() - started, runner.STOP_GRACE_SECS)
+        self.assertIsNone(unrelated.poll())
 
 
 if __name__ == "__main__":

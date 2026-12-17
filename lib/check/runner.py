@@ -270,14 +270,21 @@ def print_out(text, stream=None):
 
 
 def process_stat(pid):
-    """The fields of /proc/<pid>/stat after the command name (state, the parent's pid, the process group), or None once
-    the process is gone. The name may hold spaces and parentheses, so the fields count from its last closing one."""
+    """The fields of /proc/<pid>/stat after the command name (state, the parent's pid, the process group, ..., the start
+    time at index 19), or None once the process is gone. The name may hold spaces and parentheses, so the fields count
+    from its last closing one."""
     try:
         with open(f"/proc/{pid}/stat", "rb") as handle:
             stat = handle.read()
     except OSError:
         return None
     return stat[stat.rindex(b")") + 2 :].split()
+
+
+def identity(pid, fields):
+    """A process as the stop tracks it: its pid with its start time, so a pid reused by an unrelated process during a
+    stop is never taken for the one it replaced."""
+    return pid, fields[19]
 
 
 def live_processes():
@@ -290,44 +297,80 @@ def live_processes():
     return found
 
 
-def descendant_pids(root=None):
-    """Every live process below root (default this one): a step's shell may have children of its own."""
+def descendants(processes, root=None):
+    """Every process of the processes scan below root (default this one): a step's shell may have children of its own,
+    and one that moved to a process group of its own is still found here while its parent lives."""
     children = {}
-    for pid, fields in live_processes().items():
+    for pid, fields in processes.items():
         children.setdefault(int(fields[1]), []).append(pid)
-    found, pending = [], [os.getpid() if root is None else root]
+    found, pending = set(), [os.getpid() if root is None else root]
     while pending:
         for child in children.get(pending.pop(), []):
-            found.append(child)
+            found.add(identity(child, processes[child]))
             pending.append(child)
     return found
 
 
-def group_members(pgids):
-    """Every live process in one of the process groups pgids, wherever it sits in the tree: a child whose parent died
-    has moved to init but kept its group."""
-    return [pid for pid, fields in live_processes().items() if int(fields[2]) in pgids]
+def group_members(processes, pgids):
+    """Every process of the processes scan in one of the process groups pgids, wherever it sits in the tree: a child
+    whose parent died has moved to init but kept its group."""
+    return {identity(pid, fields) for pid, fields in processes.items() if int(fields[2]) in pgids}
 
 
 def end_processes(find_targets):
-    """TERM to what find_targets() returns, again each round for what a TERM trap starts, then KILL to whatever is left
-    after the grace period: a step can trap or ignore TERM."""
+    """TERM to what find_targets(scan) returns from a scan of live_processes(), again each round for what a TERM trap
+    starts, then KILL each round to whatever is left after the grace period: a step can trap or ignore TERM, and a
+    process can fork while a scan runs, which the next scan finds. Returns the processes still running when it gives
+    up, each sent KILL by then, so the caller can name them."""
     signalled = set()
+    if not signal_rounds(find_targets, signal.SIGTERM, signalled):
+        return set()
+    if not signal_rounds(find_targets, signal.SIGKILL, signalled):
+        return set()
+    # The last round's processes were sent KILL just now: name only those a fresh scan still finds.
+    time.sleep(0.05)
+    processes = live_processes()
+    left = find_targets(processes) | running(signalled, processes)
+    for target in left:
+        send_signal(target, signal.SIGKILL)
+    return left
+
+
+def signal_rounds(find_targets, signum, signalled):
+    """Sends signum to the targets of each scan and to those of signalled still running, until a scan finds none of
+    them (returns the empty set) or STOP_GRACE_SECS pass (returns those the last scan found). TERM goes once to each
+    process, so a TERM trap is not run over and over; KILL goes again each round, harmless to one already dying."""
     deadline = time.monotonic() + STOP_GRACE_SECS
     while True:
-        for pid in set(find_targets()) - signalled:
-            signalled.add(pid)
-            send_signal(pid, signal.SIGTERM)
-        if not alive(signalled) or time.monotonic() > deadline:
-            break
+        processes = live_processes()
+        found = find_targets(processes) | running(signalled, processes)
+        if not found:
+            return found
+        for target in found:
+            if signum == signal.SIGKILL or target not in signalled:
+                send_signal(target, signum)
+            signalled.add(target)
+        # Checked only after the signals, so what the last scan found is never dropped unsignalled.
+        if time.monotonic() > deadline:
+            return found
         time.sleep(0.05)
-    # Rediscovered each round, for what a TERM handler started just before its process ended or got KILL.
-    deadline = time.monotonic() + STOP_GRACE_SECS
-    while (left := alive(signalled | set(find_targets()))) and time.monotonic() < deadline:
-        for pid in left:
-            signalled.add(pid)
-            send_signal(pid, signal.SIGKILL)
-        time.sleep(0.05)
+
+
+def left_running_message(name, left):
+    """The line a stopped step's log ends with when processes outlived the stop, naming each (the first ten)."""
+    names = []
+    for pid, _ in sorted(left)[:10]:
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as handle:
+                command = handle.read().replace(b"\0", b" ").decode(errors="replace").strip()
+        except OSError:
+            command = "gone by now"
+        names.append(f"{pid} ({command})")
+    more = f" and {len(left) - 10} more" if len(left) > 10 else ""
+    return (
+        f"check: {name}: {len(left)} of its processes outlived the stop (TERM, then KILL for {STOP_GRACE_SECS}s) and may"
+        f" be left running: {', '.join(names)}{more}\n"
+    ).encode()
 
 
 def duration_text(secs):
@@ -415,10 +458,15 @@ class StepPool:
             process.check_home = home
             return process, log
 
-    def end_step(self, process):
-        """Ends a step's process group and every process below it (one that left the group too) and reaps it."""
-        end_processes(lambda: group_members({process.pid}) + descendant_pids(process.pid))
+    def end_step(self, step, process):
+        """Ends a step's process group and every process below it (one that left the group too) and reaps it. The step's
+        unreaped leader keeps its group id from being reused until the wait. Returns the line naming what outlived the
+        stop, or nothing."""
+        left = end_processes(
+            lambda processes: group_members(processes, {process.pid}) | descendants(processes, process.pid)
+        )
         process.wait()
+        return left_running_message(step.name, left) if left else b""
 
     def finished(self, process):
         with self.lock:
@@ -438,6 +486,7 @@ class StepPool:
         process, log = started
         deadline = time.monotonic() + step.timeout_secs
         timed_out = False
+        left_running = b""
         with log:
             while True:
                 # Checked on every pass, since a step that writes steadily never lets select time out.
@@ -447,7 +496,7 @@ class StepPool:
                         # A process that left the step's group and tree still holds the pipe: stop reading it.
                         break
                     timed_out = True
-                    self.end_step(process)
+                    left_running = self.end_step(step, process)
                     deadline = time.monotonic() + STOP_GRACE_SECS
                     continue
                 ready, _, _ = select.select((process.stdout,), (), (), left)
@@ -465,10 +514,10 @@ class StepPool:
                     process.wait(timeout=max(0, deadline - time.monotonic()))
                 except subprocess.TimeoutExpired:
                     timed_out = True
-                    self.end_step(process)
+                    left_running = self.end_step(step, process)
             status = process.wait()
             if timed_out:
-                message = timeout_message(step)
+                message = timeout_message(step) + left_running
                 write_out(message)
                 log.write(message)
             if status != 0 or timed_out:
@@ -488,9 +537,9 @@ class StepPool:
                 status = process.wait(timeout=step.timeout_secs)
             except subprocess.TimeoutExpired:
                 timed_out = True
-                self.end_step(process)
+                left_running = self.end_step(step, process)
                 status = process.returncode
-                log.write(timeout_message(step))
+                log.write(timeout_message(step) + left_running)
         self.finished(process)
         took = int(time.time()) - started_at
         with self.lock:
@@ -541,23 +590,36 @@ class StepPool:
             self.stopping = True
             # A reaped leader's pid can be reused by an unrelated group.
             groups = {pid for pid, process in self.running.items() if process.returncode is None}
-            end_processes(lambda: descendant_pids() + group_members(groups))
+            left = end_processes(lambda processes: descendants(processes) | group_members(processes, groups))
+            if left:
+                write_out(left_running_message("the stopped check", left))
             shutil.rmtree(self.logs, ignore_errors=True)
             for home in self.homes:
                 shutil.rmtree(home, ignore_errors=True)
             os._exit(1)
 
 
-def send_signal(pid, signum):
+def send_signal(target, signum):
+    """Signals the process target names (pid, start time), and not an unrelated one that got its pid: the pidfd pins
+    whatever holds the pid when it opens, and a matching start time read after that proves it is the same process."""
+    pid, started = target
     try:
-        os.kill(pid, signum)
+        pidfd = os.pidfd_open(pid)
+    except OSError:
+        return
+    try:
+        fields = process_stat(pid)
+        if fields and fields[19] == started:
+            signal.pidfd_send_signal(pidfd, signum)
     except OSError:
         pass
+    finally:
+        os.close(pidfd)
 
 
-def alive(pids):
-    """Those of pids still running (not gone, not a zombie)."""
-    return [pid for pid in pids if (fields := process_stat(pid)) and fields[0] != b"Z"]
+def running(targets, processes):
+    """Those of targets (pid, start time) still running in the processes scan."""
+    return {target for target in targets if (fields := processes.get(target[0])) and fields[19] == target[1]}
 
 
 def tail(data, count):
