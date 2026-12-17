@@ -23,7 +23,7 @@ For PRs:
 
 - Commits: `gh pr view <pr> --json commits --jq '.commits[] | "\(.authoredDate) \(.oid[0:7]) \(.messageHeadline)\n\(.messageBody)\n"'`.
 - Diff: `gh pr diff <pr>`, or `git diff --stat <from>..<to>` in a local clone.
-- Related work outside the PR: `git log --all --grep '#<pr>' --grep '#<issue>'`. Include it with short SHAs, marked as going straight to the base branch.
+- Related work outside the PR: `git log origin/<base> --grep '#<pr>' --grep '#<issue>'`, leaving out the PR's own merged commits. Include it with short SHAs, marked as going straight to the base branch.
 
 For a timeframe:
 
