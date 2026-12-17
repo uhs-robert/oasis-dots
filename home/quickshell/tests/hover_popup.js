@@ -910,7 +910,8 @@ t("a popup is not settled while its swap-in runs", () => {
 });
 t("a swap-out fades the window, accent line and drawer with swap_fade instead of cutting them", () => {
   const popup = popup_source();
-  assert.match(popup, /id: swap_out_anim\n\s+NumberAnimation \{ target: root; property: "swap_fade"; to: 0; duration: root\.swap_out_ms \}/);
+  assert.match(popup, /id: swap_out_anim\n\s+NumberAnimation \{ target: root; property: "swap_fade"; to: 0; duration: root\.swap_out_ms \* root\.swap_scale \}/);
+  assert.match(popup, /readonly property real swap_scale: PowerSource\.on_ac \? 1 : 0/);
   assert.match(popup, /clip: true\n\s+opacity: root\.swap_fade/);
   assert.match(popup, /opacity: root\.line_progress > 0 \? root\.swap_fade : 0/);
   assert.match(popup, /active: root\.drawer\n\s+opacity: root\.swap_fade/);
