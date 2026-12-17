@@ -15,4 +15,5 @@ These files know nothing about action ids. Keymaps, extensions and `custom/` cal
 - `resize.lua`: resize windows, for the Resize submap.
 - `terminal.lua`: the configured terminal, a command in it, or the bottom-half terminal.
 - `window.lua`: focus direction, move direction, close, fullscreen, special workspaces and monitors.
+- `window_wait.lua`: waits for the new window of a launch through Hyprland window events, shared by `window.lua`, `terminal.lua` and the auto launcher.
 - `workspace.lua`: focus, move a window, cycle and scroll workspaces.

@@ -4,6 +4,10 @@ local Sessions = require("extensions.auto_launcher.sessions") ---@class Sessions
 local Provenance = require("extensions.auto_launcher.provenance") ---@class Provenance
 local Prompt = require("extensions.auto_launcher.prompt") ---@class Prompt
 local Json = require("lib.json") ---@class Json
+local WindowWait = require("lib.desktop.window_wait") ---@class WindowWait
+
+--- Idle limit of a wait for an app window.
+local WAIT_TIMEOUT_MS = 15000
 
 --- @type table<string, HL.WindowRule>
 local RULES = {}
@@ -54,15 +58,6 @@ local function launch(app, workspace, takes_focus)
   local rules = { workspace = type(workspace) == "string" and workspace .. " silent" or workspace }
   if not takes_focus then rules.no_initial_focus = true end
   hl.dispatch(hl.dsp.exec_cmd(app.cmd, rules))
-end
-
---- @return table<string, boolean> set of every currently-open window address
-local function snapshot_addresses()
-  local addrs = {}
-  for _, w in ipairs(hl.get_windows() or {}) do
-    addrs[w.address] = true
-  end
-  return addrs
 end
 
 --- @param address string
@@ -122,77 +117,62 @@ local function place(app, workspace, address)
   end
 end
 
---- Polls for the app's new window, places it, and records which entry opened it.
+--- Waits for the app's new window, places it, and records which entry opened it. Call before the launch.
 --- Backstop for single-instance apps, whose server-owned pid the exec rule can't bind to.
---- With `extra_windows`, polling goes on after the first window and places each later window of the same match on
+--- With `extra_windows`, the wait goes on after the first window and places each later window of the same match on
 --- the next listed spot, in the order they appear. Each window gets the full 15 s wait, counted from the one before.
---- `on_done` runs once the first window is placed, with its address, or after the poller gives up, with none.
+--- Two waits for one class give the windows to the older wait in the order they open.
+--- `on_done` runs once the first window is placed, with its address, or after the wait gives up, with none.
 --- @param app AppEntry
 --- @param workspace integer|string
---- @param before table<string, boolean> window addresses that existed before this app launched
---- @param claimed table<string, boolean> addresses already claimed by another poller in this run()
 --- @param on_done fun(address: string|nil)|nil
-local function place_when_ready(app, workspace, before, claimed, on_done)
-  local match_val = app.class or app.title
-  local match_key = app.class and "class" or "title"
+local function place_when_ready(app, workspace, on_done)
   local extras = app.extra_windows or {}
-  local placed_count = 0
-  local attempts = 0
-  local t
 
   local function report_first_window(address)
     if on_done then on_done(address) end
     on_done = nil
   end
 
-  t = hl.timer(function()
-    attempts = attempts + 1
-    for _, w in ipairs(hl.get_windows() or {}) do
-      if w[match_key] == match_val and not before[w.address] and not claimed[w.address] then
-        claimed[w.address] = true
-        attempts = 0
-        placed_count = placed_count + 1
-        if placed_count == 1 then
-          place(app, workspace, w.address)
-          Provenance.record(w.address, app)
-          report_first_window(w.address)
-        else
-          -- Not recorded in provenance: capture would save it as a second launch of the same command.
-          local extra = extras[placed_count - 1]
-          place(extra, target_workspace(extra), w.address)
-        end
-        if placed_count > #extras then
-          t:set_enabled(false)
-          return
-        end
+  WindowWait.start({
+    class = app.class,
+    title = not app.class and app.title or nil,
+    title_exact = true,
+    timeout_ms = WAIT_TIMEOUT_MS,
+    count = 1 + #extras,
+    on_window = function(w, index)
+      if index == 1 then
+        place(app, workspace, w.address)
+        Provenance.record(w.address, app)
+        report_first_window(w.address)
+      else
+        -- Not recorded in provenance: capture would save it as a second launch of the same command.
+        local extra = extras[index - 1]
+        place(extra, target_workspace(extra), w.address)
       end
-    end
-    if attempts >= 60 then
-      t:set_enabled(false)
-      report_first_window(nil)
-    end
-  end, { timeout = 250, type = "repeat" })
+    end,
+    -- Only a first window that never shows is reported: a missing extra stays silent.
+    on_timeout = function() report_first_window(nil) end,
+  })
 end
 
 --- Launches one entry (after its delay), then calls `on_done` once its window is placed.
 --- @param app AppEntry
---- @param claimed table<string, boolean>
 --- @param takes_focus boolean
 --- @param on_done fun(address: string|nil)|nil
-local function start_entry(app, claimed, takes_focus, on_done)
+local function start_entry(app, takes_focus, on_done)
   local workspace = target_workspace(app)
   local match_val = app.class or app.title
   local match_key = app.class and "class" or "title"
 
   local function do_launch()
-    if match_val then enable_workspace_rule(match_key, match_val, workspace, not takes_focus) end
-    local before = snapshot_addresses()
-    launch(app, workspace, takes_focus)
     if match_val then
-      place_when_ready(app, workspace, before, claimed, on_done)
-    elseif on_done then
-      on_done(nil)
+      enable_workspace_rule(match_key, match_val, workspace, not takes_focus)
+      -- Subscribed before the launch, so a window that opens at once is seen.
+      place_when_ready(app, workspace, on_done)
     end
+    launch(app, workspace, takes_focus)
+    if not match_val and on_done then on_done(nil) end
   end
 
   if app.delay then
@@ -224,8 +204,7 @@ end
 --- workspace is refocused first, so dwindle's `force_split = 2` splits the same window on every run. At the end every
 --- monitor goes back to the workspace it showed before the session, and the window that had focus is refocused.
 --- @param chain AppEntry[]
---- @param claimed table<string, boolean>
-local function run_chain(chain, claimed)
+local function run_chain(chain)
   local original = hl.get_active_window()
   local original_address = original and original.address
   local original_workspaces = shown_workspaces()
@@ -247,7 +226,7 @@ local function run_chain(chain, claimed)
     local workspace = target_workspace(app)
     local previous = last_placed[workspace]
     if previous and find_window(previous) then hl.dispatch(hl.dsp.focus({ window = "address:" .. previous })) end
-    start_entry(app, claimed, true, function(address)
+    start_entry(app, true, function(address)
       last_placed[workspace] = address or previous
       launch_next()
     end)
@@ -260,17 +239,15 @@ end
 --- @param apps AppEntry[]
 --- @param sequential boolean|nil
 local function run(apps, sequential)
-  -- Shared so two same-class launches can't both claim the same window address.
-  local claimed = {}
   local chain = {}
   for _, app in ipairs(apps) do
     if sequential and is_chained(app) then
       chain[#chain + 1] = app
     else
-      start_entry(app, claimed, false)
+      start_entry(app, false)
     end
   end
-  if #chain > 0 then run_chain(chain, claimed) end
+  if #chain > 0 then run_chain(chain) end
 end
 
 --- @class Launcher

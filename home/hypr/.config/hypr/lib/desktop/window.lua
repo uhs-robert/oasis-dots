@@ -4,6 +4,7 @@ local Config = require("config") --- @class Config
 local Workspaces = require("lib.workspaces") --- @class Workspaces
 local Hypr = require("lib.hypr") --- @class HyprLib
 local Closed = require("lib.closed_windows") --- @class ClosedWindows
+local WindowWait = require("lib.desktop.window_wait") --- @class WindowWait
 
 --- Close the active window so it can be restored afterwards.
 --- @param action "close"|"kill"
@@ -95,9 +96,8 @@ local function claim_class(name, class)
   })
 end
 
--- 10 s: a browser can take a few seconds to load the page and set its title.
-local ADOPT_POLL_MS = 250
-local ADOPT_ATTEMPTS = 40
+-- A browser can take a few seconds to load the page and set its title.
+local ADOPT_TIMEOUT_MS = 10000
 
 --- Show the special workspace on the focused monitor unless it is already up there.
 --- @param name string
@@ -111,41 +111,31 @@ end
 --- @type table<string, boolean>
 local adopting = {}
 
---- Launch the entry's cmd, then move only its new window onto the special: the first window that was not open
---- before, has the entry's class and has its title in the window title. A rule on a shared class (a browser) would
+--- Launch the entry's cmd, then move only its new window onto the special: the first window that opens after the
+--- launch, has the entry's class and has its title in the window title. A rule on a shared class (a browser) would
 --- also take the user's other windows, such as the ones a browser restores at its start.
 --- @param name string
 --- @param spec Config.SpecialWorkspace
 local function launch_and_adopt(name, spec)
-  -- A second press before the window shows starts no second launch: its poller could take the first window again
+  -- A second press before the window shows starts no second launch: its wait could take the first window again
   -- and leave the second one off the special.
   if adopting[name] then return end
   adopting[name] = true
-  local before = {}
-  for _, w in ipairs(hl.get_windows()) do
-    before[w.address] = true
-  end
-  hl.dispatch(hl.dsp.exec_cmd(spec.cmd))
-  local attempts = 0
-  local timer
-  timer = hl.timer(function()
-    attempts = attempts + 1
-    for _, w in ipairs(hl.get_windows() or {}) do
-      if not before[w.address] and w.class == spec.class and string.find(w.title, spec.title, 1, true) then
-        timer:set_enabled(false)
-        adopting[name] = nil
-        hl.dispatch(
-          hl.dsp.window.move({ window = "address:" .. w.address, workspace = "special:" .. name, follow = false })
-        )
-        show_special(name)
-        return
-      end
-    end
-    if attempts >= ADOPT_ATTEMPTS then
-      timer:set_enabled(false)
+  -- The wait starts before the exec, so a window that opens at once is not missed.
+  WindowWait.start({
+    class = spec.class,
+    title = spec.title,
+    timeout_ms = ADOPT_TIMEOUT_MS,
+    on_window = function(w)
       adopting[name] = nil
-    end
-  end, { timeout = ADOPT_POLL_MS, type = "repeat" })
+      hl.dispatch(
+        hl.dsp.window.move({ window = "address:" .. w.address, workspace = "special:" .. name, follow = false })
+      )
+      show_special(name)
+    end,
+    on_timeout = function() adopting[name] = nil end,
+  })
+  hl.dispatch(hl.dsp.exec_cmd(spec.cmd))
 end
 
 --- Show or hide a special workspace. One declared in Config.special_workspaces with a `cmd` launches it when empty.
