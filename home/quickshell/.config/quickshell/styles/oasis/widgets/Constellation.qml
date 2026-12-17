@@ -168,13 +168,13 @@ Item {
         }
     }
 
-    // A corner dot beside the star of a workspace that wants attention.
+    // A corner dot at the star's upper left: the label sits right of the star, the links reach it from the left at the star's own height.
     Repeater {
         model: root.slots.filter(s => s.attention)
 
         AttentionDot {
             required property var modelData
-            x: modelData.cx + 6
+            x: modelData.cx - 11
             y: modelData.cy - 12
         }
     }
