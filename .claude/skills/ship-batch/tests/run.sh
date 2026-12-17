@@ -136,6 +136,27 @@ g -C "$stow_repo" rm -rq "$stow_repo/home/never"
 g -C "$stow_repo" commit -q -m "delete never"
 check "a deleted package never stowed here is skipped silently" "[[ -z \$(restow '$stow_never' HEAD 2>&1) ]]"
 
+echo "== packages a merge added to stow.ini"
+ini_repo=$root/ini-repo
+git init -q -b main "$ini_repo"
+mkdir -p "$ini_repo/packages"
+printf '[CORE]\n# shell\nbash\n\n[OPTIONAL]\nkitty\n\n[SERVER]\nsshd\n' >"$ini_repo/packages/stow.ini"
+g -C "$ini_repo" add -A
+g -C "$ini_repo" commit -q -m base
+ini_base=$(git -C "$ini_repo" rev-parse HEAD)
+printf '[CORE]\n# shell\nbash\npkg\n\n[OPTIONAL]\nkitty\nrofi\n\n[SERVER]\nsshd\nnginx\n' >"$ini_repo/packages/stow.ini"
+g -C "$ini_repo" commit -q -am add
+ini_added=$(git -C "$ini_repo" rev-parse HEAD)
+added() { packages_added_to_section "$ini_repo" "$1" "$2" "$3" | paste -sd,; }
+check "a package new in CORE is listed" "[[ \$(added '$ini_base' '$ini_added' CORE) == pkg ]]"
+check "a package new in OPTIONAL is listed there only" "[[ \$(added '$ini_base' '$ini_added' OPTIONAL) == rofi ]]"
+check "a package new in SERVER is listed" "[[ \$(added '$ini_base' '$ini_added' SERVER) == nginx ]]"
+check "an unchanged ini lists nothing" "[[ -z \$(added '$ini_added' '$ini_added' CORE) ]]"
+printf '[CORE]\n# shell\nbash\n\n[OPTIONAL]\nkitty\n\n[SERVER]\nsshd\n' >"$ini_repo/packages/stow.ini"
+g -C "$ini_repo" commit -q -am remove
+check "a removed package lists nothing" "[[ -z \$(added '$ini_added' HEAD CORE) ]]"
+check "a commit with no stow.ini (the first-run empty tree) lists nothing" "[[ -z \$(added '$(git -C "$ini_repo" hash-object -t tree /dev/null)' HEAD CORE) ]]"
+
 echo "== the branch check, and a branch with no local worktree"
 origin=$root/origin.git
 work=$root/work
