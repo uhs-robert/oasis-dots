@@ -102,6 +102,20 @@ packages_to_restow() {
   done < <(git -C "$repo" diff --name-only --diff-filter=ADR "$before" "$after" -- home/ | awk -F/ 'NF > 2 { print $2 }' | sort -u)
 }
 
+# Prints the packages a merge added to one [SECTION] of packages/stow.ini (same parsing as read_ini_section in
+# lib/common/packages.sh, read from the two commits). A commit with no stow.ini, such as the empty tree of a first run,
+# prints nothing: "added" means added by this merge, not "never stowed here".
+packages_added_to_section() {
+  local repo=$1 before=$2 after=$3 section=$4 commit
+  local awk_program="/^\\[$section\\]/{found=1; next} /^\\[/{found=0} found && /^[^#[:space:]]/{print}"
+  for commit in "$before" "$after"; do
+    git -C "$repo" cat-file -e "$commit:packages/stow.ini" 2>/dev/null || return 0
+  done
+  comm -13 \
+    <(git -C "$repo" show "$before:packages/stow.ini" | awk "$awk_program" | sort -u) \
+    <(git -C "$repo" show "$after:packages/stow.ini" | awk "$awk_program" | sort -u)
+}
+
 # Prints "voxcmd-build" when the changed paths (one per line, on stdin) touch the voxcmd crate. Its tests, TOML and
 # scripts do not need a rebuild: the installed binary reads those from the checkout at run time.
 crate_rebuilds() {
