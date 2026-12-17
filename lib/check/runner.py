@@ -605,16 +605,24 @@ def send_signal(target, signum):
     pid, started = target
     try:
         pidfd = os.pidfd_open(pid)
-    except OSError:
+    except ProcessLookupError:
         return
+    except OSError:
+        # No pidfd (a kernel before 5.3, a seccomp filter, no free descriptor): a step left unsignalled would hang the
+        # check in its wait, so signal by pid after the start-time check, with only that check's short window for reuse.
+        pidfd = None
     try:
         fields = process_stat(pid)
         if fields and fields[19] == started:
-            signal.pidfd_send_signal(pidfd, signum)
+            if pidfd is None:
+                os.kill(pid, signum)
+            else:
+                signal.pidfd_send_signal(pidfd, signum)
     except OSError:
         pass
     finally:
-        os.close(pidfd)
+        if pidfd is not None:
+            os.close(pidfd)
 
 
 def running(targets, processes):
