@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.theme.transitions
 import qs.services
+import qs.features.bar
 import qs.features.settings
 import qs.features.osd
 
@@ -76,7 +77,15 @@ RowsSection {
         },
         { heading: "Workspaces" },
         root.workspace_row("single_monitor", "One monitor", "Workspaces while only one monitor is connected. 10 gives every number key, 1 to 0, its own workspace."),
-        root.workspace_row("per_monitor", "Several monitors", "Workspaces on each monitor while two or more are connected. With 5, monitor 1 has 1-5, monitor 2 has 6-10, and so on.")
+        root.workspace_row("per_monitor", "Several monitors", "Workspaces on each monitor while two or more are connected. With 5, monitor 1 has 1-5, monitor 2 has 6-10, and so on."),
+        {
+            label: "Hidden special workspaces",
+            desc: "The bar lists a special workspace, such as the scratchpad, while it is hidden and has windows, in a dimmed color. Off, the bar lists it only while it is open.",
+            values: () => ["on", "off"],
+            text: v => v,
+            value: () => BarSettings.hidden_specials ? "on" : "off",
+            set: v => BarSettings.set_hidden_specials(v === "on")
+        }
     ]
 
     readonly property string workspace_help: "Workspace numbers never change when you dock or undock: only the screen showing them does. Docking hands each workspace to the monitor whose range holds it, so with the defaults the laptop keeps 1-5 and 6-10 move to monitor 2. A workspace whose monitor is not connected waits on the first monitor and goes back when that monitor returns. Monitor order comes from the machine profile."

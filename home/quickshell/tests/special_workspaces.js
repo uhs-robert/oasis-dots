@@ -117,16 +117,21 @@ assert.deepStrictEqual(plain(S.homes_of(null)), {});
 
 // Hidden, each special is on the bar of the monitor Hyprland reports, sorted by name.
 const names = ["special:scratchpad", "special:notes"];
-assert.deepStrictEqual(plain(S.names_on(names, {}, homes, "DP-1")), ["special:scratchpad"]);
-assert.deepStrictEqual(plain(S.names_on(names, {}, homes, "HDMI-A-1")), ["special:notes"]);
-assert.deepStrictEqual(plain(S.names_on(names, {}, { "special:scratchpad": "DP-1", "special:notes": "DP-1" }, "DP-1")), ["special:notes", "special:scratchpad"]);
+assert.deepStrictEqual(plain(S.names_on(names, {}, homes, "DP-1", true)), ["special:scratchpad"]);
+assert.deepStrictEqual(plain(S.names_on(names, {}, homes, "HDMI-A-1", true)), ["special:notes"]);
+assert.deepStrictEqual(plain(S.names_on(names, {}, { "special:scratchpad": "DP-1", "special:notes": "DP-1" }, "DP-1", true)), ["special:notes", "special:scratchpad"]);
 // Open on another monitor before the next read: it is on the bar of the monitor showing it, and on that one only.
 state = apply({}, event("special:scratchpad", "HDMI-A-1"));
-assert.deepStrictEqual(plain(S.names_on(names, state, homes, "DP-1")), []);
-assert.deepStrictEqual(plain(S.names_on(names, state, homes, "HDMI-A-1")), ["special:notes", "special:scratchpad"]);
+assert.deepStrictEqual(plain(S.names_on(names, state, homes, "DP-1", true)), []);
+assert.deepStrictEqual(plain(S.names_on(names, state, homes, "HDMI-A-1", true)), ["special:notes", "special:scratchpad"]);
 // One without windows is not among the names, and one no monitor is known for is on no bar.
-assert.deepStrictEqual(plain(S.names_on([], state, homes, "HDMI-A-1")), []);
-assert.deepStrictEqual(plain(S.names_on(["special:new"], {}, homes, "DP-1")), []);
+assert.deepStrictEqual(plain(S.names_on([], state, homes, "HDMI-A-1", true)), []);
+assert.deepStrictEqual(plain(S.names_on(["special:new"], {}, homes, "DP-1", true)), []);
+
+// With hidden ones turned off, only an open one is listed, on the monitor showing it.
+assert.deepStrictEqual(plain(S.names_on(names, {}, homes, "DP-1", false)), []);
+assert.deepStrictEqual(plain(S.names_on(names, state, homes, "HDMI-A-1", false)), ["special:scratchpad"]);
+assert.deepStrictEqual(plain(S.names_on(names, state, homes, "DP-1", false)), []);
 
 // Which entry looks focused ("*") or only shown ("+") on DP-1, for the list its bar draws.
 const look = (listed, shown_special) => {

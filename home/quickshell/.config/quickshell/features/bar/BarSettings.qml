@@ -46,7 +46,7 @@ Singleton {
         id: store
         path: Paths.state_dir + "/bars.json"
         defaults: BarLayout.normalize(null)
-        known_keys: ["shared", "monitors", "positions", "directory", "cava_migrated", "auto_compact"]
+        known_keys: ["shared", "monitors", "positions", "directory", "cava_migrated", "auto_compact", "hidden_specials"]
         debounce_ms: 100
         validate: raw => BarLayout.normalize(raw)
         onLoaded: root.adopt_loaded()
@@ -116,6 +116,12 @@ Singleton {
 
     function set_auto_compact(on) {
         root.set_state(BarLayout.set_auto_compact(root.state, on));
+    }
+
+    readonly property bool hidden_specials: BarLayout.hidden_specials(root.state)
+
+    function set_hidden_specials(on) {
+        root.set_state(BarLayout.set_hidden_specials(root.state, on));
     }
 
     function monitor_key(screen) {
