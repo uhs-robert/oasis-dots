@@ -21,7 +21,7 @@ ox=${BASH_REMATCH[5]} oy=${BASH_REMATCH[6]} click=${BASH_REMATCH[7]}
 hyprctl dispatch "hl.dsp.cursor.move({ x = $((ox + x + w / 2)), y = $((oy + y + h / 2)) })" >/dev/null || exit
 
 case $click in
-  l) wlrctl pointer click left ;;
-  r) wlrctl pointer click right ;;
-  m) wlrctl pointer click middle ;;
+l) wlrctl pointer click left ;;
+r) wlrctl pointer click right ;;
+m) wlrctl pointer click middle ;;
 esac

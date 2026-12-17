@@ -9,7 +9,8 @@
 skip=(-e ' -p /tmp/')
 cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
 [ "${cache#/}" != "$cache" ] && skip+=(-e " -p ${cache%/}/agent-tmp/")
-tmp=${TMPDIR:-}; tmp=${tmp%"${tmp##*[!/]}"} # no trailing slashes; "/" leaves nothing
+tmp=${TMPDIR:-}
+tmp=${tmp%"${tmp##*[!/]}"} # no trailing slashes; "/" leaves nothing
 [ -n "$tmp" ] && skip+=(-e " -p $tmp/")
 pid=$(pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1)
 if [ -n "$pid" ]; then exec qs ipc --pid "$pid" "$@"; else exec qs ipc "$@"; fi

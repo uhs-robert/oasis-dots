@@ -61,7 +61,7 @@ LOCK_WALK_EXTENSIONS = ["qml", "js", "json", "frag", "qsb", "sh", "baseline", "t
 
 # Every matching entry adds its scope, ahead of the PATH_SCOPES one. Any `.py` edit and each ruff script reaches ruff.
 ADDITIVE_SCOPES = (
-    [("*.py", "ruff")]
+    [("*.py", "ruff"), ("*.sh", "shellscope")]
     + [(path, "ruff") for path in RUFF_SCRIPTS]
     + [(folder + "*." + ext, LOCK_WALK) for folder in LOCK_WALK_DIRS for ext in LOCK_WALK_EXTENSIONS]
     + [(path, LOCK_WALK) for path in LOCK_WALK_FILES]
@@ -348,6 +348,7 @@ STEPS = [
     Step("plans", "install", "python3 -B -m unittest discover -s home/plans/tests -p 'test_*.py'", ("git",), skip_reason="the plans tests need git"),
     Step("qmllint", "quickshell", "python3 -B ./lib/check/steps/qml.py"),
     Step("ruff", "ruff", "sh ./lib/check/steps/ruff.sh", ("ruff",), skip_reason="ruff not installed"),
+    Step("shell-scope", "shellscope", "python3 -B -m unittest discover -s lib/check/tests -p 'test_shell_scope.py'", ("git",), skip_reason="the shell scope test needs git"),
     Step("shellcheck", "shell", 'status=0; [ ! -s "$CHECK_LOGS/plain.list" ] || xargs shellcheck <"$CHECK_LOGS/plain.list" || status=1; [ ! -s "$CHECK_LOGS/sourcing.list" ] || xargs shellcheck -x -P SCRIPTDIR <"$CHECK_LOGS/sourcing.list" || status=1; [ ! -s "$CHECK_LOGS/agent.list" ] || xargs shellcheck -x -P SCRIPTDIR <"$CHECK_LOGS/agent.list" || status=1; exit $status', ("shellcheck",), skip_reason="shellcheck not installed"),
     *skill_tests(),
     # The skill tests that are not a tests/run.sh: a second script of the same skill.
@@ -433,8 +434,16 @@ SHELL_GROUPS = {
         "lib/install/artcraft-update",
         "lib/install/tests/*.sh",
         "demo/*.sh",
+        "lib/install/agent-host-seed",
+        # Named or by *.sh, never scripts/*: keybind-help.lua lives in the same folder.
+        "home/hypr/.config/hypr/scripts/*.sh",
+        "home/hypr/.config/hypr/scripts/qs-ipc",
+        "home/hypr/.config/hypr/scripts/qs-picker",
+        "home/hypr/.config/hypr/scripts/share-picker",
         "home/hypr/.config/hypr/scripts/state-write",
-        "home/hypr/.config/hypr/scripts/restart-bar.sh",
+        "home/hypr/.config/hypr/scripts/tmux-layout",
+        "system/usr/local/bin/*",
+        "system/usr/local/sbin/*",
         "home/hypr/.local/bin/hypr-act",
         "home/topgrade/.local/bin/aur-rebuild-broken",
         "home/pkg/.local/bin/pkg",
@@ -463,6 +472,21 @@ SHELL_GROUPS = {
         "home/quickshell/.config/quickshell/scripts/ocarina-audio",
     ],
 }
+
+# Tracked shell scripts that are in no SHELL_GROUPS list, each a path glob with its reason. test_shell_scope.py fails on a
+# shell script that is in neither, and on an entry that matches no script. A new script goes in a group; one that cannot
+# yet pass shellcheck and `shfmt -i 2` goes here.
+NOT_CLEANED_UP = "not yet cleaned up for shellcheck and shfmt"
+SHELL_EXCEPTIONS = [
+    ("home/quickshell/.config/quickshell/scripts/*", NOT_CLEANED_UP),
+    ("home/quickshell/tests/*/run.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmux/scripts/*", NOT_CLEANED_UP),
+    ("home/tmux/.tmuxifier/layouts/*", "sourced by tmuxifier, has no shebang"),
+    ("home/topgrade/.local/bin/update-maple-font", NOT_CLEANED_UP),
+    ("home/git/.config/git/filters/yazi-plugin-pins", NOT_CLEANED_UP),
+    ("home/voxcmd/*", NOT_CLEANED_UP),
+    ("home/voxtype/*", NOT_CLEANED_UP),
+]
 
 # The "agent" group: tracked *.sh files plus extension-less files whose first line matches AGENT_SHEBANG, under these
 # roots. Symlinks are skipped (their target is linted itself). worktrees/ holds other agents' scratch copies and
