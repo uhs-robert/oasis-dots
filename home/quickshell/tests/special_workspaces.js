@@ -141,6 +141,9 @@ assert.strictEqual(look(["special:scratchpad"], ""), "1* 2 S", "hidden");
 assert.strictEqual(look(["special:scratchpad"], "special:scratchpad"), "1+ 2 S*", "open: the normal one under it is only shown");
 assert.strictEqual(look([], "special:scratchpad"), "1* 2", "open without windows: not listed, so the normal one keeps the focus look");
 assert.strictEqual(look(["special:notes", "special:scratchpad"], "special:scratchpad"), "1+ 2 N S*", "two specials, one open");
+// The look above cannot show this one: an open special is active as well as focused, which the arts read to open its pill.
+assert.deepStrictEqual(plain(S.entry_state({ name: "special:scratchpad", focused: false, active: false }, "special:scratchpad")), { focused: true, active: true });
+assert.deepStrictEqual(plain(S.entry_state({ name: "special:scratchpad", focused: false, active: false }, "")), { focused: false, active: false });
 // A monitor without the focus: its normal workspace is shown, never focused.
 assert.deepStrictEqual(plain(S.entry_state({ name: "4", focused: false, active: true }, "")), { focused: false, active: true });
 
