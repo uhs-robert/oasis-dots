@@ -104,6 +104,7 @@ var tokens = [
     tok("row_rule", "color", "transparent", "A hairline under each settings row; transparent draws none."),
     tok("toggle_on", "color", t => t.ok, ""),
     tok("toggle_off", "color", t => t.fg_muted, ""),
+    tok("toggle_off_selected", "color", "transparent", "A selected row's OFF value, where toggle_off is too faint on the selection fill; transparent keeps toggle_off."),
     tok("marker_fill", "bool", true, ""),
     tok("selection_bar", "bool", false, ""),
     tok("title_prefix", "string", "", ""),

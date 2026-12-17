@@ -23,8 +23,8 @@ MenuRow {
     readonly property string form: root.st.toggle_form
     readonly property bool is_on: root.boxed && root.toggle_parts[1].toLowerCase() === "on"
     // An inverse selection repaints the row in one ink, so there the state shows by the form alone (word, fill, filled or hollow marker).
-    readonly property color state_color: root.fg(root.is_on ? root.st.toggle_on : root.st.toggle_off)
-    readonly property string toggle_note: root.boxed ? root.toggle_parts[2].replace(/^\((.*)\)$/, "$1") : ""
+    readonly property color state_color: root.fg(root.is_on ? root.st.toggle_on : root.selected && root.st.toggle_off_selected.a > 0 ? root.st.toggle_off_selected : root.st.toggle_off)
+    readonly property string toggle_note: root.boxed ? root.toggle_parts[2].replace(/^[,\s]+/, "").replace(/^\((.*)\)$/, "$1") : ""
     // A row shows its brackets when selected, or always where the style asks for it.
     readonly property bool bracketed: root.selected || root.st.choice_brackets
     readonly property int bump: SScale.bump_of(root)
@@ -105,7 +105,7 @@ MenuRow {
             Layout.fillWidth: root.in_column
             elide: Text.ElideRight
             text: root.toggle_note
-            color: root.st.text_dim
+            color: root.fg(root.st.text_dim)
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-2) + root.bump
         }

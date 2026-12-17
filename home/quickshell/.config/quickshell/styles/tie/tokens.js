@@ -77,6 +77,7 @@ function overrides(t, ctx) {
         toggle_on: vec,
         toggle_off: Qt.alpha(vec, 0.45),
         toggle_form: "box",
+        toggle_off_selected: Qt.alpha(vec, 0.8),
         scanlines: true,
         scanline_color: Qt.alpha(vec, 0.05),
         bar_scanline_color: Qt.alpha(vec, 0.05),

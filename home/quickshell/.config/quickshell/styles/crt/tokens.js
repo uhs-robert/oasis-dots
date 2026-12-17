@@ -3,6 +3,7 @@
 function overrides(t, ctx) {
     return {
         toggle_form: "brackets",
+        toggle_off_selected: t.fg_core,
         grid_layout: "grid",
         grid_caps: true,
         grid_caps_scope: "all",

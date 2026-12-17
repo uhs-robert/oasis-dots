@@ -123,6 +123,7 @@ function tokens(pal, r) {
         toggle_on: r.state,
         toggle_off: r.dim,
         toggle_form: "box",
+        toggle_off_selected: r.mid,
         bar_clock_bg: r.clock_bg,
         bar_clock_fg: r.lit
     };

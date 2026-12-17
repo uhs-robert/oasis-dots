@@ -415,6 +415,7 @@ Singleton {
     readonly property color row_rule: root.active.row_rule
     readonly property color toggle_on: root.active.toggle_on
     readonly property color toggle_off: root.active.toggle_off
+    readonly property color toggle_off_selected: root.active.toggle_off_selected
     readonly property bool marker_fill: root.active.marker_fill
     readonly property bool selection_bar: root.active.selection_bar
     readonly property string title_prefix: root.active.title_prefix
