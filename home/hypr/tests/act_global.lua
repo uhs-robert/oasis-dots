@@ -96,6 +96,7 @@ _G.hl = {
 		return entry
 	end,
 	timer = function() end,
+	on = function() end,
 	notification = { create = function() end },
 	get_active_window = function()
 		return "ACTIVE"
