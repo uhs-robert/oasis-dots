@@ -1,11 +1,10 @@
 --- Matches window corners to the Corner style Quickshell draws and, while its screen frame is on, borders, gaps and flush
 --- lone windows to the frame, on the monitors that draw it; restores the owner's own values when Quickshell sends clear
---- or goes. Self-contained (no requires), so the shadow harness can dofile it on its own.
+--- or goes (a helper process waits for it). Self-contained (no requires), so the shadow harness can dofile it on its own.
 
-local FRAME_NAMESPACE = "quickshell-frame"
-local WATCHDOG_MS = 2000
--- About 6 s without a frame layer: longer than a Quickshell reload takes to map the new one.
-local MISSES_BEFORE_RESTORE = 3
+-- How long Quickshell must stay gone before its look is given up. A bar restart took 2.4 to 2.5 s from the old
+-- process ending to the new one's first set (5 runs, load 10), so this leaves more than twice that.
+local GRACE_SECONDS = 6
 -- Hyprland caps `rounding` at 20, and the rounding of a rounding_power 1 window is twice its chamfer leg.
 local MAX_ROUNDING = 20
 
@@ -13,12 +12,9 @@ local MAX_ROUNDING = 20
 -- Quickshell restart never mistakes the frame's values for the owner's own. A reload rebuilds this Lua state and
 -- the config, which is why Quickshell re-sends on configreloaded.
 local saved = nil
-local missed_checks = 0
-local watchdog = nil
--- Whether the frame is drawn (set's `frame`), as opposed to Quickshell only asking for its Corner style: the watchdog
--- then looks for the frame's layer or, with no frame, for Quickshell's process. Quickshell can run with no layer at
--- all (bars off, no popup), so a layer cannot tell it from a dead one.
+-- Whether the frame is drawn (set's `frame`), as opposed to Quickshell only asking for its Corner style.
 local frame_drawn = true
+-- The Quickshell whose look is in force, nil while none is. `gone` restores only for this pid.
 local quickshell_pid = nil
 -- Whether a lone tiled window sits flush with the frame (the Settings "Flush single windows" row). Off, it keeps the
 -- gaps and rounding of any other window; maximizing stays flush either way.
@@ -70,29 +66,6 @@ local function gaps_key(gaps)
   end
   table.sort(sides)
   return table.concat(sides, ",")
-end
-
-local function frame_mapped()
-  for _, layer in ipairs(hl.get_layers({ namespace = FRAME_NAMESPACE }) or {}) do
-    if layer.mapped then return true end
-  end
-  return false
-end
-
---- Whether `pid` is still a running Quickshell (`qs` or `quickshell`, also `qs-shadow`): a pid reused by another
---- program or a zombie counts as gone, as do a missing or invalid pid, so the corner is never left stuck.
---- @param pid number|nil
---- @return boolean
-local function process_alive(pid)
-  if type(pid) ~= "number" or pid < 1 then return false end
-  local handle = io.open("/proc/" .. math.floor(pid) .. "/stat", "r")
-  if handle == nil then return false end
-  local stat = handle:read("l") or ""
-  handle:close()
-  -- "pid (comm) state ...": comm may hold spaces and parentheses, so take the last ")" on the line.
-  local comm, state = stat:match("^%d+ %((.*)%) (%a)")
-  if comm == nil or state == "Z" then return false end
-  return comm:sub(1, 2) == "qs" or comm:sub(1, 10) == "quickshell"
 end
 
 -- Workspace rules that drop the outer gaps so a window sits flush against the frame. `f[1]` matches a workspace with a
@@ -295,7 +268,6 @@ local function restore()
   end
   use_lone_rules(false)
   framed_monitors = nil
-  if watchdog then watchdog:set_enabled(false) end
   quickshell_pid = nil
   if saved == nil then return end
   use_window_rules({})
@@ -310,15 +282,26 @@ local function restore()
   saved = nil
 end
 
--- Quickshell sends clear when the frame goes, but a crashed or quit Quickshell sends nothing, so the frame's layer
--- (or, with no frame, Quickshell's process) going missing restores too.
-local function check_frame()
-  if (frame_drawn and frame_mapped()) or (not frame_drawn and process_alive(quickshell_pid)) then
-    missed_checks = 0
-    return
-  end
-  missed_checks = missed_checks + 1
-  if missed_checks >= MISSES_BEFORE_RESTORE then restore() end
+-- Quickshell sends clear when the frame goes, but a crashed or quit Quickshell sends nothing. A helper process sleeps
+-- in the kernel until that pid ends (waitpid, util-linux), waits out the grace, and asks this Hyprland to restore
+-- through `ScreenFrame.gone`; nothing repeats. Both frame states send the pid, so one line serves them.
+-- flock takes the lock on /proc/<pid> itself, which goes with the process: a second helper for the same pid (every
+-- later `set`, a config reload that wiped this state) finds it held and ends at once. The status is 0 when the pid
+-- ended (waitpid) and 66 when /proc/<pid> was already gone (flock cannot open it); any other status (1 a held lock or
+-- a failed wait, 69 no waitpid, 127 no flock) restores nothing. The helper inherits Hyprland's HYPRLAND_INSTANCE_SIGNATURE, so hyprctl reaches the instance
+-- that started it, and fails quietly once Hyprland is gone (logout). A pid that another program takes between `set`
+-- and the helper's start is waited on instead of Quickshell: accepted, the number space is huge.
+--- Starts the helper that restores when `pid` ends.
+--- @param pid integer
+local function watch_exit(pid)
+  hl.exec_cmd(
+    ("flock -n /proc/%d waitpid -e %d; case $? in 0|66) sleep %d; hyprctl dispatch 'ScreenFrame.gone(%d)' ;; esac"):format(
+      pid,
+      pid,
+      GRACE_SECONDS,
+      pid
+    )
+  )
 end
 
 --- The rounding for a window sitting `gaps_out` inside a frame corner of `radius`, in the profile's own shape.
@@ -350,13 +333,14 @@ end
 --- @param inactive string
 --- @param flush? boolean whether a lone tiled window goes flush with the frame; anything but false means it does
 --- @param frame? boolean whether the frame is drawn; anything but false means it is (an older Quickshell sends no such argument)
---- @param pid? number Quickshell's process id, which the watchdog watches while the frame is off
+--- @param pid? number Quickshell's process id, which a helper waits on to restore when it ends without a clear
 --- @param monitors? string[] the monitors that draw the frame ("desc:<description>" or a connector name); the others
 ---   keep the owner's rounding, borders and gaps. Without it (an older Quickshell) every monitor does.
 local function set(corner, radius, border_size, active, inactive, flush, frame, pid, monitors)
   frame_drawn = frame ~= false
   framed_monitors = frame_drawn and framed_list(monitors) or nil
-  quickshell_pid = (not frame_drawn) and tonumber(pid) or nil
+  local number = tonumber(pid)
+  quickshell_pid = (number and number >= 1 and number == math.floor(number)) and number or nil
   flush_lone_windows = frame_drawn and flush ~= false
   if saved == nil then
     saved = {
@@ -427,12 +411,7 @@ local function set(corner, radius, border_size, active, inactive, flush, frame, 
   use_lone_rules(flush_lone_windows, framed_monitors)
   apply_workspaces_animation(frame_drawn)
   release_stale_gapped_lones()
-  missed_checks = 0
-  if watchdog then
-    watchdog:set_enabled(true)
-  else
-    watchdog = hl.timer(check_frame, { timeout = WATCHDOG_MS, type = "repeat" })
-  end
+  if quickshell_pid then watch_exit(quickshell_pid) end
 end
 
 --- SUPER+M on a lone tiled window, while the frame is on and lone windows are flush: takes it out of the flush look
@@ -520,6 +499,14 @@ _G.ScreenFrame = {
   toggle_lone_flush = toggle_lone_flush,
   clear = function()
     restore()
+
+    return hl.dsp.no_op()
+  end,
+  -- Called by the helper when `pid` has ended. A later Quickshell has taken the look over (another pid) or cleared it
+  -- (none), and then there is nothing to give back.
+  gone = function(pid)
+    pid = tonumber(pid)
+    if pid ~= nil and pid == quickshell_pid then restore() end
 
     return hl.dsp.no_op()
   end,

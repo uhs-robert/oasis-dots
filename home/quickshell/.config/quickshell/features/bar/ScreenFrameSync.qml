@@ -63,8 +63,8 @@ Scope {
     }
 
     // A Hyprland reload rebuilds the config with the user's values and forgets the saved ones. No teardown on
-    // destruction: a Quickshell reload would land it after the new generation's send, and frame.lua's watchdog
-    // restores after a quit.
+    // destruction: a Quickshell reload would land it after the new generation's send, and frame.lua's exit
+    // watch (a helper waiting on this process's pid) restores after a quit.
     Component.onCompleted: root.send()
 
     Connections {
