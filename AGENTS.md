@@ -54,7 +54,13 @@ just update-repos     # pull non-linked clones in repos/
 
 A new check step, or a path that should reach one, goes in the tables of `lib/check/scopes.py`; keep step docs in `lib/check/README.md`, not in `lib/check.sh` (an edit to the shim reruns every step).
 
-Formatting scope is deliberately narrow — whitespace and stylua checks only cover `install.sh`, `uninstall.sh`, `justfile`, `lib/`, `packages/`, `home/hypr/`, and shfmt covers the Quickshell audio importers (`scripts/*-audio`, `scripts/lib/`) and the agent tooling's tracked shell scripts under `.claude/` and `home/claude/.claude/` (skills, hooks, `status.d`; written here, not vendored). Everything else under `home/` is vendored or hand-maintained upstream config; do not reformat it.
+Formatting scope is deliberately narrow.
+
+- Whitespace and stylua checks cover only `install.sh`, `uninstall.sh`, `justfile`, `lib/`, `packages/` and `home/hypr/`.
+- shfmt with `-i 2` covers every script listed in a `SHELL_GROUPS` list in `lib/check/scopes.py`. Some of those scripts are under `home/`, and the lists also cover the Quickshell audio importers.
+- shfmt also covers the agent tooling's tracked shell scripts under `.claude/` and `home/claude/.claude/` (skills, hooks, `status.d`), which are written here, not vendored.
+- A script you register in a shell group must pass `shfmt -i 2`, so reformat it when you add it.
+- Other `home/` files are vendored or hand-maintained upstream config, so do not reformat them.
 
 New install behaviour goes in the matching `lib/install/` function, and a new package in a `packages/` manifest, never inline in `install.sh`.
 
