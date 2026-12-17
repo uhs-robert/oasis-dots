@@ -37,8 +37,9 @@ Item {
     readonly property color metal: Qt.tint(Style.bar_center_bg, Qt.alpha(Theme.fg_muted, 0.5))
 
     // The icon is a host type this widget cannot name, so its size is set through an untyped parameter.
-    function style_icon(icon) {
+    function style_icon(icon, slot) {
         icon.glyph = Qt.binding(() => root.glyph);
+        icon.icon_opacity = Qt.binding(() => slot.info.mark && slot.info.mark.a > 0 && !slot.info.focused ? 0.6 : 1);
     }
 
     function gap(on) {
@@ -315,7 +316,7 @@ Item {
                     model: root.windows_on(slot.modelData)
 
                     delegate: root.workspace_icon
-                    onItemAdded: (index, item) => root.style_icon(item)
+                    onItemAdded: (index, item) => root.style_icon(item, slot)
                 }
             }
         }

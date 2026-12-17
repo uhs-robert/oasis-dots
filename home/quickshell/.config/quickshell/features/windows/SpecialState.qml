@@ -17,8 +17,8 @@ Singleton {
     readonly property var homes: Special.homes_of(WindowState.hypr_workspaces)
 
     // The special workspaces among `names` that a monitor's bar lists.
-    function names_on(names, monitor_name) {
-        return Special.names_on(names, root.by_monitor, root.homes, monitor_name);
+    function names_on(names, monitor_name, show_hidden) {
+        return Special.names_on(names, root.by_monitor, root.homes, monitor_name, show_hidden);
     }
 
     function open_among(listed_names, monitor_name) {

@@ -90,10 +90,11 @@ function homes_of(workspaces) {
 
 // The special workspaces a monitor's bar lists, sorted by name: one that is open belongs to the monitor showing it, a
 // hidden one to the monitor Hyprland reports for it, which is where it was last open or else where it was created.
-function names_on(names, state, homes, monitor_name) {
+// With `show_hidden` false, only the open ones are listed.
+function names_on(names, state, homes, monitor_name, show_hidden) {
     return names.filter(name => {
         const shown_on = Object.keys(state).find(m => state[m] === name);
-        return (shown_on || homes[name]) === monitor_name;
+        return (shown_on || (show_hidden ? homes[name] : undefined)) === monitor_name;
     }).sort();
 }
 

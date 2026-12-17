@@ -17,6 +17,7 @@ import qs.styles.ps1.widgets as Ps1
 import qs.styles.reticle.widgets as Reticle
 import qs.styles.ps2.widgets as Ps2
 import qs.styles.snes.widgets as Snes
+import qs.features.bar
 import qs.features.windows
 import "../../../core/SpecialWorkspaces.js" as Special
 import "../../../styles/ff7/widgets/Materia.js" as Materia
@@ -94,7 +95,7 @@ Item {
     }
 
     // The special workspaces with windows that this bar lists, as JSON: a string changes only when its text does, so a window opening elsewhere does not rebuild workspace_list and every art drawn from it.
-    readonly property string special_names: JSON.stringify(SpecialState.names_on(Hyprland.workspaces.values.filter(w => Special.is_special(w.name) && WindowState.windows_on(w).length > 0).map(w => w.name), root.screen_name))
+    readonly property string special_names: JSON.stringify(SpecialState.names_on(Hyprland.workspaces.values.filter(w => Special.is_special(w.name) && WindowState.windows_on(w).length > 0).map(w => w.name), root.screen_name, BarSettings.hidden_specials))
     // The listed special workspace that is open on this screen, "" for none.
     readonly property string open_special: SpecialState.open_among(JSON.parse(root.special_names), root.screen_name)
 
@@ -107,9 +108,12 @@ Item {
         return Special.entry_state(ws, root.open_special).active;
     }
 
+    // Muted but opaque: several arts set their own alpha on the mark, which would undo a translucent one.
+    readonly property color hidden_mark: Qt.tint(Theme.bg_surface, Qt.alpha(Theme.theme_accent, 0.45))
+
     // The colour a special workspace's entry wears in every art; transparent for a normal workspace, which keeps the art's own colours.
     function mark_color(ws) {
-        return !Special.is_special(ws.name) ? Qt.rgba(0, 0, 0, 0) : root.is_focused(ws) ? Theme.theme_secondary : Theme.theme_accent;
+        return !Special.is_special(ws.name) ? Qt.rgba(0, 0, 0, 0) : root.is_focused(ws) ? Theme.theme_secondary : root.hidden_mark;
     }
 
     // The "shown, not focused" colour of some styles is the open special workspace's own yellow. Under an open one it is muted, so the two do not both read as focused.
@@ -647,7 +651,7 @@ Item {
                             host: root
                             workspace_id: pill.modelData.id
                             glyph: pill.glyph
-                            icon_opacity: pill.map && !pill.focused ? 0.6 : 1
+                            icon_opacity: (pill.map || pill.special) && !pill.focused ? 0.6 : 1
                             tint: root.cells ? (pill.modelData.urgent === true ? Theme.theme_label : pill.focused && icon_item.index === 0 ? (pill.special ? pill.mark : Style.text_accent) : "transparent") : "transparent"
                             width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes || root.cells ? 0 : 4)
                             height: width

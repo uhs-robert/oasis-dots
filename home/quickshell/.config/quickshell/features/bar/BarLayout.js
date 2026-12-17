@@ -212,6 +212,7 @@ function normalize(raw) {
     }
     if (raw.cava_migrated === true) out.cava_migrated = true;
     if (raw.auto_compact === false) out.auto_compact = false;
+    if (raw.hidden_specials === false) out.hidden_specials = false;
     return out;
 }
 
@@ -224,6 +225,18 @@ function set_auto_compact(state, on) {
     const next = normalize(state);
     if (on) delete next.auto_compact;
     else next.auto_compact = false;
+    return next;
+}
+
+// Whether the bars list special workspaces that are hidden, not only open ones: on by default, saved only while off.
+function hidden_specials(state) {
+    return !(state && state.hidden_specials === false);
+}
+
+function set_hidden_specials(state, on) {
+    const next = normalize(state);
+    if (on) delete next.hidden_specials;
+    else next.hidden_specials = false;
     return next;
 }
 
