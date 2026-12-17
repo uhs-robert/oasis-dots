@@ -167,5 +167,29 @@ printf '%s HEAD\n' "$ours" >"$repo/sub/s"
 expect deny "$staged sub/s" "$repo/sub" 'git commit -m fix s'
 expect allow "" "$repo/sub" 'git commit -m fix ../b'
 
+echo "== quoted words in commit <pathspec>"
+fresh_repo
+echo b >"$repo/b"
+echo s >"$repo/my file.txt"
+g add b "my file.txt"
+g commit -qm B
+printf '%s HEAD\n' "$ours" >"$repo/a"
+expect deny "$staged a" "$repo" 'git commit -m "x" a'
+expect deny "$staged a" "$repo" 'git commit a -m "x"'
+expect deny "$staged a" "$repo" 'git commit -m"x" a'
+expect deny "$staged a" "$repo" 'git commit --message="x" a'
+expect deny "$staged a" "$repo" "git commit -m 'x y' a"
+expect deny "$staged a" "$repo" 'git commit -m "x" -m "y" a'
+expect deny "$staged a" "$repo" 'git commit -m "say \"hi\"" a'
+expect deny "$staged a" "$repo" 'git commit -m "x; y | z" a'
+expect deny "$staged a" "$repo" 'git commit -m "x" "a"'
+expect allow "" "$repo" 'git commit -m "x" b'
+expect allow "" "$repo" 'git commit -m "x; y" b'
+g checkout -q a
+printf '%s HEAD\n' "$ours" >"$repo/my file.txt"
+expect deny "$staged my file.txt" "$repo" 'git commit -m "x" "my file.txt"'
+expect deny "$staged my file.txt" "$repo" "git commit -m 'x' 'my file.txt'"
+expect allow "" "$repo" 'git commit -m "no pathspec"'
+
 echo "$pass passed, $fail failed"
 ((fail == 0))

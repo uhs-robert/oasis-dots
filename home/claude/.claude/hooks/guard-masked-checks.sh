@@ -134,6 +134,36 @@ has_markers() {
   grep -qIE '^(<{7}|\|{7}|>{7})( |$)'
 }
 
+placeholder=$'\001'
+# Quoted text (an escaped quote inside double quotes included) as one placeholder character.
+quotes_to_placeholder() {
+  awk -v ph="$placeholder" '{
+    out = ""; q = ""
+    for (i = 1; i <= length($0); i++) {
+      c = substr($0, i, 1)
+      if (q == "") { if (c == "\"" || c == "\x27") { q = c; out = out ph } else out = out c }
+      else if (c == q) q = ""
+      else if (c == "\\" && q == "\"") i++
+    }
+    print out
+  }'
+}
+# Segments are split at ; & | but not inside quotes: those three become \002 there.
+hide_quoted_operators() {
+  awk '{
+    out = ""; q = ""
+    for (i = 1; i <= length($0); i++) {
+      c = substr($0, i, 1)
+      if (q == "") { if (c == "\"" || c == "\x27") q = c; out = out c }
+      else if (c == q) { q = ""; out = out c }
+      else if (c == "\\" && q == "\"") { out = out c substr($0, i + 1, 1); i++ }
+      else if (c ~ /[;&|]/) out = out "\002"
+      else out = out c
+    }
+    print out
+  }'
+}
+
 cur=$cwd
 staged_tops=" "
 while IFS= read -r segment; do
@@ -187,10 +217,12 @@ while IFS= read -r segment; do
   pathspecs=()
   with_index=""
   if [[ $scope == index && $sub == commit ]]; then
-    # Quoted words (messages) are dropped, then option values; what is left is the pathspecs.
-    read -ra cargs <<<"$(sed -E "s/\"[^\"]*\"|'[^']*'//g" <<<"${words[*]:i+1}")"
+    # Each quoted text becomes a placeholder inside its word, so a word keeps its place (-m "x" f still reads f as a
+    # pathspec). Option values are skipped; what is left is the pathspecs.
+    read -ra cargs <<<"$(quotes_to_placeholder <<<"${words[*]:i+1}")"
     skip_next=false
     only_dashes=false
+    unreadable=""
     for word_ in "${cargs[@]}"; do
       if $skip_next; then
         skip_next=false
@@ -206,11 +238,18 @@ while IFS= read -r segment; do
         esac
       fi
     done
+    # A quoted pathspec cannot be read back, and one that matches nothing would skip the check: look at every
+    # tracked change instead.
+    for word_ in "${pathspecs[@]}"; do [[ $word_ != *"$placeholder"* ]] || unreadable=1; done
+    if [[ -n $unreadable ]]; then
+      pathspecs=()
+      scope=tracked
+    fi
     ((${#pathspecs[@]})) && scope=paths
   fi
   files=$(marked_files "$top" "$scope" "${pathspecs[@]}")
   # commit -i also takes what is already staged.
   [[ -z $with_index ]] || files=$(printf '%s\n' "$files" "$(marked_files "$top" index)" | sed '/^$/d')
   [[ -z $files ]] || deny "conflict markers staged in $(paste -sd ' ' <<<"$files"): resolve them, git add, then continue"
-done < <(tr -s '&|;' '\n' <<<"$flat")
+done < <(hide_quoted_operators <<<"$flat" | tr -s '&|;' '\n')
 exit 0
