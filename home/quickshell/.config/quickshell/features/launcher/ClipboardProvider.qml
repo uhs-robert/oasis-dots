@@ -40,6 +40,12 @@ PickerProvider {
     property var pending: []
     // Id of the entry decode_proc is decoding, "" when idle.
     property string decoding_id: ""
+    // True from a successful wipe until the thumbnails are deleted; no decode starts meanwhile.
+    property bool clearing: false
+    // Counts successful wipes, so a decode started before one never lands its result after it.
+    property int clear_gen: 0
+    // Lists up to this seq started before a wipe ended, so their rows may be cleared ones.
+    property int stale_seq: 0
     property var delete_queue: []
     // id -> -1 while its delete runs, then the first list seq that is sure to omit it.
     property var deleting: ({})
@@ -93,6 +99,9 @@ PickerProvider {
         root.images = root.keep_only(root.images, ids);
         root.items_seq = seq;
         root.entries = next;
+        // An empty list is never swept: it is what a cliphist that lost its database reads like, and a clear deletes the
+        // thumbnails itself.
+        if (next.length === 0) return;
         const keep = next.filter(e => e.kind === "image").map(e => e.id);
         Quickshell.execDetached(["sh", "-c", "cd \"$1\" 2>/dev/null || exit 0; shift; keep=\" $* \"; for f in *; do [ -f \"$f\" ] || continue; case \"$keep\" in *\" ${f%%.*} \"*) ;; *) rm -f -- \"$f\" ;; esac; done", "sh", root.cache_dir].concat(keep));
     }
@@ -105,6 +114,9 @@ PickerProvider {
         }
         root.list_seq++;
         list_proc.seq = root.list_seq;
+        // A result is paired with the exit code of its own run only.
+        list_proc.pending_text = null;
+        list_proc.pending_code = null;
         list_proc.running = true;
     }
 
@@ -132,7 +144,7 @@ PickerProvider {
     // One decode at a time, skipping queued entries decoded since. Output starts with "<kind> <id>", so a late result
     // can never land on the wrong entry.
     function decode_next() {
-        if (root.decoding_id !== "") return;
+        if (root.decoding_id !== "" || root.clearing) return;
         let entry = null;
         while (root.pending.length > 0 && !entry) {
             const next = root.pending[0];
@@ -141,6 +153,7 @@ PickerProvider {
         }
         if (!entry) return;
         root.decoding_id = entry.id;
+        decode_proc.gen = root.clear_gen;
         decode_proc.command = entry.kind === "image"
             ? ["sh", "-c", "f=\"$1/$2.$3\"; mkdir -p \"$1\" && { [ -s \"$f\" ] || { cliphist decode \"$2\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; }; } && printf 'image %s\\n%s' \"$2\" \"$f\"", "sh", root.cache_dir, entry.id, entry.ext]
             : ["sh", "-c", "printf 'text %s\\n' \"$1\"; cliphist decode \"$1\" | head -c 6000", "sh", entry.id];
@@ -206,31 +219,85 @@ PickerProvider {
     Process {
         id: list_proc
         property int seq: 0
+        property var pending_text: null
+        property var pending_code: null
+
+        // The collector can finish after the exit signal, so the list counts once both are in. Only a clean exit
+        // replaces the rows, and a relist asked for meanwhile starts after either outcome.
+        function settle() {
+            if (list_proc.pending_code === null) return;
+            if (list_proc.pending_text === null && list_proc.pending_code === 0) return;
+            const ok = list_proc.pending_code === 0;
+            const text = list_proc.pending_text;
+            list_proc.pending_text = null;
+            list_proc.pending_code = null;
+            if (ok && list_proc.seq > root.stale_seq) root.listed(text, list_proc.seq);
+            if (root.relist) {
+                root.relist = false;
+                Qt.callLater(root.start_list);
+            }
+        }
+
         command: ["cliphist", "list"]
         stdout: StdioCollector {
-            onStreamFinished: root.listed(text, list_proc.seq)
+            onStreamFinished: {
+                list_proc.pending_text = text;
+                list_proc.settle();
+            }
         }
-        onExited: if (root.relist) {
-            root.relist = false;
-            Qt.callLater(root.start_list);
+        onExited: code => {
+            list_proc.pending_code = code;
+            list_proc.settle();
         }
     }
 
     Process {
         id: decode_proc
+        property int gen: 0
         stdout: StdioCollector {
-            onStreamFinished: root.decoded(text)
+            onStreamFinished: if (decode_proc.gen === root.clear_gen) root.decoded(text)
         }
         onExited: {
             root.decoding_id = "";
+            if (root.clearing) root.finish_clear();
             Qt.callLater(root.decode_next);
         }
+    }
+
+    // A failed wipe deletes nothing. After a good one the decode still running is waited for (its file lands before it
+    // exits), then the cache goes before the picker reopens, so no thumbnail of a later copy can be hit.
+    function finish_clear() {
+        if (decode_proc.running || clear_cache_proc.running) return;
+        clear_cache_proc.running = true;
     }
 
     Process {
         id: wipe_proc
         command: ["cliphist", "wipe"]
-        onExited: root.reopen()
+        onExited: code => {
+            if (code !== 0) {
+                root.reopen();
+                return;
+            }
+            root.clear_gen++;
+            root.clearing = true;
+            root.stale_seq = root.list_seq;
+            // No rows, so no card asks for a decode of a cleared entry while the picker waits for its fresh list.
+            root.entries = [];
+            root.pending = [];
+            root.texts = {};
+            root.images = {};
+            root.finish_clear();
+        }
+    }
+
+    Process {
+        id: clear_cache_proc
+        command: ["sh", "-c", "cd \"$1\" 2>/dev/null || exit 0; for f in *; do [ -f \"$f\" ] && rm -f -- \"$f\"; done; exit 0", "sh", root.cache_dir]
+        onExited: {
+            root.clearing = false;
+            root.reopen();
+        }
     }
 
     Process {
