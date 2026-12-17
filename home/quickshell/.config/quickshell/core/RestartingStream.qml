@@ -111,7 +111,11 @@ Scope {
     Process {
         id: stream
         command: root.command
-        onStarted: root.started_ms = Date.now()
+        onStarted: {
+            root.started_ms = Date.now();
+            // A stop whose process never exited (a failed start emits no `exited`) must not mark this run's exit.
+            root.stop_requested = false;
+        }
         stdout: SplitParser {
             onRead: text => root.line(text)
         }
