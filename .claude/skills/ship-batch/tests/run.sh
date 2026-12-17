@@ -357,7 +357,7 @@ check "a branch after it is not checked" "! logged 'check wt-2 --changed origin/
 
 e2e_setup
 STUB_GATE_FAIL=1 ship 1 2
-check "a first PR failing its gate merges nothing" "[[ $? != 0 ]] && ! grep -q '^merge' '$SHIP_LOG' && [[ \$(applied_commit '$e2e/main') == '$e2e_base' ]]"
+check "a first PR failing its gate merges nothing" "[[ $? != 0 ]] && grep -q 'PR 1 does not pass the review gate; nothing was merged' '$e2e/out' && ! grep -q '^merge' '$SHIP_LOG' && [[ \$(applied_commit '$e2e/main') == '$e2e_base' ]]"
 
 e2e_setup
 STUB_BRANCH_STATUS=1 ship 1 2
@@ -394,7 +394,7 @@ e2e_setup
 touch "$e2e/branch_hold"
 (sleep 1 && rm -f "$e2e/branch_hold") &
 STUB_BRANCH_STATUS=1 ship 1
-check "a check that outlasts the gate still stops the merge" "[[ $? != 0 ]] && ! grep -q '^merge' '$SHIP_LOG'"
+check "a check that outlasts the gate still stops the merge" "[[ $? != 0 ]] && grep -q 'the check fails on b1 (PR 1); nothing was merged' '$e2e/out' && ! grep -q '^merge' '$SHIP_LOG'"
 wait
 
 e2e_setup
@@ -546,7 +546,7 @@ done
 migrate_ship lib/install/migrate.sh home/hypr/cfg
 check "migration code without a bar change runs the step once, with the bar up" "[[ $? == 0 && \$(migrate_count) == 1 ]] && logged 'migrate bar up' && ! logged 'migrate bar down' && ! logged 'restart-bar stop'"
 migrate_ship home/quickshell/bar lib/install/stow.sh home/hypr/cfg
-check "a merge touching none of those paths skips the step" "[[ $? == 0 ]] && ! grep -q 'migrate' '$SHIP_LOG' && ! grep -q 'install migrations' '$e2e/out'"
+check "a merge touching none of those paths skips the step" "[[ $? == 0 ]] && grep -q '^merge ' '$SHIP_LOG' && ! grep -q 'migrate' '$SHIP_LOG' && ! grep -q 'install migrations' '$e2e/out'"
 STUB_MIGRATE_STATUS=1 migrate_ship lib/install/migrate.sh home/quickshell/bar
 check "a failing migration fails the ship" "[[ $? != 0 ]] && grep -q 'migrating failed' '$e2e/out'"
 check "before the restart, so the bar is left alone and no check of main starts" "! logged 'restart-bar stop' && ! grep -q '^just check' '$SHIP_LOG'"
@@ -596,7 +596,7 @@ check "and sends a critical notification" "grep -q 'notify-send --urgency=critic
 check "the rest of the run still happens: main recorded as applied, lock free" "[[ \$(applied_commit '$e2e/main') == \$(git -C '$e2e/main' rev-parse HEAD) ]] && flock -n '$SHIP_LOCK' true"
 check "a failed build does not restart the wake listener" "! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG'"
 migrate_ship home/voxcmd/tests/run.sh
-check "a merge that rebuilds nothing does not restart the wake listener" "! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG'"
+check "a merge that rebuilds nothing does not restart the wake listener" "[[ $? == 0 ]] && grep -q '^merge ' '$SHIP_LOG' && ! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG'"
 # stow -R removes ~/.local/bin/voxcmd when the merge deleted its package file, so a failed build would leave no voxcmd.
 mkdir -p "$fake_home/.local/bin" "$fake_home/rs/bin"
 printf '#!/bin/sh\n' >"$fake_home/rs/bin/voxcmd"
@@ -831,11 +831,12 @@ check "the rerun rebuilds, restarts the listener once and records main" "[[ \$? 
 e2e_setup
 pm_commit home/voxcmd/src/paths.rs
 STUB_VOXCMD_BUILD_STATUS=1 pm
-check "a failed rebuild does not restart the listener, and the run still records main" "[[ \$? == 0 ]] && ! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG' && [[ \$(pm_applied) == \$(pm_head) ]]"
+check "a failed rebuild does not restart the listener, and the run still records main" "[[ \$? == 0 ]] && [[ \$(build_count) == 1 ]] && ! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG' && [[ \$(pm_applied) == \$(pm_head) ]]"
 e2e_setup
 pm_commit home/voxcmd/tests/run.sh
 pm
-check "a change outside the crate restarts nothing" "[[ \$? == 0 ]] && ! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG'"
+# No stub runs for this change, so the log is never written: the run is proved by the record and the closing line.
+check "a change outside the crate restarts nothing" "[[ \$? == 0 ]] && [[ \$(pm_applied) == \$(pm_head) ]] && grep -q '^post-merge: applied ' '$e2e/out' && ! grep -qs 'try-restart voxcmd-wake' '$SHIP_LOG'"
 
 echo "== post-merge says how to deploy a changed system/ file"
 hint() { grep -qxF -- "post-merge: $1" "$e2e/out"; }
