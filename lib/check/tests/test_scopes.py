@@ -167,21 +167,11 @@ CASES = [
 ]
 
 
-def folder_scopes_of(path):
-    """The scopes path reaches without shellscope, which every *.sh adds and the pinned rows below leave out."""
-    return [scope for scope in scopes.path_scopes(path).split() if scope != "shellscope"]
-
-
 class PathScopes(unittest.TestCase):
     def test_cases(self):
         for path, expected in CASES:
             with self.subTest(path=path):
-                self.assertEqual(folder_scopes_of(path), expected.split())
-
-    def test_a_shell_script_edit_reaches_the_shell_scope_test(self):
-        for path in ("lib/check.sh", "home/voxcmd/tests/run.sh", "somewhere/new-script.sh"):
-            with self.subTest(path=path):
-                self.assertIn("shellscope", scopes.path_scopes(path).split())
+                self.assertEqual(scopes.path_scopes(path), expected)
 
     def test_a_crate_edit_selects_the_voxcmd_suites(self):
         """The suites build the crate and run its binary, so editing its sources or manifest must run them and the
@@ -209,7 +199,7 @@ class PathScopes(unittest.TestCase):
     def test_a_voxcmd_click_edit_selects_only_the_click_sub_scope(self):
         for path in ("home/voxcmd/tests/run.sh", "home/voxcmd/tests/run-sessions.sh", "home/voxcmd/tests/fixtures/overview.json"):
             with self.subTest(path=path):
-                self.assertEqual(folder_scopes_of(path), ["checkscope", scopes.VOX_CLICK])
+                self.assertEqual(scopes.path_scopes(path).split(), ["checkscope", scopes.VOX_CLICK])
         click_steps = [step.name for step in scopes.STEPS if step.scope == scopes.VOX_CLICK]
         self.assertEqual(click_steps, ["voxcmd-click"])
 
@@ -236,9 +226,8 @@ class PathScopes(unittest.TestCase):
 
     def test_there_are_few_folder_scopes(self):
         folder_scopes = {step.scope for step in scopes.STEPS} - {"tree", "shell"}
-        # 14 since lockwalk split the minutes-long skin walk off quickshell, as the voxcmd suites split by run time; 15 with
-        # shellscope, which a changed shell script reaches even when no group lists it.
-        self.assertLessEqual(len(folder_scopes), 15, sorted(folder_scopes))
+        # 14 since lockwalk split the minutes-long skin walk off quickshell, as the voxcmd suites split by run time.
+        self.assertLessEqual(len(folder_scopes), 14, sorted(folder_scopes))
 
     def test_tests_are_found_by_naming_convention(self):
         """A tests/ file that follows a convention in scopes.py is a step without an entry of its own."""

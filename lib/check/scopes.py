@@ -61,7 +61,7 @@ LOCK_WALK_EXTENSIONS = ["qml", "js", "json", "frag", "qsb", "sh", "baseline", "t
 
 # Every matching entry adds its scope, ahead of the PATH_SCOPES one. Any `.py` edit and each ruff script reaches ruff.
 ADDITIVE_SCOPES = (
-    [("*.py", "ruff"), ("*.sh", "shellscope")]
+    [("*.py", "ruff")]
     + [(path, "ruff") for path in RUFF_SCRIPTS]
     + [(folder + "*." + ext, LOCK_WALK) for folder in LOCK_WALK_DIRS for ext in LOCK_WALK_EXTENSIONS]
     + [(path, LOCK_WALK) for path in LOCK_WALK_FILES]
@@ -348,7 +348,7 @@ STEPS = [
     Step("plans", "install", "python3 -B -m unittest discover -s home/plans/tests -p 'test_*.py'", ("git",), skip_reason="the plans tests need git"),
     Step("qmllint", "quickshell", "python3 -B ./lib/check/steps/qml.py"),
     Step("ruff", "ruff", "sh ./lib/check/steps/ruff.sh", ("ruff",), skip_reason="ruff not installed"),
-    Step("shell-scope", "shellscope", "python3 -B -m unittest discover -s lib/check/tests -p 'test_shell_scope.py'", ("git",), skip_reason="the shell scope test needs git"),
+    Step("shell-scope", "tree", "python3 -B -m unittest discover -s lib/check/tests -p 'test_shell_scope.py'", ("git",), skip_reason="the shell scope test needs git"),
     Step("shellcheck", "shell", 'status=0; [ ! -s "$CHECK_LOGS/plain.list" ] || xargs shellcheck <"$CHECK_LOGS/plain.list" || status=1; [ ! -s "$CHECK_LOGS/sourcing.list" ] || xargs shellcheck -x -P SCRIPTDIR <"$CHECK_LOGS/sourcing.list" || status=1; [ ! -s "$CHECK_LOGS/agent.list" ] || xargs shellcheck -x -P SCRIPTDIR <"$CHECK_LOGS/agent.list" || status=1; exit $status', ("shellcheck",), skip_reason="shellcheck not installed"),
     *skill_tests(),
     # The skill tests that are not a tests/run.sh: a second script of the same skill.
@@ -473,19 +473,77 @@ SHELL_GROUPS = {
     ],
 }
 
-# Tracked shell scripts that are in no SHELL_GROUPS list, each a path glob with its reason. test_shell_scope.py fails on a
-# shell script that is in neither, and on an entry that matches no script. A new script goes in a group; one that cannot
-# yet pass shellcheck and `shfmt -i 2` goes here.
+# Tracked shell scripts that are in no SHELL_GROUPS list, each a path (or glob) with its reason, one per script so a new
+# script is never excepted by accident. test_shell_scope.py fails on a shell script in neither a group nor here, and on
+# an entry that matches no script. A new script goes in a group; one that cannot yet pass shellcheck and `shfmt -i 2`
+# goes here. Paths under AGENT_SHELL_EXCLUDES are in no group either, so a tracked script there needs an entry too.
 NOT_CLEANED_UP = "not yet cleaned up for shellcheck and shfmt"
+SOURCED_BY_TMUXIFIER = "sourced by tmuxifier, has no shebang"
 SHELL_EXCEPTIONS = [
-    ("home/quickshell/.config/quickshell/scripts/*", NOT_CLEANED_UP),
-    ("home/quickshell/tests/*/run.sh", NOT_CLEANED_UP),
-    ("home/tmux/.tmux/scripts/*", NOT_CLEANED_UP),
-    ("home/tmux/.tmuxifier/layouts/*", "sourced by tmuxifier, has no shebang"),
-    ("home/topgrade/.local/bin/update-maple-font", NOT_CLEANED_UP),
     ("home/git/.config/git/filters/yazi-plugin-pins", NOT_CLEANED_UP),
-    ("home/voxcmd/*", NOT_CLEANED_UP),
-    ("home/voxtype/*", NOT_CLEANED_UP),
+    ("home/quickshell/.config/quickshell/scripts/greeter-data", NOT_CLEANED_UP),
+    ("home/quickshell/.config/quickshell/scripts/lock-backdrop", NOT_CLEANED_UP),
+    ("home/quickshell/.config/quickshell/scripts/lock-flag", NOT_CLEANED_UP),
+    ("home/quickshell/.config/quickshell/scripts/palettes", NOT_CLEANED_UP),
+    ("home/quickshell/.config/quickshell/scripts/window-cwd", NOT_CLEANED_UP),
+    ("home/quickshell/tests/bar_editor/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/colors_preview/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/lockon/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/polled_command/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/polled_file/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/popup_after_close/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/restarting_stream/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/window_cwd/run.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmux/scripts/cliamp.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmux/scripts/marks.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmux/scripts/scrollback.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmux/scripts/tool.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmux/scripts/tree-keys.sh", NOT_CLEANED_UP),
+    ("home/tmux/.tmuxifier/layouts/config.session.sh", SOURCED_BY_TMUXIFIER),
+    ("home/tmux/.tmuxifier/layouts/music.session.sh", SOURCED_BY_TMUXIFIER),
+    ("home/tmux/.tmuxifier/layouts/system-update.session.sh", SOURCED_BY_TMUXIFIER),
+    ("home/topgrade/.local/bin/update-maple-font", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/answers.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/apps.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/calendar.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/devices.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/firefox-sites.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/firefox.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/keeptabs.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/keybinds.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/keys.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/media.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/monitors.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/notifications.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/overview.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/rapid.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/recording.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/screenshot.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/sessions.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/system.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/timers.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/tmux.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.config/voxcmd/integrations/typing.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.local/share/voxcmd/hook-cache.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.local/share/voxcmd/monitor-words.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.local/share/voxcmd/spoken-position.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/.local/share/voxcmd/spoken-time.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/tests/bin/ask-stub", NOT_CLEANED_UP),
+    ("home/voxcmd/tests/fixtures/ask/notify-send", NOT_CLEANED_UP),
+    ("home/voxcmd/tests/fixtures/ask/pgrep", NOT_CLEANED_UP),
+    ("home/voxcmd/tests/fixtures/ask/qs-ipc", NOT_CLEANED_UP),
+    ("home/voxcmd/tests/fixtures/ask/qs-picker", NOT_CLEANED_UP),
+    ("home/voxcmd/tests/fixtures/ask/rofi", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/dl.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/dl_ami.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/env.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/fetch_data.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/gen_all.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/run.sh", NOT_CLEANED_UP),
+    ("home/voxcmd/wake-train/setup_env.sh", NOT_CLEANED_UP),
+    ("home/voxtype/.local/bin/voxtype-daemon", NOT_CLEANED_UP),
+    ("home/voxtype/.local/bin/voxtype-prompt", NOT_CLEANED_UP),
+    ("home/voxtype/tests/run-duck.sh", NOT_CLEANED_UP),
 ]
 
 # The "agent" group: tracked *.sh files plus extension-less files whose first line matches AGENT_SHEBANG, under these

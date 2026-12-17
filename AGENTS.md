@@ -59,7 +59,7 @@ Formatting scope is deliberately narrow.
 - Whitespace and stylua checks cover only `install.sh`, `uninstall.sh`, `justfile`, `lib/`, `packages/` and `home/hypr/`.
 - shfmt with `-i 2` covers every script listed in a `SHELL_GROUPS` list in `lib/check/scopes.py`. Some of those scripts are under `home/`, and the lists also cover the Quickshell audio importers.
 - shfmt also covers the agent tooling's tracked shell scripts under `.claude/` and `home/claude/.claude/` (skills, hooks, `status.d`), which are written here, not vendored.
-- A script you register in a shell group must pass `shfmt -i 2`, so reformat it when you add it. Every tracked shell script (`*.sh` or a sh/bash shebang) is in a group or in the `SHELL_EXCEPTIONS` table in `lib/check/scopes.py` (path glob plus reason); `lib/check/tests/test_shell_scope.py` fails on a script that is in neither, so a new script goes in a group, or in the table when it cannot yet pass shellcheck and shfmt.
+- A script you register in a shell group must pass `shfmt -i 2`, so reformat it when you add it. Every tracked file with a `.sh` name or an sh/bash/zsh shebang is in a group (or the agent group) or in the `SHELL_EXCEPTIONS` table in `lib/check/scopes.py` (path glob plus reason); `lib/check/tests/test_shell_scope.py` fails on a script that is in neither, so a new script goes in a group, or in the table when it cannot yet pass shellcheck and shfmt.
 - Other `home/` files are vendored or hand-maintained upstream config, so do not reformat them.
 
 New install behaviour goes in the matching `lib/install/` function, and a new package in a `packages/` manifest, never inline in `install.sh`.
