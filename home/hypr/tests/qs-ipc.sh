@@ -64,6 +64,9 @@ expect "the bar is the newest" 300 "200 qs -n -p /tmp/r/shell.qml
 expect "TMPDIR with a dot" 300 "100 qs -n -p /a.b/r/shell.qml
 300 qs -n -p /aXb/r/shell.qml" TMPDIR=/a.b
 
+# A TMPDIR of only slashes skips nothing more than /tmp: it must not hide the bar.
+expect "TMPDIR is /" 100 "100 qs -n -p /home/tester/.config/quickshell/shell.qml" TMPDIR=/
+
 if [[ $failures -gt 0 ]]; then
   echo "qs-ipc: $failures failed" >&2
   exit 1

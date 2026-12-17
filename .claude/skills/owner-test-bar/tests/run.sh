@@ -950,5 +950,8 @@ out=$(bar_pid_with "100 qs -n -p /a.b/r/shell.qml
 300 qs -n -p /aXb/r/shell.qml" TMPDIR=/a.b)
 check "folder names are plain text, not a regex" "[[ \$out == 300 ]]"
 
+out=$(bar_pid_with "100 qs -n -p /home/tester/.config/quickshell/shell.qml" TMPDIR=/)
+check "a TMPDIR of only slashes skips nothing" "[[ \$out == 100 ]]"
+
 echo "$pass passed, $fail failed"
 ((fail == 0))
