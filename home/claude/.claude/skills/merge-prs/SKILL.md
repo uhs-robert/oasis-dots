@@ -29,6 +29,6 @@ Reply and resolve with `~/.claude/skills/merge-prs/resolve-thread.sh <PRRT_id> "
 
 ## What is left
 
-As the last step, and whenever the owner asks what is left, run `~/.claude/skills/merge-prs/status.sh`. It only reads: open PRs, other worktrees, unmerged branches, untracked files, the main checkout, and the repo's own `.claude/status.d/*.sh` scripts.
+As the last step, and whenever the owner asks what is left, run `~/.claude/skills/merge-prs/status.sh`. Its own checks only read: open PRs, other worktrees, unmerged branches, untracked files and the main checkout. It also runs the repo's executable `.claude/status.d/*.sh` scripts, which can do more than read.
 
 After changing `merge-prs.sh`, run `tests/run.sh`.
