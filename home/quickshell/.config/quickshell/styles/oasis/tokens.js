@@ -102,6 +102,7 @@ function overrides(t, ctx) {
         toggle_on: sand,
         toggle_off: t.fg_dim,
         toggle_form: "pill",
+        toggle_off_selected: t2,
         marker_fill: false,
         bar_font_family: "Inter",
         bar_font_size: 16,
