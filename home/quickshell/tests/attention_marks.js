@@ -67,8 +67,9 @@ assert.deepStrictEqual(marked(settle(state, keys)), ["bbb1", "ccc1"]);
 // Focusing workspace 2 clears bbb1 and keeps ccc1 (hidden scratchpad).
 state = feed(state, ["workspacev2", "2,2"]);
 assert.deepStrictEqual(marked(settle(state, M.focus_keys(state, "", ""))), ["aaa1", "ccc1"], "workspace 2 focused: its own window clears, the rest stay");
+// The scratchpad open over workspace 2: the special clears its own window, the covered workspace 2 keeps its mark.
 // Opening the scratchpad (activespecialv2 gives its name) clears its window.
-assert.deepStrictEqual(marked(settle(state, M.focus_keys(state, "special:scratchpad", ""))), ["aaa1"]);
+assert.deepStrictEqual(marked(settle(state, M.focus_keys(state, "special:scratchpad", ""))), ["aaa1", "bbb1"]);
 // settle returns the same object when nothing is seen.
 const quiet = feed(M.initial(), ["workspacev2", "3,3"], ["bell", "bbb1"]);
 assert.strictEqual(settle(quiet, M.focus_keys(quiet, "", "")), quiet);
@@ -98,6 +99,28 @@ assert.deepStrictEqual(plain(M.marked_keys(state, where)), { "1": true, "special
 const moved = M.workspace_map([{ address: "aaa1", workspace: { id: 2, name: "2" } }]);
 assert.deepStrictEqual(plain(M.marked_keys(state, moved)), { "2": true });
 assert.deepStrictEqual(plain(M.marked_keys(M.initial(), where)), {});
+
+// An open special workspace covers the normal one: only the special counts as seen, so a bell from a window under it stays.
+state = feed(M.initial(), ["workspacev2", "1,1"], ["bell", "aaa1"], ["bell", "ccc1"]);
+state = settle(state, M.focus_keys(state, "special:scratchpad", ""));
+assert.deepStrictEqual(marked(state), ["aaa1"], "the covered workspace keeps its mark, the open special clears its own");
+// Closing the special puts the focus back on workspace 1, which clears it.
+assert.deepStrictEqual(marked(settle(state, M.focus_keys(state, "", ""))), []);
+// Its window getting the focus, or closing, clears it while the special is still open.
+assert.deepStrictEqual(marked(settle(feed(state, ["activewindowv2", "aaa1"]), M.focus_keys(state, "special:scratchpad", ""))), []);
+assert.deepStrictEqual(marked(feed(state, ["closewindow", "aaa1"])), []);
+
+// Marked, the owner focuses that workspace, moves away: the mark does not come back.
+state = feed(M.initial(), ["workspacev2", "2,2"], ["bell", "aaa1"]);
+state = settle(state, M.focus_keys(state, "", ""));
+assert.deepStrictEqual(marked(state), ["aaa1"]);
+state = feed(state, ["workspacev2", "1,1"]);
+state = settle(state, M.focus_keys(state, "", ""));
+assert.deepStrictEqual(marked(state), [], "focusing workspace 1 clears it");
+state = feed(state, ["workspacev2", "2,2"]);
+state = settle(state, M.focus_keys(state, "", ""));
+assert.deepStrictEqual(marked(state), [], "moving away does not bring it back");
+assert.deepStrictEqual(plain(M.marked_keys(state, where)), {});
 
 // Turning the mark off drops the marks and keeps what the focus events taught.
 state = feed(M.initial(), ["activewindowv2", "aaa1"], ["workspacev2", "3,3"], ["bell", "bbb1"]);
