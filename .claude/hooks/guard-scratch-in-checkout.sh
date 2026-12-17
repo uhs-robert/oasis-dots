@@ -68,6 +68,22 @@ strip_heredocs() {
     }'
 }
 
+# ; & | and newlines inside quotes do not end a command: they become \002 there, as in guard-wait-loops.sh's masking.
+hide_quoted_operators() {
+  awk 'BEGIN { RS = "\001"; ORS = "" } {
+    out = ""; q = ""
+    for (i = 1; i <= length($0); i++) {
+      c = substr($0, i, 1)
+      if (q == "") { if (c == "\"" || c == "\x27") q = c; out = out c }
+      else if (c == q) { q = ""; out = out c }
+      else if (c == "\\" && q == "\"") { out = out c substr($0, i + 1, 1); i++ }
+      else if (c ~ /[;&|\n]/) out = out "\002"
+      else out = out c
+    }
+    print out "\n"
+  }'
+}
+
 cur=$cwd
 close=")"
 while IFS= read -r segment; do
@@ -102,9 +118,9 @@ while IFS= read -r segment; do
     [[ -n $target ]] || continue
     path=$(resolve "$target") || continue
     if blocked "$path"; then
-      echo "guard: test setups go in the scratchpad or \$TMPDIR, not the live checkout ($root). cd there by absolute path first." >&2
+      echo "guard: test setups do not go in the live checkout ($root). Run mktemp -d, then cd to the path it prints in the command that follows." >&2
       exit 2
     fi
   done < <(targets_of "$kind" "${args[@]}")
-done < <(strip_heredocs <<<"$cmd" | sed 's/>&/>/g; s/&>/>/g' | tr -s "&|;" "\n")
+done < <(strip_heredocs <<<"$cmd" | sed 's/>&/>/g; s/&>/>/g' | hide_quoted_operators | tr -s "&|;" "\n")
 exit 0
