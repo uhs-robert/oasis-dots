@@ -126,14 +126,34 @@ doc() {
 }
 watch() { (cd "$work" && TMUX=$tmux_env FLEET_STUCK_SECONDS=${stuck:-3} "$skill/watch.sh" "$@"); }
 # The planner's loop, the one line of SKILL.md that starts with `sleep`, with the one-second sleeps and the script path
-# of the test. Its output is what would wake the planner.
+# of the test. Its output is what would wake the planner. The check's own timeout stays as SKILL.md has it, unless
+# loop_timeout shortens it for the hung-check case: a shorter one would cut off a check that is only slow.
 loop_line() { # <fleet> <project> [script]
   grep -m1 '^sleep 1800; while' "$skill/SKILL.md" |
-    sed -e "s|sleep 1800|sleep 1|g" -e "s|timeout 900|timeout 2|" -e "s|~/.claude/skills/fleet/watch.sh|${3:-$skill/watch.sh}|" \
-      -e "s|<fleet-session>|$1|" -e "s|<project>|$2|"
+    sed -e "s|sleep 1800|sleep 1|g" -e "s|timeout 900|timeout ${loop_timeout:-900}|" \
+      -e "s|~/.claude/skills/fleet/watch.sh|${3:-$skill/watch.sh}|" -e "s|<fleet-session>|$1|" -e "s|<project>|$2|"
 }
 # watch_loop <fleet> <project> [script]: run as `(watch_loop ...) &`, the loop being the background pid
 watch_loop() { cd "$work" && TMUX=$tmux_env FLEET_STUCK_SECONDS=${stuck:-3} exec bash -c "$(loop_line "$@")"; }
+# wait_until <seconds> <command...>: polls until the command succeeds; fails once the seconds pass. The limits are
+# generous, since a passing case ends the wait as soon as its condition holds.
+wait_until() {
+  local deadline=$((SECONDS + $1))
+  shift
+  until "$@"; do
+    ((SECONDS < deadline)) || return 1
+    sleep 0.1
+  done
+}
+loop_ended() { test -z "$(ps -o stat= -p "$1" | grep -v Z)"; }
+# reap_loop <pid>: kills a loop that failed to end (it would block the wait forever) and waits, keeping its status
+reap_loop() {
+  kill "$1" 2>/dev/null
+  wait "$1"
+}
+# passes <project> <window>: how many checks have logged the window's state line (0 before the first check writes the log)
+passes() { cat "$work/.logs/$1/fleet-watch.md" 2>/dev/null | grep -cE "^- [^ ]+ $2 (idle|busy|stuck|prompt|exited) "; }
+at_least() { (($(passes "$1" "$2") >= $3)); }
 # fresh_work: counts as new progress for the sessions with a fresh plan doc and a fresh commit
 fresh_work() {
   touch "$work/.plans/p/piece-fresh.md"
@@ -312,34 +332,36 @@ check "the loop is not refused by guard-wait-loops.sh" test -z "$guard_out"
 win l1 df-l pane-idle
 sleep 1
 doc df-l piece-l building
+# Fresh plan doc edits keep every check ok, however slow a check is, until the test lets the session stall.
+(while :; do
+  touch "$work/.plans/p/piece-l.md"
+  sleep 0.2
+done) &
+working_pid=$!
 (watch_loop l1 l >"$work/l1.out" 2>&1) &
 loop_pid=$!
-sleep 2.5
-check "the loop keeps sleeping while every check prints ok" kill -0 "$loop_pid"
+# A second check means the loop slept through the first one's ok.
+check "the loop keeps sleeping while every check prints ok" wait_until 60 at_least l df-l 2
+check "the loop is still running then" kill -0 "$loop_pid"
 check "the loop prints nothing while it sleeps" test ! -s "$work/l1.out"
-for _ in $(seq 1 12); do
-  kill -0 "$loop_pid" 2>/dev/null || break
-  sleep 1
-done
-check "the loop exits on a problem" test -z "$(ps -o stat= -p "$loop_pid" | grep -v Z)"
-wait "$loop_pid"
+kill "$working_pid"
+wait "$working_pid" 2>/dev/null
+check "the loop exits on a problem" wait_until 60 loop_ended "$loop_pid"
+reap_loop "$loop_pid"
 check "the loop exits 0 on a problem" test $? -eq 0
 check "the loop prints the problem line" grep -q '^STUCK df-l' "$work/l1.out"
 # The planner handled it and restarts the loop: the same stall must not wake it again
+handled=$(passes l df-l)
 (watch_loop l1 l >"$work/l1b.out" 2>&1) &
 loop_pid=$!
-sleep 7
-check "a restarted loop keeps sleeping on a stall already handled" kill -0 "$loop_pid"
+check "a restarted loop keeps sleeping on a stall already handled" wait_until 60 at_least l df-l $((handled + 3))
+check "the restarted loop is still running then" kill -0 "$loop_pid"
 check "and prints nothing" test ! -s "$work/l1b.out"
 # It exits on all finished
 rm "$PLANS_DATA/df-l.json"
 doc df-l piece-l review "owner: look"
-for _ in $(seq 1 12); do
-  kill -0 "$loop_pid" 2>/dev/null || break
-  sleep 1
-done
-check "the loop exits on all finished" test -z "$(ps -o stat= -p "$loop_pid" | grep -v Z)"
-wait "$loop_pid"
+check "the loop exits on all finished" wait_until 60 loop_ended "$loop_pid"
+reap_loop "$loop_pid"
 check "the loop prints all finished" grep -qx 'all finished' "$work/l1b.out"
 
 # A crashed check exits the loop with a message instead of spinning
@@ -347,31 +369,18 @@ printf '#!/bin/sh\necho boom >&2\nexit 3\n' >"$work/bin/crash-watch"
 chmod +x "$work/bin/crash-watch"
 (watch_loop l1 l "$work/bin/crash-watch" >"$work/crash.out" 2>&1) &
 loop_pid=$!
-for _ in $(seq 1 6); do
-  kill -0 "$loop_pid" 2>/dev/null || break
-  sleep 1
-done
-check "a crashed check exits the loop" test -z "$(ps -o stat= -p "$loop_pid" | grep -v Z)"
-wait "$loop_pid"
+check "a crashed check exits the loop" wait_until 60 loop_ended "$loop_pid"
+reap_loop "$loop_pid"
 check "the crash message names the exit status" grep -q 'exit 3' "$work/crash.out"
 check "the crash message carries the check's own output" grep -q boom "$work/crash.out"
 
 # A check that hangs ends the loop through timeout, with exit 124, instead of hanging it
-printf '#!/bin/sh\nsleep 30\n' >"$work/bin/hang-watch"
+printf '#!/bin/sh\nsleep 300\n' >"$work/bin/hang-watch"
 chmod +x "$work/bin/hang-watch"
-(watch_loop l1 l "$work/bin/hang-watch" >"$work/hang.out" 2>&1) &
+(loop_timeout=2 watch_loop l1 l "$work/bin/hang-watch" >"$work/hang.out" 2>&1) &
 loop_pid=$!
-for _ in $(seq 1 6); do
-  kill -0 "$loop_pid" 2>/dev/null || break
-  sleep 1
-done
-hung=0
-if kill -0 "$loop_pid" 2>/dev/null; then
-  hung=1
-  kill "$loop_pid"
-fi
-wait "$loop_pid" 2>/dev/null
-check "a hung check ends the loop" test "$hung" -eq 0
+check "a hung check ends the loop" wait_until 60 loop_ended "$loop_pid"
+reap_loop "$loop_pid" 2>/dev/null
 check "the hang message names exit 124" grep -q 'exit 124' "$work/hang.out"
 
 # A session that exits before its first claim is lost, and the fleet does not finish on the others
