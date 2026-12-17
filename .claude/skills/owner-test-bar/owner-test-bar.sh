@@ -760,7 +760,9 @@ status() {
 bar_pid() {
   local skip=(-e ' -p /tmp/') cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
   [[ $cache == /* ]] && skip+=(-e " -p ${cache%/}/agent-tmp/")
-  [[ -n ${TMPDIR:-} ]] && skip+=(-e " -p ${TMPDIR%/}/")
+  local tmp=${TMPDIR:-}
+  tmp=${tmp%"${tmp##*[!/]}"} # no trailing slashes; "/" leaves nothing
+  [[ -n $tmp ]] && skip+=(-e " -p $tmp/")
   pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1 || true
 }
 

@@ -271,8 +271,12 @@ fn throwaway_dirs(tmpdir: Option<&str>, xdg_cache_home: Option<&str>, home: Opti
     if let Some(cache) = cache.filter(|dir| dir.starts_with('/')) {
         dirs.push(format!("{}/agent-tmp", cache.trim_end_matches('/')));
     }
-    if let Some(dir) = tmpdir.filter(|dir| !dir.is_empty()) {
-        dirs.push(dir.trim_end_matches('/').to_string());
+    // A TMPDIR of only slashes would match every absolute path, so it adds nothing.
+    if let Some(dir) = tmpdir
+        .map(|dir| dir.trim_end_matches('/'))
+        .filter(|dir| !dir.is_empty())
+    {
+        dirs.push(dir.to_string());
     }
     dirs
 }
@@ -832,6 +836,8 @@ pub(crate) mod tests {
         assert_eq!(moved, ["/tmp", "/home/xdg/agent-tmp", "/elsewhere"]);
         assert_eq!(throwaway_dirs(None, None, Some("rel")), ["/tmp"]);
         assert_eq!(throwaway_dirs(None, Some(""), None), ["/tmp"]);
+        assert_eq!(throwaway_dirs(Some("//"), None, None), ["/tmp"]);
+        assert_eq!(throwaway_dirs(Some("/x//"), None, None), ["/tmp", "/x"]);
         // The real bar is found as the newest instance, and a dot in a folder name is no wildcard.
         let newest = "200 qs -n -p /tmp/r/shell.qml\n300 qs -n -p /home/tester/.config/quickshell/shell.qml";
         assert_eq!(last_non_throwaway_pid(newest, &owner), Some(300));
