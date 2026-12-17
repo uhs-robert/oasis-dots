@@ -364,6 +364,8 @@ STEPS = [
     # "tree" because it reads the Lua keymaps and definitions, lib/check/registry.allow and the Quickshell IpcHandlers: no
     # single scope covers them. No `needs`: a missing lua must fail the step, not skip it.
     Step("registry", "tree", "python3 -B ./lib/check/steps/registry.py"),
+    # "tree" because a rename comes from either side: the settings files or the hook script they name.
+    Step("agent-settings", "tree", "python3 -B ./lib/check/steps/agent_settings.py"),
     Step("lock-skins", "quickshell", "bash ./lib/check/steps/lock-skins.sh"),
     Step("lock-skin-walk", LOCK_WALK, "bash ./.claude/skills/lock-preview/skin-walk.sh", probe="command -v labwc >/dev/null && command -v Hyprland >/dev/null && command -v qs >/dev/null && command -v wtype >/dev/null && command -v grim >/dev/null && command -v jq >/dev/null", skip_reason="the skin walk needs labwc, Hyprland, qs, wtype, grim and jq", timeout_secs=900),
     Step("settings-skins", "quickshell", "bash ./lib/check/steps/settings-skins.sh"),
