@@ -753,11 +753,18 @@ status() {
   voxtype_status
 }
 
+# The bar's pid by the qs-ipc rule: the newest `qs -n` outside /tmp. `pgrep -nx qs` would also match the `qs log -f`
+# followers the lock skins start. Change with qs-ipc and voxcmd's bar_pid().
+bar_pid() {
+  pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -- " -p ${TMPDIR:-/tmp}/" | tail -1 | cut -d' ' -f1 || true
+}
+
 probe() {
   (($# > 0)) || die "usage: owner-test-bar.sh probe \"<ipc call args>\"..."
   require_unlocked
   local pid before call
-  pid=$(pgrep -nx qs) || die "qs is not running"
+  pid=$(bar_pid)
+  [[ -n $pid ]] || die "qs is not running"
   before=$(qs log --pid "$pid" 2>&1 | wc -l)
   for call in "$@"; do
     read -ra args <<<"$call"

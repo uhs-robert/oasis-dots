@@ -874,5 +874,47 @@ show "$out"
 check "remove stops before git worktree remove when the Hyprland restore fails" "[[ $code != 0 ]] && ! grep -q '^git ' <<<\"\$out\" && grep -q 'hypr_restore' <<<\"\$out\""
 rm -f "$bars_dir/.hypr_bar"
 
+echo "== probe reads the bar's log, not its log follower"
+# The lock skins start `qs log --pid <bar> -f`, a newer `qs` process than the bar. All tools are stubs on PATH.
+pr_bin=$root/pr_bin
+mkdir -p "$pr_bin"
+cat >"$pr_bin/pgrep" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  -af*) # like pgrep -af: print the process lines whose command matches the pattern
+    for line in ${PR_BAR:+"100 qs -n"} "200 qs log --pid 100 -f -t 5000 --no-color"; do
+      [[ ${line#* } =~ $2 ]] && echo "$line"
+    done
+    true ;;
+  -nx*) echo 200 ;;
+  *) ;;
+esac
+exit 0
+STUB
+cat >"$pr_bin/qs" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == log ]] || exit 0
+echo "$3" >>"$PR_CALLS"
+[[ $3 == 100 ]] || exit 255
+echo "INFO line"
+STUB
+printf '#!/usr/bin/env bash\necho "[]"\n' >"$pr_bin/hyprctl"
+# shellcheck disable=SC2016 # expanded by the stub
+printf '#!/bin/sh\n[ "$2" = lock ] && echo unlocked || echo ok\n' >"$pr_bin/ipc"
+chmod +x "$pr_bin"/*
+export PR_CALLS=$root/pr_calls
+pr_probe() {
+  : >"$PR_CALLS"
+  PATH="$pr_bin:$PATH" bash -c 'source "$1"; ipc=$2; sleep() { :; }; probe "zoom start"' _ "$here/../owner-test-bar.sh" "$pr_bin/ipc" 2>&1
+}
+out=$(PR_BAR=1 pr_probe)
+code=$?
+show "$out"
+check "with a follower running, probe logs the bar's pid" "[[ $code == 0 ]] && sort -u '$PR_CALLS' | grep -qx 100 && ! grep -qx 200 '$PR_CALLS'"
+out=$(pr_probe)
+code=$?
+show "$out"
+check "with only a follower running, probe says qs is not running" "[[ $code != 0 ]] && grep -q 'qs is not running' <<<\"\$out\""
+
 echo "$pass passed, $fail failed"
 ((fail == 0))
