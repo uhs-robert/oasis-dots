@@ -1,12 +1,15 @@
 """Bar editor runtime tests: BarSettings storage and the editor's lifecycle, in a headless qs.
 
-Each scenario gets a fresh XDG_STATE_HOME and a copy of the real Quickshell config whose shell.qml is the harness, so the
-real singletons are under test. A scenario is judged here from the result file the shell writes and from what is on disk.
+The run copies the real Quickshell config once, with shell.qml replaced by the harness, so the real singletons are under
+test. Each scenario gets its own state, runtime and home folders, and three scenarios run at a time. A scenario is judged
+here from the result file the shell writes and from what is on disk. At the end the shared copy must be unchanged.
 
   python3 -B run.py [scenario...]
 """
 
+import concurrent.futures
 import ctypes
+import hashlib
 import json
 import os
 import shutil
@@ -25,6 +28,8 @@ QS_DIR = os.path.join(HERE, "..", "..", ".config", "quickshell")
 
 IN_MOVED_TO, IN_CLOSE_WRITE = 0x80, 0x8
 EVENT_HEAD = struct.Struct("iIII")
+PARALLEL = 3
+COPY_IGNORE = shutil.ignore_patterns("sounds", "assets", "*.wav", "*.ogg")
 
 
 def socket_base_dir():
@@ -67,11 +72,87 @@ class Watch:
         os.close(self.fd)
 
 
-def run_qs(scenario, root, seed=None):
-    """Runs the harness shell once; returns (result dict or None, qs output)."""
-    cfg = os.path.join(root, "cfg")
-    shutil.copytree(QS_DIR, cfg, symlinks=False, ignore=shutil.ignore_patterns("sounds", "assets", "*.wav", "*.ogg"))
+# Every qs this run starts. An abort (Ctrl-C, TERM, a crash of the runner) kills exactly these by pid, because the
+# workers sit in a blocking wait and would otherwise hold the run for up to a qs timeout.
+LIVE = set()
+LIVE_LOCK = threading.Lock()
+ABORTED = threading.Event()
+
+
+def start(args, env, **kwargs):
+    with LIVE_LOCK:
+        if ABORTED.is_set():
+            raise RuntimeError("run aborted")
+        proc = subprocess.Popen(args, env=env, **kwargs)
+        LIVE.add(proc)
+    return proc
+
+
+def stop(proc, grace=5):
+    """Ends a process this run started and forgets it."""
+    try:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    finally:
+        with LIVE_LOCK:
+            LIVE.discard(proc)
+
+
+def run_to_end(args, env, timeout):
+    """subprocess.run for a process the registry knows; returns (exit code, stdout, stderr)."""
+    proc = start(args, env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        out, err = proc.communicate(timeout=timeout)
+        return proc.returncode, out, err
+    finally:
+        stop(proc, grace=0)
+
+
+def abort_all():
+    with LIVE_LOCK:
+        ABORTED.set()
+        procs = list(LIVE)
+    for proc in procs:
+        proc.kill()
+
+
+def snapshot(directory):
+    """Every directory and the hash of every file below one, to compare before and after."""
+    seen = {}
+    for dirpath, dirnames, names in os.walk(directory):
+        for entry in dirnames:
+            seen[os.path.relpath(os.path.join(dirpath, entry), directory)] = "dir"
+        for entry in names:
+            path = os.path.join(dirpath, entry)
+            with open(path, "rb") as f:
+                seen[os.path.relpath(path, directory)] = hashlib.sha256(f.read()).hexdigest()
+    return seen
+
+
+def changes(before, after):
+    return (
+        ["added " + p for p in sorted(after.keys() - before.keys())]
+        + ["removed " + p for p in sorted(before.keys() - after.keys())]
+        + ["changed " + p for p in sorted(p for p in before.keys() & after.keys() if before[p] != after[p])]
+    )
+
+
+def make_shared_config(base):
+    """The one config copy of the run, with the harness as shell.qml; its folder is outside every scenario root."""
+    shared = tempfile.mkdtemp(prefix="df-be-cfg-", dir=base)
+    cfg = os.path.join(shared, "cfg")
+    shutil.copytree(QS_DIR, cfg, symlinks=False, ignore=COPY_IGNORE)
     shutil.copy(os.path.join(HERE, "shell.qml"), os.path.join(cfg, "shell.qml"))
+    return shared, cfg
+
+
+def run_qs(scenario, root, cfg, seed=None):
+    """Runs the harness shell once; returns (result dict or None, qs output)."""
     state = os.path.join(root, "state")
     for name in ("state", "run", "home"):
         os.makedirs(os.path.join(root, name), mode=0o700, exist_ok=True)
@@ -88,8 +169,8 @@ def run_qs(scenario, root, seed=None):
         XDG_RUNTIME_DIR=os.path.join(root, "run"),
         HOME=os.path.join(root, "home"),
     )
-    proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
-    out = "qs exit code %d\n" % proc.returncode + proc.stdout + proc.stderr
+    code, stdout, stderr = run_to_end(["qs", "-p", cfg], env, timeout=30)
+    out = "qs exit code %d\n" % code + stdout + stderr
     try:
         with open(os.path.join(state, "result.json")) as f:
             result = json.load(f)
@@ -123,8 +204,8 @@ def check_monotonic(problems, observed):
 
 
 def scenario_rapid(name, count):
-    def run(root):
-        result, out = run_qs(name, root)
+    def run(root, cfg):
+        result, out = run_qs(name, root, cfg)
         if result is None:
             return ["no result:\n" + out]
         problems = []
@@ -139,9 +220,9 @@ def scenario_rapid(name, count):
     return run
 
 
-def scenario_visual_rapid(root):
+def scenario_visual_rapid(root, cfg):
     """Forty edge moves 2 ms apart: the state only ever steps forward through them and the file ends on the last."""
-    result, out = run_qs("visual_rapid", root)
+    result, out = run_qs("visual_rapid", root, cfg)
     if result is None:
         return ["no result:\n" + out]
     problems = []
@@ -155,20 +236,16 @@ def scenario_visual_rapid(root):
     return problems
 
 
-def scenario_ipc(root):
+def scenario_ipc(root, cfg):
     """open, state, toggle and close through `qs ipc`, the way a key bind or the shadow drives the editor."""
-    cfg = os.path.join(root, "cfg")
-    shutil.copytree(QS_DIR, cfg, symlinks=False, ignore=shutil.ignore_patterns("sounds", "assets", "*.wav", "*.ogg"))
-    shutil.copy(os.path.join(HERE, "shell.qml"), os.path.join(cfg, "shell.qml"))
     for name in ("state", "run", "home"):
         os.makedirs(os.path.join(root, name), mode=0o700, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}
     env.update(QT_QPA_PLATFORM="offscreen", SCENARIO="ipc", XDG_STATE_HOME=os.path.join(root, "state"), XDG_RUNTIME_DIR=os.path.join(root, "run"), HOME=os.path.join(root, "home"))
-    proc = subprocess.Popen(["qs", "-p", cfg], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = start(["qs", "-p", cfg], env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def call(*args):
-        done = subprocess.run(["qs", "-p", cfg, "ipc", "call", "bareditor", *args], env=env, capture_output=True, text=True, timeout=10)
-        return done.stdout.strip()
+        return run_to_end(["qs", "-p", cfg, "ipc", "call", "bareditor", *args], env, timeout=10)[1].strip()
 
     problems = []
     try:
@@ -193,15 +270,11 @@ def scenario_ipc(root):
             problems.append("open on a monitor with no bar should land on the first with one: %r" % state())
         call("close")
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        stop(proc)
     return problems
 
 
-def scenario_no_import_cycle(root):
+def scenario_no_import_cycle(root, cfg):
     """The bar does not import the editor, which imports the bar: Bar.qml publishes through features/bar/BarItems."""
     bar_dir = os.path.join(QS_DIR, "features", "bar")
     problems = []
@@ -215,8 +288,8 @@ def scenario_no_import_cycle(root):
     return problems
 
 
-def scenario_external(root):
-    result, out = run_qs("external", root)
+def scenario_external(root, cfg):
+    result, out = run_qs("external", root, cfg)
     if result is None:
         return ["no result:\n" + out]
     problems = []
@@ -227,12 +300,12 @@ def scenario_external(root):
     return problems
 
 
-def scenario_coalesce(root):
+def scenario_coalesce(root, cfg):
     """A burst of 60 sets 1 ms apart is a few writes, not 60: the bar editor writes per key press."""
     bars_dir = os.path.join(root, "state", "quickshell")
     os.makedirs(bars_dir)
     watch = Watch(bars_dir)
-    result, out = run_qs("rapid_1ms", root)
+    result, out = run_qs("rapid_1ms", root, cfg)
     watch.stop()
     if result is None:
         return ["no result:\n" + out]
@@ -245,10 +318,10 @@ def scenario_coalesce(root):
     return problems
 
 
-def scenario_migrate(root):
+def scenario_migrate(root, cfg):
     """A state file from before the media module is migrated once and stamped; a missing file is never written by a load."""
     seed = json.dumps({"shared": {"place": {}, "order": []}, "monitors": {"M": {"left": ["workspaces"], "center": [], "right": []}}, "positions": {}})
-    result, out = run_qs("idle", root, seed=seed)
+    result, out = run_qs("idle", root, cfg, seed=seed)
     if result is None:
         return ["no result:\n" + out]
     problems = []
@@ -261,8 +334,8 @@ def scenario_migrate(root):
     return problems
 
 
-def scenario_missing_untouched(root):
-    result, out = run_qs("idle", root)
+def scenario_missing_untouched(root, cfg):
+    result, out = run_qs("idle", root, cfg)
     if result is None:
         return ["no result:\n" + out]
     if os.path.exists(os.path.join(root, "state", "quickshell", "bars.json")):
@@ -273,8 +346,8 @@ def scenario_missing_untouched(root):
 def scenario_editor(name):
     """A scenario whose shell records [label, got, want] checks; every one must match."""
 
-    def run(root):
-        result, out = run_qs(name, root)
+    def run(root, cfg):
+        result, out = run_qs(name, root, cfg)
         if result is None:
             return ["no result:\n" + out]
         problems = ["%s: got %r, want %r" % (label, got, want) for label, got, want in result["checks"] if got != want]
@@ -285,10 +358,10 @@ def scenario_editor(name):
     return run
 
 
-def scenario_two_bars(root):
+def scenario_two_bars(root, cfg):
     """Edits on a screen with two bars; the file keeps the first bar at the root, where main reads it, and the second
     bar under `second_bar`."""
-    problems = scenario_editor("editor_two_bars")(root)
+    problems = scenario_editor("editor_two_bars")(root, cfg)
     shared = bars_file(root).get("shared", {})
     if "bars" in shared or "place" not in shared or "order" not in shared or not isinstance(shared.get("second_bar"), dict):
         problems.append("the shared layout was not written with the first bar at the root and second_bar apart: %r" % shared)
@@ -333,24 +406,44 @@ SCENARIOS = {
 }
 
 
+def run_scenario(name, cfg):
+    """One scenario in its own root; never raises, so one crash is that scenario's failure and the rest still run."""
+    root = tempfile.mkdtemp(prefix="df-be-", dir=socket_base_dir())
+    try:
+        return SCENARIOS[name](root, cfg)
+    except Exception:
+        return ["crashed:\n" + traceback.format_exc()]
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def main():
-    # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
+    # The runner stops a step with TERM, which skips finally; exiting lets the folders be removed.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
-    for name in names:
-        root = tempfile.mkdtemp(prefix="df-be-", dir=socket_base_dir())
-        try:
-            problems = SCENARIOS[name](root)
-        except Exception:
-            # One scenario's crash is that scenario's failure; the rest still run.
-            problems = ["crashed:\n" + traceback.format_exc()]
-        finally:
-            shutil.rmtree(root, ignore_errors=True)
-        print(("FAIL " if problems else "ok   ") + name)
-        for problem in problems:
-            print("     " + problem)
-        failed += bool(problems)
+    shared, cfg = make_shared_config(socket_base_dir())
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=PARALLEL)
+    try:
+        before = snapshot(cfg)
+        futures = [pool.submit(run_scenario, name, cfg) for name in names]
+        # Printed in the order given, whichever scenario ends first.
+        for name, future in zip(names, futures):
+            problems = future.result()
+            print(("FAIL " if problems else "ok   ") + name, flush=True)
+            for problem in problems:
+                print("     " + problem)
+            failed += bool(problems)
+        moved = changes(before, snapshot(cfg))
+        if moved:
+            print("FAIL shared config changed during the run")
+            for line in moved:
+                print("     " + line)
+            failed += 1
+    finally:
+        abort_all()
+        pool.shutdown(wait=True, cancel_futures=True)
+        shutil.rmtree(shared, ignore_errors=True)
     return 1 if failed else 0
 
 
