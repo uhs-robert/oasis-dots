@@ -171,6 +171,7 @@ home/git/.config/git/identity
 # ────────────────────────────────────────────────
 **/.tmuxifier/
 !home/tmux/.tmuxifier/
+home/tmux/.tmuxifier/*
 !home/tmux/.tmuxifier/layouts/
 /repos/
 
