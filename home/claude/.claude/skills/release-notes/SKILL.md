@@ -8,8 +8,6 @@ description: >-
 
 A GitHub release body is for someone on the last stable release who wants to know what they get by upgrading. They skim the headings, then read the bullets under the ones they care about.
 
-Write every sentence by the `plain-writing` skill. The `release-notes` skill sets the baseline, the checks, the structure and the length.
-
 ## Baseline
 
 The notes describe what changed between two points. The target is the tag of the release being written, or the commit it will tag. The baseline is the newest stable release older than the target. List candidates with `gh release list --exclude-pre-releases --exclude-drafts`. GitHub marks alphas, betas and release candidates as pre-releases, so the command skips them. When you edit an existing release, the list includes that release. Skip it and take the one before. If the repo has no GitHub releases, use `git tag --sort=-creatordate` and skip pre-release tags.
@@ -33,7 +31,7 @@ Every bullet earns its place by naming something the user can now do or no longe
 
 ## Structure
 
-List the last three stable releases with `gh release list --exclude-pre-releases --exclude-drafts --limit 3 --json tagName -q '.[].tagName'`. Read each with `gh release view <tag>` and match their layout: title form, headings and emoji, section order, bullet form, install and link sections. Where they differ, follow the newest. Take only the layout from them. Their wording still follows `plain-writing`, and their entries say nothing about this release.
+List the last three stable releases with `gh release list --exclude-pre-releases --exclude-drafts --limit 3 --json tagName -q '.[].tagName'`. Read each with `gh release view <tag>` and match their layout: title form, headings and emoji, section order, bullet form, install and link sections. Where they differ, follow the newest. Take only the layout from them. Write the wording fresh, because their entries say nothing about this release.
 
 With no earlier releases, use this order and skip any section with nothing in it:
 

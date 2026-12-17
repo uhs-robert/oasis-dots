@@ -44,7 +44,7 @@ To start one more orchestrator in its own tmux window, write its prompt to a fil
 
 ## Briefing the owner
 
-Load the `plain-writing` skill before your first reply to the owner, and write every reply, brief and question by it.
+The owner has not seen the plan docs, agent reports or tool calls. In every reply, brief and question, say what a piece is in plain words before its id, issue number or code name.
 
 Before every `AskUserQuestion`, write a brief in the reply text, conclusion first: where it stands; per option, what happens, the pros, the cons and the cost; the core tradeoff; your recommendation. Plain words: translate an agent's recommendations into what changes for the owner, with no internal labels, file:line refs or code names unless asked. Never ask "approve recommendations N-M" or one bundled "approve all": each material decision gets its own options, and a minor one with a single sensible answer is not asked but recorded in Decisions as "Assumed: X" (see Writing to the owner). Every design ask includes the best design from scratch, with its migration cost stated apart. Self-check: could the owner answer having read nothing else today?
 

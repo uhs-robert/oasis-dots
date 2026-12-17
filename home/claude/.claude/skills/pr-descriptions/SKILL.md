@@ -8,8 +8,6 @@ description: >-
 
 A PR body is for the reviewer reading it today. The commit messages carry the full reasoning for future readers; the body gives the reviewer what they need to review and merge safely, and nothing else. Aim for under 150 words.
 
-Write every sentence by the `plain-writing` skill. The `pr-descriptions` skill sets the structure and the length.
-
 ## Title
 
 The Conventional Commits subject of the change, written by the `commit-messages` rules: `type(scope): imperative summary`. On a single-commit PR, reuse the commit subject. On a multi-commit PR, write the subject the squashed commit gets.
