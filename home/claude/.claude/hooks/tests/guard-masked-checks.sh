@@ -216,6 +216,9 @@ for c in 'git commit -qm "x"' 'git commit -sm "x"' 'git commit -qm x' 'git commi
 done
 expect deny "$staged a" "$repo" 'git commit -qam "x"'
 expect deny "$staged a" "$repo" 'git commit -qm "x" a'
+for c in 'git commit -mfixit a' 'git commit -F/tmp/msg.txt a' 'git commit -qmfixit a'; do
+  expect deny "$staged a" "$repo" "$c"
+done
 
 echo "$pass passed, $fail failed"
 ((fail == 0))
