@@ -3,7 +3,9 @@
 Each scenario runs shell.qml with SCENARIO set against the real features/popups/Popups.qml (with stub Theme and
 BarSettings singletons) and is judged here from the timed list of runs the shell saves. The queue must run exactly
 once per action, in order, and never while a popup holds the keyboard: the window an action opens is then left
-unfocused. A hands-off or hover-opened popup takes no keyboard and does not hold the queue.
+unfocused. A hands-off or hover-opened popup takes no keyboard and does not hold the queue. The shell plays its steps in
+order through ../Sequencer.qml and waits for a state that comes after a delay, so a stalled event loop slows a case down
+but does not reorder it; how soon a delayed state came is judged from the event times.
 
   python3 -B run.py [scenario...]
 """
@@ -18,6 +20,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 POPUPS = os.path.join(HERE, "..", "..", ".config", "quickshell", "features", "popups")
+SEQUENCER = os.path.join(HERE, "..", "Sequencer.qml")
 
 
 def socket_base_dir():
@@ -30,7 +33,8 @@ def socket_base_dir():
 
 
 def run_qs(scenario, root_dir):
-    """Runs the harness shell once; returns (event list or None, qs output)."""
+    """Runs the harness shell once; returns (result or None, qs output). The result holds the events and the
+    Sequencer's log, and `missed` when a wait ran out."""
     cfg = os.path.join(root_dir, "cfg")
     shutil.copytree(os.path.join(HERE, "stubs"), cfg)
     os.makedirs(os.path.join(cfg, "features", "popups"))
@@ -40,6 +44,7 @@ def run_qs(scenario, root_dir):
     shutil.copy(os.path.join(POPUPS, "frames", "PopupWarm.qml"), os.path.join(cfg, "features", "popups", "frames"))
     shutil.copy(os.path.join(HERE, "StubPopup.qml"), os.path.join(cfg, "features", "popups", "frames"))
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
+    shutil.copy(SEQUENCER, cfg)
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
     env.update(
         QT_QPA_PLATFORM="offscreen",
@@ -102,15 +107,28 @@ NONE = {"active": False, "built": False, "visible": False}
 UP = {"active": True, "built": True, "visible": True, "warmed": True, "maps": 1, "unmaps": 0}
 
 
+def changes(events):
+    """The warm and built events: when the warm moved and when a popup was built or dropped."""
+    return [e for e in events if e["kind"] in ("warm", "built")]
+
+
+# The hover dwell before a warm (HoverPopup.warm_delay). A coarse Qt timer may fire up to 5% early.
+WARM_DWELL = 90
+WARM_DWELL_LOW = 85
+
+
 def judge_warm_sweep(e):
     p = probe_at(e, 0)
-    return expect(p, {"warm": ""}, "warm_name") + expect(p["a"], NONE, "a") + expect(p["b"], NONE, "b")
+    return (expect(p, {"warm": ""}, "warm_name") + expect(p["a"], NONE, "a") + expect(p["b"], NONE, "b")
+            + ["%s while the pointer only swept: %r" % (c["kind"], c) for c in changes(e)])
 
 
 def judge_warm_dwell(e):
-    early, up, gone = probe_at(e, 0), probe_at(e, 1), probe_at(e, 2)
-    return (expect(early, {"warm": ""}, "before the dwell") + expect(early["a"], NONE, "a before the dwell")
-            + expect(up, {"warm": "a"}, "after the dwell") + expect(up["a"], UP, "a after the dwell")
+    up, gone = probe_at(e, 0), probe_at(e, 1)
+    enter = at(e, "enter")
+    early = ["a %s %r %d ms after the enter, before the %d ms dwell" % (c["kind"], c["value"], c["t"] - enter, WARM_DWELL)
+             for c in changes(e) if c["t"] - enter < WARM_DWELL_LOW]
+    return (early + expect(up, {"warm": "a"}, "after the dwell") + expect(up["a"], UP, "a after the dwell")
             + expect(gone, {"warm": ""}, "after the leave") + expect(gone["a"], NONE, "a after the leave"))
 
 
@@ -218,6 +236,16 @@ SCENARIOS = {
 }
 
 
+def judge_case(name, result):
+    """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
+    if result is None:
+        return ["no result saved"]
+    if result.get("missed"):
+        missed = result["missed"]
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
+    return SCENARIOS[name](result["events"])
+
+
 def main():
     # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -226,15 +254,15 @@ def main():
     for name in names:
         root_dir = tempfile.mkdtemp(prefix="df-pac-", dir=socket_base_dir())
         try:
-            events, out = run_qs(name, root_dir)
+            result, out = run_qs(name, root_dir)
         finally:
             shutil.rmtree(root_dir, ignore_errors=True)
-        problems = ["no result saved"] if events is None else SCENARIOS[name](events)
+        problems = judge_case(name, result)
         print(("FAIL " if problems else "ok   ") + name)
         for problem in problems:
             print("     " + problem)
         if problems:
-            print("     events: " + json.dumps(events))
+            print("     result: " + json.dumps(result))
             print("     " + out.replace("\n", "\n     "))
         failed += bool(problems)
     return 1 if failed else 0
