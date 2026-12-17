@@ -995,6 +995,12 @@ Singleton {
     // The migration's off, kept until style.json has been read: save() writes the style name too, which is only
     // right once the saved one is loaded.
     property bool state_read: false
+    // Set once each file's handler has read it (before any save, which must not block `loaded`), so `loaded` never turns true halfway through adopting the style.
+    property bool state_done: false
+    property bool options_done: false
+    // Whether the saved style and its options have been read (or found missing or broken), so what the style says
+    // about the screen frame and the corner is the owner's and not the defaults'. ScreenFrameSync waits for it.
+    readonly property bool loaded: root.state_done && root.options_done
     property bool flush_unsaved: false
     function carry_flush_off() {
         root.flush_single = false;
@@ -1044,10 +1050,12 @@ Singleton {
             } catch (e) {
                 console.warn("Style: invalid style.json (" + e + ")");
             }
+            root.state_done = true;
             if (root.flush_unsaved) root.save();
         }
         onLoadFailed: error => {
             root.state_read = true;
+            root.state_done = true;
             if (root.flush_unsaved) root.save();
         }
     }
@@ -1065,8 +1073,9 @@ Singleton {
             } catch (e) {
                 console.warn("Style: invalid theme_options.json (" + e + ")");
             }
+            root.options_done = true;
         }
-        onLoadFailed: error => {}
+        onLoadFailed: error => root.options_done = true
     }
 
     FileView {

@@ -37,12 +37,24 @@ Scope {
         };
     }))
 
+    // Nothing goes before the style and the bar layout (bars.json rules and state) are read: until then the defaults
+    // say "clear", which would drop the windows to the owner's look until the real set follows (a Quickshell reload
+    // flashed for about a second), and a side-bar monitor reads as framed. Once all three are read, `ready` sends
+    // whatever they say, a real clear included.
+    readonly property bool ready: Style.loaded && BarSettings.rules_loaded && BarSettings.state_ready
+
     function send() {
-        Hyprland.dispatch(root.command);
+        if (root.ready) Hyprland.dispatch(root.command);
     }
 
     // The style picker previews frames as it moves, so only the frame it settles on reaches Hyprland.
     onCommandChanged: debounce.restart()
+
+    // The style adoption that came first restarted the debounce for this same command.
+    onReadyChanged: {
+        debounce.stop();
+        root.send();
+    }
 
     Timer {
         id: debounce
