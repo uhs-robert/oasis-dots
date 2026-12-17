@@ -244,7 +244,7 @@ run_both() {
   pre=$("$hook" <<<"$payload")
   (cd "$repo" && GIT_EDITOR=true bash -c "$command") >/dev/null 2>&1
   out=$("$post" <<<"$payload" | jq -r '.hookSpecificOutput | select(.hookEventName == "'"$event"'") | .additionalContext')
-  [[ $out == *"committed conflict markers in $repo/a."* ]] && got=marked
+  [[ $out == *"committed conflict markers in $repo/a (commit "* ]] && got=marked
   if [[ -z $pre && $got == "$want" && ! -e $CLAUDE_MARKER_CHECK_DIR/toolu_1 ]]; then
     echo "ok   $want: $command"
     pass=$((pass + 1))
@@ -261,6 +261,8 @@ rebase_conflict
 run_both marked 'touch other; git add a && git rebase --continue'
 rebase_conflict
 run_both marked 'touch other; git add a && git rebase --continue; false' PostToolUseFailure
+rebase_conflict
+run_both marked 'touch other; git add a && git rebase --continue; echo fixed >a; git commit -qam fixed'
 rebase_conflict
 expect deny "$staged a" "$repo" 'git status --short; grep -c x a >/dev/null; git add a && git rebase --continue'
 background=$(jq -n --arg d "$repo" '{tool_use_id: "toolu_2", cwd: $d, tool_input: {command: "touch x; git add a && git rebase --continue", run_in_background: true}}' | "$hook")
