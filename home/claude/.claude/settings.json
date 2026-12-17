@@ -79,6 +79,13 @@
     ],
     "defaultMode": "auto"
   },
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Feature Branch Lease Push: `git push --force-with-lease`, with or without an expected ref, to a non-default branch of the session's repo is approved by the owner. Agents rebase and amend branches that they, their subagents or a session that handed them the work created. A plain `--force` or `-f`, and any forced push to the default branch, are not covered.",
+      "Gated Merge Scripts: Merging PRs by running `~/.claude/skills/merge-prs/merge-prs.sh`, or the merge script that the session's repo commits under `.claude/skills/`, is approved by the owner, as is their `--check` mode. The scripts refuse a PR with unresolved threads or an unfinished gating review. A run with `--skip-review-gate` is not covered: it needs the owner's explicit approval in the conversation."
+    ]
+  },
   "model": "opus",
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
@@ -211,6 +218,16 @@
             "command": "~/.claude/hooks/context-budget.sh"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/check-committed-markers.sh",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -219,6 +236,16 @@
           {
             "type": "command",
             "command": "~/.local/bin/keeptabs-hook tool-failure claude"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/check-committed-markers.sh",
+            "timeout": 10
           }
         ]
       }

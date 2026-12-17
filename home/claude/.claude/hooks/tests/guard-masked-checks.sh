@@ -220,5 +220,57 @@ for c in 'git commit -mfixit a' 'git commit -F/tmp/msg.txt a' 'git commit -qmfix
   expect deny "$staged a" "$repo" "$c"
 done
 
+echo "== a command that may resolve the conflict itself"
+post=$here/../check-committed-markers.sh
+export CLAUDE_MARKER_CHECK_DIR=$root/notes
+# rebase_conflict: a fresh repo stopped in a rebase on a conflict in a.
+rebase_conflict() {
+  fresh_repo
+  git -C "$repo" config user.name t
+  git -C "$repo" config user.email t@t
+  git -C "$repo" config core.hooksPath /dev/null
+  g switch -qc side
+  echo side >"$repo/a"
+  g commit -qam side
+  g switch -q -
+  echo main >"$repo/a"
+  g commit -qam main
+  g rebase side >/dev/null 2>&1
+}
+# run_both <want> <command> [event]: guard, then the command, then the follow-up check. want is clean or marked.
+run_both() {
+  local want=$1 command=$2 event=${3:-PostToolUse} payload pre out got=clean
+  payload=$(jq -n --arg c "$command" --arg d "$repo" --arg e "$event" '{tool_use_id: "toolu_1", hook_event_name: $e, tool_input: {command: $c}, cwd: $d}')
+  pre=$("$hook" <<<"$payload")
+  (cd "$repo" && GIT_EDITOR=true bash -c "$command") >/dev/null 2>&1
+  out=$("$post" <<<"$payload" | jq -r '.hookSpecificOutput | select(.hookEventName == "'"$event"'") | .additionalContext')
+  [[ $out == *"committed conflict markers in $repo/a."* ]] && got=marked
+  if [[ -z $pre && $got == "$want" && ! -e $CLAUDE_MARKER_CHECK_DIR/toolu_1 ]]; then
+    echo "ok   $want: $command"
+    pass=$((pass + 1))
+  else
+    echo "FAIL $want: $command (guard: ${pre:-allowed}, after: ${out:-nothing})"
+    fail=$((fail + 1))
+  fi
+}
+rebase_conflict
+run_both clean 'echo both >a; git add a && git rebase --continue'
+rebase_conflict
+run_both clean 'git checkout --theirs a && git add a && git rebase --continue'
+rebase_conflict
+run_both marked 'touch other; git add a && git rebase --continue'
+rebase_conflict
+run_both marked 'touch other; git add a && git rebase --continue; false' PostToolUseFailure
+rebase_conflict
+expect deny "$staged a" "$repo" 'git status --short; grep -c x a >/dev/null; git add a && git rebase --continue'
+background=$(jq -n --arg d "$repo" '{tool_use_id: "toolu_2", cwd: $d, tool_input: {command: "touch x; git add a && git rebase --continue", run_in_background: true}}' | "$hook")
+if [[ $background == *"$staged a"* ]]; then
+  echo "ok   deny in the background"
+  pass=$((pass + 1))
+else
+  echo "FAIL deny in the background (got: ${background:-allowed})"
+  fail=$((fail + 1))
+fi
+
 echo "$pass passed, $fail failed"
 ((fail == 0))
