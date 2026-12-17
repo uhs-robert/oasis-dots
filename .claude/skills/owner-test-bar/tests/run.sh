@@ -916,5 +916,39 @@ code=$?
 show "$out"
 check "with only a follower running, probe says qs is not running" "[[ $code != 0 ]] && grep -q 'qs is not running' <<<\"\$out\""
 
+echo "== bar_pid skips throwaway bars in /tmp, the agent folder and TMPDIR"
+# A stub pgrep prints $BP_LINES. The paths are made up, so nothing here depends on where the test runs.
+bp_bin=$root/bp_bin
+mkdir -p "$bp_bin"
+# shellcheck disable=SC2016 # the stub expands $BP_LINES when it runs
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$BP_LINES"\n' >"$bp_bin/pgrep"
+chmod +x "$bp_bin/pgrep"
+# bar_pid_with <pgrep lines> [env assignments...]: the pid bar_pid finds with the home /home/tester.
+bar_pid_with() {
+  local lines=$1
+  shift
+  env -u TMPDIR -u XDG_CACHE_HOME HOME=/home/tester PATH="$bp_bin:$PATH" BP_LINES="$lines" "$@" \
+    bash -c 'source "$1"; bar_pid' _ "$here/../owner-test-bar.sh"
+}
+bp_real='100 /usr/bin/qs -n'
+out=$(bar_pid_with "$bp_real
+200 qs -n -p /home/tester/.cache/agent-tmp/r/shell.qml")
+check "owner call: a throwaway in the agent folder is no bar" "[[ \$out == 100 ]]"
+out=$(bar_pid_with "$bp_real
+200 qs -n -p /tmp/r/shell.qml" TMPDIR=/home/tester/.cache/agent-tmp)
+check "agent call: a throwaway in /tmp is no bar" "[[ \$out == 100 ]]"
+out=$(bar_pid_with "$bp_real
+200 qs -n -p /home/xdg/agent-tmp/r/shell.qml" XDG_CACHE_HOME=/home/xdg)
+check "XDG_CACHE_HOME moves the agent folder" "[[ \$out == 100 ]]"
+out=$(bar_pid_with "$bp_real
+200 qs -n -p /elsewhere/r/shell.qml" TMPDIR=/elsewhere)
+check "a throwaway under another TMPDIR is no bar" "[[ \$out == 100 ]]"
+out=$(bar_pid_with "200 qs -n -p /tmp/r/shell.qml
+300 qs -n -p /home/tester/.config/quickshell/shell.qml")
+check "the bar is found as the newest instance" "[[ \$out == 300 ]]"
+out=$(bar_pid_with "100 qs -n -p /a.b/r/shell.qml
+300 qs -n -p /aXb/r/shell.qml" TMPDIR=/a.b)
+check "folder names are plain text, not a regex" "[[ \$out == 300 ]]"
+
 echo "$pass passed, $fail failed"
 ((fail == 0))

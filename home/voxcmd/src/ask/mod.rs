@@ -237,9 +237,10 @@ fn is_bar(pid: u32) -> bool {
 
 const BAR_POLL: Duration = Duration::from_secs(1);
 
-/// The running bar's pid, found as `hypr/.config/hypr/scripts/qs-ipc` finds it: keep the rule in step with that script.
-/// Throwaway instances run from the temp dir are not the bar. A pid that dies and is reused by another `qs` reads as
-/// alive: an accepted limit, the wait then ends at its timeout as before.
+/// The running bar's pid, found as `hypr/.config/hypr/scripts/qs-ipc` finds it: keep the rule in step with that script and
+/// with `bar_pid` in `.claude/skills/owner-test-bar/owner-test-bar.sh`. Throwaway instances (`-p` under /tmp, under the
+/// agent folder or under TMPDIR) are not the bar. A pid that dies and is reused by another `qs` reads as alive: an
+/// accepted limit, the wait then ends at its timeout as before.
 fn bar_pid() -> Option<u32> {
     let output = Command::new("pgrep")
         .args(["-af", r"^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)"])
@@ -247,19 +248,42 @@ fn bar_pid() -> Option<u32> {
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    let tmpdir = std::env::var("TMPDIR").ok().filter(|dir| !dir.is_empty());
-    last_non_throwaway_pid(
-        &String::from_utf8_lossy(&output.stdout),
-        tmpdir.as_deref().unwrap_or("/tmp"),
-    )
+    let dirs = throwaway_dirs(
+        std::env::var("TMPDIR").ok().as_deref(),
+        std::env::var("XDG_CACHE_HOME").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+    );
+    last_non_throwaway_pid(&String::from_utf8_lossy(&output.stdout), &dirs)
 }
 
-/// The pid at the start of the last `pgrep -af` line that is not a throwaway instance (`-p <tmpdir>/...`).
-fn last_non_throwaway_pid(pgrep_lines: &str, tmpdir: &str) -> Option<u32> {
-    let throwaway = format!(" -p {tmpdir}/");
+/// The folders whose `qs -p` instances are throwaways: /tmp, the agent folder that `agent-run` gives agents as TMPDIR
+/// (`$XDG_CACHE_HOME/agent-tmp`, else `$HOME/.cache/agent-tmp`, absolute paths only) and a TMPDIR set to another folder.
+fn throwaway_dirs(tmpdir: Option<&str>, xdg_cache_home: Option<&str>, home: Option<&str>) -> Vec<String> {
+    let mut dirs = vec!["/tmp".to_string()];
+    let cache = match (
+        xdg_cache_home.filter(|dir| !dir.is_empty()),
+        home.filter(|dir| !dir.is_empty()),
+    ) {
+        (Some(dir), _) => Some(dir.to_string()),
+        (None, Some(dir)) => Some(format!("{}/.cache", dir.trim_end_matches('/'))),
+        (None, None) => None,
+    };
+    if let Some(cache) = cache.filter(|dir| dir.starts_with('/')) {
+        dirs.push(format!("{}/agent-tmp", cache.trim_end_matches('/')));
+    }
+    if let Some(dir) = tmpdir.filter(|dir| !dir.is_empty()) {
+        dirs.push(dir.trim_end_matches('/').to_string());
+    }
+    dirs
+}
+
+/// The pid at the start of the last `pgrep -af` line that is not a throwaway instance (`-p <dir>/...` for a dir in
+/// `throwaway_dirs`). The folder names are matched as plain text.
+fn last_non_throwaway_pid(pgrep_lines: &str, throwaway_dirs: &[String]) -> Option<u32> {
+    let markers: Vec<String> = throwaway_dirs.iter().map(|dir| format!(" -p {dir}/")).collect();
     pgrep_lines
         .lines()
-        .rfind(|line| !line.contains(&throwaway))?
+        .rfind(|line| !markers.iter().any(|marker| line.contains(marker)))?
         .split(' ')
         .next()?
         .parse()
@@ -783,12 +807,39 @@ pub(crate) mod tests {
 
     #[test]
     fn the_bar_is_the_last_running_instance_that_is_not_a_throwaway() {
+        let tmp = vec!["/tmp".to_string()];
         let lines =
             "11 /usr/bin/qs -n\n22 /usr/bin/qs -n -p /tmp/render\n33 qs --no-duplicate\n44 qs -n -p /tmp/x/shell.qml";
-        assert_eq!(last_non_throwaway_pid(lines, "/tmp"), Some(33));
-        assert_eq!(last_non_throwaway_pid("22 qs -n -p /tmp/render", "/tmp"), None);
-        assert_eq!(last_non_throwaway_pid("22 qs -n -p /tmp/render", "/run/tmp"), Some(22));
-        assert_eq!(last_non_throwaway_pid("", "/tmp"), None);
+        assert_eq!(last_non_throwaway_pid(lines, &tmp), Some(33));
+        assert_eq!(last_non_throwaway_pid("22 qs -n -p /tmp/render", &tmp), None);
+        assert_eq!(last_non_throwaway_pid("", &tmp), None);
+    }
+
+    #[test]
+    fn throwaways_sit_in_tmp_the_agent_folder_and_tmpdir() {
+        let bar = "100 /usr/bin/qs -n\n";
+        // The owner's call has no TMPDIR: the agent folder tells its throwaway apart.
+        let owner = throwaway_dirs(None, None, Some("/home/tester"));
+        assert_eq!(owner, ["/tmp", "/home/tester/.cache/agent-tmp"]);
+        let in_agent_folder = format!("{bar}200 qs -n -p /home/tester/.cache/agent-tmp/r/shell.qml");
+        assert_eq!(last_non_throwaway_pid(&in_agent_folder, &owner), Some(100));
+        // An agent's call has TMPDIR in the agent folder: a throwaway in /tmp is still none.
+        let agent = throwaway_dirs(Some("/home/tester/.cache/agent-tmp"), None, Some("/home/tester"));
+        let in_tmp = format!("{bar}200 qs -n -p /tmp/r/shell.qml");
+        assert_eq!(last_non_throwaway_pid(&in_tmp, &agent), Some(100));
+        // XDG_CACHE_HOME moves the agent folder, another TMPDIR adds its own, a relative home adds nothing.
+        let moved = throwaway_dirs(Some("/elsewhere/"), Some("/home/xdg"), Some("/home/tester"));
+        assert_eq!(moved, ["/tmp", "/home/xdg/agent-tmp", "/elsewhere"]);
+        assert_eq!(throwaway_dirs(None, None, Some("rel")), ["/tmp"]);
+        assert_eq!(throwaway_dirs(None, Some(""), None), ["/tmp"]);
+        // The real bar is found as the newest instance, and a dot in a folder name is no wildcard.
+        let newest = "200 qs -n -p /tmp/r/shell.qml\n300 qs -n -p /home/tester/.config/quickshell/shell.qml";
+        assert_eq!(last_non_throwaway_pid(newest, &owner), Some(300));
+        let dotted = throwaway_dirs(Some("/a.b"), None, None);
+        assert_eq!(
+            last_non_throwaway_pid("100 qs -n -p /a.b/r/s.qml\n300 qs -n -p /aXb/r/s.qml", &dotted),
+            Some(300)
+        );
     }
     use std::io::{BufRead, BufReader};
 

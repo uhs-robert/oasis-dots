@@ -2,7 +2,13 @@
 # hypr/.config/hypr/scripts/qs-ipc
 # Runs `qs ipc` against the running bar, whether it was started from the stowed config or a worktree.
 # Assumes the bar was launched as `qs` or `quickshell` (any path as argv0) with `-n`/`--no-duplicate`.
-# Throwaway instances launched from /tmp (offscreen renders, tests) are never the bar.
+# Throwaway instances (offscreen renders, tests) are never the bar: their config path (-p) is under /tmp, under the agent folder
+# that agent-run gives agents as TMPDIR ($XDG_CACHE_HOME/agent-tmp), or under TMPDIR when that is another folder.
+# The folders are matched as plain text (grep -F), not as a regex.
 # voxcmd's bar_pid() (home/voxcmd/src/ask/mod.rs) and owner-test-bar.sh's bar_pid() repeat this rule: change all together.
-pid=$(pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -- " -p ${TMPDIR:-/tmp}/" | tail -1 | cut -d' ' -f1)
+skip=(-e ' -p /tmp/')
+cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
+[ "${cache#/}" != "$cache" ] && skip+=(-e " -p ${cache%/}/agent-tmp/")
+[ -n "${TMPDIR:-}" ] && skip+=(-e " -p ${TMPDIR%/}/")
+pid=$(pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1)
 if [ -n "$pid" ]; then exec qs ipc --pid "$pid" "$@"; else exec qs ipc "$@"; fi
