@@ -196,6 +196,54 @@ def check_stop_leaves_nothing(r):
     return p
 
 
+def check_reprobe_while_running(r):
+    p = []
+    expect(p, "starts", len(r.ups), 2)
+    expect(p, "exit delays", [e["delay"] for e in r.exits], [400])
+    if len(r.ups) == 2:
+        # The 400 ms backoff runs from the exit, which follows the kill; a few ms under it allows for timer slack.
+        between(p, "restart after the kill", r.ups[1] - r.actions["kill"], 380, 1500)
+    expect(p, "probed at the restart", r.probes >= 3, True)
+    return p
+
+
+def check_wanted_flap_during_restart_probe(r):
+    p = []
+    expect(p, "starts", len(r.ups), 3)
+    expect(p, "exit delays", [e["delay"] for e in r.exits], [400, 800])
+    if len(r.ups) == 3 and len(r.exits) == 2:
+        # The 800 ms backoff, a few ms under for timer slack.
+        between(p, "restart after the second exit", r.ups[2] - r.exits[1]["t"], 780, 2000)
+    return p
+
+
+def alive_counts(r):
+    return [e["count"] for e in r.events if e["kind"] == "alive_count"]
+
+
+def check_wanted_flap_while_stopping(r):
+    p = []
+    expect(p, "starts", len(r.ups), 2)
+    expect(p, "exit delays", [e["delay"] for e in r.exits], [200])
+    expect(p, "quick-failure warnings", r.quick_warnings, 0)
+    if len(r.ups) == 2 and r.exits:
+        # Comes back at the exit; the backoff of a counted failure would hold it for 400 ms.
+        between(p, "restart after the old process ended", r.ups[1] - r.exits[0]["t"], 0, 350)
+    expect(p, "stream processes alive", alive_counts(r), [1])
+    expect(p, "running at end", r.end["running"], True)
+    return p
+
+
+def check_wanted_flap_back_off_while_stopping(r):
+    p = []
+    expect(p, "starts", len(r.ups), 1)
+    expect(p, "exits", len(r.exits), 1)
+    expect(p, "quick-failure warnings", r.quick_warnings, 0)
+    expect(p, "stream processes alive", alive_counts(r), [0])
+    expect(p, "running at end", r.end["running"], False)
+    return p
+
+
 SCENARIOS = {
     "planned": check_planned,
     "unplanned": check_unplanned,
@@ -209,6 +257,11 @@ SCENARIOS = {
     "wanted_off_in_backoff": check_wanted_off_in_backoff,
     "wanted_flap_in_backoff": check_wanted_flap_in_backoff,
     "stop_leaves_nothing": check_stop_leaves_nothing,
+    "reprobe_while_running": check_reprobe_while_running,
+    "wanted_flap_during_restart_probe": check_wanted_flap_during_restart_probe,
+    "wanted_flap_while_stopping": check_wanted_flap_while_stopping,
+    "wanted_flap_and_probe_while_stopping": check_wanted_flap_while_stopping,
+    "wanted_flap_back_off_while_stopping": check_wanted_flap_back_off_while_stopping,
 }
 
 

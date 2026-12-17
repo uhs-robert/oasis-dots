@@ -25,12 +25,18 @@ ShellRoot {
         Quickshell.execDetached(["sh", "-c", script]);
     }
 
-    readonly property string stream_script: "echo $$ > " + root.work + "/pid; echo up; exec sleep 30"
+    // A slow stop takes 300 ms to exit after TERM, so `wanted` can change while the old process is still ending.
+    readonly property string stream_script: "echo $$ > " + root.work + "/pid; echo $$ >> " + root.work + "/pids; "
+        + "echo up; "
+        + (root.cfg.slow_stop ? "sleep 30 & trap 'sleep 0.3; kill $!; exit 0' TERM; wait" : "exec sleep 30")
     readonly property string probe_script: "echo x >> " + root.work + "/probes; sleep " + root.cfg.probe_sleep + "; test -e " + root.work + "/present"
     readonly property string kill_script: "kill $(cat " + root.work + "/pid)"
+    // Exits with the number of stream processes, of every start so far, that are still alive.
+    readonly property string count_alive_script: "n=0; for p in $(cat " + root.work + "/pids); do kill -0 $p 2>/dev/null && n=$((n + 1)); done; exit $n"
 
     // Each plan: the stream's settings, `actions` as [ms from start, name, argument] (expect_exit, kill, wanted,
-    // reprobe, absent, present) and `end` (ms at which the result is saved). Delays are scaled down from production.
+    // reprobe, absent, present, check_alive, count_alive) and `end` (ms at which the result is saved). Delays are
+    // scaled down from production.
     readonly property var plans: ({
         // A planned exit restarts after the initial delay, with no warning and no doubling.
         planned: { settings: { probe: false }, actions: [[300, "expect_exit"], [310, "kill"]], end: 2400 },
@@ -59,10 +65,37 @@ ShellRoot {
             end: 2400
         },
         // wanted false stops the stream and leaves no process behind.
-        stop_leaves_nothing: { settings: { probe: false }, actions: [[300, "wanted_false"], [400, "check_alive"]], end: 800 }
+        stop_leaves_nothing: { settings: { probe: false }, actions: [[300, "wanted_false"], [400, "check_alive"]], end: 800 },
+        // A probe passing while the stream runs leaves the backoff of its next exit in place.
+        reprobe_while_running: { settings: {}, actions: [[300, "reprobe"], [800, "kill"]], end: 2000 },
+        // wanted flapping while the restart's probe runs starts the stream before that probe passes; the pass must
+        // not cost the next exit its backoff.
+        wanted_flap_during_restart_probe: {
+            settings: { probe_sleep: "0.3" },
+            actions: [[800, "kill"], [1300, "wanted_false"], [1350, "wanted_true"], [2000, "kill"]],
+            end: 3800
+        },
+        // wanted back on while the stopped stream is still ending: it comes back once, at the exit, which is no failure.
+        wanted_flap_while_stopping: {
+            settings: { probe: false, slow_stop: true },
+            actions: [[300, "wanted_false"], [350, "wanted_true"], [1200, "count_alive"]],
+            end: 1500
+        },
+        // The same with a probe passing during the stop.
+        wanted_flap_and_probe_while_stopping: {
+            settings: { slow_stop: true },
+            actions: [[300, "wanted_false"], [350, "wanted_true"], [360, "reprobe"], [1200, "count_alive"]],
+            end: 1500
+        },
+        // wanted off, on and off again while the stream is ending: it stays down and nothing is left running.
+        wanted_flap_back_off_while_stopping: {
+            settings: { probe: false, slow_stop: true },
+            actions: [[300, "wanted_false"], [350, "wanted_true"], [400, "wanted_false"], [1200, "count_alive"]],
+            end: 1500
+        }
     })
     readonly property var plan: root.plans[root.scenario]
-    readonly property var cfg: Object.assign({ probe: true, ttl: 10000, reprobe: 400, probe_sleep: "0" }, root.plan.settings)
+    readonly property var cfg: Object.assign({ probe: true, ttl: 10000, reprobe: 400, probe_sleep: "0", slow_stop: false }, root.plan.settings)
 
     FileView {
         id: result_file
@@ -77,6 +110,12 @@ ShellRoot {
         id: alive_check
         command: ["sh", "-c", "kill -0 $(cat " + root.work + "/pid)"]
         onExited: code => root.note("alive", { alive: code === 0 })
+    }
+
+    Process {
+        id: alive_count
+        command: ["sh", "-c", root.count_alive_script]
+        onExited: code => root.note("alive_count", { count: code })
     }
 
     RestartingStream {
@@ -112,6 +151,7 @@ ShellRoot {
                 else if (name === "wanted_false") stream.wanted = false;
                 else if (name === "wanted_true") stream.wanted = true;
                 else if (name === "check_alive") alive_check.running = true;
+                else if (name === "count_alive") alive_count.running = true;
             }
         }
     }
