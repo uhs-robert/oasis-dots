@@ -103,10 +103,11 @@ local function emit(event, w)
     if sub.active and sub.event == event then sub.fn(w) end
   end
 end
+--- Live window event subscriptions. The one hyprland.shutdown subscription lives as long as the module.
 local function active_subs()
   local n = 0
   for _, sub in ipairs(handlers) do
-    if sub.active then n = n + 1 end
+    if sub.active and sub.event ~= "hyprland.shutdown" then n = n + 1 end
   end
   return n
 end
@@ -405,6 +406,12 @@ do
   check("7 no destroy subscription", not events["window.destroy"])
   check("7 no close subscription", not events["window.close"])
   check("7 shutdown subscribed", events["hyprland.shutdown"])
+  W.start(got.opts)
+  local shutdown_subs = 0
+  for _, sub in ipairs(handlers) do
+    if sub.event == "hyprland.shutdown" and sub.active then shutdown_subs = shutdown_subs + 1 end
+  end
+  eq("7 one shutdown subscription for the module, not one per wait", shutdown_subs, 1)
   emit("hyprland.shutdown")
   eq("7 subscriptions removed", active_subs(), 0)
   emit("window.open", win("app"))
@@ -423,6 +430,16 @@ do
   emit("hyprland.shutdown")
   tick(1)
   eq("7 pending callback dropped by shutdown", #got.windows, 0)
+
+  -- The same for a wait whose last window matched: it left the wait list, but its callback is still pending.
+  reset()
+  W, got = load_wait(), collect()
+  got.opts.class = "app"
+  W.start(got.opts)
+  emit("window.open", win("app"))
+  emit("hyprland.shutdown")
+  tick(1)
+  eq("7 pending callback of a finished wait dropped by shutdown", #got.windows, 0)
 end
 
 -- 8. A raising callback leaves the state settled.
