@@ -34,7 +34,7 @@ local waits = {}
 --- Windows seen at window.open since the first wait began, by stable_id. Hyprland reuses addresses, never stable ids.
 --- @type table<string|integer, table>
 local candidates = {}
---- @type table[]|nil  event subscriptions, present while at least one wait is pending
+--- @type table[]|nil  window event subscriptions, present while at least one wait is pending
 local subs = nil
 local serial = 0
 local shut_down = false
@@ -81,7 +81,7 @@ local function arm_timeout(wait)
   local generation = wait.generation
   wait.timer = hl.timer(function()
     -- A match that won the race bumped the generation, so this stale firing does nothing.
-    if wait.done or wait.generation ~= generation then return end
+    if shut_down or wait.done or wait.generation ~= generation then return end
     finish(wait)
     if wait.on_timeout then wait.on_timeout(wait.delivered) end
   end, { timeout = wait.timeout_ms, type = "oneshot" })
@@ -106,7 +106,7 @@ local function offer(candidate, w)
       -- The callback dispatches and reads windows, so it leaves the handler. State is settled above, which
       -- keeps a raising callback from leaving the wait half-claimed.
       hl.timer(function()
-        if wait.cancelled then return end
+        if shut_down then return end
         wait.on_window(snapshot, index)
       end, { timeout = HANDOFF_MS, type = "oneshot" })
     end
@@ -127,23 +127,24 @@ local function on_change(w)
   if candidate then offer(candidate, w) end
 end
 
-local function cancel_all()
-  shut_down = true
-  for _, wait in ipairs({ table.unpack(waits) }) do
-    wait.cancelled = true
-    finish(wait)
-  end
-end
-
 local function subscribe()
   -- Never window.destroy or window.close: at logout they fire mid-teardown (#1486). hyprland.shutdown ends first.
   subs = {
     hl.on("window.open", on_open),
     hl.on("window.title", on_change),
     hl.on("window.class", on_change),
-    hl.on("hyprland.shutdown", cancel_all),
   }
 end
+
+-- One subscription for the life of the module, made at load so it also covers a wait that matched a moment ago:
+-- its deferred callback is no longer in `waits` to cancel. A config reload clears the Lua state, and the module
+-- with it, so no second subscription is left behind.
+hl.on("hyprland.shutdown", function()
+  shut_down = true
+  for _, wait in ipairs({ table.unpack(waits) }) do
+    finish(wait)
+  end
+end)
 
 --- Waits for new windows matching `class` and/or `title`. Needs at least one of the two.
 --- @param opts WindowWait.Opts
@@ -163,7 +164,6 @@ WindowWait.start = function(opts)
     delivered = 0,
     generation = 0,
     done = false,
-    cancelled = false,
   }
   wait.scope = opts.scope or wait
   waits[#waits + 1] = wait
