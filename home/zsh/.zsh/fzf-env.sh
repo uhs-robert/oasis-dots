@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Loads the fzf look and vim modes (fzf.zsh) into a non-zsh popup picker: source this, then call
 # load_fzf_env. A tmux popup runs sh, so the interactive shell's exports are missing, and the
 # tmux server's copy is stale when the server outlives a config change. Always reload.
