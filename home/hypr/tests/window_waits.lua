@@ -286,7 +286,9 @@ do
   reset()
   local W = load_wait()
   local a, b = collect(), collect()
+  local run = {}
   a.opts.class, b.opts.class = "app", "app"
+  a.opts.scope, b.opts.scope = run, run
   W.start(a.opts)
   W.start(b.opts)
   emit("window.open", win("app", "x", "0xSAME"))
@@ -310,6 +312,39 @@ do
   tick(1)
   eq("5 class one", #c.windows, 1)
   eq("5 class two", #d.windows, 1)
+end
+
+-- 5b. Waits of different scopes do not consume each other's windows: a session wait on a class takes a window before
+-- its title is set, and a scratchpad wait on the same class and a title still gets it when the title arrives.
+do
+  reset()
+  local W = load_wait()
+  local session, adopt = collect(), collect()
+  session.opts.class = "app"
+  adopt.opts.class, adopt.opts.title = "app", "wanted"
+  W.start(session.opts)
+  W.start(adopt.opts)
+  local w = win("app", "loading")
+  emit("window.open", w)
+  tick(1)
+  eq("5b session wait took the window", #session.windows, 1)
+  w.title = "wanted"
+  emit("window.title", w)
+  tick(1)
+  eq("5b adopt wait still gets it", #adopt.windows, 1)
+  eq("5b the session wait got it once", #session.windows, 1)
+
+  -- One wait never gets a window twice, whatever its count.
+  reset()
+  W = load_wait()
+  local one = collect()
+  one.opts.class, one.opts.count = "app", 2
+  W.start(one.opts)
+  local x = win("app", "x")
+  emit("window.open", x)
+  emit("window.title", x)
+  tick(1)
+  eq("5b a wait never takes one window twice", #one.windows, 1)
 end
 
 -- 6. count: later windows get later indexes, the timeout restarts per window, and an unfilled count times out once.

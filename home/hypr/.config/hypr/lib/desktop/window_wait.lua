@@ -15,6 +15,7 @@ local HANDOFF_MS = 1
 --- @field title_exact boolean|nil
 --- @field timeout_ms integer|nil  idle limit, restarted after each delivered window
 --- @field count integer|nil  windows to deliver, default 1
+--- @field scope table|nil  waits of one scope never share a window; a wait with none shares with nobody else
 --- @field on_window fun(window: WindowWait.Window, index: integer)  per matching window, from a 1 ms timer
 --- @field on_timeout fun(delivered: integer)|nil  once, when the idle limit ends with windows still owed
 
@@ -86,12 +87,14 @@ local function arm_timeout(wait)
   end, { timeout = wait.timeout_ms, type = "oneshot" })
 end
 
---- Hands a window to the oldest wait that matches it. Table reads only: Hyprland aborts a handler after 50 ms.
+--- Hands a window to the oldest wait of each scope that matches it. Table reads only: Hyprland aborts a handler
+--- after 50 ms. Separate scopes (a session launch and a scratchpad adopt of one class) each get the window, as two
+--- independent pollers did.
 local function offer(candidate, w)
-  if candidate.taken then return end
-  for _, wait in ipairs(waits) do
-    if wait.id <= candidate.serial and matches(wait, w) then
-      candidate.taken = true
+  -- A copy: finishing a wait removes it from `waits`.
+  for _, wait in ipairs({ table.unpack(waits) }) do
+    if not candidate.claimed[wait.scope] and wait.id <= candidate.serial and matches(wait, w) then
+      candidate.claimed[wait.scope] = true
       wait.delivered = wait.delivered + 1
       local index = wait.delivered
       local snapshot = { address = w.address, stable_id = w.stable_id, class = w.class, title = w.title }
@@ -106,14 +109,13 @@ local function offer(candidate, w)
         if wait.cancelled then return end
         wait.on_window(snapshot, index)
       end, { timeout = HANDOFF_MS, type = "oneshot" })
-      return
     end
   end
 end
 
 local function on_open(w)
   if shut_down or not w or w.stable_id == nil then return end
-  if not candidates[w.stable_id] then candidates[w.stable_id] = { serial = serial, taken = false } end
+  if not candidates[w.stable_id] then candidates[w.stable_id] = { serial = serial, claimed = {} } end
   offer(candidates[w.stable_id], w)
 end
 
@@ -163,6 +165,7 @@ WindowWait.start = function(opts)
     done = false,
     cancelled = false,
   }
+  wait.scope = opts.scope or wait
   waits[#waits + 1] = wait
   if not subs then subscribe() end
   arm_timeout(wait)
