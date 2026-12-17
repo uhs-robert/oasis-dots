@@ -42,14 +42,19 @@ Scope {
     property bool warned: false
     property bool warned_missing: false
     property bool exit_expected: false
+    // Set when `wanted` stops a running stream, so its exit is not counted as a failure.
+    property bool stop_requested: false
 
     function sync() {
         if (!root.wanted) {
+            if (stream.running) root.stop_requested = true;
             stream.running = false;
             restart_timer.stop();
         } else if (root.available) {
             restart_timer.stop();
-            stream.running = true;
+            // Process keeps a start asked for while it still runs and starts again the moment it exits,
+            // which would skip the backoff. A stream that is stopping comes back from onExited instead.
+            if (!stream.running) stream.running = true;
         }
     }
 
@@ -113,9 +118,16 @@ Scope {
         onExited: {
             root.exited();
             const planned = root.exit_expected;
+            const stopped = root.stop_requested;
             root.exit_expected = false;
+            root.stop_requested = false;
             expect_exit_timer.stop();
             if (!root.wanted) return;
+            // `wanted` came back while the stop was under way: no failure, so no backoff.
+            if (stopped) {
+                root.sync();
+                return;
+            }
             if (planned) {
                 root.delay_ms = root.initial_delay_ms;
             } else if (Date.now() - root.started_ms < root.quick_exit_ms) {
