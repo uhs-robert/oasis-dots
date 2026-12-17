@@ -62,6 +62,10 @@ PanelWindow {
     // Holds the keyboard while wanted (not through the close animation, which would starve the next popup of focus): Hyprland refocuses the window under the pointer whenever a layer maps, such as hyprpaper's surface on every wallpaper change, which an on-demand popup loses its keys to.
     property bool hold_keyboard: false
     property real anim_scale: root.passive ? 0.6 : 1
+    // Every popup motion runs through this, so battery settles each one at once.
+    readonly property real motion_scale: PowerSource.on_ac ? root.anim_scale : 0
+    // Swaps never followed anim_scale on AC, so they only take the battery half of the gate.
+    readonly property real swap_scale: PowerSource.on_ac ? 1 : 0
     // The full-width strips (Picker, HyprvimPrompt) opt out: stretched across the screen the handheld's buttons land at the screen edges.
     property bool shell_allowed: true
     // Popups inside the style's handheld shell (DeviceShell), and the room it keeps around the content.
@@ -704,14 +708,14 @@ PanelWindow {
     ParallelAnimation {
         id: swap_in_anim
         // Already 1 unless the window came back while its opening line was still drawing.
-        NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.swap_in_ms; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "drop_progress"; to: 1; duration: root.swap_in_ms; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "swap_fade"; to: 1; duration: root.swap_in_ms; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.swap_in_ms * root.swap_scale; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "drop_progress"; to: 1; duration: root.swap_in_ms * root.swap_scale; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "swap_fade"; to: 1; duration: root.swap_in_ms * root.swap_scale; easing.type: Easing.OutCubic }
     }
 
     SequentialAnimation {
         id: swap_out_anim
-        NumberAnimation { target: root; property: "swap_fade"; to: 0; duration: root.swap_out_ms }
+        NumberAnimation { target: root; property: "swap_fade"; to: 0; duration: root.swap_out_ms * root.swap_scale }
         ScriptAction {
             script: {
                 root.finish_swap_out();
@@ -755,23 +759,30 @@ PanelWindow {
         lockon_state.finish();
     }
 
+    // Durations are read when an animation starts, so one already running when AC drops is finished by hand.
+    onSwap_scaleChanged: {
+        if (root.swap_scale > 0) return;
+        for (const anim of [open_anim, close_anim, swap_in_anim, swap_out_anim])
+            if (anim.running) anim.complete();
+    }
+
     SequentialAnimation {
         id: open_anim
         onRunningChanged: if (running) lockon_state.begin_opening()
-        NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.drawer ? 0 : 180 * root.anim_scale; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "line_progress"; to: 1; duration: root.drawer ? 0 : 180 * root.motion_scale; easing.type: Easing.OutCubic }
         // Once the accent line is done: the bracket corners are clipped until the body drops, and most of a front-loaded curve would be spent unseen.
         ScriptAction { script: root.start_lockon() }
-        NumberAnimation { target: root; property: "drop_progress"; to: 1; duration: root.drop_open_ms * root.anim_scale; easing.type: root.drop_open_easing }
+        NumberAnimation { target: root; property: "drop_progress"; to: 1; duration: root.drop_open_ms * root.motion_scale; easing.type: root.drop_open_easing }
     }
 
     SequentialAnimation {
         id: close_anim
         // swap_fade is 1 unless a close lands mid swap-in, which fades the rest of the way in while folding.
         ParallelAnimation {
-            NumberAnimation { target: root; property: "drop_progress"; to: 0; duration: root.drop_close_ms * root.anim_scale; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "swap_fade"; to: 1; duration: root.drop_close_ms * root.anim_scale; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "drop_progress"; to: 0; duration: root.drop_close_ms * root.motion_scale; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "swap_fade"; to: 1; duration: root.drop_close_ms * root.motion_scale; easing.type: Easing.InCubic }
         }
-        NumberAnimation { target: root; property: "line_progress"; to: 0; duration: root.drawer ? 0 : 90 * root.anim_scale; easing.type: Easing.InCubic }
+        NumberAnimation { target: root; property: "line_progress"; to: 0; duration: root.drawer ? 0 : 90 * root.motion_scale; easing.type: Easing.InCubic }
         ScriptAction {
             script: {
                 root.visible = false;

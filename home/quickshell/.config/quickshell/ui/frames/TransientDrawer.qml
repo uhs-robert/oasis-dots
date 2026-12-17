@@ -1,4 +1,5 @@
 import QtQuick
+import qs.core
 import qs.theme
 import "DrawerGeometry.js" as Drawer
 import "FrameGeometry.js" as FrameGeometry
@@ -75,6 +76,20 @@ Item {
     // For the host's DrawerWindowPublisher; null while the frame and the strip need not leave their lines out.
     readonly property var window_rect: root.translucent && root.shown ? Drawer.window_rect(root.side, root.attached_edge, root.place, root.screen_width, root.screen_height, root.vertical ? root.window_height : root.window_width, root.layout.drawn_depth) : null
 
+    // Battery settles drawer motion at once, as for popups. A running animation is finished when AC drops.
+    function motion_ms(ms: int): int {
+        return PowerSource.on_ac ? ms : 0;
+    }
+
+    Connections {
+        target: PowerSource
+        function onOn_acChanged() {
+            if (PowerSource.on_ac) return;
+            if (opening.running) opening.complete();
+            if (closing.running) closing.complete();
+        }
+    }
+
     property alias open_anim: opening
     property alias close_anim: closing
 
@@ -83,13 +98,13 @@ Item {
         target: root
         property: "progress"
         to: 1
-        duration: 190
+        duration: root.motion_ms(190)
         easing.type: Easing.OutCubic
     }
 
     SequentialAnimation {
         id: closing
-        NumberAnimation { target: root; property: "progress"; to: 0; duration: 120; easing.type: Easing.InCubic }
+        NumberAnimation { target: root; property: "progress"; to: 0; duration: root.motion_ms(120); easing.type: Easing.InCubic }
         ScriptAction { script: root.closed() }
     }
 
