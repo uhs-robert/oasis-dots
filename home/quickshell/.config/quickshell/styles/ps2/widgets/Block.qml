@@ -6,7 +6,10 @@ Item {
     id: root
 
     property bool selected: false
-    property color line_color: Qt.alpha(Theme.theme_primary_light, root.selected ? 0.5 : 0.16)
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
+    readonly property bool marked: root.mark.a > 0
+    property color line_color: Qt.alpha(root.marked ? root.mark : Theme.theme_primary_light, root.selected ? (root.marked ? 0.8 : 0.5) : root.marked ? 0.5 : 0.16)
     property real radius: 6
 
     Rectangle {
@@ -23,7 +26,7 @@ Item {
         anchors.fill: parent
         anchors.margins: -3
         radius: root.radius + 3
-        color: Qt.alpha(Theme.theme_primary, 0.16)
+        color: Qt.alpha(root.marked ? root.mark : Theme.theme_primary, 0.16)
     }
 
     Rectangle {
@@ -32,8 +35,8 @@ Item {
         border.width: 1
         border.color: root.line_color
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(Theme.theme_primary, root.selected ? 0.3 : 0.12) }
-            GradientStop { position: 1; color: Qt.alpha(Theme.theme_primary_strong, root.selected ? 0.16 : 0.05) }
+            GradientStop { position: 0; color: Qt.alpha(root.marked ? root.mark : Theme.theme_primary, root.selected ? 0.3 : 0.12) }
+            GradientStop { position: 1; color: Qt.alpha(root.marked ? root.mark : Theme.theme_primary_strong, root.selected ? 0.16 : 0.05) }
         }
     }
 

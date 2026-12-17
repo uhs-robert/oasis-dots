@@ -7,12 +7,15 @@ Rectangle {
 
     // "q", "hit" or "empty".
     property string kind: "q"
-    property bool mark: true
-    readonly property color brown: Qt.tint(Theme.bg_surface, Qt.alpha(Theme.bright_yellow, 0.4))
+    property bool show_mark: true
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color tone: "transparent"
+    readonly property color face: root.tone.a > 0 ? root.tone : Theme.bright_yellow
+    readonly property color brown: Qt.tint(Theme.bg_surface, Qt.alpha(root.face, 0.4))
 
-    color: root.kind === "q" ? Theme.bright_yellow : root.kind === "hit" ? root.brown : "transparent"
+    color: root.kind === "q" ? root.face : root.kind === "hit" ? root.brown : "transparent"
     border.width: 1
-    border.color: root.kind === "empty" ? Theme.bg_surface : Theme.bg_crust
+    border.color: root.kind === "empty" ? Theme.bg_surface : root.kind === "hit" && root.tone.a > 0 ? root.tone : Theme.bg_crust
 
     Repeater {
         model: root.kind === "empty" ? [] : [[0, 0], [1, 0], [0, 1], [1, 1]]
@@ -29,7 +32,7 @@ Rectangle {
     }
 
     Text {
-        visible: root.mark && root.kind === "q"
+        visible: root.show_mark && root.kind === "q"
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: 1
         text: "?"

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import Quickshell.Hyprland
 import qs.theme
 
 // Workspaces as a constellation: a star per workspace with its apps beside it, stars linked across the gaps; the focused one a sand sparkle.
@@ -44,7 +43,7 @@ Item {
         for (const w of root.workspaces) {
             const k = root.windows_on(w).length, wd = root.slot_width(k);
             const end = k > 0 ? x + root.apps_x + k * root.glyph + (k - 1) * root.gap : x + root.star_x;
-            out.push({ id: w.id, x: x, w: wd, cx: x + root.star_x, cy: root.bar_height / 2 + root.lifts[Math.abs(w.id) % 5], end: end, k: k, focused: w.focused, active: w.active });
+            out.push({ label: root.host.label_of(w), mark: root.host.mark_color(w), x: x, w: wd, cx: x + root.star_x, cy: root.bar_height / 2 + root.lifts[Math.abs(w.id) % 5], end: end, k: k, focused: root.host.is_focused(w), active: root.host.is_active(w) });
             x += wd;
         }
         return out;
@@ -53,9 +52,12 @@ Item {
     // An empty last slot still needs room for its two-digit label right of the star.
     implicitWidth: {
         const s = slots.length ? slots[slots.length - 1] : null;
-        return s ? Math.max(s.x + s.w - root.link_room + 4, s.cx + 5 + label_metrics.advanceWidth(String(s.id)) + 2) : 0;
+        return s ? Math.max(s.x + s.w - root.link_room + 4, s.cx + 5 + label_metrics.advanceWidth(s.label) + 2) : 0;
     }
     implicitHeight: root.bar_height
+
+    // Hidden special workspaces' stars; an open one is drawn as the focused star, already in the same sand.
+    readonly property var special_stars: root.slots.filter(s => s.mark.a > 0 && !s.focused)
 
     FontMetrics {
         id: label_metrics
@@ -141,14 +143,20 @@ Item {
 
         ShapePath {
             strokeWidth: -1
-            fillColor: Theme.theme_secondary_strong
+            fillColor: root.host.shown_color(Theme.theme_secondary_strong)
             PathSvg { path: root.slots.filter(s => !s.focused && s.active && s.k).map(s => root.sparkle(s.cx, s.cy, 7.5)).join("") || "M0 0" }
         }
 
         ShapePath {
             strokeWidth: -1
             fillColor: Theme.theme_primary_light
-            PathSvg { path: root.slots.filter(s => !s.focused && !s.active && s.k).map(s => root.sparkle(s.cx, s.cy, 6.5)).join("") || "M0 0" }
+            PathSvg { path: root.slots.filter(s => !s.focused && !s.active && s.k && s.mark.a === 0).map(s => root.sparkle(s.cx, s.cy, 6.5)).join("") || "M0 0" }
+        }
+
+        ShapePath {
+            strokeWidth: -1
+            fillColor: root.special_stars.length ? root.special_stars[0].mark : "transparent"
+            PathSvg { path: root.special_stars.map(s => root.sparkle(s.cx, s.cy, 6.5)).join("") || "M0 0" }
         }
 
         ShapePath {
@@ -174,7 +182,7 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = '" + slot.modelData.id + "' })")
+                onClicked: root.host.open_workspace(slot.modelData)
             }
 
             HoverHandler {
@@ -193,8 +201,8 @@ Item {
             Text {
                 x: root.star_x + (slot.info.focused ? 5 : 4)
                 y: slot.info.cy - implicitHeight - (slot.info.focused ? 3 : 2)
-                text: String(slot.modelData.id)
-                color: slot.info.focused ? root.sand : slot_hover.hovered ? Theme.fg_strong : slot.info.k ? Theme.fg_dim : Theme.fg_muted
+                text: slot.info.label || ""
+                color: slot.info.focused ? root.sand : slot_hover.hovered ? Theme.fg_strong : slot.info.mark && slot.info.mark.a > 0 ? slot.info.mark : slot.info.k ? Theme.fg_dim : Theme.fg_muted
                 font.family: Style.bar_font_family
                 font.pixelSize: 9
                 font.weight: Font.DemiBold

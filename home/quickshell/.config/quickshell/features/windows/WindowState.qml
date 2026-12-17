@@ -46,7 +46,7 @@ Singleton {
         return Hyprland.toplevels.values.filter(t => t.workspace === workspace);
     }
 
-    // Every workspace with its monitor, read with hyprctl; Quickshell can miss persistent ones at login.
+    // Every workspace with its monitor, read with hyprctl; Quickshell can miss persistent ones at login. Special ones have a name and no id.
     property var hypr_workspaces: []
 
     // One resync for all bars: the workspace/toplevel models can lag behind these events.
@@ -56,7 +56,7 @@ Singleton {
         function onRawEvent(event) {
             if (["openwindow", "closewindow", "movewindow", "workspace", "focusedmon"].includes(event.name)) {
                 if (!refresh_soon.running) refresh_soon.start();
-            } else if (["createworkspacev2", "destroyworkspacev2", "moveworkspacev2", "configreloaded", "monitoraddedv2"].includes(event.name)) {
+            } else if (["createworkspacev2", "destroyworkspacev2", "moveworkspacev2", "configreloaded", "monitoraddedv2", "monitorremoved", "activespecialv2"].includes(event.name)) {
                 ids_refresh.restart();
             }
         }
@@ -84,7 +84,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.hypr_workspaces = JSON.parse(text).filter(w => w.id > 0).map(w => ({ id: w.id, monitor: w.monitor }));
+                    root.hypr_workspaces = JSON.parse(text).map(w => ({ id: w.id, name: w.name, monitor: w.monitor }));
                 } catch (e) {}
             }
         }

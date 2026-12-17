@@ -14,15 +14,17 @@ Item {
     property bool focused: false
     property bool urgent: false
     property bool hovered: false
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
 
     // Hover lights only a cell that is not already focused.
     readonly property bool lit: root.hovered && !root.focused
 
-    readonly property color edge_color: root.urgent ? Theme.theme_label : root.focused ? Style.bar_workspace_focused : root.lit ? Style.text_accent : root.empty ? Style.hairline_dim : Style.bar_workspace_ring
+    readonly property color edge_color: root.urgent ? Theme.theme_label : root.mark.a > 0 ? root.mark : root.focused ? Style.bar_workspace_focused : root.lit ? Style.text_accent : root.empty ? Style.hairline_dim : Style.bar_workspace_ring
 
     Rectangle {
         anchors.fill: parent
-        color: root.active || root.focused ? Style.bar_workspace_active : root.lit ? Style.bar_hover_bg : Style.bar_workspace_idle
+        color: root.mark.a > 0 ? Qt.alpha(root.mark, root.focused ? 0.2 : 0.08) : root.active || root.focused ? Style.bar_workspace_active : root.lit ? Style.bar_hover_bg : Style.bar_workspace_idle
         border.width: 1
         border.color: root.edge_color
     }
@@ -34,7 +36,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: tick_length
         height: 1
-        color: Style.text_accent
+        color: root.mark.a > 0 ? root.mark : Style.text_accent
 
         readonly property int tick_length: 5
     }

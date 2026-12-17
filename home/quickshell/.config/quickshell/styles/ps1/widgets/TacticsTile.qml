@@ -9,6 +9,9 @@ Item {
     property bool selected: false
     property bool empty: false
     property bool hovered: false
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
+    readonly property bool gridded: root.selected || root.mark.a > 0
     // x positions of the joins between stood-on cells, drawn as grid seams across the top face.
     property var seams: []
     property int face: 10
@@ -78,13 +81,13 @@ Item {
     }
 
     Shape {
-        visible: root.selected
+        visible: root.gridded
         anchors.fill: parent
 
         ShapePath {
-            strokeColor: Theme.bright_blue
+            strokeColor: root.mark.a > 0 ? root.mark : Theme.bright_blue
             strokeWidth: 1
-            fillColor: Qt.alpha(Theme.blue, 0.42)
+            fillColor: Qt.alpha(root.mark.a > 0 ? root.mark : Theme.blue, 0.42)
             PathSvg { path: "M4 " + root.half + "L" + root.run + " 2H" + (root.w - root.run) + "L" + (root.w - 4) + " " + root.half + "L" + (root.w - root.run) + " " + (root.face - 2) + "H" + root.run + "Z" }
         }
     }
