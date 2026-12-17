@@ -65,6 +65,7 @@ A scope is a folder, and a change reaches the steps of the scopes its path falls
 | `hooks` | the agent hooks, and the `owner-test-bar`, `orchestrator`, `orchestrator-handoff` and `orchestrator-status` skills | the hook tests, owner-test-bar, fleet, orchestrator, reviewers (about a minute) |
 | `skills` | the `ship-batch` and `merge-prs` skills | their suites (5 to 11 minutes) |
 | `checkscope` | `lib/check`, the `lib/docs` generators | check-scope, check-cache |
+| `shellscope` | every `*.sh` (any folder), added on top of the folder's own scope | shell-scope |
 | `ruff` | every `*.py` (any folder), `ruff.toml` | ruff |
 | `lockwalk` | the non-Markdown files (the wav and ogg skin sounds included) of the lock feature, `theme`, `styles`, `system/etc/greetd/quickshell` and the `lock-preview` skill, plus `greeter-files.sh`, `lib/install/greeter.sh` and `shadow.sh` (`LOCK_WALK_*` in `scopes.py`, added on top of the folder's own scope) | lock-skin-walk (about 5 minutes) |
 | `docsgen` | the keymaps, the IpcHandler files, the `lib/docs` generators | docs-generated |
@@ -88,7 +89,7 @@ Everything else (the voxcmd suites, the lint steps, the skill scripts that are n
 
 The "needs" tools are optional unless stated. Each step's command and scope is in `scopes.py`.
 
-- `shellcheck`, `shfmt`: the installer, `lib/` (common, install, check), `demo/`, `home/voxcmd/tests/`, the portal wrappers and tests, `lazygit-edit` and its test, the Quickshell audio importers (`scripts/lib/*.sh`, `ff7-`, `goldeneye-`, `mgs2-`, `ocarina-audio`) and the tracked agent scripts under `.claude/` and `home/claude/.claude/` (by `*.sh` name or shell shebang; not `worktrees/` or `skills/synced/`); shfmt uses `-i 2`. Need shellcheck, shfmt.
+- `shellcheck`, `shfmt`: the installer, `lib/` (common, install, check), `demo/`, `home/voxcmd/tests/`, the portal wrappers and tests, `lazygit-edit` and its test, the Hyprland scripts (`home/hypr/.config/hypr/scripts`, except `keybind-help.lua`), `system/usr/local/{bin,sbin}`, `lib/install/agent-host-seed`, the Quickshell audio importers (`scripts/lib/*.sh`, `ff7-`, `goldeneye-`, `mgs2-`, `ocarina-audio`) and the tracked agent scripts under `.claude/` and `home/claude/.claude/` (by `*.sh` name or shell shebang; not `worktrees/` or `skills/synced/`); shfmt uses `-i 2`. Need shellcheck, shfmt. `just lint` runs just these two steps (`lib/check.sh --only shellcheck,shfmt`) and fails when a tool is missing. `shell-scope` (`test_shell_scope.py`) fails on a tracked shell script that is in no group and no `SHELL_EXCEPTIONS` entry, or on an entry that matches none; a changed `*.sh` runs it.
 - `ruff`: `ruff check` with the root `ruff.toml` (rules E4, E7, E9, F) on every tracked `*.py` and every extensionless script with a python shebang, minus the qutebrowser `config.py` and `oasis_*.py`. Existing hits are baselined in `per-file-ignores`; `sh lib/check/steps/ruff.sh --baseline` prints the entries again. Lint only, no format. Needs ruff.
 - `stylua`, `luacheck`: Hyprland config (stylua) and Hyprland plus greetd Lua (luacheck, via `lib/check/steps/lua.sh`). Need stylua; luacheck or lua5.4/5.3/luajit with LuaFileSystem.
 - `qmllint`: Quickshell config and greeter (`lib/check/steps/qml.py`). Needs Qt 6 qmllint.

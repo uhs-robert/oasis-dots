@@ -98,11 +98,14 @@ uninstall *ARGS:
 sync-root-yazi:
     ./system/usr/local/bin/yazi-root --sync-only
 
-# Shellcheck install.sh, uninstall.sh, lib/check.sh, lib/{common,install,check}/**/*.sh, demo/*.sh, and the Quickshell audio importers
+# Run the shellcheck and shfmt steps of `just check` over every script they cover (SHELL_GROUPS in lib/check/scopes.py); fails when either tool is missing, where the check would skip the step
 lint:
-    shellcheck install.sh uninstall.sh lib/check.sh lib/common/*.sh lib/install/*.sh lib/install/tests/*.sh lib/check/*.sh lib/check/steps/*.sh lib/check/tests/*.sh demo/*.sh home/topgrade/.local/bin/aur-rebuild-broken home/pkg/.local/bin/pkg
-    shellcheck home/tmux/.tmux/scripts/repo-session.sh
-    shellcheck -x -P SCRIPTDIR home/quickshell/.config/quickshell/scripts/lib/*.sh home/quickshell/.config/quickshell/scripts/ff7-audio home/quickshell/.config/quickshell/scripts/goldeneye-audio home/quickshell/.config/quickshell/scripts/mgs2-audio home/quickshell/.config/quickshell/scripts/ocarina-audio
+    #!/usr/bin/env bash
+    set -eu
+    for tool in shellcheck shfmt; do
+        command -v "$tool" >/dev/null || { echo "just lint: $tool is not installed (it is what lints the shell scripts)" >&2; exit 1; }
+    done
+    exec sh lib/check.sh --only shellcheck,shfmt
 
 # Rebuild every Quickshell .frag.qsb from its .frag (qt6-shadertools); `just check` fails when one is stale
 shaders:
