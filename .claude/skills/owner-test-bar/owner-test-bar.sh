@@ -753,10 +753,15 @@ status() {
   voxtype_status
 }
 
-# The bar's pid by the qs-ipc rule: the newest `qs -n` outside /tmp. `pgrep -nx qs` would also match the `qs log -f`
-# followers the lock skins start. Change with qs-ipc and voxcmd's bar_pid().
+# The bar's pid by the qs-ipc rule: the newest `qs -n` that is no throwaway. A throwaway runs with `-p` under /tmp, under
+# the agent folder (`$XDG_CACHE_HOME/agent-tmp`, the TMPDIR agent-run gives agents) or under TMPDIR when that is another
+# folder. The folders are matched as plain text. `pgrep -nx qs` would also match the `qs log -f` followers the lock skins
+# start. Change with qs-ipc and voxcmd's bar_pid().
 bar_pid() {
-  pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -- " -p ${TMPDIR:-/tmp}/" | tail -1 | cut -d' ' -f1 || true
+  local skip=(-e ' -p /tmp/') cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
+  [[ $cache == /* ]] && skip+=(-e " -p ${cache%/}/agent-tmp/")
+  [[ -n ${TMPDIR:-} ]] && skip+=(-e " -p ${TMPDIR%/}/")
+  pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1 || true
 }
 
 probe() {
