@@ -13,7 +13,15 @@ Stow it with `just stow agents` (it is an optional package, under `# ai` in `pac
 - An agent started by another agent (Claude starting Codex) is already in the slice and runs directly, with no second scope.
 - With no `systemd-run`, no user manager (a container, a bare TTY) or a user manager that refuses the scope, the agent runs without limits. The shim never stops an agent from starting.
 
+- `agent-run` also sets `TMPDIR` to `~/.cache/agent-tmp` (under `$XDG_CACHE_HOME`), a private folder on disk, so the temp files of long sessions stop filling the `/tmp` tmpfs. See [Temp files](#temp-files).
+
 Check that a session is capped with `systemctl --user status agents.slice`. Its sessions are listed under it as `run-*.scope`.
+
+## Temp files
+
+Every agent and every program it starts writes its temp files to `~/.cache/agent-tmp` (mode `0700`). `agent-run` makes the folder and sets `TMPDIR`, also for an agent started inside another one. If the folder cannot be used (a file or symlink in its place, no write access, a full disk, an unset or relative `HOME`), the agent starts with `TMPDIR` as it was. Your own shells keep `/tmp`.
+
+`.config/user-tmpfiles.d/agent-tmp.conf` deletes files in the folder 7 days after their last write, rename or `chmod`. A read does not count, because `/home` is mounted `noatime`. A worktree or a virtual environment that nobody changes for 7 days is deleted too, so keep those elsewhere. The folder itself stays. The installer enables the packaged `systemd-tmpfiles-clean.timer` when the package is stowed. That timer runs every `user-tmpfiles.d` rule of your user, not only this one, and `uninstall.sh` offers to disable it. Check the rule with `systemd-tmpfiles --user --clean -n`.
 
 ## Limits
 
@@ -65,4 +73,6 @@ Run `just unstow agents` and open a new shell. It removes the shims too. Agents 
 - `.local/bin/agent-shims`: writes the shims, symlinks to `~/.local/bin/agent-run`. `AGENT_SHIMS_DIR` and `AGENT_RUN` override the folder and the launcher, for tests. `stow_packages` in `lib/install/stow.sh` runs it on stow and runs `--remove` on unstow, and `uninstall.sh` runs `--remove`. The topgrade pre-command is in `home/topgrade/.config/topgrade.toml`.
 - `.config/systemd/user/agents.slice`: the slice and its default limits. The package is in `NO_FOLD_PACKAGES` (see [the installer](../../lib/install/README.md#stowing)).
 - The `PATH` entries: the end of `home/zsh/.zshrc` and `home/bash/.bashrc`, and `build_path` in `home/hypr/.config/hypr/config/env/init.lua`.
+- `.config/user-tmpfiles.d/agent-tmp.conf`: the 7 day cleanup rule for the agent temp folder. `setup_agent_tmp_timer` in `lib/install/agent-tmp.sh` enables the timer that runs it.
+- `tests/agent_tmp_rule.sh`: the rule in a probe folder, with an explicit rule file, so it never touches `~/.cache/agent-tmp`.
 - `tests/agent_run.sh`: the launcher against a stub `systemd-run`, run by the `agent-run` check step. `tests/agent_shims.sh`: `agent-shims` against stub agents.

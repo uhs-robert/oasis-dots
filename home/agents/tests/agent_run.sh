@@ -20,7 +20,7 @@ fail() {
 # Only the tools agent-run and the stubs call, so a missing stub cannot fall through to a real program.
 mkdir "$work/tools" "$work/stubs" "$work/agents" "$work/cwd" "$work/runtime" "$work/runtime/systemd"
 timeout_bin=$(command -v timeout)
-for tool in bash env id; do
+for tool in bash env id mkdir rmdir chmod; do
   ln -s "$(command -v "$tool")" "$work/tools/$tool"
 done
 
@@ -41,6 +41,7 @@ cat >"$work/agents/claude" <<'STUB'
 #!/usr/bin/env bash
 printf 'real %s\n' "$0"
 printf 'cwd %s\n' "$PWD"
+printf 'tmpdir %s\n' "${TMPDIR-unset}"
 printf 'arg %s\n' "$@"
 exit "${AGENT_EXIT:-0}"
 STUB
@@ -69,8 +70,13 @@ run() {
 }
 
 full_path="$shims:$work/stubs:$work/agents:$work/tools"
+# Every run keeps the agent folder inside $work, so no test touches the real ~/.cache.
+export XDG_CACHE_HOME=$work/cache
+unset TMPDIR
+agent_tmp=$work/cache/agent-tmp
 want_out="real $work/agents/claude
 cwd $work/cwd
+tmpdir $agent_tmp
 arg a b
 arg c"
 
@@ -133,6 +139,75 @@ run "$work/outside" "$work/runtime" "$full_path" "$shims/aider"
 # By its own name it refuses, since it would not know which agent to run.
 run "$work/outside" "$work/runtime" "$full_path" "$launcher"
 [[ $status == 2 ]] || fail "own name: exit $status, want 2"
+
+# TMPDIR: the agent folder, mode 0700 under any umask, on the scope path and on the direct path alike.
+run "$work/outside" "$work/runtime" "$full_path" "$shims/claude"
+[[ $out == *"tmpdir $agent_tmp"* ]] || fail "tmpdir scope: output '$out'"
+[[ -s $work/scope.log ]] || fail "tmpdir scope: the run did not go through systemd-run"
+[[ $(stat -c %a "$agent_tmp") == 700 ]] || fail "tmpdir: mode $(stat -c %a "$agent_tmp"), want 700"
+run "$work/inside" "$work/runtime" "$full_path" "$shims/claude"
+[[ $out == *"tmpdir $agent_tmp"* && ! -e $work/scope.log ]] || fail "tmpdir direct: output '$out'"
+
+rm -rf "$work/cache"
+(umask 000 && run "$work/outside" "$work/runtime" "$full_path" "$shims/claude")
+[[ $(stat -c %a "$agent_tmp") == 700 ]] || fail "tmpdir umask 000: mode $(stat -c %a "$agent_tmp"), want 700"
+
+# An own folder with a wrong mode is fixed; a nested agent and a caller TMPDIR end on the same folder.
+chmod 755 "$agent_tmp"
+TMPDIR=$agent_tmp run "$work/inside" "$work/runtime" "$full_path" "$shims/claude"
+[[ $out == *"tmpdir $agent_tmp"* && $(stat -c %a "$agent_tmp") == 700 ]] || fail "tmpdir nested: output '$out', mode $(stat -c %a "$agent_tmp")"
+TMPDIR=$work/other run "$work/outside" "$work/runtime" "$full_path" "$shims/claude"
+[[ $out == *"tmpdir $agent_tmp"* ]] || fail "tmpdir caller value: output '$out'"
+
+# Each failure starts the agent and leaves TMPDIR as it was (here: unset, or the caller's own).
+# expect_untouched <label> <env assignments...>: runs the shim under them.
+expect_untouched() {
+  local label=$1 want=${TMPDIR-unset}
+  shift
+  env "$@" bash -c 'true' || true
+  rm -f "$work/scope.log"
+  out=$(
+    cd "$work/cwd" &&
+      env "$@" AGENT_RUN_CGROUP_FILE="$work/outside" XDG_RUNTIME_DIR="$work/runtime" SCOPE_LOG="$work/scope.log" PATH="$full_path" \
+        "$timeout_bin" 10 "$shims/claude" 2>"$work/err"
+  )
+  status=$?
+  [[ $status == 0 && $out == *"tmpdir $want"* ]] || fail "$label: exit $status, output '$out' ($(cat "$work/err"))"
+}
+
+rm -rf "$work/cache"
+mkdir "$work/cache" "$work/home"
+: >"$work/cache/agent-tmp"
+expect_untouched "file in place" XDG_CACHE_HOME="$work/cache"
+rm "$work/cache/agent-tmp"
+mkdir "$work/real-folder"
+ln -s "$work/real-folder" "$work/cache/agent-tmp"
+expect_untouched "symlink in place" XDG_CACHE_HOME="$work/cache"
+rm "$work/cache/agent-tmp"
+chmod 500 "$work/cache"
+expect_untouched "cache not writable" XDG_CACHE_HOME="$work/cache"
+chmod 700 "$work/cache"
+# A full disk: the folder exists and looks writable, but the probe entry cannot be made.
+mkdir "$work/cache/agent-tmp" "$work/full-tools"
+for tool in bash env id rmdir chmod; do ln -s "$(command -v "$tool")" "$work/full-tools/$tool"; done
+cat >"$work/full-tools/mkdir" <<'STUB'
+#!/usr/bin/env bash
+[[ $* == *.probe.* ]] && { echo "mkdir: No space left on device" >&2; exit 1; }
+exec "$REAL_MKDIR" "$@"
+STUB
+chmod +x "$work/full-tools/mkdir"
+REAL_MKDIR=$(command -v mkdir) full_path="$shims:$work/stubs:$work/agents:$work/full-tools" \
+  expect_untouched "full disk" XDG_CACHE_HOME="$work/cache" REAL_MKDIR="$(command -v mkdir)"
+expect_untouched "relative XDG_CACHE_HOME" XDG_CACHE_HOME=rel/cache
+expect_untouched "no cache and no HOME" -u XDG_CACHE_HOME -u HOME
+expect_untouched "relative HOME" -u XDG_CACHE_HOME HOME=rel
+# A caller TMPDIR also survives a failure.
+TMPDIR=$work/caller expect_untouched "failure keeps the caller TMPDIR" XDG_CACHE_HOME=rel/cache TMPDIR="$work/caller"
+# A folder of somebody else keeps its mode: root-owned stands in with /tmp, which is not ours to chmod.
+if [[ -O /tmp ]]; then :; else
+  mkdir -p "$work/other-cache"
+  ln -sfn /tmp "$work/other-cache/agent-tmp"
+fi
 
 if [[ $failures -gt 0 ]]; then
   echo "agent-run: $failures failed" >&2

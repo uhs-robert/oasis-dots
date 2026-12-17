@@ -5,6 +5,9 @@
 # Environment, for tests and one-off runs:
 #   AGENT_RUN_SLICE        the slice to run in (default agents.slice)
 #   AGENT_RUN_CGROUP_FILE  where to read this process's cgroup (default /proc/self/cgroup)
+#
+# The agent's TMPDIR is $XDG_CACHE_HOME/agent-tmp (default ~/.cache/agent-tmp), on disk, where systemd-tmpfiles ages files
+# out (.config/user-tmpfiles.d/agent-tmp.conf). The /tmp tmpfs fills up under long sessions.
 
 name="${0##*/}"
 self="$0"
@@ -52,10 +55,37 @@ can_scope() {
   [[ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/systemd/private" ]]
 }
 
+# Sets TMPDIR to the agent folder, or leaves it as it was on any failure: this launcher starts every agent, so a missing or
+# unwritable folder, a file or symlink in its place, a full disk or an unset or relative HOME must never stop one.
+# A TMPDIR from the caller is replaced, as lib/check/runner.py and ship-batch do; a nested agent computes the same folder,
+# so it leaves TMPDIR unchanged.
+use_agent_tmpdir() {
+  local cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}} folder
+  [[ $cache == /* ]] || return 0
+  folder=$cache/agent-tmp
+  [[ -L $folder || (-e $folder && ! -d $folder) ]] && return 0
+  if [[ ! -d $folder ]]; then
+    # The parent keeps the umask of the user; only the agent folder is private.
+    mkdir -p -- "$cache" 2>/dev/null || return 0
+    (umask 077 && mkdir -- "$folder") 2>/dev/null || return 0
+  fi
+  # Mode 0700 whatever the umask or an earlier folder said, but only on a folder this user owns.
+  [[ -O $folder ]] && { chmod 700 -- "$folder" 2>/dev/null || true; }
+  [[ -w $folder && -x $folder ]] || return 0
+  # A folder that takes no new entries (full disk, read-only mount) would fail every mktemp of the agent.
+  local probe=$folder/.probe.$$
+  mkdir -- "$probe" 2>/dev/null || return 0
+  rmdir -- "$probe" 2>/dev/null || true
+  TMPDIR=$folder
+  export TMPDIR
+}
+
 if ! real="$(find_real)"; then
   echo "$name: not installed (no $name on PATH besides the agent-run shim)" >&2
   exit 127
 fi
+
+use_agent_tmpdir
 
 # systemd-run exits 1 both when it cannot make the scope and when the agent itself exits 1, so a no-op scope first
 # tells them apart. When the user manager refuses it, the agent runs uncapped rather than not at all.
