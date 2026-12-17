@@ -24,7 +24,9 @@ class AgentSettingsTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = self.tmp.name
         self.write("home/claude/.claude/hooks/good.sh", "#!/bin/sh\n", executable=True)
-        self.settings(claude=hook("~/.claude/hooks/good.sh start"))
+        self.write("home/claude/.claude/statusline.sh", "echo\n")
+        self.write(".claude/hooks/project.sh", "#!/bin/sh\n", executable=True)
+        self.settings()
 
     def write(self, rel, text, executable=False):
         path = os.path.join(self.root, rel)
@@ -33,10 +35,14 @@ class AgentSettingsTest(unittest.TestCase):
             handle.write(text)
         os.chmod(path, 0o755 if executable else 0o644)
 
-    def settings(self, claude=None, project=None, codex=None):
-        self.write("home/claude/.claude/settings.json", json.dumps(claude or {}))
-        self.write(".claude/settings.json", json.dumps(project or {}))
-        self.write("home/codex/.codex/hooks.json", json.dumps(codex or {}))
+    def settings(self, claude=None, project=None, codex=None, status_line=True):
+        """Writes the three files, each valid unless given; the Claude one gets a status line unless status_line is False."""
+        claude = dict(claude or hook("~/.claude/hooks/good.sh start"))
+        if status_line:
+            claude.setdefault("statusLine", {"type": "command", "command": "bash ~/.claude/statusline.sh"})
+        self.write("home/claude/.claude/settings.json", json.dumps(claude))
+        self.write(".claude/settings.json", json.dumps(project or hook('"$CLAUDE_PROJECT_DIR"/.claude/hooks/project.sh')))
+        self.write("home/codex/.codex/hooks.json", json.dumps(codex or hook("~/.local/bin/keeptabs-hook idle codex")))
 
     def failures(self):
         return agent_settings.check(self.root)
@@ -54,10 +60,6 @@ class AgentSettingsTest(unittest.TestCase):
         self.assertTrue(any("not executable" in line for line in self.failures()), self.failures())
 
     def test_a_script_run_through_bash_need_only_exist(self):
-        self.write("home/claude/.claude/statusline.sh", "echo\n")
-        claude = hook("~/.claude/hooks/good.sh")
-        claude["statusLine"] = {"type": "command", "command": "bash ~/.claude/statusline.sh"}
-        self.settings(claude=claude)
         self.assertEqual(self.failures(), [])
 
     def test_the_status_line_is_checked(self):
@@ -76,6 +78,30 @@ class AgentSettingsTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.settings(claude=hook(command))
                 self.assertTrue(any("form this check does not know" in line for line in self.failures()), self.failures())
+
+    def test_a_path_that_leaves_the_repository_fails(self):
+        self.write("outside.sh", "#!/bin/sh\n", executable=True)
+        for command in ("~/.claude/../../../outside.sh", "~/.claude//etc/passwd", "~/.claude/hooks/../../../../outside.sh",
+                        '"$CLAUDE_PROJECT_DIR"/../outside.sh', '"$CLAUDE_PROJECT_DIR"//etc/passwd'):
+            with self.subTest(command=command):
+                self.settings(claude=hook(command))
+                self.assertTrue(any("form this check does not know" in line for line in self.failures()), self.failures())
+
+    def test_a_path_that_climbs_and_comes_back_inside_still_resolves(self):
+        self.write("home/claude/.claude/hooks/sub/x.sh", "#!/bin/sh\n", executable=True)
+        self.settings(claude=hook("~/.claude/hooks/sub/../good.sh"))
+        self.assertEqual(self.failures(), [])
+
+    def test_a_file_with_no_hook_command_fails(self):
+        for claude in ({"hook": {}}, {"hooks": {}}, {"Hooks": hook("~/.claude/hooks/good.sh")["hooks"]}):
+            with self.subTest(claude=claude):
+                claude = dict(claude, statusLine={"type": "command", "command": "bash ~/.claude/hooks/good.sh"})
+                self.settings(claude=claude)
+                self.assertTrue(any("no hook command found" in line for line in self.failures()), self.failures())
+
+    def test_the_claude_settings_must_set_a_status_line(self):
+        self.settings(status_line=False)
+        self.assertTrue(any("no statusLine command found" in line for line in self.failures()), self.failures())
 
     def test_invalid_json_fails(self):
         self.write("home/codex/.codex/hooks.json", "{not json")
