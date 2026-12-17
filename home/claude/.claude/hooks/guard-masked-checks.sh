@@ -23,7 +23,8 @@ cmd=$(awk '
   }' <<<"$cmd")
 # One line, with fd redirections and |& out of the way, so & and | only appear as list and pipe operators and a
 # newline reads as the ; it is.
-flat=$(sed -E ':a; /\\$/ { N; s/\\\n/ /; ba }; s/[0-9]*>&[0-9-]*/ /g; s/&>>?/>/g; s/\|&/|/g' <<<"$cmd" | tr '\n' ';')
+flatten() { sed -E ':a; /\\$/ { N; s/\\\n/ /; ba }; s/[0-9]*>&[0-9-]*/ /g; s/&>>?/>/g; s/\|&/|/g' | tr '\n' ';'; }
+flat=$(flatten <<<"$cmd")
 
 # Command position: start of a list or pipeline element, or the body of a loop or if, past common wrappers.
 at_cmd='(^|[;&|(`{]|\$\(|(do|then|else)[[:space:]])[[:space:]]*((sudo|nohup|exec|nice|timeout[[:space:]]+[0-9.]+[smhd]?)[[:space:]]+)*'
@@ -135,32 +136,36 @@ has_markers() {
 }
 
 placeholder=$'\001'
-# Quoted text (an escaped quote inside double quotes included) as one placeholder character.
-quotes_to_placeholder() {
-  awk -v ph="$placeholder" '{
-    out = ""; q = ""
-    for (i = 1; i <= length($0); i++) {
-      c = substr($0, i, 1)
-      if (q == "") { if (c == "\"" || c == "\x27") { q = c; out = out ph } else out = out c }
-      else if (c == q) q = ""
-      else if (c == "\\" && q == "\"") i++
+# Reads quotes the way the shell does. Outside quotes a backslash escapes the next character and a # at the start of a
+# word begins a comment, dropped up to the newline. Inside single quotes nothing is special; $'..' and ".." let a
+# backslash escape. Mode ops hides ; & | and newlines inside quotes as \002. Mode ph replaces each quoted text with
+# $placeholder. A quote still open at the end means the text did not parse: it comes back unmasked, so the caller
+# looks at more, not less.
+scan_quotes() {
+  awk -v mode="$1" -v ph="$placeholder" 'BEGIN { RS = "\001"; ORS = "" } {
+    s = $0; n = length(s); out = ""; q = ""; prev = "\n"
+    for (i = 1; i <= n; i++) {
+      c = substr(s, i, 1); d = substr(s, i + 1, 1)
+      if (q == "") {
+        if (c == "\\") {
+          i++
+          out = out c ((mode == "ops" && d ~ /[;&|]/) ? "\002" : d); prev = "x"
+        } else if (c == "#" && prev ~ /[ \t\n;&|(]/) {
+          while (i < n && substr(s, i + 1, 1) != "\n") i++
+        } else if (c == "\"" || c == "\x27") {
+          q = (c == "\x27" && prev == "$") ? "A" : c
+          out = out (mode == "ph" ? ph : c); prev = "x"
+        } else { out = out c; prev = c }
+      } else {
+        closer = (q == "A") ? "\x27" : q
+        if (c == closer) { q = ""; if (mode == "ops") out = out c }
+        else if (c == "\\" && q != "\x27") {
+          i++
+          if (mode == "ops") out = out c ((d ~ /[;&|\n]/) ? "\002" : d)
+        } else if (mode == "ops") out = out ((c ~ /[;&|\n]/) ? "\002" : c)
+      }
     }
-    print out
-  }'
-}
-# Segments are split at ; & | but not inside quotes: those three become \002 there.
-hide_quoted_operators() {
-  awk '{
-    out = ""; q = ""
-    for (i = 1; i <= length($0); i++) {
-      c = substr($0, i, 1)
-      if (q == "") { if (c == "\"" || c == "\x27") q = c; out = out c }
-      else if (c == q) { q = ""; out = out c }
-      else if (c == "\\" && q == "\"") { out = out c substr($0, i + 1, 1); i++ }
-      else if (c ~ /[;&|]/) out = out "\002"
-      else out = out c
-    }
-    print out
+    print (q == "") ? out : s
   }'
 }
 
@@ -219,13 +224,18 @@ while IFS= read -r segment; do
   if [[ $scope == index && $sub == commit ]]; then
     # Each quoted text becomes a placeholder inside its word, so a word keeps its place (-m "x" f still reads f as a
     # pathspec). Option values are skipped; what is left is the pathspecs.
-    read -ra cargs <<<"$(quotes_to_placeholder <<<"${words[*]:i+1}")"
+    read -ra cargs <<<"$(scan_quotes ph <<<"${words[*]:i+1}")"
     skip_next=false
     only_dashes=false
     unreadable=""
     for word_ in "${cargs[@]}"; do
       if $skip_next; then
         skip_next=false
+      elif [[ $word_ == ")" ]]; then
+        :
+      elif [[ $word_ =~ ^[0-9\&]*[\<\>] ]]; then
+        # A redirection is no file name; a bare operator takes the next word as its target.
+        [[ $word_ =~ ^[0-9\&]*(\>\>?|\<|\>\&|\<\&)$ ]] && skip_next=true
       elif $only_dashes; then
         pathspecs+=("${word_//[\'\"]/}")
       else
@@ -233,6 +243,8 @@ while IFS= read -r segment; do
         --) only_dashes=true ;;
         -m | -F | -C | -c | -t | --message | --file | --author | --date | --cleanup | --template | --reuse-message | --reedit-message | --fixup | --squash | --trailer) skip_next=true ;;
         -i | --include) with_index=1 ;;
+        # A short group that ends in an option with a value (-qm "x") takes the next word as that value.
+        -[a-zA-Z]*[mFCct]) skip_next=true ;;
         -*) ;;
         *) pathspecs+=("${word_//[\'\"]/}") ;;
         esac
@@ -251,5 +263,5 @@ while IFS= read -r segment; do
   # commit -i also takes what is already staged.
   [[ -z $with_index ]] || files=$(printf '%s\n' "$files" "$(marked_files "$top" index)" | sed '/^$/d')
   [[ -z $files ]] || deny "conflict markers staged in $(paste -sd ' ' <<<"$files"): resolve them, git add, then continue"
-done < <(hide_quoted_operators <<<"$flat" | tr -s '&|;' '\n')
+done < <(scan_quotes ops <<<"$cmd" | flatten | tr -s '&|;' '\n')
 exit 0
