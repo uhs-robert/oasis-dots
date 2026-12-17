@@ -76,6 +76,7 @@ function overrides(t, ctx) {
         chip_border: vec_d,
         toggle_on: vec,
         toggle_off: Qt.alpha(vec, 0.45),
+        toggle_form: "box",
         scanlines: true,
         scanline_color: Qt.alpha(vec, 0.05),
         bar_scanline_color: Qt.alpha(vec, 0.05),

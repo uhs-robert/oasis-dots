@@ -59,6 +59,7 @@ function overrides(t, ctx) {
         chip_active_fg: t.bg_crust,
         toggle_on: t.theme_primary,
         toggle_off: Qt.tint(t.fg_dim, Qt.alpha(t.fg_core, 0.35)),
+        toggle_form: "glyph",
         bar_font_family: "Press Start 2P",
         bar_font_size: 14,
         bar_icon_set: "nes",

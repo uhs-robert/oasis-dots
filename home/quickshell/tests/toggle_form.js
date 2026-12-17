@@ -1,0 +1,40 @@
+// Checks that every style resolves a valid toggle_form and the toggle_on/toggle_off colours the Settings ON/OFF value draws with.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const assert = require("assert");
+
+const qs = path.join(__dirname, "../.config/quickshell");
+const forms = ["box", "pill", "brackets", "glyph"];
+
+const T = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(qs, "theme/StyleSchema.js"), "utf8").replace(/^\.pragma.*$/m, "") + "\nthis.tokens = tokens;", T);
+const schema = name => T.tokens.find(k => k.name === name);
+
+const cases = [
+  ["toggle_form defaults to box", () => schema("toggle_form") && schema("toggle_form").value, "box"],
+  ["the Reticle-only toggle_box is gone", () => schema("toggle_box"), undefined],
+  ["toggle_on has a default", () => schema("toggle_on") !== undefined, true],
+  ["toggle_off has a default", () => schema("toggle_off") !== undefined, true],
+];
+
+// A style's tokens.js (goldeneye keeps its in watch_tokens.js) sets the form as a literal; the colours are set or fall back to the schema default.
+for (const style of fs.readdirSync(path.join(qs, "styles"))) {
+  const dir = path.join(qs, "styles", style);
+  if (!fs.statSync(dir).isDirectory()) continue;
+  const text = fs.readdirSync(dir).filter(f => f.endsWith("tokens.js")).map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+  const set = [...text.matchAll(/toggle_form:\s*"([^"]*)"/g)].map(m => m[1]);
+  cases.push([style + " sets toggle_form", () => set.length > 0, true]);
+  cases.push([style + " toggle_form is valid", () => set.every(f => forms.includes(f)), true]);
+  for (const colour of ["toggle_on", "toggle_off"]) {
+    cases.push([style + " resolves " + colour, () => new RegExp(colour + ":").test(text) || schema(colour) !== undefined, true]);
+  }
+}
+
+let failed = 0;
+for (const [name, fn, want] of cases) {
+  try { assert.deepStrictEqual(fn(), want); } catch (e) { failed++; console.error("FAIL " + name + ": " + e.message); }
+}
+if (failed) process.exit(1);
+console.log("toggle_form: " + cases.length + " cases ok");

@@ -100,6 +100,7 @@ function overrides(t, ctx) {
         toggle_brackets: false,
         toggle_on: t.ok,
         toggle_off: t.theme_primary_light,
+        toggle_form: "pill",
         text_shadow: Qt.alpha(t.bg_crust, 0.85),
         bar_font_family: "Nunito",
         bar_meeting_marker: "atb_gauge",

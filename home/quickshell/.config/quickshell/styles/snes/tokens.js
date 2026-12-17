@@ -66,6 +66,7 @@ function overrides(t, ctx) {
         toggle_brackets: false,
         toggle_on: t.theme_secondary,
         toggle_off: Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.65)),
+        toggle_form: "glyph",
         text_shadow: t.bg_shadow,
         scanlines: true,
         scanline_color: Qt.alpha(t.bg_shadow, 0.12),

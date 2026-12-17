@@ -68,6 +68,7 @@ function overrides(t, ctx) {
         toggle_brackets: false,
         toggle_on: hl,
         toggle_off: hl_t,
+        toggle_form: "box",
         marker_fill: false,
         bar_font_family: "Chakra Petch",
         bar_font_size: t.font_size + 1,

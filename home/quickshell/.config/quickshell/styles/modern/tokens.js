@@ -98,6 +98,7 @@ function overrides(t, ctx) {
         toggle_brackets: false,
         toggle_on: t.theme_primary,
         toggle_off: t3,
+        toggle_form: "pill",
         marker_fill: false,
         osd_layout: "tile",
         level_layout: "capsule",

@@ -16,11 +16,14 @@ MenuRow {
     property real value_x: -1
     readonly property bool in_column: root.value_x >= 0
     readonly property bool hovered: mouse_area.containsMouse
-    // Reticle draws an on/off value as an outlined state box.
-    // The leading word decides, so "On", "off" and "on (needs the screen frame)" all box; a suffix reads beside the box.
+    // An on/off value draws in the style's toggle_form, coloured by its state; the selected row never recolours it.
+    // The leading word decides, so "On", "off" and "on (needs the screen frame)" all count; a suffix reads beside the value.
     readonly property var toggle_parts: /^(on|off)\b\s*(.*)$/i.exec(root.value_text)
-    readonly property bool boxed: root.st.toggle_box && root.toggle_parts !== null
+    readonly property bool boxed: root.toggle_parts !== null
+    readonly property string form: root.st.toggle_form
     readonly property bool is_on: root.boxed && root.toggle_parts[1].toLowerCase() === "on"
+    // An inverse selection repaints the row in one ink, so there the state shows by the form alone (word, fill, filled or hollow marker).
+    readonly property color state_color: root.fg(root.is_on ? root.st.toggle_on : root.st.toggle_off)
     readonly property string toggle_note: root.boxed ? root.toggle_parts[2].replace(/^\((.*)\)$/, "$1") : ""
     // A row shows its brackets when selected, or always where the style asks for it.
     readonly property bool bracketed: root.selected || root.st.choice_brackets
@@ -58,22 +61,42 @@ MenuRow {
             font.pixelSize: root.st.font_size + root.bump
         }
 
+        // box and pill outline the state (the pill is rounded and fills more when on); brackets and glyph draw it bare.
         Rectangle {
+            id: state_chip
+            readonly property bool outlined: root.form === "box" || root.form === "pill"
             visible: root.boxed
-            Layout.preferredWidth: box_text.implicitWidth + Style.px(10)
-            Layout.preferredHeight: box_text.implicitHeight + Style.px(4)
-            color: root.is_on ? Qt.alpha(root.st.toggle_on, 0.14) : "transparent"
-            border.width: 1
-            border.color: root.is_on ? root.st.toggle_on : root.st.toggle_off
+            Layout.preferredWidth: chip_row.implicitWidth + Style.px(root.form === "pill" ? 16 : 10)
+            Layout.preferredHeight: chip_row.implicitHeight + Style.px(4)
+            radius: root.form === "pill" ? height / 2 : 0
+            color: !state_chip.outlined || !root.is_on ? "transparent" : Qt.alpha(root.state_color, root.form === "pill" ? 0.28 : 0.14)
+            border.width: state_chip.outlined ? 1 : 0
+            border.color: root.state_color
 
-            Text {
-                id: box_text
+            Row {
+                id: chip_row
                 anchors.centerIn: parent
-                text: root.toggle_parts ? root.toggle_parts[1].toUpperCase() : ""
-                color: root.is_on ? root.st.toggle_on : root.st.toggle_off
-                font.family: root.st.font_family
-                font.pixelSize: root.st.fs(-4) + root.bump
-                font.letterSpacing: 1
+                spacing: Style.px(5)
+
+                // Drawn as a square, since the pixel fonts have no dot glyph; filled when on, an outline when off.
+                Rectangle {
+                    visible: root.form === "glyph"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.round(state_text.font.pixelSize * 0.7)
+                    height: width
+                    color: root.is_on ? root.state_color : "transparent"
+                    border.width: 1
+                    border.color: root.state_color
+                }
+
+                Text {
+                    id: state_text
+                    text: (root.form === "brackets" ? "[" : "") + (root.toggle_parts ? root.toggle_parts[1].toUpperCase() : "") + (root.form === "brackets" ? "]" : "")
+                    color: root.state_color
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-4) + root.bump
+                    font.letterSpacing: 1
+                }
             }
         }
 

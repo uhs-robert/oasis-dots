@@ -82,6 +82,7 @@ function overrides(t, ctx) {
         toggle_brackets: false,
         toggle_on: t.ok,
         toggle_off: t.fg_dim,
+        toggle_form: "brackets",
         bar_lualine: true,
         bar_meeting_marker: "mode_badge",
         bar_font_family: "Maple Mono NF",

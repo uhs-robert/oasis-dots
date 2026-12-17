@@ -3,6 +3,7 @@
 function overrides(t, ctx) {
     const bar_fg_dim = Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.3));
     return {
+        toggle_form: "pill",
         grid_layout: "grid",
         grid_tile_art: ({ tile: "ps1/GridTileArt.qml" }),
         grid_caps_scope: "labels",
