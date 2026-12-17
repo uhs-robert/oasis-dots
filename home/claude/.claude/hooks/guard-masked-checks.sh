@@ -243,8 +243,22 @@ while IFS= read -r segment; do
         --) only_dashes=true ;;
         -m | -F | -C | -c | -t | --message | --file | --author | --date | --cleanup | --template | --reuse-message | --reedit-message | --fixup | --squash | --trailer) skip_next=true ;;
         -i | --include) with_index=1 ;;
-        # A short group that ends in an option with a value (-qm "x") takes the next word as that value.
-        -[a-zA-Z]*[mFCct]) skip_next=true ;;
+        # A short group is read up to its first option with a value. Letters after it are that value (-mfix), and the
+        # next word is a value only when nothing follows (-qm "x"). -i inside a group counts as -i.
+        -[a-zA-Z]*)
+          group=${word_#-}
+          for ((k = 0; k < ${#group}; k++)); do
+            case ${group:k:1} in
+            i) with_index=1 ;;
+            [aeonpqsvz]) ;;
+            [mFCct])
+              ((k == ${#group} - 1)) && skip_next=true
+              break
+              ;;
+            *) break ;;
+            esac
+          done
+          ;;
         -*) ;;
         *) pathspecs+=("${word_//[\'\"]/}") ;;
         esac
