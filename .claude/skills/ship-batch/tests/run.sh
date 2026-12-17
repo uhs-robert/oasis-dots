@@ -703,6 +703,55 @@ lines_before=$(pm_log_lines)
 pm
 check "a second run does nothing" "[[ $? == 0 && \$(pm_log_lines) == $lines_before ]]"
 
+# Packages the merge adds to packages/stow.ini: the base commit has the ini and an installed package mv in [OPTIONAL].
+pm_stow_setup() {
+  e2e_setup
+  mkdir -p "$e2e/main/packages" "$e2e/main/home/mv/.local/bin" "$fake_home/.local/bin"
+  printf '[CORE]\nbash\n\n[OPTIONAL]\nmv\n' >"$e2e/main/packages/stow.ini"
+  echo a >"$e2e/main/home/mv/.local/bin/old"
+  echo b >"$e2e/main/home/mv/.local/bin/gone"
+  g -C "$e2e/main" add -A
+  g -C "$e2e/main" commit -q -m "stow base"
+  record_applied "$e2e/main" "$(pm_head)"
+  ln -sfn "$e2e/main/home/mv/.local/bin/old" "$fake_home/.local/bin/old"
+  ln -sfn "$e2e/main/home/mv/.local/bin/gone" "$fake_home/.local/bin/gone"
+  rm -f "$SHIP_LOG"
+}
+pm_stow_count() { touch "$SHIP_LOG" && { grep -c "^just $1 " "$SHIP_LOG" || true; }; }
+pm_stow_clean() { rm -f "$fake_home/.local/bin/old" "$fake_home/.local/bin/gone"; }
+
+pm_stow_setup
+pm_commit home/pkg/.local/bin/pkg
+printf '[CORE]\nbash\npkg\n\n[OPTIONAL]\nmv\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add pkg"
+pm
+check "a package new in CORE is stowed once, and not restowed" "[[ $? == 0 && \$(pm_stow_count 'stow pkg') == 1 && \$(pm_stow_count 'restow pkg') == 0 ]] || { cat '$e2e/out'; false; }"
+check "and the run records main" "[[ \$(pm_applied) == \$(pm_head) ]]"
+
+pm_stow_setup
+pm_commit home/pkg/.local/bin/pkg
+printf '[CORE]\nbash\npkg\n\n[OPTIONAL]\nmv\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add pkg"
+STUB_JUST_STATUS=1 pm
+check "a failing stow fails the run, naming the recipe, and records nothing" "[[ $? != 0 ]] && grep -q 'stowing pkg failed' '$e2e/out' && [[ \$(pm_applied) != \$(pm_head) ]]"
+
+pm_stow_setup
+pm_commit home/opt/.local/bin/opt
+printf '[CORE]\nbash\n\n[OPTIONAL]\nmv\nopt\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add opt"
+pm
+check "a package new in OPTIONAL is not stowed" "[[ $? == 0 && \$(pm_stow_count 'stow opt') == 0 ]] || { cat '$e2e/out'; false; }"
+check "and the hint names the command" "grep -q 'opt is new in \[OPTIONAL\]; to link it run: just stow opt' '$e2e/out'"
+
+pm_stow_setup
+printf '[CORE]\nbash\nmv\n\n[OPTIONAL]\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" rm -q home/mv/.local/bin/gone
+g -C "$e2e/main" commit -q -am "move mv to CORE, drop a file"
+pm
+check "a package that moves to CORE is not stowed" "[[ $? == 0 && \$(pm_stow_count 'stow mv') == 0 ]]"
+check "it is restowed as usual, and no hint is printed" "[[ \$(pm_stow_count 'restow mv') == 1 ]] && ! grep -q 'to link it run' '$e2e/out'"
+pm_stow_clean
+
 e2e_setup
 echo unrelated >"$e2e/main/README.md"
 g -C "$e2e/main" add -A

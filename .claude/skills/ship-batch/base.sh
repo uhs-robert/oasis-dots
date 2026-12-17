@@ -103,7 +103,8 @@ packages_to_restow() {
 }
 
 # Prints the packages a merge added to one [SECTION] of packages/stow.ini (same parsing as read_ini_section in
-# lib/common/packages.sh, read from the two commits). A commit with no stow.ini, such as the empty tree of a first run,
+# lib/common/packages.sh, read from the two commits). A package that was in any section before is not new: one that
+# only moved between sections keeps its normal restow. A commit with no stow.ini, such as the empty tree of a first run,
 # prints nothing: "added" means added by this merge, not "never stowed here".
 packages_added_to_section() {
   local repo=$1 before=$2 after=$3 section=$4 commit
@@ -112,7 +113,7 @@ packages_added_to_section() {
     git -C "$repo" cat-file -e "$commit:packages/stow.ini" 2>/dev/null || return 0
   done
   comm -13 \
-    <(git -C "$repo" show "$before:packages/stow.ini" | awk "$awk_program" | sort -u) \
+    <(git -C "$repo" show "$before:packages/stow.ini" | awk '/^\[/{next} /^[^#[:space:]]/{print}' | sort -u) \
     <(git -C "$repo" show "$after:packages/stow.ini" | awk "$awk_program" | sort -u)
 }
 
