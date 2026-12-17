@@ -78,7 +78,7 @@ install_packages() {
   [[ "${OPT_SERVER:-0}" -eq 1 ]] || check_quickshell_version
 }
 
-QS_TESTED_VERSION=0.3.1
+QS_TESTED_VERSION=0.3.2
 
 # Warns when Quickshell is missing or older than the version this config is tested with.
 check_quickshell_version() {
