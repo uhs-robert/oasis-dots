@@ -2,6 +2,7 @@
 are the raw $scopes of the shell runner the port replaced, leading space included.
 """
 
+import glob
 import os
 import re
 import shlex
@@ -12,6 +13,8 @@ import unittest
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import scopes  # noqa: E402
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 CASES = [
     # The runner's own files run everything.
@@ -232,6 +235,23 @@ class PathScopes(unittest.TestCase):
         for name in ("act-global", "bar-layout", "polled-command", "install-pacman-tweaks"):
             with self.subTest(name=name):
                 self.assertIn(name, names)
+
+    def test_every_skill_test_is_a_step_that_changing_it_runs(self):
+        """A skill's tests/run.sh is a step named after the skill (the fleet suite once had none), and an edit of the test
+        reaches that step's scope: a path no scope covers would never run under --changed."""
+        steps = {step.name: step for step in scopes.STEPS}
+        for tree in (".claude/skills", "home/claude/.claude/skills"):
+            for path in sorted(glob.glob(os.path.join(REPO, tree, "*", "tests", "run.sh"))):
+                rel = os.path.relpath(path, REPO)
+                skill = rel.split("/")[-3]
+                with self.subTest(skill=skill):
+                    self.assertIn(skill, steps)
+                    self.assertEqual(steps[skill].command, "bash ./" + rel)
+                    self.assertIn(steps[skill].scope, scopes.path_scopes(rel).split())
+        self.assertIn("fleet", steps)
+        self.assertEqual(steps["ship-batch"].scope, "skills")
+        self.assertEqual(steps["merge-prs"].scope, "skills")
+        self.assertEqual(steps["orchestrator"].scope, "hooks")
 
     def test_every_step_scope_is_reachable(self):
         """A step whose scope no path reaches would run only in a full check."""

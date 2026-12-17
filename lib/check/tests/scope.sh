@@ -149,7 +149,7 @@ case_hook_edit() {
   start_case 'an agent hook'
   echo "# x" >>.claude/hooks/guard-scratch-in-checkout.sh
   plan
-  expect_ran reviewers owner-test-bar shellcheck
+  expect_ran reviewers owner-test-bar fleet orchestrator shellcheck
   expect_skipped ship-batch merge-prs voxcmd-click qmllint
 }
 

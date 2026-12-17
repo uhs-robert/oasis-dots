@@ -309,6 +309,30 @@ def discovered(pattern, scope, command, name_prefix="", always_needs=(), maybe_n
 VOXCMD_SKIP = "voxcmd phrases need jq and fzf"
 HOOKS_SKIP = "agent hook and owner-test-bar tests need jq"
 
+# The tools a skill's tests/run.sh needs, by skill directory; a skill not named needs none beyond bash.
+SKILL_TEST_NEEDS = {
+    "owner-test-bar": (("jq",), HOOKS_SKIP),
+    "orchestrator": (("jq", "git"), "the orchestrator tests need jq and git"),
+    "fleet": (("jq", "git", "flock"), "the fleet tests need jq, git and flock"),
+}
+
+
+def skill_tests():
+    """One step per skill's tests/run.sh, in both skill trees, named after the skill's directory (discovered() would name
+    them all `tests`). A step's scope is the one PATH_SCOPES gives the test's own path, so a skill whose files reach
+    `skills` (ship-batch, merge-prs) keeps it there and the rest stay in `hooks`: a test whose path reaches no scope
+    would never run under --changed, and test_scopes.py rejects that. A test not named run.sh needs its own entry."""
+    steps = []
+    for tree in (".claude/skills", "home/claude/.claude/skills"):
+        for path in sorted(glob.glob(os.path.join(REPO, tree, "*", "tests", "run.sh"))):
+            rel = os.path.relpath(path, REPO)
+            skill = rel.split("/")[-3]
+            scope = next((reached for pattern, reached in PATH_SCOPES if fnmatch.fnmatchcase(rel, pattern)), "")
+            needs, skip_reason = SKILL_TEST_NEEDS.get(skill, ((), ""))
+            steps.append(Step(skill, scope, "bash ./" + rel, needs, skip_reason=skip_reason))
+    return steps
+
+
 # Longest first, then the steps found by naming convention (see lib/check/README.md).
 STEPS = [
     Step("voxcmd-phrases", VOX_PHRASES, "bash ./home/voxcmd/tests/run-phrases.sh", ("jq", "fzf"), skip_reason=VOXCMD_SKIP, serial_lane=True),
@@ -325,11 +349,10 @@ STEPS = [
     Step("qmllint", "quickshell", "python3 -B ./lib/check/steps/qml.py"),
     Step("ruff", "ruff", "sh ./lib/check/steps/ruff.sh", ("ruff",), skip_reason="ruff not installed"),
     Step("shellcheck", "shell", 'status=0; [ ! -s "$CHECK_LOGS/plain.list" ] || xargs shellcheck <"$CHECK_LOGS/plain.list" || status=1; [ ! -s "$CHECK_LOGS/sourcing.list" ] || xargs shellcheck -x -P SCRIPTDIR <"$CHECK_LOGS/sourcing.list" || status=1; [ ! -s "$CHECK_LOGS/agent.list" ] || xargs shellcheck -x -P SCRIPTDIR <"$CHECK_LOGS/agent.list" || status=1; exit $status', ("shellcheck",), skip_reason="shellcheck not installed"),
-    Step("owner-test-bar", "hooks", "bash ./.claude/skills/owner-test-bar/tests/run.sh", ("jq",), skip_reason=HOOKS_SKIP),
-    Step("ship-batch", "skills", "bash ./.claude/skills/ship-batch/tests/run.sh"),
+    *skill_tests(),
+    # The skill tests that are not a tests/run.sh: a second script of the same skill.
     Step("rebase-branch", "skills", "bash ./.claude/skills/ship-batch/tests/rebase_branch.sh"),
-    Step("merge-prs", "skills", "bash ./home/claude/.claude/skills/merge-prs/tests/run.sh"),
-    Step("reviewers", "hooks", "bash ./home/claude/.claude/skills/orchestrator/tests/run.sh && bash ./home/claude/.claude/skills/orchestrator/tests/local.sh", ("jq", "git"), skip_reason="the reviewer tests need jq and git"),
+    Step("reviewers", "hooks", "bash ./home/claude/.claude/skills/orchestrator/tests/local.sh", ("jq", "git"), skip_reason="the reviewer tests need jq and git"),
     Step("shfmt", "shell", 'status=0; cat "$CHECK_LOGS/plain.fmt.list" "$CHECK_LOGS/sourcing.fmt.list" | grep . | xargs -r shfmt -i 2 -d || status=1; [ ! -s "$CHECK_LOGS/agent.fmt.list" ] || xargs shfmt -i 2 -d <"$CHECK_LOGS/agent.fmt.list" || status=1; exit $status', ("shfmt",), skip_reason="shfmt not installed"),
     Step("stylua", "hypr", "stylua --respect-ignores --check home/hypr/.config/hypr", ("stylua",), skip_reason="stylua not installed"),
     Step("luacheck", "hypr", "sh ./lib/check/steps/lua.sh"),
