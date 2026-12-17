@@ -34,6 +34,15 @@ Singleton {
         }
     }
 
+    // Without the seed, a special workspace already open at start is taken for a hidden one until its next event.
+    property int seed_retries_left: 5
+
+    Timer {
+        id: seed_retry
+        interval: 1000
+        onTriggered: seed_proc.running = true
+    }
+
     Process {
         id: seed_proc
         running: true
@@ -43,7 +52,12 @@ Singleton {
                 try {
                     root.by_monitor = Special.seed(root.by_monitor, JSON.parse(text));
                 } catch (e) {
-                    console.warn("SpecialState: monitors read failed:", e);
+                    if (root.seed_retries_left > 0) {
+                        root.seed_retries_left -= 1;
+                        seed_retry.start();
+                    } else {
+                        console.warn("SpecialState: monitors read failed:", e);
+                    }
                 }
             }
         }
