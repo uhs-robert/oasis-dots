@@ -71,13 +71,9 @@ for arg in "$@"; do
   esac
 done
 
-# Outside an interactive zsh the fzf look is not set. Take it from fzf.zsh; 0x1f splits the two values.
-if [[ -z ${ESCDELAY-} && -r ~/.zsh/fzf.zsh ]]; then
-  loaded=$(zsh -fc 'source ~/.zsh/fzf.zsh >/dev/null 2>&1; print -rn -- "$FZF_DEFAULT_OPTS"$'"'\\037'"'"$ESCDELAY"' 2>/dev/null) || loaded=
-  if [[ -n $loaded ]]; then
-    export FZF_DEFAULT_OPTS=${loaded%%$'\037'*} ESCDELAY=${loaded##*$'\037'}
-  fi
-fi
+# Outside an interactive zsh the fzf look is not set.
+# shellcheck source=/dev/null
+[[ -r ~/.zsh/fzf-env.sh ]] && source ~/.zsh/fzf-env.sh && load_fzf_env
 
 state_dir=$(mktemp -d)
 trap 'rm -rf "$state_dir"' EXIT

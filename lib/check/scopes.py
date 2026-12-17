@@ -412,6 +412,7 @@ SHELL_GROUPS = {
         "home/hypr/.local/bin/hypr-act",
         "home/topgrade/.local/bin/aur-rebuild-broken",
         "home/pkg/.local/bin/pkg",
+        "home/zsh/.zsh/fzf-env.sh",
         "home/hypr/.local/bin/hypr-live",
         "home/hypr/tests/*.sh",
         "home/agents/.local/bin/agent-run",
