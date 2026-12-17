@@ -2,7 +2,7 @@
 
 The desktop shell for this Hyprland setup, written for [Quickshell](https://quickshell.org). One config replaces Waybar, swaync, the rofi pickers, the lock screen and the greeter UI. Every monitor gets its own bar, and all colors follow the active Oasis theme (the GoldenEye style's Classic watch colours and its game iconography are the exception, see [Styles](theme/README.md#styles)).
 
-Tested with Quickshell 0.3.1 (the `quickshell` package in the Arch repos); the installer warns if yours is older.
+Tested with Quickshell 0.3.2 (the `quickshell` package in the Arch repos); the installer warns if yours is older.
 
 Hyprland starts it with `qs -n` (see `home/hypr/.config/hypr/config/autostart/`). Hyprland binds reach it over IPC. When it isn't running, the pickers fall back to the menu in `Config.app.menu` (rofi by default; what fuzzel, wofi and other menus cover is in `home/hypr/.config/hypr/README.md`) and the lock to hyprlock.
 
