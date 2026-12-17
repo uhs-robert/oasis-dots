@@ -31,10 +31,10 @@ expect() {
   shift 3
   rm -f "$work/call"
   env -u TMPDIR -u XDG_CACHE_HOME HOME=/home/tester PATH="$work/bin:$PATH" PGREP_LINES="$lines" QS_CALL="$work/call" "$@" \
-    bash "$qs_ipc" call x y
+    bash "$qs_ipc" call sound play click
   local got
   got=$(<"$work/call")
-  [[ $got == "ipc --pid $want call x y" ]] || fail "$label: got '$got', want pid $want"
+  [[ $got == "ipc --pid $want call sound play click" ]] || fail "$label: got '$got', want pid $want"
 }
 
 agent_dir=/home/tester/.cache/agent-tmp
