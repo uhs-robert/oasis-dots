@@ -10,7 +10,7 @@ arguments:
 
 Argument string (optional): `$args`.
 
-The report goes to the client with their bill, so they can see what was done, why it was done and how the work unfolded. Colleagues read the same file as internal notes. Write it for the client first: someone who knows their business but not the code must be able to follow the whole story. Add the technical detail a colleague needs without getting in the client's way, and put nothing in it that you wouldn't show a client.
+The report goes to the client with their bill, so they can see what was wrong and what changed for them. They know their business but not the code, and they skim. Colleagues read the same file as internal notes, and their detail goes in a short Technical Notes section at the end. Put nothing in it that you wouldn't show a client.
 
 ## Pick the source
 
@@ -28,7 +28,7 @@ For PRs:
 For a timeframe:
 
 - Commits: `git log --all --author="$(git config user.name)" --since="<timeframe minus a margin>" --reverse --format='%aI %h %D%n%s%n%b'`, then keep those whose authored date falls in the timeframe. Drop duplicates of one change on several branches (`git patch-id` confirms). Note the branch when it helps.
-- Uncommitted work (`git status --short`, `git diff --stat`): mention it only if it's substantial, and label it as uncommitted.
+- Uncommitted work (`git status --short`, `git diff --stat`): include it when it belongs to the work being reported, and tell the user in chat that it's uncommitted.
 
 For both:
 
@@ -41,7 +41,7 @@ For both:
 
 The conversation is a source of facts, not the story. The user's exchange with you is private, and your own misunderstandings are not part of the investigation.
 
-Before writing, list the facts for each piece of work, and write the report from that list:
+Before writing, list the facts for each piece of work. The list is for you: the report uses only the facts the client needs to understand the problem and the result.
 
 - the problem, as the client or their users experienced it
 - what was checked, and what each check showed about the system
@@ -57,7 +57,7 @@ Look again at every "not X, but Y", "turned out to be" and "actually" in the dra
 
 ## Splitting by date
 
-When the user asks for part of the work, or passes `--split`, `--since` or `--until`, partition the commits by authored date. A split date starts the later period. Write one report per period, each with its own title, impact and line counts, and never refer to the other period ("initial", "previously").
+When the user asks for part of the work, or passes `--split`, `--since` or `--until`, partition the commits by authored date. A split date starts the later period. Write one report per period, each with its own title and line counts, and never refer to the other period ("initial", "previously").
 
 ## Output
 
@@ -66,40 +66,85 @@ When the user asks for part of the work, or passes `--split`, `--since` or `--un
 - Overwrite an existing file of that name. If `git check-ignore` shows the file isn't ignored, tell the user.
 
 ```
-[Title: Area or Theme: What This Work Achieved]
+[Title: what the work achieved, in plain words]
 
-## [Section named after the work, e.g. "Recall Check Using the Right Data Source"]
+## Problem
 
-[What was going wrong or missing, who it affected, and what led to the work.]
+[What was going wrong or missing, who it affected, and why it matters to them. One sentence is often enough.]
 
-- [What was done and what it fixes or allows, in plain words, then the file, view, field or setting]
+## Work Done
 
-## Impact
+- [What was done, in plain words]
 
-[What the client and their users can do now that they couldn't before, and what risk is gone. Then anything still needed from the client or outside the repo. Last, for internal reference, lines added and removed across N files.]
+## Result
+
+[What the client and their users have now, in one or two sentences. Then anything the client has to do themselves.]
+
+### Technical Notes
+
+[PR and issue numbers, main files, source lines added and removed, and anything a colleague could trip over.]
 ```
 
 Use `-` for bullets, a blank line after each heading, and no `#` on the title, so it pastes cleanly into a document or spreadsheet cell.
 
-## Grouping
+## Write from the finished state
 
-- Group commits by the problem they solve, not by type: "Reviewer Race Conditions Found in Testing", not "Bug Fixes".
-- Order sections by when the work started, and bullets by time within a section.
-- Fold fix-ups, renames and review follow-ups into the work they adjust. Unrelated work streams get their own sections.
+The user often asks for the report while the work is being wrapped up, and the client reads it after that. Write as if everything the task still has to go through (commit, review, merge, release, final checks) is done.
+
+- Never report progress: no "not live yet", "still needs testing", "the PR is open" or "will ship with the next release".
+- Don't invent what hasn't happened either. Describe what the work does, and name a test, a release or a date only if it took place.
+- Tell the user in chat what is still outstanding, so they can finish it before the report goes out.
+- If the user says part of the work is being dropped or left for later, leave that part out of the report.
+
+## Length
+
+Length follows the number of separate problems solved, not the number of commits, files or hours.
+
+- One problem usually takes under 150 words without the technical notes, with two to four bullets. A feature built in several steps is still one problem.
+- Several unrelated problems share the same sections. Give each its own sentence under Problem and Result, and its own `###` heading under Work Done, in the order the work started.
+- An investigation earns a few more bullets when finding the cause was the work: what was checked, what it showed, and the cause.
+
+## Example
+
+One feature, seven commits, 376 lines:
+
+```
+Long Tab Bars Now Stay on One Row
+
+## Problem
+
+Long tab bars wrapped onto several rows on phones and in narrow windows. On the account page, 14 tabs filled the top of a phone screen, so users had to scroll past the menu to reach their account.
+
+## Work Done
+
+- Kept long tab bars on one row that scrolls sideways, at every screen size.
+- Added a fade and an arrow button on each side that has more tabs.
+- Centered the current tab when a page opens, and kept it in view when the phone is rotated or the window is resized.
+
+## Result
+
+Page content now starts near the top of the screen, and users can see when there are more tabs and reach them with a tap or a swipe. Tab bars that already fit look the same.
+
+### Technical Notes
+
+PR #80, issue #64. `tab-scroll.js` (new) and `index.css`, 376 lines added. The bar's parent is now `position: relative`.
+```
+
+It leaves out the screen reader labels, why the arrows sit beside the bar and how each step was tested. All of that was real work, but the PR records it and the client doesn't need it to understand the result.
 
 ## Writing
 
-- Tell it as a story: what prompted the work, what you found, what you did about it, and where that leaves the client. Each section leads into the next.
-- Give the reason for every piece of work. Where the reason isn't obvious to the client (a refactor, a test, an investigation), say what it protects or makes possible for them.
-- Say it in plain words first, then the identifier: "Reviewers can now see who picked up a message (`view_1234`)", not "Added `field_88` to `view_1234`". A sentence must still make sense to someone who skips the identifiers.
-- Explain a technical term in a few words, or leave it out.
-- State the concrete problem and its cause: "The text message page only listed messages that were already reviewed, so the check could never see one being picked up", not "the check didn't work properly".
-- Say how something was found when that was real work: "I checked every page against the live database".
+- State each fact once. Result says what the work means for the people who use it, and doesn't repeat the Work Done bullets.
+- Describe the finished result, not the steps that led to it. Fold fix-ups, renames and review follow-ups into the work they adjust.
+- Give a reason only when the client couldn't guess it. The Problem section usually covers every bullet.
+- List what changed. Mention something left alone only when the client would worry about it.
+- Keep identifiers, file names and mechanisms in the technical notes, and explain or drop technical terms elsewhere.
 - Write in the first person, as the person who did the work. Start bullets with a past-tense verb ("Added", "Moved") and keep each to one or two lines.
-- Keep it neutral and professional. Don't praise or criticize the work ("overengineered", "mistake", "broken by us"), and state a change of direction as the requirement it met: "Rebuilt the window on Knack's own layout so it matches the rest of the app".
+- Keep it neutral and professional. Don't praise or criticize the work ("overengineered", "mistake", "broken by us").
 - Leave out credentials, other clients, internal opinions, and who directed the work ("the owner said", "as requested").
+- Leave out a security or privacy weakness that remains, and make no claim it contradicts. Report it in chat at hand-over, so the user decides what the client hears.
 - If an estimate of human time is asked for, use the `time-estimates` skill.
 
-Before you finish, read it once as the client: is it clear what they paid for and why, and does any sentence answer a question they never asked?
+Before you finish, try deleting each sentence. If the client would still understand the problem and the result, and a colleague wouldn't trip, leave it out.
 
-When you hand the report over, tell the user in chat which ruled-out causes you kept and what you left out as your own misunderstanding, so they can overrule either. Keep that out of the file.
+When you hand the report over, tell the user in chat which ruled-out causes you kept, what you left out as your own misunderstanding, what is still outstanding, any claim the sources disagree on, and any security or privacy weakness that remains, so they can overrule you. Keep that out of the file.
