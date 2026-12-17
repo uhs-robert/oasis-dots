@@ -12,13 +12,15 @@ import unittest
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import runner  # noqa: E402
 import scopes  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
 def tracked_shell_scripts():
-    """Tracked *.sh files plus extension-less ones with a sh/bash/zsh shebang; symlinks are skipped, as the agent group does."""
+    """Tracked files named *.sh or whose first line is an sh/bash/zsh shebang (dotted names such as deploy.bash included);
+    symlinks are skipped, as the agent group does."""
     listed = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout
     shebang = re.compile(scopes.AGENT_SHEBANG)
     found = []
@@ -27,27 +29,32 @@ def tracked_shell_scripts():
         full = os.path.join(REPO, path)
         if not os.path.isfile(full) or os.path.islink(full):
             continue
-        name = path.rsplit("/", 1)[-1]
-        if name.endswith(".sh"):
+        if path.endswith(".sh"):
             found.append(path)
-        elif "." not in name:
-            with open(full, "rb") as handle:
-                if shebang.search(os.fsdecode(handle.readline())):
-                    found.append(path)
+            continue
+        with open(full, "rb") as handle:
+            if shebang.search(os.fsdecode(handle.readline())):
+                found.append(path)
     return found
 
 
-def in_agent_roots(path):
-    return any(path.startswith(root + "/") for root in scopes.AGENT_SHELL_ROOTS)
+def agent_group_files():
+    """The agent group's real membership (runner.agent_shell_files), which leaves out AGENT_SHELL_EXCLUDES."""
+    previous = os.getcwd()
+    os.chdir(REPO)
+    try:
+        return set(runner.agent_shell_files())
+    finally:
+        os.chdir(previous)
 
 
 def unlisted_shell_scripts():
-    """The tracked shell scripts that no group lints: not in a SHELL_GROUPS list and not under the agent roots."""
-    listed = set()
+    """The tracked shell scripts that no group lints: in no SHELL_GROUPS list and not in the agent group."""
+    listed = agent_group_files()
     for patterns in scopes.SHELL_GROUPS.values():
         for pattern in patterns:
             listed.update(os.path.relpath(match, REPO) for match in glob.glob(os.path.join(REPO, pattern)))
-    return [path for path in tracked_shell_scripts() if path not in listed and not in_agent_roots(path)]
+    return [path for path in tracked_shell_scripts() if path not in listed]
 
 
 class ShellScopeTest(unittest.TestCase):
