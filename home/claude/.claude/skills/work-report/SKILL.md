@@ -1,6 +1,6 @@
 ---
 name: work-report
-description: Write a client-facing report of finished development work, from GitHub pull requests or from the commits of a session or timeframe. Use when the user asks for a session, activity, commit or PR report, including a report for only part of a PR's work (e.g. "just today's work").
+description: Write a report of finished development work that goes to the client with their billing and doubles as internal notes, from GitHub pull requests or from the commits of a session or timeframe. Use when the user asks for a session, activity, commit or PR report, including a report for only part of a PR's work (e.g. "just today's work").
 argument-hint: "[<pr-number-or-url>... | <timeframe>] [description] [--split <date>[,<date>...]] [--since <date>] [--until <date>]"
 arguments:
   - args
@@ -10,7 +10,7 @@ arguments:
 
 Argument string (optional): `$args`.
 
-A report tells someone who wasn't there what work was done and why it mattered, in the order it happened. People read it to bill, plan or review the work, so it explains problems and outcomes, not just file changes.
+The report goes to the client with their bill, so they can see what was done, why it was done and how the work unfolded. Colleagues read the same file as internal notes. Write it for the client first: someone who knows their business but not the code must be able to follow the whole story. Add the technical detail a colleague needs without getting in the client's way, and put nothing in it that you wouldn't show a client.
 
 ## Pick the source
 
@@ -52,13 +52,13 @@ When the user asks for part of the work, or passes `--split`, `--since` or `--un
 
 ## [Section named after the work, e.g. "Recall Check Using the Right Data Source"]
 
-[The problem found and why it mattered, when the bullets don't make it obvious.]
+[What was going wrong or missing, who it affected, and what led to the work.]
 
-- [What was done, naming the concrete file, view, field, endpoint or setting]
+- [What was done and what it fixes or allows, in plain words, then the file, view, field or setting]
 
 ## Impact
 
-[What users or the team can do now that they couldn't before, and what risk is gone. Then lines added and removed across N files. Then anything the work depends on outside the repo.]
+[What the client and their users can do now that they couldn't before, and what risk is gone. Then anything still needed from the client or outside the repo. Last, for internal reference, lines added and removed across N files.]
 ```
 
 Use `-` for bullets, a blank line after each heading, and no `#` on the title, so it pastes cleanly into a document or spreadsheet cell.
@@ -71,11 +71,15 @@ Use `-` for bullets, a blank line after each heading, and no `#` on the title, s
 
 ## Writing
 
-- The report is client facing and used for billing. Keep it neutral and professional, in the first person, as the person who did the work. Never mention who directed it ("the owner said", "as requested").
-- Start bullets with a past-tense verb ("Added", "Moved") and keep each to one or two lines.
-- State the concrete problem and its mechanism: "The SMS view only matches reviewed records, so the check could never see a pickup", not "the check didn't work properly".
-- Name what a reader would search for: file paths, view and field keys, config names, PR numbers.
-- Give a new code file's size in lines, and a new asset's size in bytes with any format change.
-- Say how something was found when that was real work: "I checked every view against the live schema".
-- Don't praise or criticize the work ("overengineered", "mistake", "broken by us"). State a change of direction as the requirement it met: "Rebuilt the modal on Knack's own markup so Knack's stylesheet styles it".
+- Tell it as a story: what prompted the work, what you found, what you did about it, and where that leaves the client. Each section leads into the next.
+- Give the reason for every piece of work. Where the reason isn't obvious to the client (a refactor, a test, an investigation), say what it protects or makes possible for them.
+- Say it in plain words first, then the identifier: "Reviewers can now see who picked up a message (`view_1234`)", not "Added `field_88` to `view_1234`". A sentence must still make sense to someone who skips the identifiers.
+- Explain a technical term in a few words, or leave it out.
+- State the concrete problem and its cause: "The text message page only listed messages that were already reviewed, so the check could never see one being picked up", not "the check didn't work properly".
+- Say how something was found when that was real work: "I checked every page against the live database".
+- Write in the first person, as the person who did the work. Start bullets with a past-tense verb ("Added", "Moved") and keep each to one or two lines.
+- Keep it neutral and professional. Don't praise or criticize the work ("overengineered", "mistake", "broken by us"), and state a change of direction as the requirement it met: "Rebuilt the window on Knack's own layout so it matches the rest of the app".
+- Leave out credentials, other clients, internal opinions, and who directed the work ("the owner said", "as requested").
 - If an estimate of human time is asked for, use the `time-estimates` skill.
+
+Before you finish, read it once as the client: is it clear what they paid for and why?
