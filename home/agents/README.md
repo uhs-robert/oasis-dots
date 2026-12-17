@@ -2,13 +2,13 @@
 
 Runs every AI coding agent (Claude Code, Codex, Gemini, Qwen, Aider, opencode) in one systemd cgroup with memory and CPU limits. A runaway agent, its test run or a browser it starts then slows down or dies on its own, inside the slice. The memory limits cap the agents only: they reserve no memory for the rest of the machine, which can still run short on its own. The CPU limits cap the agents and rank the user manager below the login session.
 
-Stow it with `just stow agents` (it is an optional package, under `# ai` in `packages/stow.ini`), then open a new shell. Type `claude` as before. Nothing else changes.
+Stow it with `just stow agents` (it is an optional package, under `# ai` in `packages/stow.ini`), then open a new shell. Type `claude` as before. The agents then write their temp files to `~/.cache/agent-tmp` (see [Temp files](#temp-files)); nothing else changes.
 
 ## What it does
 
 - `~/.local/share/agent-shims/bin` holds one symlink per installed agent, named after it. Your shell and Hyprland put this folder first on `PATH`, so `claude` runs the shim.
 - `agent-shims` writes that folder. It adds a shim for each agent it finds on `PATH` and removes the shim of an agent that is gone. Stowing the package runs it, and topgrade runs it first on every run. An agent you install later is capped from the next topgrade run, or at once after `agent-shims`.
-- The shim runs `agent-run`, which finds the real `claude` further down `PATH` and starts it in a scope of its own under `agents.slice`. A scope keeps the agent in your terminal: the working directory, environment, input and exit code are unchanged.
+- The shim runs `agent-run`, which finds the real `claude` further down `PATH` and starts it in a scope of its own under `agents.slice`. A scope keeps the agent in your terminal: the working directory, input and exit code are unchanged, and so is the environment except `TMPDIR`.
 - Each session is its own scope with `OOMPolicy=continue`. An out-of-memory kill takes the one process that grew, never the whole session.
 - An agent started by another agent (Claude starting Codex) is already in the slice and runs directly, with no second scope.
 - With no `systemd-run`, no user manager (a container, a bare TTY) or a user manager that refuses the scope, the agent runs without limits. The shim never stops an agent from starting.
@@ -21,7 +21,7 @@ Check that a session is capped with `systemctl --user status agents.slice`. Its 
 
 Every agent and every program it starts writes its temp files to `~/.cache/agent-tmp` (mode `0700`). `agent-run` makes the folder and sets `TMPDIR`, also for an agent started inside another one. If the folder cannot be used (a file or symlink in its place, no write access, a full disk, an unset or relative `HOME`), the agent starts with `TMPDIR` as it was. Your own shells keep `/tmp`.
 
-`.config/user-tmpfiles.d/agent-tmp.conf` deletes files in the folder 7 days after their last write, rename or `chmod`. A read does not count, because `/home` is mounted `noatime`. A worktree or a virtual environment that nobody changes for 7 days is deleted too, so keep those elsewhere. The folder itself stays. The installer enables the packaged `systemd-tmpfiles-clean.timer` when the package is stowed. That timer runs every `user-tmpfiles.d` rule of your user, not only this one, and `uninstall.sh` offers to disable it. Check the rule with `systemd-tmpfiles --user --clean -n`.
+`.config/user-tmpfiles.d/agent-tmp.conf` deletes files in the folder 7 days after their last write, rename or `chmod`. A read does not count, because `/home` is mounted `noatime`. A worktree or a virtual environment that nobody changes for 7 days is deleted too, so keep those elsewhere. The folder itself stays. `just stow agents` does not enable the cleanup, so without it files stay on disk for good. `./install.sh` enables the packaged `systemd-tmpfiles-clean.timer` on a desktop install. After a plain stow, run `systemctl --user enable --now systemd-tmpfiles-clean.timer` once. That timer runs every `user-tmpfiles.d` rule of your user, not only this one, and `uninstall.sh` offers to disable it. Check the rule with `systemd-tmpfiles --user --clean -n`.
 
 ## Limits
 

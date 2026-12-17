@@ -164,7 +164,6 @@ TMPDIR=$work/other run "$work/outside" "$work/runtime" "$full_path" "$shims/clau
 expect_untouched() {
   local label=$1 want=${TMPDIR-unset}
   shift
-  env "$@" bash -c 'true' || true
   rm -f "$work/scope.log"
   out=$(
     cd "$work/cwd" &&
@@ -203,11 +202,38 @@ expect_untouched "no cache and no HOME" -u XDG_CACHE_HOME -u HOME
 expect_untouched "relative HOME" -u XDG_CACHE_HOME HOME=rel
 # A caller TMPDIR also survives a failure.
 TMPDIR=$work/caller expect_untouched "failure keeps the caller TMPDIR" XDG_CACHE_HOME=rel/cache TMPDIR="$work/caller"
-# A folder of somebody else keeps its mode: root-owned stands in with /tmp, which is not ours to chmod.
-if [[ -O /tmp ]]; then :; else
-  mkdir -p "$work/other-cache"
-  ln -sfn /tmp "$work/other-cache/agent-tmp"
+# Agents that start together on a missing folder all get it, also the ones whose mkdir loses the race. The stub makes
+# the loss certain: it creates the folder itself, then fails like mkdir does on an existing one.
+rm -rf "$work/cache" "$work/race-tools"
+mkdir "$work/cache" "$work/race-tools"
+for tool in bash env id rmdir chmod; do ln -s "$(command -v "$tool")" "$work/race-tools/$tool"; done
+cat >"$work/race-tools/mkdir" <<'STUB'
+#!/usr/bin/env bash
+if [[ ${*: -1} == */agent-tmp && ! -e ${*: -1} ]]; then
+  "$REAL_MKDIR" -m 700 -- "${*: -1}"
+  echo "mkdir: cannot create directory: File exists" >&2
+  exit 1
 fi
+exec "$REAL_MKDIR" "$@"
+STUB
+chmod +x "$work/race-tools/mkdir"
+race_path="$shims:$work/stubs:$work/agents:$work/race-tools"
+out=$(cd "$work/cwd" && XDG_CACHE_HOME=$work/cache REAL_MKDIR=$(command -v mkdir) AGENT_RUN_CGROUP_FILE=$work/inside PATH=$race_path "$timeout_bin" 10 "$shims/claude")
+[[ $out == *"tmpdir $agent_tmp"* ]] || fail "lost mkdir race: output '$out'"
+
+# The same with real processes: eight agents at once on a missing folder, five rounds.
+for round in 1 2 3 4 5; do
+  rm -rf "$work/cache"
+  mkdir "$work/cache"
+  for n in 1 2 3 4 5 6 7 8; do
+    (cd "$work/cwd" && XDG_CACHE_HOME=$work/cache AGENT_RUN_CGROUP_FILE=$work/inside PATH=$full_path \
+      "$timeout_bin" 10 "$shims/claude" >"$work/race.$n" 2>&1) &
+  done
+  wait
+  for n in 1 2 3 4 5 6 7 8; do
+    grep -qx "tmpdir $agent_tmp" "$work/race.$n" || fail "parallel start $round/$n: $(grep '^tmpdir' "$work/race.$n")"
+  done
+done
 
 if [[ $failures -gt 0 ]]; then
   echo "agent-run: $failures failed" >&2
