@@ -51,6 +51,9 @@ expect allow 'pgrep -f lit'
 expect allow '[ -z "$(pgrep -f lit)" ] && echo gone'
 expect allow "pgrep -f '[p]attern'"
 expect allow "while pgrep -f '[k]ey/run.mjs'; do sleep 1; done"
+expect allow 'while pgrep -f "[j]ust key-test" >/dev/null; do sleep 3; done'
+expect allow "until ! pgrep -f '[l]ib/check.sh --changed'; do sleep 5; done"
+expect deny 'while pgrep -f "just key-test" >/dev/null; do sleep 3; done'
 # shellcheck disable=SC2016
 expect allow 'while pgrep -f "$pat"; do sleep 1; done'
 # shellcheck disable=SC2016

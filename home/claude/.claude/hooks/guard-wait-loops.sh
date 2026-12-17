@@ -42,6 +42,23 @@ masked=$(awk '{
 # The condition is cut at the first ;, so a compound condition has to join its parts with && or ||.
 loop='(^|[^[:alnum:]_.-])(while|until)([[:space:]]+)([^;]*)[[:space:]]*;[[:space:]]*do([[:space:]]|;|$)'
 full_flag='[[:space:]](-[a-zA-Z]*f[a-zA-Z]*|--full)([[:space:]]|$)'
+# Blanks inside quotes become _, so a quoted pattern such as "[j]ust check" stays one word.
+join_quoted_blanks() {
+  local text=$1 quote="" out="" c i
+  for ((i = 0; i < ${#text}; i++)); do
+    c=${text:i:1}
+    if [[ -z $quote ]]; then
+      [[ $c == [\"\'] ]] && quote=$c
+    elif [[ $c == "$quote" ]]; then
+      quote=""
+    elif [[ $c == [[:blank:]] ]]; then
+      c=_
+    fi
+    out+=$c
+  done
+  printf '%s' "$out"
+}
+
 pos=0
 while [[ ${masked:pos} =~ $loop ]]; do
   rest=${masked:pos}
@@ -65,7 +82,7 @@ while [[ ${masked:pos} =~ $loop ]]; do
     # Only the pattern can make the loop safe: -u "$USER" does not. It is the word that is neither an option nor the
     # value of one. pgrep options that take a value: -d -g -G -P -s -t -u -U -F and --delimiter --pgroup --group
     # --parent --session --terminal --euid --uid --pidfile --ns --nslist --signal.
-    read -ra arg_words <<<"$args"
+    read -ra arg_words <<<"$(join_quoted_blanks "$args")"
     pattern=""
     skip_value=false
     for arg_word in "${arg_words[@]}"; do

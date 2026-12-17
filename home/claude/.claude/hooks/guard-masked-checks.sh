@@ -169,8 +169,34 @@ scan_quotes() {
   }'
 }
 
+# Whether a segment leaves files alone. Unknown commands count as editing: a script or a checkout may resolve a conflict.
+only_reads() {
+  local text=" $* "
+  text=${text//>\/dev\/null/}
+  text=${text//> \/dev\/null/}
+  [[ $text != *">"* ]] || return 1
+  case $1 in
+  echo | printf | grep | rg | ls | cat | head | tail | wc | cut | sort | test | '[' | true | sleep | export | set | pwd) return 0 ;;
+  esac
+  return 1
+}
+
+# The files are read before the command runs, so after an earlier step that may edit them the markers found here may be
+# gone by the time git commits. The note hands the check to check-committed-markers.sh, which looks at the new commits.
+# A background command gets no note, because its PostToolUse comes before it has committed anything.
+defer_marker_check() {
+  local id head dir_
+  [[ $(jq -r '.tool_input.run_in_background // false' <<<"$input") != true ]] || return 1
+  id=$(jq -r '.tool_use_id // empty' <<<"$input")
+  [[ $id =~ ^[A-Za-z0-9_-]+$ ]] || return 1
+  head=$(git -C "$1" rev-parse -q --verify HEAD) || return 1
+  dir_=${CLAUDE_MARKER_CHECK_DIR:-${XDG_RUNTIME_DIR:-/tmp}/claude-marker-checks}
+  mkdir -p "$dir_" && printf '%s\t%s\n' "$head" "$1" >>"$dir_/$id"
+}
+
 cur=$cwd
 staged_tops=" "
+may_have_edited=false
 while IFS= read -r segment; do
   read -ra words <<<"$segment"
   ((${#words[@]})) || continue
@@ -187,7 +213,10 @@ while IFS= read -r segment; do
     continue
     ;;
   git) ;;
-  *) continue ;;
+  *)
+    only_reads "${words[@]:i}" || may_have_edited=true
+    continue
+    ;;
   esac
   dir=$cur
   ((i++))
@@ -212,7 +241,9 @@ while IFS= read -r segment; do
   case $sub in
   add) top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) && staged_tops+="$top " ;;
   commit) scope=index ;;
-  rebase | cherry-pick | merge | am | revert) [[ $args == *" --continue "* ]] && scope=index ;;
+  rebase | cherry-pick | merge | am | revert) [[ $args == *" --continue "* ]] && scope=index || may_have_edited=true ;;
+  status | log | diff | show | fetch | push | branch | rev-parse | ls-files | grep) ;;
+  *) may_have_edited=true ;;
   esac
   [[ -n $scope ]] || continue
   top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || continue
@@ -276,6 +307,8 @@ while IFS= read -r segment; do
   files=$(marked_files "$top" "$scope" "${pathspecs[@]}")
   # commit -i also takes what is already staged.
   [[ -z $with_index ]] || files=$(printf '%s\n' "$files" "$(marked_files "$top" index)" | sed '/^$/d')
-  [[ -z $files ]] || deny "conflict markers staged in $(paste -sd ' ' <<<"$files"): resolve them, git add, then continue"
+  [[ -n $files ]] || continue
+  $may_have_edited && defer_marker_check "$top" && continue
+  deny "conflict markers staged in $(paste -sd ' ' <<<"$files"): resolve them, git add, then continue"
 done < <(scan_quotes ops <<<"$cmd" | flatten | tr -s '&|;' '\n')
 exit 0

@@ -89,5 +89,6 @@ These choices from the design stay in force:
 | Merging | `.claude/skills/ship-batch/` | its `SKILL.md`; the Merging section of [`AGENTS.md`](../AGENTS.md) |
 | Context budget hook | `home/claude/.claude/hooks/context-budget.sh` | the header comment |
 | Git stash hook | `home/claude/.claude/hooks/guard-git-stash.sh` | the header comment |
+| Conflict marker hooks | `home/claude/.claude/hooks/guard-masked-checks.sh` before a command, `check-committed-markers.sh` after it, test `hooks/tests/guard-masked-checks.sh` | the header comments |
 | Tmux window name hook | `home/claude/.claude/hooks/name-tmux-window.sh`, test `hooks/tests/name-tmux-window.sh` | the header comment |
 | Plan doc layout | `.gitignore` | the Docs section of [`AGENTS.md`](../AGENTS.md) |
