@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 CHECK_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 DRIVER = """
-import json, os, signal, sys, types
+import errno, json, os, signal, sys, types
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
 import runner, scopes
@@ -35,6 +35,11 @@ if "scan_delay" in spec:
         runner.time.sleep(spec["scan_delay"])
         return found
     runner.live_processes = slow_scan
+if spec.get("no_pidfd"):
+    # Stands for a kernel or sandbox without pidfd_open.
+    def no_pidfd(pid):
+        raise OSError(errno.ENOSYS, "pidfd_open not available")
+    runner.os.pidfd_open = no_pidfd
 if "unkillable" in spec:
     # Stands for a process no signal ends (stuck in the kernel, or another user's): signals to it are dropped.
     send = runner.send_signal
@@ -237,6 +242,16 @@ class StepTimeoutTest(unittest.TestCase):
                 )
                 self.assertEqual(self.failed_line(output), "failed: spawner")
                 self.assert_all_gone(("spawned",))
+
+    def test_a_hung_step_is_killed_without_pidfd_open(self):
+        for jobs in (1, 2):
+            with self.subTest(jobs=jobs):
+                self.kill_recorded()
+                command = f"trap '' TERM; {self.HUNG}"
+                output, _ = self.run_steps([{"name": "hung", "command": command, "timeout": 0.3}], jobs, no_pidfd=True)
+                self.assertEqual(self.failed_line(output), "failed: hung")
+                self.assertNotIn("may be left running", output)
+                self.assert_all_gone(("child", "grandchild", "orphan"))
 
     def test_a_child_that_moved_to_a_group_of_its_own_is_killed(self):
         moved = 'trap "" TERM; echo $$ >"$SCRATCH/moved"; exec sleep 300'
