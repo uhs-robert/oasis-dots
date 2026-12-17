@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.theme
+import qs.ui.effects
 import "../Watch.js" as Watch
 
 // The classic pause watch as a bar strip: a tick per workspace on a shallow arc, apps under their ticks, a pale hand on the focused one. Fixed classic colours, whatever the palette.
@@ -55,7 +56,7 @@ Item {
         let x = root.lead;
         for (const w of root.workspaces) {
             const k = root.windows_on(w).length, focused = root.host.is_focused(w), wd = root.slot_width(k, focused);
-            out.push({ label: root.host.label_of(w), mark: root.host.mark_color(w), x: x, mid: x + wd / 2, w: wd, k: k, focused: focused, active: root.host.is_active(w) });
+            out.push({ label: root.host.label_of(w), mark: root.host.mark_color(w), x: x, mid: x + wd / 2, w: wd, k: k, focused: focused, active: root.host.is_active(w), attention: root.host.is_attention(w) });
             x += wd;
         }
         return out;
@@ -235,6 +236,17 @@ Item {
                 capStyle: ShapePath.FlatCap
                 PathSvg { path: root.seg(special_tick.modelData.mid, 0, special_tick.modelData.focused ? 8 : 5) }
             }
+        }
+    }
+
+    // A corner dot on the tick of a workspace that wants attention, in the apps' row's top corner.
+    Repeater {
+        model: root.slots.filter(s => s.attention)
+
+        AttentionDot {
+            required property var modelData
+            x: modelData.x + modelData.w - width - 1
+            y: root.arc_y(modelData.mid) + 4
         }
     }
 

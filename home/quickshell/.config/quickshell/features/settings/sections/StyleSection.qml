@@ -6,6 +6,7 @@ import qs.services
 import qs.features.bar
 import qs.features.settings
 import qs.features.osd
+import qs.features.windows
 
 RowsSection {
     id: root
@@ -76,6 +77,14 @@ RowsSection {
             set: v => OsdSettings.set("edge", v)
         },
         { heading: "Workspaces" },
+        {
+            label: "Attention mark",
+            desc: "A dot on a workspace whose window rang the terminal bell or asked for attention, until you focus that window or workspace or it closes. Reticle and Game Boy also show their urgent look. The marks do not survive a bar restart.",
+            values: () => ["on", "off"],
+            text: v => v,
+            value: () => AttentionSettings.enabled ? "on" : "off",
+            set: v => AttentionSettings.set_enabled(v === "on")
+        },
         root.workspace_row("single_monitor", "One monitor", "Workspaces while only one monitor is connected. 10 gives every number key, 1 to 0, its own workspace."),
         root.workspace_row("per_monitor", "Several monitors", "Workspaces on each monitor while two or more are connected. With 5, monitor 1 has 1-5, monitor 2 has 6-10, and so on."),
         {

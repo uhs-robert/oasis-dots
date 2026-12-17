@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.theme
+import qs.ui.effects
 import qs.features.bar
 import qs.features.windows
 
@@ -48,6 +49,7 @@ Item {
                 readonly property bool focused: root.host.is_focused(slot.modelData)
                 readonly property bool active: root.host.is_active(slot.modelData)
                 readonly property color mark: root.host.mark_color(slot.modelData)
+                readonly property bool attention: root.host.is_attention(slot.modelData)
                 readonly property bool lit: slot.focused || slot_hover.hovered
                 readonly property color lit_fill: slot.focused ? Theme.ui_visual_bg : Qt.tint(Style.bar_side_bg, Qt.alpha(Theme.ui_visual_bg, 0.75))
                 readonly property Item prev_slot: slot.index > 0 ? slots.itemAt(slot.index - 1) : null
@@ -170,6 +172,12 @@ Item {
                                 path: [Qt.point(-1, 0), Qt.point(0, 0), Qt.point(root.arrow, slot.height / 2), Qt.point(0, slot.height), Qt.point(-1, slot.height), Qt.point(-1, 0)]
                             }
                         }
+                    }
+
+                    AttentionDot {
+                        visible: slot.attention
+                        x: parent.width - width - 2
+                        y: 3
                     }
 
                     Row {

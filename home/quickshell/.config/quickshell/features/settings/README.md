@@ -85,6 +85,7 @@ What you set here is saved as state under `~/.local/state` (or `$XDG_STATE_HOME`
 | `quickshell/theme_options.json`           | Per-style option overrides                       |
 | `quickshell/bars.json`                    | Bar module layout, merged over the tracked `bars.json` |
 | `quickshell/hot_corners.json`             | Hot corners on or off                            |
+| `quickshell/attention_marks.json`         | Workspace attention mark on or off               |
 | `quickshell/audio.json`                   | Theme audio choices                              |
 | `quickshell/lock.json`                    | Lock skin, tint, backdrop, music                 |
 | `quickshell/greeter.json`                 | Login screen choices                             |
@@ -107,4 +108,4 @@ What you set here is saved as state under `~/.local/state` (or `$XDG_STATE_HOME`
 
 ## Code
 
-`SettingsPopup` is the panel, with its row and picker widgets (`ChoiceRow`, `PickerList`), `Sections.js`, `WallpaperHero` with its `WallpaperStrip.js` cursor math, and the `sections/`. `SettingsNav` and its IPC handler open it. `SettingsSkins` lists the skins, and `skins/Default.qml` and `skins/Reticle.qml` draw the section rows, the backdrop and the panel art. The settings services are `DefaultAppsSettings`, `WallpaperSettings`, `HotCornersSettings`, `HyprInputSettings` and `WorkspaceSettings`.
+`SettingsPopup` is the panel, with its row and picker widgets (`ChoiceRow`, `PickerList`), `Sections.js`, `WallpaperHero` with its `WallpaperStrip.js` cursor math, and the `sections/`. `SettingsNav` and its IPC handler open it. `SettingsSkins` lists the skins, and `skins/Default.qml` and `skins/Reticle.qml` draw the section rows, the backdrop and the panel art. The settings services are `DefaultAppsSettings`, `WallpaperSettings`, `HotCornersSettings`, `HyprInputSettings` and `WorkspaceSettings`. The attention mark's row (Style > Workspaces) is saved by `AttentionSettings` in `features/windows/`.

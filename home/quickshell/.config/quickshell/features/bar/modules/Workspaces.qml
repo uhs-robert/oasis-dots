@@ -121,6 +121,11 @@ Item {
         return root.open_special !== "" ? Qt.alpha(color, 0.4) : color;
     }
 
+    // Whether a window on this entry's workspace asked for attention and nobody has looked yet (AttentionState), or false while the setting is off.
+    function is_attention(ws) {
+        return AttentionState.is_marked(ws);
+    }
+
     function label_of(ws) {
         return Special.is_special(ws.name) ? Special.letter(ws.name) : String(ws.id);
     }
@@ -309,6 +314,7 @@ Item {
                 readonly property bool active: root.is_active(pill.modelData)
                 readonly property color mark: root.mark_color(pill.modelData)
                 readonly property bool special: pill.mark.a > 0
+                readonly property bool attention: root.is_attention(pill.modelData)
 
                 readonly property bool is_empty: pill.toplevels.length === 0
                 // Pill art that draws its own shape; the style's pill geometry and overlays (diamond, square, ring, materia orb) would distort it when borrowed.
@@ -407,7 +413,7 @@ Item {
                                 mark: pill.mark
 
                                 SequentialAnimation on rotation {
-                                    running: ball.visible && pill.modelData.urgent === true
+                                    running: ball.visible && pill.attention && PowerSource.on_ac && !!root.Window.window && root.Window.window.visible
                                     loops: Animation.Infinite
                                     alwaysRunToEnd: true
                                     NumberAnimation { to: -18; duration: 90 }
@@ -481,7 +487,7 @@ Item {
                             active: pill.active
                             focused: pill.focused
                             mark: pill.mark
-                            urgent: pill.modelData.urgent === true
+                            urgent: pill.attention
                             hovered: pill_hover.hovered
                         }
                     }
@@ -585,6 +591,13 @@ Item {
                     onClicked: root.open_workspace(pill.modelData)
                 }
 
+                AttentionDot {
+                    visible: pill.attention
+                    x: pill.width - width + 1
+                    y: -1
+                    size: root.compact ? 5 : 6
+                }
+
                 // A dot is dropped on through its full hit area, not just the 11px slot.
                 WorkspaceDropTarget {
                     anchors.fill: parent
@@ -652,7 +665,7 @@ Item {
                             workspace_id: pill.modelData.id
                             glyph: pill.glyph
                             icon_opacity: (pill.map || pill.special) && !pill.focused ? 0.6 : 1
-                            tint: root.cells ? (pill.modelData.urgent === true ? Theme.theme_label : pill.focused && icon_item.index === 0 ? (pill.special ? pill.mark : Style.text_accent) : "transparent") : "transparent"
+                            tint: root.cells ? (pill.attention ? Theme.theme_label : pill.focused && icon_item.index === 0 ? (pill.special ? pill.mark : Style.text_accent) : "transparent") : "transparent"
                             width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes || root.cells ? 0 : 4)
                             height: width
                             transform: Translate { y: pill.hop && Hyprland.activeToplevel === icon_item.modelData ? -2 : 0 }
