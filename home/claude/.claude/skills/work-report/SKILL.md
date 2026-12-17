@@ -35,7 +35,25 @@ For both:
 - Go by **authored** date, never committed date. A rebase or merge resets the committed date, so old work looks new.
 - Read the commit bodies, because they carry the why. Then check every claim against the final diff: messages, PR bodies and review comments can describe code that was later replaced. Describe a replaced approach only as the requirement the final code meets.
 - Line counts (`git diff --shortstat <from>..<to>`, `git show --shortstat <sha>`) cover source only. Leave out paths listed in `.claude/generated-paths`, minified output and build commits.
-- If the work happened in this conversation, include what left no commit: checks against live systems, configuration changes outside the repo, merges and deploys.
+- If the work happened in this conversation, include what left no commit: research, design work, decisions and their reasons, checks against live systems, configuration changes outside the repo, merges and deploys. Research that ended without a code change is still work.
+
+## Separate the work from the conversation
+
+The conversation is a source of facts, not the story. The user's exchange with you is private, and your own misunderstandings are not part of the investigation.
+
+Before writing, list the facts for each piece of work, and write the report from that list:
+
+- the problem, as the client or their users experienced it
+- what was checked, and what each check showed about the system
+- the actual cause
+- the decisions made, with the reason and any real alternative
+- what changed, and the result
+
+When the user corrected you, use the corrected fact as if it had been known from the start. Leave out the wrong idea, the correction and any work that only followed from the wrong idea.
+
+Include a ruled-out cause only when both are true: it was a reasonable suspicion about the system, not a misreading of the request, and a real check ruled it out. "I checked the user's stored time zone, and it was correct" belongs in the report. "The problem was not the Contact Us time zone but the Communication one" does not, when only you thought it was Contact Us.
+
+Look again at every "not X, but Y", "turned out to be" and "actually" in the draft. If the client never believed X, state Y alone.
 
 ## Splitting by date
 
@@ -82,4 +100,6 @@ Use `-` for bullets, a blank line after each heading, and no `#` on the title, s
 - Leave out credentials, other clients, internal opinions, and who directed the work ("the owner said", "as requested").
 - If an estimate of human time is asked for, use the `time-estimates` skill.
 
-Before you finish, read it once as the client: is it clear what they paid for and why?
+Before you finish, read it once as the client: is it clear what they paid for and why, and does any sentence answer a question they never asked?
+
+When you hand the report over, tell the user in chat which ruled-out causes you kept and what you left out as your own misunderstanding, so they can overrule either. Keep that out of the file.
