@@ -6,23 +6,25 @@ import Quickshell.Io
 // Harness shell for run.py: runs the scenario named by $SCENARIO against core/RestartingStream.qml. The stream
 // command writes its pid to $WORK/pid, prints "up" and sleeps; the probe command appends to $WORK/probes and
 // succeeds while $WORK/present exists (run.py creates it, or not, before qs starts). Every `line`, `exited` and
-// action is noted with its time in ms from start, and the events are saved to result.json under $XDG_STATE_HOME
-// at the scenario's `end`, then qs quits.
+// action is noted with its time in ms from start. The steps run in order through Sequencer.qml, and the events are
+// saved to result.json under $XDG_STATE_HOME after the last step, then qs quits.
 ShellRoot {
     id: root
 
     readonly property string scenario: Quickshell.env("SCENARIO")
     readonly property string work: Quickshell.env("WORK")
-    property real started: Date.now()
     property var events: []
 
     function note(kind, extra) {
-        const event = Object.assign({ t: Date.now() - root.started, kind: kind }, extra || {});
+        const event = Object.assign({ t: sequencer.now(), kind: kind }, extra || {});
         root.events = root.events.concat([event]);
     }
 
+    // A Process, not execDetached, so a step can wait for the command to finish (`sh_done`): a kill or rm that lands
+    // late would otherwise race the next step.
     function sh(script) {
-        Quickshell.execDetached(["sh", "-c", script]);
+        helper.command = ["sh", "-c", script];
+        helper.running = true;
     }
 
     // A slow stop takes 300 ms to exit after TERM, so `wanted` can change while the old process is still ending.
@@ -34,64 +36,59 @@ ShellRoot {
     // Exits with the number of stream processes, of every start so far, that are still alive.
     readonly property string count_alive_script: "n=0; for p in $(cat " + root.work + "/pids); do kill -0 $p 2>/dev/null && n=$((n + 1)); done; exit $n"
 
-    // Each plan: the stream's settings, `actions` as [ms from start, name, argument] (expect_exit, kill, wanted,
-    // reprobe, absent, present, check_alive, count_alive) and `end` (ms at which the result is saved). Delays are
-    // scaled down from production.
+    // Each plan: the stream's settings and its Sequencer `steps`. Actions: expect_exit, kill, reprobe, absent, present,
+    // wanted_false, wanted_true, check_alive, count_alive; kill, absent and present run a shell command, and `sh_done`
+    // waits for it to finish. Conditions are in check(): `up2` holds once the stream printed "up" twice, `exited1` once
+    // it exited once. A wait is a minimum. Delays are scaled down from production.
     readonly property var plans: ({
         // A planned exit restarts after the initial delay, with no warning and no doubling.
-        planned: { settings: { probe: false }, actions: [[300, "expect_exit"], [310, "kill"]], end: 2400 },
+        planned: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["expect_exit"], ["wait", 10], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 500]] },
         // The control: the same kill without the mark is a quick failure.
-        unplanned: { settings: { probe: false }, actions: [[300, "kill"]], end: 900 },
+        unplanned: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 200]] },
         // A mark whose exit never came lapses, so a later crash counts.
-        stale_mark: { settings: { probe: false, ttl: 200 }, actions: [[100, "expect_exit"], [600, "kill"]], end: 1000 },
+        stale_mark: { settings: { probe: false, ttl: 200 }, steps: [["until", "up1"], ["wait", 100], ["expect_exit"], ["wait", 500], ["kill"], ["until", "sh_done"], ["until", "exited1"]] },
         // The mark is refused while the stream is down, so it cannot swallow the next crash.
-        mark_after_exit: { settings: { probe: false }, actions: [[1000, "kill"], [1200, "expect_exit"], [2800, "kill"]], end: 4200 },
+        mark_after_exit: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 1000], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["expect_exit"], ["until", "up2"], ["kill"], ["until", "sh_done"], ["until", "exited2"]] },
         // Repeated right-clicks make one planned exit; the next crash counts again.
-        repeated_marks: { settings: { probe: false }, actions: [[300, "expect_exit"], [305, "expect_exit"], [310, "expect_exit"], [315, "kill"], [900, "kill"]], end: 1300 },
+        repeated_marks: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["expect_exit"], ["wait", 5], ["expect_exit"], ["wait", 5], ["expect_exit"], ["wait", 5], ["kill"], ["until", "sh_done"], ["until", "up2"], ["kill"], ["until", "sh_done"], ["until", "exited2"]] },
         // The tool is missing at start: one warning, no stream; installed later, the re-probe starts it.
-        missing_then_installed: { settings: {}, actions: [[700, "present"]], end: 2800 },
+        missing_then_installed: { settings: {}, steps: [["wait", 700], ["present"], ["until", "sh_done"], ["until", "up1"], ["wait", 500]] },
         // The re-probe timer ticks faster than a probe takes: still one probe at a time.
-        probe_in_flight: { settings: { probe_sleep: "0.5", reprobe: 100 }, actions: [], end: 1300 },
+        probe_in_flight: { settings: { probe_sleep: "0.5", reprobe: 100 }, steps: [["wait", 1300]] },
         // A restart re-probes; the tool is gone, so no stream comes back, until it is installed again.
-        removed_then_back: { settings: {}, actions: [[300, "absent"], [310, "kill"], [1200, "present"]], end: 4000 },
-        // A probe failing while the stream runs leaves that stream alone; it is not restarted once it ends.
-        probe_flips_while_running: { settings: {}, actions: [[1000, "absent"], [1010, "reprobe"], [1800, "kill"]], end: 4000 },
+        removed_then_back: { settings: {}, steps: [["until", "up1"], ["wait", 300], ["absent"], ["until", "sh_done"], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["wait", 900], ["present"], ["until", "sh_done"], ["until", "up2"], ["wait", 300]] },
+        // A probe failing while the stream runs leaves that stream alone; it is not restarted once it ends. The probe
+        // runs once the file is gone, so it cannot pass on a late rm.
+        probe_flips_while_running: { settings: {}, steps: [["until", "up1"], ["wait", 1000], ["absent"], ["until", "sh_done"], ["reprobe"], ["until", "unavailable"], ["wait", 700], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["wait", 1500]] },
         // wanted dropping during backoff: the pending restart must not start it.
-        wanted_off_in_backoff: { settings: { probe: false }, actions: [[300, "kill"], [350, "wanted_false"]], end: 1200 },
+        wanted_off_in_backoff: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["wanted_false"], ["wait", 850]] },
         // wanted flapping during backoff starts it once, at the flap, and the old timer adds no second start.
-        wanted_flap_in_backoff: {
-            settings: { probe: false },
-            actions: [[300, "kill"], [350, "wanted_false"], [450, "wanted_true"]],
-            end: 2400
-        },
+        wanted_flap_in_backoff: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["wanted_false"], ["wait", 100], ["wanted_true"], ["until", "up2"], ["wait", 1000]] },
         // wanted false stops the stream and leaves no process behind.
-        stop_leaves_nothing: { settings: { probe: false }, actions: [[300, "wanted_false"], [400, "check_alive"]], end: 800 },
+        stop_leaves_nothing: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["wanted_false"], ["until", "exited1"], ["check_alive"], ["until", "alive_reported"]] },
         // A probe passing while the stream runs leaves the backoff of its next exit in place.
-        reprobe_while_running: { settings: {}, actions: [[300, "reprobe"], [800, "kill"]], end: 2000 },
+        reprobe_while_running: { settings: {}, steps: [["until", "up1"], ["wait", 300], ["reprobe"], ["wait", 500], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 200]] },
         // wanted flapping while the restart's probe runs starts the stream before that probe passes; the pass must
-        // not cost the next exit its backoff.
+        // not cost the next exit its backoff. The flap waits for the restart's probe to start (`restart_probe`), so it lands
+        // inside that 300 ms probe however long the kill took.
         wanted_flap_during_restart_probe: {
             settings: { probe_sleep: "0.3" },
-            actions: [[800, "kill"], [1300, "wanted_false"], [1350, "wanted_true"], [2000, "kill"]],
-            end: 3800
+            steps: [["until", "up1"], ["wait", 500], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["until", "restart_probe"], ["wanted_false"], ["wait", 50], ["wanted_true"], ["until", "up2"], ["wait", 400], ["kill"], ["until", "sh_done"], ["until", "up3"], ["wait", 200]]
         },
         // wanted back on while the stopped stream is still ending: it comes back once, at the exit, which is no failure.
         wanted_flap_while_stopping: {
             settings: { probe: false, slow_stop: true },
-            actions: [[300, "wanted_false"], [350, "wanted_true"], [1200, "count_alive"]],
-            end: 1500
+            steps: [["until", "up1"], ["wait", 300], ["wanted_false"], ["wait", 50], ["wanted_true"], ["until", "up2"], ["wait", 300], ["count_alive"], ["until", "count_reported"]]
         },
         // The same with a probe passing during the stop.
         wanted_flap_and_probe_while_stopping: {
             settings: { slow_stop: true },
-            actions: [[300, "wanted_false"], [350, "wanted_true"], [360, "reprobe"], [1200, "count_alive"]],
-            end: 1500
+            steps: [["until", "up1"], ["wait", 300], ["wanted_false"], ["wait", 50], ["wanted_true"], ["wait", 10], ["reprobe"], ["until", "up2"], ["wait", 300], ["count_alive"], ["until", "count_reported"]]
         },
         // wanted off, on and off again while the stream is ending: it stays down and nothing is left running.
         wanted_flap_back_off_while_stopping: {
             settings: { probe: false, slow_stop: true },
-            actions: [[300, "wanted_false"], [350, "wanted_true"], [400, "wanted_false"], [1200, "count_alive"]],
-            end: 1500
+            steps: [["until", "up1"], ["wait", 300], ["wanted_false"], ["wait", 50], ["wanted_true"], ["wait", 50], ["wanted_false"], ["until", "exited1"], ["wait", 500], ["count_alive"], ["until", "count_reported"]]
         }
     })
     readonly property var plan: root.plans[root.scenario]
@@ -104,6 +101,11 @@ ShellRoot {
         printErrors: false
         onSaved: Qt.quit()
         onSaveFailed: Qt.quit()
+    }
+
+    Process {
+        id: helper
+        onExited: root.note("sh_done")
     }
 
     Process {
@@ -134,34 +136,59 @@ ShellRoot {
         onExited: Qt.callLater(() => root.note("exited", { delay: stream.restart_delay_ms }))
     }
 
-    Instantiator {
-        model: root.plan.actions
-        delegate: Timer {
-            required property var modelData
-            interval: modelData[0]
-            running: true
-            onTriggered: {
-                const name = modelData[1];
-                root.note("action", { name: name });
-                if (name === "expect_exit") stream.expect_exit();
-                else if (name === "kill") root.sh(root.kill_script);
-                else if (name === "reprobe") stream.reprobe();
-                else if (name === "absent") root.sh("rm -f " + root.work + "/present");
-                else if (name === "present") root.sh("touch " + root.work + "/present");
-                else if (name === "wanted_false") stream.wanted = false;
-                else if (name === "wanted_true") stream.wanted = true;
-                else if (name === "check_alive") alive_check.running = true;
-                else if (name === "count_alive") alive_count.running = true;
-            }
-        }
+    function count(kind, test) {
+        return root.events.filter(e => e.kind === kind && (!test || test(e))).length;
     }
 
-    Timer {
-        interval: root.plan.end
-        running: true
-        onTriggered: {
+    function check(name) {
+        const ups = root.count("line", e => e.text === "up");
+        if (name === "up1") return ups >= 1;
+        if (name === "up2") return ups >= 2;
+        if (name === "up3") return ups >= 3;
+        if (name === "exited1") return root.count("exited") >= 1;
+        if (name === "exited2") return root.count("exited") >= 2;
+        if (name === "sh_done") return !helper.running && root.count("sh_done") === root.count("action", e => e.name === "kill" || e.name === "absent" || e.name === "present");
+        if (name === "unavailable") return !stream.available;
+        if (name === "restart_probe") return root.probes_started() >= 2;
+        if (name === "alive_reported") return root.count("alive") >= 1;
+        if (name === "count_reported") return root.count("alive_count") >= 1;
+        return false;
+    }
+
+    // Each probe appends a line to $WORK/probes as it starts; the first is the one at load.
+    function probes_started() {
+        probes_file.reload();
+        return probes_file.text().split("\n").filter(line => line !== "").length;
+    }
+    FileView {
+        id: probes_file
+        path: root.work + "/probes"
+        blockLoading: true
+        printErrors: false
+    }
+
+    function act(name) {
+        root.note("action", { name: name });
+        if (name === "expect_exit") stream.expect_exit();
+        else if (name === "kill") root.sh(root.kill_script);
+        else if (name === "reprobe") stream.reprobe();
+        else if (name === "absent") root.sh("rm -f " + root.work + "/present");
+        else if (name === "present") root.sh("touch " + root.work + "/present");
+        else if (name === "wanted_false") stream.wanted = false;
+        else if (name === "wanted_true") stream.wanted = true;
+        else if (name === "check_alive") alive_check.running = true;
+        else if (name === "count_alive") alive_count.running = true;
+    }
+
+    Sequencer {
+        id: sequencer
+        steps: root.plan.steps
+        active: true
+        act: (name, arg) => root.act(name)
+        check: root.check
+        onFinished: result => {
             root.note("end", { running: stream.running, available: stream.available, delay: stream.restart_delay_ms });
-            result_file.setText(JSON.stringify(root.events));
+            result_file.setText(JSON.stringify(Object.assign(result, { events: root.events })));
         }
     }
 }

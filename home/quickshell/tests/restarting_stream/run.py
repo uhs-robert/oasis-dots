@@ -1,7 +1,9 @@
 """Lifecycle checks for core/RestartingStream.qml in a headless qs.
 
 Each scenario runs shell.qml with SCENARIO set against a stub stream and probe (shell commands in a work dir) and is
-judged here from the timed event list the shell saves, the qs log (warnings) and the probe log. Delays are scaled
+judged here from the timed event list the shell saves, the qs log (warnings) and the probe log. The shell plays its
+steps in order through ../Sequencer.qml and waits for what a step depends on (the stream up or gone, a kill or rm
+finished, a check reported), so a busy machine slows a case down instead of reordering it. Delays are scaled
 down: initial 200 ms, so a counted quick failure doubles it to 400 ms.
 
   python3 -B run.py [scenario...]
@@ -17,6 +19,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "..", ".config", "quickshell", "core", "RestartingStream.qml")
+SEQUENCER = os.path.join(HERE, "..", "Sequencer.qml")
 # Scenarios that start with the probed tool missing.
 ABSENT_AT_START = {"missing_then_installed", "probe_in_flight"}
 
@@ -30,8 +33,22 @@ def socket_base_dir():
     return "/tmp"
 
 
+def end_leftovers(work):
+    """Kills what the scenario started and qs left running: qs does not end a stream's process tree when it quits, so
+    each run would leave a `sleep 30` behind. They are found by the WORK they inherited, which no other process has."""
+    marker = b"WORK=" + work.encode() + b"\0"
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open("/proc/%s/environ" % pid, "rb") as f:
+                if marker in f.read() + b"\0":
+                    os.kill(int(pid), signal.SIGKILL)
+        except (OSError, ProcessLookupError):
+            pass
+
+
 def run_qs(scenario, root_dir):
-    """Runs the harness shell once; returns (event list or None, qs output, probe count)."""
+    """Runs the harness shell once; returns (result or None, qs output, probe count). The result holds the events and
+    the Sequencer's log, and `missed` when a wait ran out."""
     cfg = os.path.join(root_dir, "cfg")
     work = os.path.join(root_dir, "work")
     os.makedirs(cfg)
@@ -40,6 +57,7 @@ def run_qs(scenario, root_dir):
         open(os.path.join(work, "present"), "w").close()
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     shutil.copy(SOURCE, cfg)
+    shutil.copy(SEQUENCER, cfg)
     env = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}
     env.update(
         QT_QPA_PLATFORM="offscreen",
@@ -51,7 +69,10 @@ def run_qs(scenario, root_dir):
     )
     for name in ("state", "run", "home"):
         os.makedirs(os.path.join(root_dir, name), mode=0o700, exist_ok=True)
-    proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
+    try:
+        proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
+    finally:
+        end_leftovers(work)
     out = "qs exit code %d\n" % proc.returncode + proc.stdout + proc.stderr
     try:
         with open(os.path.join(work, "probes")) as f:
@@ -265,6 +286,16 @@ SCENARIOS = {
 }
 
 
+def judge(name, result, out, probes):
+    """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
+    if result is None:
+        return ["no result saved"]
+    if result.get("missed"):
+        missed = result["missed"]
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
+    return SCENARIOS[name](Run(result["events"], out, probes))
+
+
 def main():
     # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -273,15 +304,15 @@ def main():
     for name in names:
         root_dir = tempfile.mkdtemp(prefix="df-rs-", dir=socket_base_dir())
         try:
-            events, out, probes = run_qs(name, root_dir)
+            result, out, probes = run_qs(name, root_dir)
         finally:
             shutil.rmtree(root_dir, ignore_errors=True)
-        problems = ["no result saved"] if events is None else SCENARIOS[name](Run(events, out, probes))
+        problems = judge(name, result, out, probes)
         print(("FAIL " if problems else "ok   ") + name)
         for problem in problems:
             print("     " + problem)
         if problems:
-            print("     events: " + json.dumps(events))
+            print("     result: " + json.dumps(result))
             print("     " + out.replace("\n", "\n     "))
         failed += bool(problems)
     return 1 if failed else 0
