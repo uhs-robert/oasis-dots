@@ -176,4 +176,4 @@ The config is Lua, not `hyprland.conf`, and the tree is stylua-checked.
 - [`lib/`](lib/README.md) holds the shared libraries. [`lib/act/`](lib/act/README.md) is the action system and [`lib/desktop/`](lib/desktop/README.md) the desktop areas it drives.
 - [`keymaps/`](keymaps/README.md) holds every shipped key, the binding rules and the submap options.
 - Pattern folders, every file the same shape: `config/*/` is one config module per folder, `theme/colors/` one palette per file, `theme/generate/` one generator per target, `scripts/` one shell helper per file.
-- `scripts/qs-ipc` finds the running bar for every `qs ipc` call and skips throwaway instances started under `/tmp`, the agent folder or `TMPDIR`. `tests/qs-ipc.sh` checks that rule against a stub `pgrep` and `qs`. Keep it in step with `bar_pid` in voxcmd and in the owner-test-bar skill.
+- `scripts/qs-ipc` finds the running bar for every `qs ipc` call and skips throwaway instances started under `/tmp`, the agent folder or `TMPDIR`. `home/hypr/tests/qs-ipc.sh` checks that rule against a stub `pgrep` and `qs`. Keep it in step with `bar_pid` in voxcmd and in the owner-test-bar skill.
