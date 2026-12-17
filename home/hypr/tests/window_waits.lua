@@ -347,6 +347,24 @@ do
   eq("5b a wait never takes one window twice", #one.windows, 1)
 end
 
+-- 5c. Waits of different scopes that all match one window.open each get it, and none is skipped when an earlier one
+-- finishes (the walk runs over a copy of the wait list).
+do
+  reset()
+  local W = load_wait()
+  local gots = { collect(), collect(), collect() }
+  for _, got in ipairs(gots) do
+    got.opts.class = "app"
+    W.start(got.opts)
+  end
+  emit("window.open", win("app"))
+  tick(1)
+  eq("5c first scope", #gots[1].windows, 1)
+  eq("5c second scope", #gots[2].windows, 1)
+  eq("5c third scope", #gots[3].windows, 1)
+  eq("5c all finished, unsubscribed", active_subs(), 0)
+end
+
 -- 6. count: later windows get later indexes, the timeout restarts per window, and an unfilled count times out once.
 do
   reset()
@@ -640,6 +658,8 @@ do
   tick(1)
   eq("9c oldest wait first window", recorded[1] and recorded[1].app.cmd, "a")
   eq("9c younger wait second window", recorded[2] and recorded[2].app.cmd, "b")
+  eq("9c the two entries got different windows", recorded[1] and recorded[1].address, "0xS1")
+  eq("9c second entry got the second window", recorded[2] and recorded[2].address, "0xS2")
 end
 
 if failures > 0 then

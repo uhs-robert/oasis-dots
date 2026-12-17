@@ -15,7 +15,7 @@ local HANDOFF_MS = 1
 --- @field title_exact boolean|nil
 --- @field timeout_ms integer|nil  idle limit, restarted after each delivered window
 --- @field count integer|nil  windows to deliver, default 1
---- @field scope table|nil  waits of one scope never share a window; a wait with none shares with nobody else
+--- @field scope table|nil  waits of one scope never share a window; a wait with none is its own scope, so a window it takes can also go to another caller's wait
 --- @field on_window fun(window: WindowWait.Window, index: integer)  per matching window, from a 1 ms timer
 --- @field on_timeout fun(delivered: integer)|nil  once, when the idle limit ends with windows still owed
 
