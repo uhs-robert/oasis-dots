@@ -125,8 +125,9 @@ end
 --- `on_done` runs once the first window is placed, with its address, or after the wait gives up, with none.
 --- @param app AppEntry
 --- @param workspace integer|string
+--- @param scope table  one per session run: its waits never share a window
 --- @param on_done fun(address: string|nil)|nil
-local function place_when_ready(app, workspace, on_done)
+local function place_when_ready(app, workspace, scope, on_done)
   local extras = app.extra_windows or {}
 
   local function report_first_window(address)
@@ -140,6 +141,7 @@ local function place_when_ready(app, workspace, on_done)
     title_exact = true,
     timeout_ms = WAIT_TIMEOUT_MS,
     count = 1 + #extras,
+    scope = scope,
     on_window = function(w, index)
       if index == 1 then
         place(app, workspace, w.address)
@@ -158,9 +160,10 @@ end
 
 --- Launches one entry (after its delay), then calls `on_done` once its window is placed.
 --- @param app AppEntry
+--- @param scope table
 --- @param takes_focus boolean
 --- @param on_done fun(address: string|nil)|nil
-local function start_entry(app, takes_focus, on_done)
+local function start_entry(app, scope, takes_focus, on_done)
   local workspace = target_workspace(app)
   local match_val = app.class or app.title
   local match_key = app.class and "class" or "title"
@@ -169,7 +172,7 @@ local function start_entry(app, takes_focus, on_done)
     if match_val then
       enable_workspace_rule(match_key, match_val, workspace, not takes_focus)
       -- Subscribed before the launch, so a window that opens at once is seen.
-      place_when_ready(app, workspace, on_done)
+      place_when_ready(app, workspace, scope, on_done)
     end
     launch(app, workspace, takes_focus)
     if not match_val and on_done then on_done(nil) end
@@ -204,7 +207,8 @@ end
 --- workspace is refocused first, so dwindle's `force_split = 2` splits the same window on every run. At the end every
 --- monitor goes back to the workspace it showed before the session, and the window that had focus is refocused.
 --- @param chain AppEntry[]
-local function run_chain(chain)
+--- @param scope table
+local function run_chain(chain, scope)
   local original = hl.get_active_window()
   local original_address = original and original.address
   local original_workspaces = shown_workspaces()
@@ -226,7 +230,7 @@ local function run_chain(chain)
     local workspace = target_workspace(app)
     local previous = last_placed[workspace]
     if previous and find_window(previous) then hl.dispatch(hl.dsp.focus({ window = "address:" .. previous })) end
-    start_entry(app, true, function(address)
+    start_entry(app, scope, true, function(address)
       last_placed[workspace] = address or previous
       launch_next()
     end)
@@ -239,15 +243,17 @@ end
 --- @param apps AppEntry[]
 --- @param sequential boolean|nil
 local function run(apps, sequential)
+  -- Shared by this run's waits, so two same-class entries never take one window.
+  local scope = {}
   local chain = {}
   for _, app in ipairs(apps) do
     if sequential and is_chained(app) then
       chain[#chain + 1] = app
     else
-      start_entry(app, false)
+      start_entry(app, scope, false)
     end
   end
-  if #chain > 0 then run_chain(chain) end
+  if #chain > 0 then run_chain(chain, scope) end
 end
 
 --- @class Launcher
