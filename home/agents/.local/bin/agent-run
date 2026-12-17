@@ -67,7 +67,8 @@ use_agent_tmpdir() {
   if [[ ! -d $folder ]]; then
     # The parent keeps the umask of the user; only the agent folder is private.
     mkdir -p -- "$cache" 2>/dev/null || return 0
-    (umask 077 && mkdir -- "$folder") 2>/dev/null || return 0
+    # Agents that start together race here: the loser finds the folder its sibling made and goes on to the same checks.
+    (umask 077 && mkdir -- "$folder") 2>/dev/null || [[ -d $folder && ! -L $folder ]] || return 0
   fi
   # Mode 0700 whatever the umask or an earlier folder said, but only on a folder this user owns.
   [[ -O $folder ]] && { chmod 700 -- "$folder" 2>/dev/null || true; }

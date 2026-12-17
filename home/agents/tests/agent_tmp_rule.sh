@@ -23,19 +23,19 @@ grep -qE '^d %C/agent-tmp 0700 - - 7d$' "$rule" || fail "the rule is not 'd %C/a
 
 folder=$work/cache/agent-tmp
 (umask 077 && mkdir -p "$folder/sub")
-touch -d '30 days ago' "$folder/old" "$folder/sub/old-child"
-touch -d '30 days ago' "$folder/sub"
-touch -d '30 days ago' "$folder/old-link-target"
-echo fresh >"$folder/fresh"
+touch "$folder/old" "$folder/sub/old-child" "$folder/old-link-target"
+ln -s "$folder/old-link-target" "$folder/old-link"
 touch "$work/cache/outside"
 
-# Birth time counts too, so a file made a moment ago lasts under the real 7 day age whatever its mtime. The probe rule
-# judges by mtime alone (m:) with a 1 day age, to see an old file go.
-sed 's/ 7d$/ m:1d/' "$rule" >"$work/probe.conf"
-grep -q ' m:1d$' "$work/probe.conf" || fail "the probe rule was not made"
+# Only the age changes, so the shipped age-by decides. A file counts as old by its birth time too, so the files are made
+# first and the fresh one after the wait.
+sed 's/ 7d$/ 2s/' "$rule" >"$work/probe.conf"
+grep -q ' 2s$' "$work/probe.conf" || fail "the probe rule was not made"
+sleep 3
+echo fresh >"$folder/fresh"
 clean "$work/probe.conf"
 
-[[ -e $folder/old || -e $folder/sub/old-child || -e $folder/old-link-target ]] && fail "an old file stayed"
+[[ -e $folder/old || -e $folder/sub/old-child || -e $folder/old-link-target || -L $folder/old-link ]] && fail "an old file stayed"
 [[ -e $folder/fresh ]] || fail "a fresh file was deleted"
 [[ -d $folder ]] || fail "the folder itself was deleted"
 [[ -e $work/cache/outside ]] || fail "a file outside the folder was deleted"
