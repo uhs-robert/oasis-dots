@@ -7,6 +7,8 @@
 set -u
 self=$(readlink -f "${BASH_SOURCE[0]}")
 tab=$'\t'
+# shellcheck source=/dev/null
+[[ -r ~/.zsh/fzf-env.sh ]] && source ~/.zsh/fzf-env.sh
 
 # Session name is the folder name, lowercased, reduced to [a-z0-9_-], no leading - or _.
 repo_session_name() {
@@ -122,18 +124,9 @@ window_row() {
   tmux new-window -t "$2:" -c "$(row_path "$1")" -n "$(row_name "$1")"
 }
 
-# Always read the opts from fzf.zsh: the tmux server's inherited FZF_DEFAULT_OPTS is missing in a
-# popup or stale when the server outlives a config change. -f skips zshrc and plugins.
-load_fzf_opts() {
-  local out
-  out=$(zsh -fc 'source ~/.zsh/fzf.zsh && print -r -- "$ESCDELAY" && print -r -- "$FZF_DEFAULT_OPTS"') || return
-  export ESCDELAY=${out%%$'\n'*}
-  export FZF_DEFAULT_OPTS=${out#*$'\n'}
-}
-
 popup() {
   local mode=$1 client=$2 session_id=$3 pick
-  load_fzf_opts
+  declare -F load_fzf_env >/dev/null && load_fzf_env
   pick=$(list_rows | fzf --delimiter="$tab" --with-nth=2 --no-sort --height=100% --prompt='repo > ' \
     --preview "'$self' preview {}" --preview-window=right:60%:border-left) || exit 0
   [[ -n $pick ]] || exit 0
