@@ -170,6 +170,8 @@ home/git/.config/git/identity
 # 🧒 Child Git Repositories
 # ────────────────────────────────────────────────
 **/.tmuxifier/
+!home/tmux/.tmuxifier/
+!home/tmux/.tmuxifier/layouts/
 /repos/
 
 # Theme switcher state (per machine)
