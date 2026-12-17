@@ -191,5 +191,31 @@ expect deny "$staged my file.txt" "$repo" 'git commit -m "x" "my file.txt"'
 expect deny "$staged my file.txt" "$repo" "git commit -m 'x' 'my file.txt'"
 expect allow "" "$repo" 'git commit -m "no pathspec"'
 
+echo "== shell quoting, comments and redirections"
+fresh_repo
+printf '%s HEAD\n' "$ours" >"$repo/a"
+g add a
+for c in 'git commit -m "x" >/dev/null' 'git commit -m "x" 2>/dev/null' 'git commit -m "x" &>/dev/null' \
+  'git commit -m "x" </dev/null' 'git commit -m "x" > /tmp/l' 'git commit -m x >/dev/null && git push' \
+  'git commit -F "/tmp/m" >/dev/null' '(git commit -m "x" )' 'git commit -qm "x" >/dev/null' \
+  $'# don\'t wait\ngit commit -m "x"' $'# don\'t\ngit rebase --continue' $'echo it\\\'s; git commit -m "x"' \
+  $'echo \'don\'\\\'\'t\'; git commit -m x' $'echo $\'it\\\'s\'; git commit -m x' \
+  'echo "unbalanced; git commit -m x'; do
+  expect deny "$staged a" "$repo" "$c"
+done
+expect allow "" "$repo" 'echo "git commit -m x # y"'
+expect allow "" "$repo" 'echo "a; git commit -m x"'
+g reset -q
+g checkout -q a
+printf '%s HEAD\n' "$ours" >"$repo/a"
+echo bb >"$repo/b"
+g add b
+for c in 'git commit -qm "x"' 'git commit -sm "x"' 'git commit -qm x' 'git commit -qm "x" b' 'git commit -qF "/tmp/m"' \
+  $'git commit -qm "$(cat <<\'EOF\'\nm\nEOF\n)"'; do
+  expect allow "" "$repo" "$c"
+done
+expect deny "$staged a" "$repo" 'git commit -qam "x"'
+expect deny "$staged a" "$repo" 'git commit -qm "x" a'
+
 echo "$pass passed, $fail failed"
 ((fail == 0))
