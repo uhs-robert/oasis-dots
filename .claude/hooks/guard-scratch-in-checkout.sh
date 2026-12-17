@@ -68,19 +68,37 @@ strip_heredocs() {
     }'
 }
 
-# ; & | and newlines inside quotes do not end a command: they become \002 there, as in guard-wait-loops.sh's masking.
-hide_quoted_operators() {
-  awk 'BEGIN { RS = "\001"; ORS = "" } {
-    out = ""; q = ""
-    for (i = 1; i <= length($0); i++) {
-      c = substr($0, i, 1)
-      if (q == "") { if (c == "\"" || c == "\x27") q = c; out = out c }
-      else if (c == q) { q = ""; out = out c }
-      else if (c == "\\" && q == "\"") { out = out c substr($0, i + 1, 1); i++ }
-      else if (c ~ /[;&|\n]/) out = out "\002"
-      else out = out c
+placeholder=$'\001'
+# Reads quotes the way the shell does. Outside quotes a backslash escapes the next character and a # at the start of a
+# word begins a comment, dropped up to the newline. Inside single quotes nothing is special; $'..' and ".." let a
+# backslash escape. Mode ops hides ; & | and newlines inside quotes as \002. Mode ph replaces each quoted text with
+# $placeholder. A quote still open at the end means the text did not parse: it comes back unmasked, so the caller
+# looks at more, not less.
+scan_quotes() {
+  awk -v mode="$1" -v ph="$placeholder" 'BEGIN { RS = "\001"; ORS = "" } {
+    s = $0; n = length(s); out = ""; q = ""; prev = "\n"
+    for (i = 1; i <= n; i++) {
+      c = substr(s, i, 1); d = substr(s, i + 1, 1)
+      if (q == "") {
+        if (c == "\\") {
+          i++
+          out = out c ((mode == "ops" && d ~ /[;&|]/) ? "\002" : d); prev = "x"
+        } else if (c == "#" && prev ~ /[ \t\n;&|(]/) {
+          while (i < n && substr(s, i + 1, 1) != "\n") i++
+        } else if (c == "\"" || c == "\x27") {
+          q = (c == "\x27" && prev == "$") ? "A" : c
+          out = out (mode == "ph" ? ph : c); prev = "x"
+        } else { out = out c; prev = c }
+      } else {
+        closer = (q == "A") ? "\x27" : q
+        if (c == closer) { q = ""; if (mode == "ops") out = out c }
+        else if (c == "\\" && q != "\x27") {
+          i++
+          if (mode == "ops") out = out c ((d ~ /[;&|\n]/) ? "\002" : d)
+        } else if (mode == "ops") out = out ((c ~ /[;&|\n]/) ? "\002" : c)
+      }
     }
-    print out "\n"
+    print (q == "") ? out : s
   }'
 }
 
@@ -122,5 +140,5 @@ while IFS= read -r segment; do
       exit 2
     fi
   done < <(targets_of "$kind" "${args[@]}")
-done < <(strip_heredocs <<<"$cmd" | sed 's/>&/>/g; s/&>/>/g' | hide_quoted_operators | tr -s "&|;" "\n")
+done < <(strip_heredocs <<<"$cmd" | sed 's/>&/>/g; s/&>/>/g' | scan_quotes ops | tr -s "&|;" "\n")
 exit 0

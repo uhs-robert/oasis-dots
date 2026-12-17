@@ -61,5 +61,15 @@ expect allow 'echo "a | mkdir newdir"'
 expect allow $'echo "one\nmkdir newdir"'
 expect allow "echo 'a; git clone u'"
 
+echo "== comments, escapes and unbalanced quotes"
+expect block $'# don\'t use tmp\ngit init newrepo'
+expect block $'echo hi # it\'s ok\nmkdir newdir'
+expect block $'echo it\\\'s; git init newrepo'
+expect block $'echo \'don\'\\\'\'t\'; mkdir newdir'
+expect block $'echo $\'it\\\'s\'; mkdir newdir'
+expect block 'echo "unbalanced; mkdir newdir'
+expect allow $'# mkdir newdir\necho hi'
+expect allow 'echo a#b; echo "x # y; mkdir newdir"'
+
 echo "$pass passed, $fail failed"
 ((fail == 0))
