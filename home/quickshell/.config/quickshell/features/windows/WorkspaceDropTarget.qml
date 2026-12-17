@@ -11,6 +11,8 @@ DropArea {
     // The window's own workspace is no target, so it never lights.
     readonly property bool armed: root.containsDrag && !!root.drag.source && root.drag.source.workspace_id !== root.workspace_id
 
+    // Special workspaces all share the id -1 in Quickshell, so a drop there could not tell them apart.
+    enabled: root.workspace_id > 0
     keys: ["bar-window"]
 
     onDropped: drop => {

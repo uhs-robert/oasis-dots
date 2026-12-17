@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import Quickshell.Hyprland
 import qs.theme
 import "../Watch.js" as Watch
 
@@ -30,6 +29,10 @@ Item {
     readonly property color unlit: root.light ? Qt.alpha(Style.wk.dim, 0.45) : Style.wk.dim
     readonly property color mark: root.light ? Theme.fg_core : Watch.white
     readonly property color hand: root.light ? Theme.fg_core : Qt.rgba(0.82, 0.92, 0.82, 1)
+    // An open special workspace puts its colour on the hand and the readout as well as its own tick.
+    readonly property bool marked: !!root.target && root.target.mark.a > 0
+    readonly property color hand_color: root.marked ? root.target.mark : root.hand
+    readonly property color readout_color: root.marked ? root.target.mark : root.lit
     readonly property color rim: Qt.tint(Style.bar_center_bg, Qt.alpha(Theme.fg_muted, 0.25))
     readonly property color metal: Qt.tint(Style.bar_center_bg, Qt.alpha(Theme.fg_muted, 0.5))
 
@@ -50,8 +53,8 @@ Item {
         const out = [];
         let x = root.lead;
         for (const w of root.workspaces) {
-            const k = root.windows_on(w).length, wd = root.slot_width(k, w.focused);
-            out.push({ id: w.id, x: x, mid: x + wd / 2, w: wd, k: k, focused: w.focused, active: w.active });
+            const k = root.windows_on(w).length, focused = root.host.is_focused(w), wd = root.slot_width(k, focused);
+            out.push({ label: root.host.label_of(w), mark: root.host.mark_color(w), x: x, mid: x + wd / 2, w: wd, k: k, focused: focused, active: root.host.is_active(w) });
             x += wd;
         }
         return out;
@@ -175,7 +178,7 @@ Item {
 
         ShapePath {
             strokeWidth: 4
-            strokeColor: root.hand_path === "" ? "transparent" : Qt.alpha(root.hand, root.target && root.target.focused ? 0.28 : 0.12)
+            strokeColor: root.hand_path === "" ? "transparent" : Qt.alpha(root.hand_color, root.target && root.target.focused ? 0.28 : 0.12)
             fillColor: "transparent"
             capStyle: ShapePath.FlatCap
             PathSvg { path: root.hand_path || "M0 0" }
@@ -183,7 +186,7 @@ Item {
 
         ShapePath {
             strokeWidth: 1.3
-            strokeColor: root.hand_path === "" ? "transparent" : Qt.alpha(root.hand, root.target && root.target.focused ? 0.8 : 0.4)
+            strokeColor: root.hand_path === "" ? "transparent" : Qt.alpha(root.hand_color, root.target && root.target.focused ? 0.8 : 0.4)
             fillColor: "transparent"
             capStyle: ShapePath.FlatCap
             PathSvg { path: root.hand_path || "M0 0" }
@@ -194,7 +197,7 @@ Item {
             strokeColor: root.lit
             fillColor: "transparent"
             capStyle: ShapePath.FlatCap
-            PathSvg { path: root.slots.filter(s => s.k && !s.focused).map(s => root.seg(s.mid, 0, 5)).join("") || "M0 0" }
+            PathSvg { path: root.slots.filter(s => s.k && !s.focused && s.mark.a === 0).map(s => root.seg(s.mid, 0, 5)).join("") || "M0 0" }
         }
 
         ShapePath {
@@ -210,7 +213,27 @@ Item {
             strokeColor: root.mark
             fillColor: "transparent"
             capStyle: ShapePath.FlatCap
-            PathSvg { path: root.slots.filter(s => s.focused).map(s => root.seg(s.mid, 0, 8)).join("") || "M0 0" }
+            PathSvg { path: root.slots.filter(s => s.focused && s.mark.a === 0).map(s => root.seg(s.mid, 0, 8)).join("") || "M0 0" }
+        }
+    }
+
+    // Special workspaces' ticks, the normal ones' shapes in their own colour.
+    Repeater {
+        model: root.slots.filter(s => s.mark.a > 0)
+
+        Shape {
+            id: special_tick
+            required property var modelData
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 2
+                strokeColor: special_tick.modelData.mark
+                fillColor: "transparent"
+                capStyle: ShapePath.FlatCap
+                PathSvg { path: root.seg(special_tick.modelData.mid, 0, special_tick.modelData.focused ? 8 : 5) }
+            }
         }
     }
 
@@ -227,10 +250,11 @@ Item {
 
     Text {
         id: readout
+        // Not the entry's letter: seven segments draw an S as a 5.
         anchors.right: ghost.right
         anchors.bottom: ghost.bottom
-        text: root.target ? String(root.target.id) : "--"
-        color: Qt.alpha(root.lit, root.target && root.target.focused ? 1 : 0.55)
+        text: !root.target ? "--" : root.marked ? "SP" : root.target.label
+        color: Qt.alpha(root.readout_color, root.target && root.target.focused ? 1 : 0.55)
         font.family: Watch.digit_font
         font.bold: true
         font.pixelSize: Style.bar_font_size + 2
@@ -252,7 +276,7 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = '" + slot.modelData.id + "' })")
+                onClicked: root.host.open_workspace(slot.modelData)
             }
 
             HoverHandler {
@@ -275,7 +299,7 @@ Item {
                 width: parent.width
                 height: parent.height - y
                 color: root.lit
-                opacity: !slot.modelData.active && slot_hover.hovered ? 0.08 : 0
+                opacity: !slot.info.active && slot_hover.hovered ? 0.08 : 0
 
                 Behavior on opacity {
                     NumberAnimation { duration: 150 }
@@ -285,7 +309,7 @@ Item {
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Math.round(slot.arc_at + root.icon_drop)
-                spacing: root.gap(slot.modelData.focused)
+                spacing: root.gap(!!slot.info.focused)
 
                 Repeater {
                     model: root.windows_on(slot.modelData)

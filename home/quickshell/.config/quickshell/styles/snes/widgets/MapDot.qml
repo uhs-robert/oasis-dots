@@ -8,10 +8,14 @@ Canvas {
     property bool selected: false
     property bool empty: false
     property bool shown: false
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
+    readonly property color gold: root.mark.a > 0 ? root.mark : Theme.theme_secondary
+    readonly property color gold_strong: root.mark.a > 0 ? Qt.darker(root.mark, 1.35) : Theme.theme_secondary_strong
     readonly property bool dimmed: root.shown && !root.selected
-    readonly property color face: root.dimmed ? Qt.tint(Theme.theme_secondary, Qt.alpha(Theme.bg_core, 0.45)) : Theme.theme_secondary
-    readonly property color underside: root.dimmed ? Qt.tint(Theme.theme_secondary_strong, Qt.alpha(Theme.bg_core, 0.45)) : Theme.theme_secondary_strong
-    readonly property color glow: Qt.alpha(Theme.theme_secondary, 0.22)
+    readonly property color face: root.dimmed ? Qt.tint(root.gold, Qt.alpha(Theme.bg_core, 0.45)) : root.gold
+    readonly property color underside: root.dimmed ? Qt.tint(root.gold_strong, Qt.alpha(Theme.bg_core, 0.45)) : root.gold_strong
+    readonly property color glow: Qt.alpha(root.gold, 0.22)
     readonly property color shadow: Theme.bg_shadow
     readonly property color highlight: Theme.fg_strong
     readonly property color underline: Theme.theme_primary_light

@@ -9,6 +9,9 @@ Item {
     property color color: "transparent"
     property bool lit: false
     property bool raised: false
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
+    readonly property color lit_ring: root.mark.a > 0 ? root.mark : Theme.theme_secondary
 
     implicitWidth: 24
     implicitHeight: 24
@@ -20,7 +23,7 @@ Item {
         radius: width / 2
         color: "transparent"
         border.width: 2
-        border.color: Qt.alpha(Theme.theme_secondary, 0.35)
+        border.color: Qt.alpha(root.lit_ring, 0.35)
     }
 
     Rectangle {
@@ -28,7 +31,7 @@ Item {
         radius: width / 2
         color: Theme.bg_crust
         border.width: 2
-        border.color: root.lit ? Theme.theme_secondary : root.raised ? Style.frame_border_color : Qt.tint(Theme.fg_dim, Qt.alpha(Theme.bg_surface, 0.3))
+        border.color: root.lit || root.mark.a > 0 ? root.lit_ring : root.raised ? Style.frame_border_color : Qt.tint(Theme.fg_dim, Qt.alpha(Theme.bg_surface, 0.3))
 
         Behavior on border.color {
             ColorAnimation { duration: 200 }

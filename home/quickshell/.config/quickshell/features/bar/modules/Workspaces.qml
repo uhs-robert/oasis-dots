@@ -18,6 +18,7 @@ import qs.styles.reticle.widgets as Reticle
 import qs.styles.ps2.widgets as Ps2
 import qs.styles.snes.widgets as Snes
 import qs.features.windows
+import "../../../core/SpecialWorkspaces.js" as Special
 import "../../../styles/ff7/widgets/Materia.js" as Materia
 import "../../../styles/nes/widgets/Slimes.js" as Slimes
 
@@ -79,7 +80,7 @@ Item {
     implicitHeight: root.pill_tokens.bar_workspace_dot.a > 0 && !root.vertical ? Math.max(row.implicitHeight, root.pill_height) : row.implicitHeight
 
     // Workspace ids Hyprland reports on this screen, read with hyprctl.
-    readonly property var hypr_ids: WindowState.hypr_workspaces.filter(w => w.monitor === root.screen_name).map(w => w.id)
+    readonly property var hypr_ids: WindowState.hypr_workspaces.filter(w => w.id > 0 && w.monitor === root.screen_name).map(w => w.id)
 
     readonly property var workspace_list: {
         const list = Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor && w.monitor.name === root.screen_name);
@@ -89,24 +90,62 @@ Item {
             if (known.indexOf(id) < 0) list.push({ id: id, name: String(id), focused: false, active: false, monitor: { name: root.screen_name }, lastIpcObject: {} });
         }
         list.sort((a, b) => a.id - b.id);
-        return list;
+        return list.concat(JSON.parse(root.special_names).map(name => Hyprland.workspaces.values.find(w => w.name === name)).filter(w => w));
     }
 
-    readonly property var workspace_by_id: root.workspace_list.reduce((map, w) => { map[w.id] = w; return map; }, ({}))
+    // The special workspaces with windows that this bar lists, as JSON: a string changes only when its text does, so a window opening elsewhere does not rebuild workspace_list and every art drawn from it.
+    readonly property string special_names: JSON.stringify(SpecialState.names_on(Hyprland.workspaces.values.filter(w => Special.is_special(w.name) && WindowState.windows_on(w).length > 0).map(w => w.name), root.screen_name))
+    // The listed special workspace that is open on this screen, "" for none.
+    readonly property string open_special: SpecialState.open_among(JSON.parse(root.special_names), root.screen_name)
 
-    // Pills are keyed by workspace id so a change does not rebuild the whole row.
+    // Every art reads an entry's state here, not from the workspace, which does not know about an open special one.
+    function is_focused(ws) {
+        return Special.entry_state(ws, root.open_special).focused;
+    }
+
+    function is_active(ws) {
+        return Special.entry_state(ws, root.open_special).active;
+    }
+
+    // The colour a special workspace's entry wears in every art; transparent for a normal workspace, which keeps the art's own colours.
+    function mark_color(ws) {
+        return !Special.is_special(ws.name) ? Qt.rgba(0, 0, 0, 0) : root.is_focused(ws) ? Theme.theme_secondary : Theme.theme_accent;
+    }
+
+    // The "shown, not focused" colour of some styles is the open special workspace's own yellow. Under an open one it is muted, so the two do not both read as focused.
+    function shown_color(color) {
+        return root.open_special !== "" ? Qt.alpha(color, 0.4) : color;
+    }
+
+    function label_of(ws) {
+        return Special.is_special(ws.name) ? Special.letter(ws.name) : String(ws.id);
+    }
+
+    function open_workspace(ws) {
+        if (Special.is_special(ws.name)) root.eval_in_place(Special.toggle_lua(ws.name, root.screen_name));
+        else Hyprland.dispatch("hl.dsp.focus({ workspace = '" + ws.id + "' })");
+    }
+
+    // By name for a special workspace, since Quickshell gives them all the id -1.
+    function key_of(ws) {
+        return Special.is_special(ws.name) ? ws.name : String(ws.id);
+    }
+
+    readonly property var workspace_by_key: root.workspace_list.reduce((map, w) => { map[root.key_of(w)] = w; return map; }, ({}))
+
+    // Pills are keyed by workspace so a change does not rebuild the whole row.
     ListModel {
-        id: pill_ids
+        id: pill_keys
     }
 
     function sync_pills() {
-        const ids = root.workspace_list.map(w => w.id);
-        for (let i = pill_ids.count - 1; i >= 0; i--) {
-            if (ids.indexOf(pill_ids.get(i).ws_id) < 0) pill_ids.remove(i);
+        const keys = root.workspace_list.map(root.key_of);
+        for (let i = pill_keys.count - 1; i >= 0; i--) {
+            if (keys.indexOf(pill_keys.get(i).ws_key) < 0) pill_keys.remove(i);
         }
-        ids.forEach((id, i) => {
-            if (i < pill_ids.count && pill_ids.get(i).ws_id === id) return;
-            pill_ids.insert(i, { ws_id: id });
+        keys.forEach((key, i) => {
+            if (i < pill_keys.count && pill_keys.get(i).ws_key === key) return;
+            pill_keys.insert(i, { ws_key: key });
         });
     }
 
@@ -124,17 +163,27 @@ Item {
         return entry && entry.name ? entry.name : cls ? cls.split(".").pop() : "window";
     }
 
-    // Focus the workspace then the window in one eval, holding cursor:no_warps and restoring the configured value.
-    function focus_toplevel(ws_id, address) {
-        if (!/^[0-9a-fA-F]+$/.test(address || "")) return;
+    // Runs dispatches in one eval, holding cursor:no_warps and restoring the configured value, so the pointer stays on the bar.
+    function eval_in_place(dispatches) {
         const lua = "local nw = hl.get_config('cursor.no_warps'); " +
             "hl.config({ cursor = { no_warps = true } }); " +
-            "pcall(function() " +
-            "hl.dispatch(hl.dsp.focus({ workspace = '" + ws_id + "' })); " +
-            "hl.dispatch(hl.dsp.focus({ window = 'address:0x" + address + "' })) " +
-            "end); " +
+            "pcall(function() " + dispatches + " end); " +
             "hl.config({ cursor = { no_warps = nw == true } })";
         Quickshell.execDetached(["hyprctl", "eval", lua]);
+    }
+
+    // An app icon's click, in every art: shows its workspace and focuses its window. In an open special workspace, the icon of the window that already has the focus hides it.
+    function focus_toplevel(ws_id, address) {
+        if (!/^[0-9a-fA-F]+$/.test(address || "")) return;
+        const focus_window = "hl.dispatch(hl.dsp.focus({ window = 'address:0x" + address + "' }))";
+        const name = ((WindowState.find(address) || {}).workspace || {}).name;
+        if (!Special.is_special(name)) {
+            root.eval_in_place("hl.dispatch(hl.dsp.focus({ workspace = '" + ws_id + "' })); " + focus_window);
+            return;
+        }
+        const toggle = Special.toggle_lua(name, root.screen_name);
+        if (name !== root.open_special) root.eval_in_place(toggle + "; " + focus_window);
+        else root.eval_in_place(address === WindowState.active_address ? toggle : focus_window);
     }
 
     MouseArea {
@@ -246,12 +295,16 @@ Item {
         }
 
         Repeater {
-            model: root.dial || root.stars || root.buffers ? null : pill_ids
+            model: root.dial || root.stars || root.buffers ? null : pill_keys
 
             Rectangle {
                 id: pill
-                required property int ws_id
-                readonly property var modelData: root.workspace_by_id[pill.ws_id] || ({ id: pill.ws_id, name: String(pill.ws_id), focused: false, active: false, lastIpcObject: {} })
+                required property string ws_key
+                readonly property var modelData: root.workspace_by_key[pill.ws_key] || ({ id: Number(pill.ws_key) || -1, name: pill.ws_key, focused: false, active: false, lastIpcObject: {} })
+                readonly property bool focused: root.is_focused(pill.modelData)
+                readonly property bool active: root.is_active(pill.modelData)
+                readonly property color mark: root.mark_color(pill.modelData)
+                readonly property bool special: pill.mark.a > 0
 
                 readonly property bool is_empty: pill.toplevels.length === 0
                 // Pill art that draws its own shape; the style's pill geometry and overlays (diamond, square, ring, materia orb) would distort it when borrowed.
@@ -263,14 +316,14 @@ Item {
                 readonly property bool qblock: Style.workspace_art === "qblock"
                 readonly property bool ps2: Style.workspace_art === "ps2"
                 readonly property var toplevels: WindowState.windows_on(modelData)
-                readonly property int cursor_gap: root.party && modelData.focused ? root.party_gap : 0
+                readonly property int cursor_gap: root.party && pill.focused ? root.party_gap : 0
                 // Room left of the icons for the party cursor or the slime.
                 readonly property int icon_lead: root.slimes ? root.slime_lead : pill.cursor_gap
-                readonly property bool ball: root.party && (is_empty || !modelData.active)
+                readonly property bool ball: root.party && (is_empty || !pill.active)
                 property bool hop: false
                 // Plain pills: the style's own art is drawn by none of the branches above.
                 readonly property bool plain: !root.materia && !root.doors && !pill.qblock && !pill.ps2 && !root.slots && !pill.map && !root.party && !root.slimes && !root.cells && !pill.diamond
-                readonly property bool dot: pill.plain && pill.is_empty && !pill.modelData.active && root.pill_tokens.bar_workspace_dot.a > 0
+                readonly property bool dot: pill.plain && pill.is_empty && !pill.active && root.pill_tokens.bar_workspace_dot.a > 0
 
                 // Hovered dots grow and light a core, the only hint they can be clicked.
                 readonly property bool dot_hovered: pill_hover.hovered || dot_hover.hovered
@@ -280,15 +333,15 @@ Item {
                 }
 
                 // Vertical pills are as wide as a round pill is tall and grow along the bar with their icons.
-                readonly property int along_padding: (modelData.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
+                readonly property int along_padding: (pill.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
                 height: root.vertical ? (pill.dot ? 11 : is_empty ? root.pill_height : icons.implicitHeight + pill.along_padding) : pill.dot ? 11 : root.pill_height
-                width: root.vertical ? (pill.dot ? 11 : root.pill_height) : root.materia ? (is_empty ? root.slot_size : icons.implicitWidth) : root.doors ? (modelData.active && !is_empty ? icons.implicitWidth + height - 4 : height) : root.party ? cursor_gap + (pill.ball ? 16 : icons.implicitWidth + 10) : root.cells ? (is_empty ? height : icons.implicitWidth + 12) : pill.map ? Math.max(22, icons.implicitWidth + 8) : root.slimes ? pill.icon_lead + (is_empty ? 2 : icons.implicitWidth + 4) : root.slots ? (is_empty ? root.tile_face * 2 + 4 : icons.implicitWidth + root.tile_face + 6) : is_empty ? height : icons.implicitWidth + (modelData.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
+                width: root.vertical ? (pill.dot ? 11 : root.pill_height) : root.materia ? (is_empty ? root.slot_size : icons.implicitWidth) : root.doors ? (pill.active && !is_empty ? icons.implicitWidth + height - 4 : height) : root.party ? cursor_gap + (pill.ball ? 16 : icons.implicitWidth + 10) : root.cells ? (is_empty ? height : icons.implicitWidth + 12) : pill.map ? Math.max(22, icons.implicitWidth + 8) : root.slimes ? pill.icon_lead + (is_empty ? 2 : icons.implicitWidth + 4) : root.slots ? (is_empty ? root.tile_face * 2 + 4 : icons.implicitWidth + root.tile_face + 6) : is_empty ? height : icons.implicitWidth + (pill.active ? 22 : 12) + root.pill_tokens.bar_pill_pad * 2
                 radius: pill.map || root.party || root.slots || root.slimes || root.cells ? 0 : (root.pill_tokens.bar_pill_square && !pill.art) || pill.qblock ? 0 : height / 2
                 rotation: pill.diamond ? 45 : 0
                 scale: pill.diamond ? 0.75 : 1
                 antialiasing: pill.diamond || radius > 0
-                color: root.materia || root.doors || pill.qblock || pill.ps2 || root.slots || pill.map || root.party || root.slimes || root.cells ? "transparent" : pill.dot ? "transparent" : modelData.focused ? root.pill_tokens.bar_workspace_focused : modelData.active ? root.pill_tokens.bar_workspace_active : root.pill_tokens.bar_workspace_idle
-                border.width: !pill.art && root.pill_tokens.bar_workspace_ring.a > 0 && !(root.pill_tokens.bar_workspace_diamond && !is_empty && modelData.focused) ? 1 : 0
+                color: root.materia || root.doors || pill.qblock || pill.ps2 || root.slots || pill.map || root.party || root.slimes || root.cells ? "transparent" : pill.dot ? "transparent" : pill.special ? pill.mark : pill.focused ? root.pill_tokens.bar_workspace_focused : pill.active ? (Qt.colorEqual(root.pill_tokens.bar_workspace_active, Theme.theme_secondary) ? root.shown_color(root.pill_tokens.bar_workspace_active) : root.pill_tokens.bar_workspace_active) : root.pill_tokens.bar_workspace_idle
+                border.width: !pill.art && root.pill_tokens.bar_workspace_ring.a > 0 && !(root.pill_tokens.bar_workspace_diamond && !is_empty && pill.focused) ? 1 : 0
                 border.color: root.pill_tokens.bar_workspace_ring
 
                 Behavior on width {
@@ -310,10 +363,11 @@ Item {
                     Component {
                         id: metroid_door
                         Metroid.DoorHatch {
-                            open: pill.modelData.active
-                            lit: pill.modelData.focused
+                            open: pill.active
+                            lit: pill.focused
                             empty: pill.is_empty
                             count: pill.toplevels.length
+                            mark: pill.mark
                         }
                     }
 
@@ -324,9 +378,10 @@ Item {
                         Ff7.MateriaLinks {
                             count: pill.toplevels.length
                             slot: root.slot_size
+                            mark: pill.mark
                             spacing: icons.spacing
-                            lit: pill.modelData.focused
-                            raised: pill.modelData.active || pill_hover.hovered
+                            lit: pill.focused
+                            raised: pill.active || pill_hover.hovered
                         }
                     }
 
@@ -334,7 +389,7 @@ Item {
                         id: gb_party
                         Item {
                             Gameboy.PartyCursor {
-                                visible: pill.modelData.focused
+                                visible: pill.focused
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -344,7 +399,8 @@ Item {
                                 x: pill.cursor_gap + 1
                                 anchors.verticalCenter: parent.verticalCenter
                                 full: !pill.is_empty
-                                lit: pill.modelData.focused
+                                lit: pill.focused
+                                mark: pill.mark
 
                                 SequentialAnimation on rotation {
                                     running: ball.visible && pill.modelData.urgent === true
@@ -362,7 +418,8 @@ Item {
                                 x: pill.cursor_gap
                                 width: parent.width - pill.cursor_gap
                                 height: parent.height
-                                selected: pill.modelData.focused
+                                selected: pill.focused
+                                mark: pill.mark
                             }
                         }
                     }
@@ -373,8 +430,9 @@ Item {
                             Snes.MapDot {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 18
-                                selected: pill.modelData.focused
-                                shown: pill.modelData.active
+                                selected: pill.focused
+                                shown: pill.active
+                                mark: pill.mark
                                 empty: pill.is_empty
                             }
                         }
@@ -389,9 +447,10 @@ Item {
                                 anchors.bottom: parent.bottom
                                 face: root.tile_face
                                 depth: root.tile_depth
-                                selected: pill.modelData.focused
+                                selected: pill.focused
                                 empty: pill.is_empty
-                                hovered: !pill.modelData.active && pill_hover.hovered
+                                hovered: !pill.active && pill_hover.hovered
+                                mark: pill.mark
                                 seams: {
                                     const out = [];
                                     for (let i = 1; i < pill.toplevels.length; i++)
@@ -405,8 +464,9 @@ Item {
                     Component {
                         id: nes_qblock
                         Nes.QBlock {
-                            kind: pill.modelData.focused ? "hit" : "q"
-                            mark: pill.is_empty
+                            kind: pill.focused ? "hit" : "q"
+                            show_mark: pill.is_empty
+                            tone: pill.mark
                         }
                     }
 
@@ -414,8 +474,9 @@ Item {
                         id: reticle_cell
                         Reticle.WorkspaceCells {
                             empty: pill.is_empty
-                            active: pill.modelData.active
-                            focused: pill.modelData.focused
+                            active: pill.active
+                            focused: pill.focused
+                            mark: pill.mark
                             urgent: pill.modelData.urgent === true
                             hovered: pill_hover.hovered
                         }
@@ -426,8 +487,9 @@ Item {
                         Nes.SlimePill {
                             pixel: root.slime_pixel
                             empty: pill.is_empty
-                            active: pill.modelData.active
-                            focused: pill.modelData.focused
+                            active: pill.active
+                            focused: pill.focused
+                            mark: pill.mark
                         }
                     }
 
@@ -437,9 +499,9 @@ Item {
                             Ps2.SaveCube {
                                 anchors.centerIn: parent
                                 width: Math.round(pill.height * 0.72)
-                                color: pill.modelData.focused ? Theme.theme_primary_light : Theme.theme_primary
-                                selected: pill.modelData.focused
-                                opacity: pill.modelData.focused || pill.modelData.active ? 1 : 0.6
+                                color: pill.focused ? Theme.theme_primary_light : Theme.theme_primary
+                                selected: pill.focused
+                                opacity: pill.focused || pill.active ? 1 : 0.6
                             }
                         }
                     }
@@ -448,14 +510,15 @@ Item {
                         id: ps2_block
                         Ps2.Block {
                             radius: pill.height / 2
-                            selected: pill.modelData.focused
-                            opacity: pill.modelData.focused || pill.modelData.active ? 1 : 0.7
+                            selected: pill.focused
+                            mark: pill.mark
+                            opacity: pill.focused || pill.active || pill.special ? 1 : 0.7
                         }
                     }
                 }
 
                 Rectangle {
-                    visible: pill.plain && pill.modelData.focused && root.pill_tokens.bar_workspace_shade.a > 0
+                    visible: pill.plain && pill.focused && !pill.special && root.pill_tokens.bar_workspace_shade.a > 0
                     anchors.fill: parent
                     radius: pill.radius
                     gradient: Gradient {
@@ -494,11 +557,11 @@ Item {
                 }
 
                 MateriaOrb {
-                    visible: pill.modelData.focused && root.pill_tokens.materia.workspace !== undefined && !pill.art
+                    visible: pill.focused && root.pill_tokens.materia.workspace !== undefined && !pill.art
                     anchors.fill: parent
                     radius: pill.radius
                     glow: false
-                    color: visible ? root.pill_tokens.materia.workspace : "transparent"
+                    color: !visible ? "transparent" : pill.special ? pill.mark : root.pill_tokens.materia.workspace
                 }
 
                 Rectangle {
@@ -506,7 +569,7 @@ Item {
                     anchors.leftMargin: pill.cursor_gap
                     radius: parent.radius
                     color: root.party ? Style.pixel_shades[3] : Theme.fg_core
-                    opacity: !root.slots && !root.materia && !root.cells && !pill.dot && !pill.modelData.active && pill_hover.hovered ? 0.1 : 0
+                    opacity: !root.slots && !root.materia && !root.cells && !pill.dot && !pill.active && pill_hover.hovered ? 0.1 : 0
 
                     Behavior on opacity {
                         NumberAnimation { duration: 150 }
@@ -515,7 +578,7 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = '" + pill.modelData.id + "' })")
+                    onClicked: root.open_workspace(pill.modelData)
                 }
 
                 // A dot is dropped on through its full hit area, not just the 11px slot.
@@ -535,7 +598,7 @@ Item {
                 }
 
                 Timer {
-                    running: root.party && pill.modelData.focused && !pill.ball && PowerSource.on_ac
+                    running: root.party && pill.focused && !pill.ball && PowerSource.on_ac
                     interval: 500
                     repeat: true
                     onTriggered: pill.hop = !pill.hop
@@ -556,7 +619,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = '" + pill.modelData.id + "' })")
+                        onClicked: root.open_workspace(pill.modelData)
                     }
                 }
 
@@ -564,7 +627,7 @@ Item {
                     id: icons
                     columns: root.vertical ? 1 : -1
                     rows: root.vertical ? -1 : 1
-                    visible: (!root.doors || pill.modelData.active) && !pill.ball
+                    visible: (!root.doors || pill.active) && !pill.ball
                     anchors.centerIn: pill.map || root.slots ? undefined : parent
                     anchors.horizontalCenter: pill.map || root.slots ? parent.horizontalCenter : undefined
                     anchors.top: pill.map || root.slots ? parent.top : undefined
@@ -584,8 +647,8 @@ Item {
                             host: root
                             workspace_id: pill.modelData.id
                             glyph: pill.glyph
-                            icon_opacity: pill.map && !pill.modelData.focused ? 0.6 : 1
-                            tint: root.cells ? (pill.modelData.urgent === true ? Theme.theme_label : pill.modelData.focused && icon_item.index === 0 ? Style.text_accent : "transparent") : "transparent"
+                            icon_opacity: pill.map && !pill.focused ? 0.6 : 1
+                            tint: root.cells ? (pill.modelData.urgent === true ? Theme.theme_label : pill.focused && icon_item.index === 0 ? (pill.special ? pill.mark : Style.text_accent) : "transparent") : "transparent"
                             width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes || root.cells ? 0 : 4)
                             height: width
                             transform: Translate { y: pill.hop && Hyprland.activeToplevel === icon_item.modelData ? -2 : 0 }
@@ -593,8 +656,9 @@ Item {
                             Ff7.MateriaSlot {
                                 visible: root.materia
                                 anchors.fill: parent
-                                lit: pill.modelData.focused
-                                raised: pill.modelData.active || pill_hover.hovered
+                                lit: pill.focused
+                                mark: pill.mark
+                                raised: pill.active || pill_hover.hovered
                                 color: visible ? Style.materia_palette.days[Materia.slot_names(pill.toplevels.map(t => root.class_of(t)))[icon_item.index]] || "transparent" : "transparent"
                             }
                         }

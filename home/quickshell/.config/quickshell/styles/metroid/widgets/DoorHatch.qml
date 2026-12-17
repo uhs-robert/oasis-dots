@@ -9,11 +9,13 @@ Item {
     property bool lit: false
     property bool empty: false
     property int count: 0
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
     property real open_t: root.open ? 1 : 0
 
     readonly property real core: root.height - 8
-    readonly property color blue: Theme.info
-    readonly property color frame_color: root.lit ? Qt.tint(Theme.theme_primary_light, Qt.alpha(Theme.fg_dim, 0.3)) : Qt.tint(Theme.bg_surface, Qt.alpha(Theme.fg_dim, root.empty ? 0.55 : 0.75))
+    readonly property color blue: root.mark.a > 0 ? root.mark : Theme.info
+    readonly property color frame_color: root.lit ? Qt.tint(root.mark.a > 0 ? root.mark : Theme.theme_primary_light, Qt.alpha(Theme.fg_dim, 0.3)) : Qt.tint(Theme.bg_surface, Qt.alpha(Theme.fg_dim, root.empty ? 0.55 : 0.75))
     readonly property color shield_hi: root.empty ? Qt.tint(Theme.bg_core, Qt.alpha(root.blue, 0.3)) : Qt.tint(Theme.fg_strong, Qt.alpha(root.blue, 0.55))
     readonly property color shield_mid: root.empty ? Qt.tint(Theme.bg_core, Qt.alpha(root.blue, 0.24)) : root.blue
     readonly property color shield_lo: root.empty ? Qt.tint(Theme.bg_crust, Qt.alpha(root.blue, 0.14)) : Qt.tint(Theme.bg_core, Qt.alpha(root.blue, 0.45))

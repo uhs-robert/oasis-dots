@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import Quickshell.Hyprland
 import qs.theme
 import qs.features.bar
 import qs.features.windows
@@ -46,7 +45,9 @@ Item {
                 required property int index
                 readonly property var toplevels: WindowState.windows_on(slot.modelData)
                 readonly property bool empty: slot.toplevels.length === 0
-                readonly property bool focused: slot.modelData.focused
+                readonly property bool focused: root.host.is_focused(slot.modelData)
+                readonly property bool active: root.host.is_active(slot.modelData)
+                readonly property color mark: root.host.mark_color(slot.modelData)
                 readonly property bool lit: slot.focused || slot_hover.hovered
                 readonly property color lit_fill: slot.focused ? Theme.ui_visual_bg : Qt.tint(Style.bar_side_bg, Qt.alpha(Theme.ui_visual_bg, 0.75))
                 readonly property Item prev_slot: slot.index > 0 ? slots.itemAt(slot.index - 1) : null
@@ -83,7 +84,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = '" + slot.modelData.id + "' })")
+                        onClicked: root.host.open_workspace(slot.modelData)
                     }
 
                     Shape {
@@ -146,7 +147,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = '" + slot.modelData.id + "' })")
+                        onClicked: root.host.open_workspace(slot.modelData)
                     }
 
                     Shape {
@@ -179,8 +180,8 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             rightPadding: slot.empty ? 0 : 2
-                            text: String(slot.modelData.id)
-                            color: slot.focused ? root.accent : slot.modelData.active ? Theme.theme_primary : slot.empty ? Style.text_muted : Style.text_dim
+                            text: root.host.label_of(slot.modelData)
+                            color: slot.mark.a > 0 ? slot.mark : slot.focused ? root.accent : slot.active ? Theme.theme_primary : slot.empty ? Style.text_muted : Style.text_dim
                             font.family: Style.bar_font_family
                             font.pixelSize: Style.bar_font_size
                             font.bold: true
@@ -194,7 +195,7 @@ Item {
                                 host: root.host
                                 workspace_id: slot.modelData.id
                                 glyph: root.glyph
-                                icon_opacity: slot.focused || slot.modelData.active ? 1 : 0.7
+                                icon_opacity: slot.focused || slot.active ? 1 : 0.7
                                 width: root.glyph + 2
                                 height: root.glyph + 2
                             }

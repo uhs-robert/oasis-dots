@@ -8,11 +8,15 @@ PixelSprite {
 
     property bool full: true
     property bool lit: false
+    // The colour a special workspace wears in place of the state colours; transparent for a normal one.
+    property color mark: "transparent"
     readonly property bool mono: Style.device_model === "dmg"
     readonly property color line: root.lit ? Style.pixel_shades[3] : root.mono ? Style.pixel_shades[2] : Theme.fg_dim
 
     pixel: 1
     colors: !root.full ? [root.line, root.line, root.line, root.line]
+        // A dark ball with coloured lines and base: a plain recolour of the red half is too close to a normal ball.
+        : root.mark.a > 0 ? [root.mark, Style.pixel_shades[0], root.mark, root.mark]
         : root.mono ? [Style.pixel_shades[0], Style.pixel_shades[2], Style.pixel_shades[3], Style.pixel_shades[3]]
         : [Theme.bg_crust, Theme.red, Theme.fg_strong, Qt.tint(Theme.red, Qt.alpha(Theme.fg_strong, 0.6))]
     rows: root.full ? [
