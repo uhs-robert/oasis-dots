@@ -2,12 +2,15 @@
 
 It guards the FileView behaviour the component relies on: a missing file arrives as `load_failed` (FileNotFound)
 without a line in the qs log, and a changed path reads the new file, also with blockLoading. Each scenario runs
-shell.qml with SCENARIO set and is judged here from the timed event list the shell saves.
+shell.qml with SCENARIO set and is judged here from the timed event list the shell saves. The shell plays its steps in
+order through ../Sequencer.qml, waiting for a read where a check needs one, so a stalled event loop delays a step but
+cannot move it past the next.
 
 FileView reads a file once by itself when its path is first set, so every scenario starts with one read that is not
 the component's doing. The shell starts its clock at that read (t = 0) and holds the plan back until it arrives, so
-slow startup cannot put it inside the plan. A timer's own first tick may follow it, so reads before STARTUP_MS are
-startup too; the checks see the events after that, except interval_start, which also needs to know that the tick came.
+slow startup cannot put it inside the plan. A timer's own first tick may follow it, so reads before STARTUP_MS (the
+shell's startup_ms) are startup too; the checks see the reads after that, except interval_start, which also needs to
+know that the tick came.
 
   python3 -B run.py [scenario...]
 """
@@ -23,6 +26,7 @@ import tempfile
 STARTUP_MS = 100
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "..", ".config", "quickshell", "core", "PolledFile.qml")
+SEQUENCER = os.path.join(HERE, "..", "Sequencer.qml")
 
 
 def socket_base_dir():
@@ -35,7 +39,8 @@ def socket_base_dir():
 
 
 def run_qs(scenario, state_home):
-    """Runs the harness shell once; returns (event list or None, qs output)."""
+    """Runs the harness shell once; returns (result or None, qs output). The result holds the events and the
+    Sequencer's log, and `missed` when a wait ran out."""
     cfg = os.path.join(state_home, "cfg")
     data = os.path.join(state_home, "data")
     os.makedirs(cfg)
@@ -45,6 +50,7 @@ def run_qs(scenario, state_home):
             f.write(text)
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
     shutil.copy(SOURCE, cfg)
+    shutil.copy(SEQUENCER, cfg)
     env = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}
     env.update(
         QT_QPA_PLATFORM="offscreen",
@@ -65,6 +71,14 @@ def run_qs(scenario, state_home):
         return None, out
 
 
+def read_events(result):
+    return [e for e in result["events"] if e["kind"] in ("loaded", "load_failed")]
+
+
+def actions(result):
+    return [e for e in result["events"] if e["kind"] == "action"]
+
+
 def after_startup(events):
     return [e for e in events if e["t"] >= STARTUP_MS]
 
@@ -79,16 +93,16 @@ def reads(events):
     return [(e["kind"], e["path"], e.get("text")) for e in events]
 
 
-def check_loaded(events, out):
+def check_loaded(result, out):
     problems = []
-    events = after_startup(events)
+    events = after_startup(read_events(result))
     expect(problems, "reads", reads(events), [("loaded", "a.txt", "alpha\n")])
     return problems
 
 
-def check_missing(events, out):
+def check_missing(result, out):
     problems = []
-    events = after_startup(events)
+    events = after_startup(read_events(result))
     expect(problems, "reads", [(e["kind"], e["not_found"]) for e in events], [("load_failed", True)])
     # The read that fails is expected here, so the log must stay quiet about it. Only lines about the file or its
     # FileView count: qs logs unrelated warnings in some environments (e.g. the IPC server failing to start).
@@ -98,8 +112,9 @@ def check_missing(events, out):
     return problems
 
 
-def check_path_change(events, out):
+def check_path_change(result, out):
     problems = []
+    events = read_events(result)
     # A path change may itself start a read, so only the last read after each poll is judged: the file is the new one.
     expect(problems, "last read", reads(events)[-1], ("loaded", "a.txt", "alpha\n"))
     by_path = {}
@@ -112,32 +127,46 @@ def check_path_change(events, out):
     for e in events:
         if e["kind"] == "loaded" and e["path"] == "b.txt" and e["text"] != "beta\n":
             problems.append("stale read for b.txt: %r" % e)
-    # Each explicit poll (500, 900, 1300 ms) must have produced a read of the then-current path.
-    for low, high, name in ((500, 700, "b.txt"), (900, 1100, "missing.txt"), (1300, 1600, "a.txt")):
-        if not [e for e in events if low <= e["t"] < high and e["path"] == name]:
-            problems.append("no read of %s between %d and %d ms" % (name, low, high))
+    # Each explicit poll must have produced a read of the then-current path before the next action.
+    steps = actions(result)
+    path = "a.txt"
+    for index, step in enumerate(steps):
+        if step["name"] != "poll":
+            path = step["name"]
+            continue
+        until = steps[index + 1]["t"] if index + 1 < len(steps) else float("inf")
+        if not [e for e in events if step["t"] <= e["t"] < until and e["path"] == path]:
+            problems.append("no read of %s after the poll at %d ms" % (path, step["t"]))
+    expect(problems, "polls", [s["name"] for s in steps].count("poll"), 4)
     return problems
 
 
-def check_disabled(events, out):
+def check_disabled(result, out):
     problems = []
-    expect(problems, "reads", [(e["kind"], e["t"] >= 450) for e in after_startup(events)], [("loaded", True)])
+    poll = [s["t"] for s in actions(result) if s["name"] == "poll"]
+    # The one read is the poll's, which comes no sooner than 500 ms in; the timer stays off before and after it.
+    expect(problems, "reads", [(e["kind"], bool(poll) and e["t"] >= poll[0] >= 500) for e in after_startup(read_events(result))], [("loaded", True)])
     return problems
 
 
-def check_enabled_late(events, out):
+def check_enabled_late(result, out):
     problems = []
-    times = [e["t"] for e in after_startup(events)]
-    # Enabled at 400 with run_on_start: ticks near 400, 500, 600; disabled at 650: a tick at 700 would make a fourth,
-    # so the count shows none after (a late read of the 600 tick must not fail it).
+    times = [e["t"] for e in after_startup(read_events(result))]
+    enable = [s["t"] for s in actions(result) if s["name"] == "enable"]
+    # Enabled with run_on_start: a read at once, then one a tick; disabled after the third, so a fourth would be a tick
+    # the disable failed to stop.
     expect(problems, "count", len(times), 3)
-    if times:
-        expect(problems, "none before enable", min(times) >= 380, True)
+    if times and enable:
+        expect(problems, "none before enable", min(times) >= enable[0] >= 400, True)
+    # The span, not each gap: a late tick can be followed by one on the timer's own schedule.
+    if len(times) == 3 and times[2] - times[0] < 150:
+        problems.append("three reads within %d ms, want two 100 ms ticks between them" % (times[2] - times[0]))
     return problems
 
 
-def check_interval_start(events, out):
+def check_interval_start(result, out):
     problems = []
+    events = read_events(result)
     # The tick at 0 may or may not be told apart from the startup read; what shows is the ticks after it.
     times = [e["t"] for e in after_startup(events)]
     expect(problems, "count", len(times), 3)  # 200, 400, 600
@@ -148,18 +177,28 @@ def check_interval_start(events, out):
     return problems
 
 
-def check_interval_no_start(events, out):
+def check_interval_no_start(result, out):
     problems = []
-    times = [e["t"] for e in after_startup(events)]
+    times = [e["t"] for e in after_startup(read_events(result))]
     expect(problems, "count", len(times), 3)  # 200, 400, 600
     if times:
         expect(problems, "first after one interval", times[0] >= 170, True)
     return problems
 
 
-def check_no_interval(events, out):
-    events = after_startup(events)
+def check_no_interval(result, out):
+    events = after_startup(read_events(result))
     return [] if not events else ["unexpected reads: %r" % events]
+
+
+def judge(name, result, out):
+    """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
+    if result is None:
+        return ["no result saved"]
+    if result.get("missed"):
+        missed = result["missed"]
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
+    return SCENARIOS[name](result, out)
 
 
 SCENARIOS = {
@@ -185,15 +224,15 @@ def main():
     for name in names:
         state_home = tempfile.mkdtemp(prefix="df-pf-", dir=socket_base_dir())
         try:
-            events, out = run_qs(name, state_home)
+            result, out = run_qs(name, state_home)
         finally:
             shutil.rmtree(state_home, ignore_errors=True)
-        problems = ["no result saved"] if events is None else SCENARIOS[name](events, out)
+        problems = judge(name, result, out)
         print(("FAIL " if problems else "ok   ") + name)
         for problem in problems:
             print("     " + problem)
         if problems:
-            print("     events: " + json.dumps(events))
+            print("     result: " + json.dumps(result))
             print("     " + out.replace("\n", "\n     "))
         failed += bool(problems)
     return 1 if failed else 0
