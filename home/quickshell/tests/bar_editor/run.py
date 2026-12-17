@@ -424,20 +424,20 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     names = sys.argv[1:] or list(SCENARIOS)
     failed = 0
-    shared = tempfile.mkdtemp(prefix="df-be-cfg-", dir=socket_base_dir())
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=PARALLEL)
+    shared = tempfile.mkdtemp(prefix="df-be-cfg-", dir=socket_base_dir())
     try:
         cfg = copy_shared_config(shared)
         before = snapshot(cfg)
-        futures = {name: pool.submit(run_scenario, name, cfg) for name in names if name not in RUN_ALONE}
-        concurrent.futures.wait(futures.values())
-        for name in names:
-            if name in RUN_ALONE:
-                futures[name] = pool.submit(run_scenario, name, cfg)
-                concurrent.futures.wait([futures[name]])
+        futures = [None if name in RUN_ALONE else pool.submit(run_scenario, name, cfg) for name in names]
+        concurrent.futures.wait([f for f in futures if f])
+        for index, name in enumerate(names):
+            if futures[index] is None:
+                futures[index] = pool.submit(run_scenario, name, cfg)
+                concurrent.futures.wait([futures[index]])
         # Printed in the order given, whichever scenario ends first.
-        for name in names:
-            problems = futures[name].result()
+        for name, future in zip(names, futures):
+            problems = future.result()
             print(("FAIL " if problems else "ok   ") + name, flush=True)
             for problem in problems:
                 print("     " + problem)
