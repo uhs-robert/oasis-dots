@@ -2,6 +2,7 @@
 
 local Config = require("config") ---@class Config
 local Hypr = require("lib.hypr") ---@class HyprLib
+local WindowWait = require("lib.desktop.window_wait") ---@class WindowWait
 
 local TERM_CMD = Config.app.term_cmd
 
@@ -21,27 +22,20 @@ local BOTTOM_CLASS = "bottom-half-screen"
 local PREFILL_TIMEOUT_MS = 5000
 local PREFILL_SETTLE_MS = 300
 
---- Type text into the next window of BOTTOM_CLASS that opens, then stop listening.
+--- Type text into the next window of BOTTOM_CLASS that opens, then stop listening. Call before the launch.
 --- @param text string
 local function prefill_when_open(text)
-  local sub
-  local timeout
-  local function stop()
-    if sub then sub:remove() end
-    if timeout then timeout:set_enabled(false) end
-    sub = nil
-  end
-  sub = hl.on("window.open", function(w)
-    if not sub or not w or w.class ~= BOTTOM_CLASS then return end
-    stop()
-    local address = w.address
-    hl.timer(function()
-      hl.dispatch(hl.dsp.focus({ window = "address:" .. address }))
-      local escaped = text:gsub("'", "'\\''")
-      hl.exec_cmd("wtype -- '" .. escaped .. "'")
-    end, { timeout = PREFILL_SETTLE_MS, type = "oneshot" })
-  end)
-  timeout = hl.timer(stop, { timeout = PREFILL_TIMEOUT_MS, type = "oneshot" })
+  WindowWait.start({
+    class = BOTTOM_CLASS,
+    timeout_ms = PREFILL_TIMEOUT_MS,
+    on_window = function(window)
+      hl.timer(function()
+        hl.dispatch(hl.dsp.focus({ window = "address:" .. window.address }))
+        local escaped = text:gsub("'", "'\\''")
+        hl.exec_cmd("wtype -- '" .. escaped .. "'")
+      end, { timeout = PREFILL_SETTLE_MS, type = "oneshot" })
+    end,
+  })
 end
 
 --- Return an action that runs a command in a terminal tagged "bottom-half-screen",

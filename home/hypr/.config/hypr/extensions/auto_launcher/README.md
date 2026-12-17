@@ -40,6 +40,7 @@ The launcher matches `class` exactly against the window class Hyprland reports. 
 
 - `init.lua`: binds the picker key.
 - `launcher.lua`: the picker, `Launcher.launch` and `Launcher.write_names`, and the window rules and placement that start each app.
+  It waits for each app window through `lib/desktop/window_wait.lua`.
 - `sessions.lua`: the session registry, the shipped defaults, and sessions saved from the Settings Sessions tab (`sessions.json` in the state directory), which win over a Lua session of the same name.
 - `prompt.lua`: the non-blocking dmenu prompt.
 - `capture.lua`: turns open windows into draft session entries for the Settings Sessions tab.
