@@ -107,11 +107,24 @@ def stop(proc, grace=5):
 
 
 def run_to_end(args, env, timeout):
-    """subprocess.run for a process the registry knows; returns (exit code, stdout, stderr)."""
+    """subprocess.run for a process the registry knows; returns (exit code, stdout, stderr). One still running at the
+    timeout is killed and its output so far returned, headed by a line saying so: the cause of a qs that never finishes
+    is only in that output."""
     proc = start(args, env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        out, err = proc.communicate(timeout=timeout)
-        return proc.returncode, out, err
+        try:
+            out, err = proc.communicate(timeout=timeout)
+            return proc.returncode, out, err
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        note = "killed after %d s without exiting; its output until then:\n" % timeout
+        try:
+            # A child that inherited the pipes could hold them open past the kill.
+            out, err = proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            return proc.returncode, note + "(none: the pipes stayed open after the kill)\n", ""
+        return proc.returncode, note + out, err
     finally:
         stop(proc, grace=0)
 
