@@ -147,7 +147,7 @@ case_markdown_a_test_reads() {
 
 case_hook_edit() {
   start_case 'an agent hook'
-  echo "# x" >>.claude/hooks/guard-legacy-hyprctl.sh
+  echo "# x" >>.claude/hooks/guard-scratch-in-checkout.sh
   plan
   expect_ran reviewers owner-test-bar shellcheck
   expect_skipped ship-batch merge-prs voxcmd-click qmllint

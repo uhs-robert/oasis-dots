@@ -140,7 +140,7 @@ CASES = [
     ("home/plans/tests/test_store.py", "ruff install"),
     ("home/plans/README.md", ""),
     # hooks: the agent hooks and the tests of the reviewers and owner-test-bar; skills: ship-batch and merge-prs.
-    (".claude/hooks/guard-legacy-hyprctl.sh", " hooks"),
+    (".claude/hooks/guard-scratch-in-checkout.sh", " hooks"),
     ("home/claude/.claude/skills/orchestrator/reviewers.json", " hooks"),
     (".claude/skills/owner-test-bar/owner-test-bar.sh", " hooks"),
     (".claude/skills/ship-batch/tests/run.sh", " skills"),
