@@ -56,7 +56,24 @@ Singleton {
     readonly property bool write_pending: store.dirty || store.writing
 
     // The store may have finished loading before its change handler was connected.
-    Component.onCompleted: if (store.loaded_once) root.adopt_loaded()
+    Component.onCompleted: if (store.loaded_once) {
+        root.adopt_loaded();
+        root.state_ready = true;
+    }
+
+    // Whether the layout state has been read once, so a monitor's bar position is the owner's and not the default's.
+    // It follows the store's `loaded_once`, which every outcome sets (a missing, empty or corrupt file too), not the
+    // `loaded` signal, which an unusable file never emits. The store sets it before it adopts and emits, so the flag
+    // waits one turn of the event loop for adopt_loaded to run.
+    property bool state_ready: false
+
+    Connections {
+        target: store
+
+        function onLoaded_onceChanged() {
+            if (store.loaded_once) Qt.callLater(() => root.state_ready = true);
+        }
+    }
 
     // A load is the first read or an edit from outside; our own writes never come back as one.
     function adopt_loaded() {
