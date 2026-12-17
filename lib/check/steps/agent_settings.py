@@ -9,7 +9,9 @@ the script to be a repository file:
   ~/.claude/<path>                 -> home/claude/.claude/<path>  (the stow package `claude`)
   "$CLAUDE_PROJECT_DIR"/<path>     -> <path> from the repository root
 
-A script run directly must be executable; one run through `bash` or `sh` need only exist. Any other form fails, so a
+A path that climbs out of the folder its prefix maps to (`..`, a doubled slash) is not a form it knows. A file in which no
+hook command is found fails, as does home/claude/.claude/settings.json without a statusLine command: a renamed `hooks`
+key would otherwise leave nothing to check. A script run directly must be executable; one run through `bash` or `sh` need only exist. Any other form fails, so a
 new form is never skipped silently. The permissions allow list is not read.
 
   python3 -B lib/check/steps/agent_settings.py [repository root]
@@ -27,6 +29,8 @@ SETTINGS_FILES = (
     ".claude/settings.json",
     "home/codex/.codex/hooks.json",
 )
+# The one file that sets a status line.
+STATUS_LINE_FILES = ("home/claude/.claude/settings.json",)
 INTERPRETERS = ("bash", "sh")
 # Not in this repository: a symlink to bin/keeptabs-hook of the keeptabs project, which has its own repository.
 EXTERNAL = {"~/.local/bin/keeptabs-hook": "installed from the keeptabs repository, not shipped here"}
@@ -46,10 +50,17 @@ def commands_in(node, where):
 
 
 def repo_path(token):
-    """The repository-relative path a script token names, or None for a form that is not understood."""
-    for prefix, base in (("~/.claude/", "home/claude/.claude/"), ("$CLAUDE_PROJECT_DIR/", "")):
-        if token.startswith(prefix) and len(token) > len(prefix):
-            return base + token[len(prefix):]
+    """The repository-relative path a script token names, or None for a form that is not understood. A path that is
+    absolute after the prefix (a doubled slash) or climbs out of the folder the prefix maps to is not understood either,
+    since joining it to the root would pass a file outside the repository."""
+    for prefix, base in (("~/.claude/", "home/claude/.claude"), ("$CLAUDE_PROJECT_DIR/", "")):
+        rest = token[len(prefix):]
+        if not token.startswith(prefix) or not rest or rest.startswith("/"):
+            continue
+        rel = os.path.normpath(os.path.join(base, rest))
+        if rel == ".." or rel.startswith("../") or (base and not rel.startswith(base + "/")):
+            continue
+        return rel
     return None
 
 
@@ -93,9 +104,14 @@ def check(root):
         if not isinstance(data, dict):
             failures.append(f"{rel}: not a JSON object")
             continue
-        found = list(commands_in(data.get("hooks", {}), "hooks"))
-        found += list(commands_in(data.get("statusLine", {}), "statusLine"))
-        for where, command in found:
+        hooks = list(commands_in(data.get("hooks", {}), "hooks"))
+        status_line = list(commands_in(data.get("statusLine", {}), "statusLine"))
+        # A file with nothing registered would pass untouched, so a `hooks` key that is gone or renamed fails.
+        if not hooks:
+            failures.append(f"{rel}: no hook command found (is the `hooks` key gone or renamed?)")
+        if rel in STATUS_LINE_FILES and not status_line:
+            failures.append(f"{rel}: no statusLine command found")
+        for where, command in hooks + status_line:
             reason = problem_with(root, command)
             if reason:
                 failures.append(f"{rel}: {where}: {reason}")
