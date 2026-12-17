@@ -81,15 +81,14 @@ function follow(state, name, data) {
     }
 }
 
-// The workspaces the owner is looking at: the focused monitor's workspace, and the special one open on that monitor.
-// Only the focused monitor counts, since a workspace on the other monitor is out of sight until the focus goes there.
-// The fallbacks are what Quickshell's models say, for the time before the first event.
+// The workspaces the owner is looking at: the focused monitor's workspace, or, while a special workspace is open there,
+// only that special one. The normal workspace under it is shown as not focused, so a bell from its windows stays marked
+// until the special closes. Only the focused monitor counts, since a workspace on the other monitor is out of sight
+// until the focus goes there. The fallback is what Quickshell's model says, for the time before the first event.
 function focus_keys(state, open_special, model_workspace) {
-    const keys = [];
+    if (open_special) return [open_special];
     const workspace = state.focused_workspace !== "" ? state.focused_workspace : model_workspace || "";
-    if (workspace !== "") keys.push(workspace);
-    if (open_special) keys.push(open_special);
-    return keys;
+    return workspace !== "" ? [workspace] : [];
 }
 
 // The marks that are already looked at: a mark of the focused window, or of any window on a focused workspace.
