@@ -62,7 +62,7 @@ A scope is a folder, and a change reaches the steps of the scopes its path falls
 | `quickshell` | `home/quickshell`, `system/etc/greetd/quickshell`, the `qml*` check modules | qmllint, the qml-* checks, lock-skins, style-exports, shaders, time-format, the node and headless-qs tests, the input vectors |
 | `voxclick`, `voxphrases`, `voxduck`, `voxrest`, `voxrust` | `home/voxcmd`, `home/voxtype` | see Voxcmd scopes below |
 | `install` | `install.sh`, `lib/install`, `lib/common`, `packages/{snapper,devtools}.ini`, `home/calendar`, `home/agents`, `home/plans`, `home/lazygit`, `home/xdg-desktop-portal` | the install tests, calendar-sync-syntax, agent-run, agent-shims, plans |
-| `hooks` | the agent hooks, and the `owner-test-bar`, `orchestrator`, `orchestrator-handoff` and `orchestrator-status` skills | the hook tests, owner-test-bar, reviewers (about a minute) |
+| `hooks` | the agent hooks, and the `owner-test-bar`, `orchestrator`, `orchestrator-handoff` and `orchestrator-status` skills | the hook tests, owner-test-bar, fleet, orchestrator, reviewers (about a minute) |
 | `skills` | the `ship-batch` and `merge-prs` skills | their suites (5 to 11 minutes) |
 | `checkscope` | `lib/check`, the `lib/docs` generators | check-scope, check-cache |
 | `ruff` | every `*.py` (any folder), `ruff.toml` | ruff |
@@ -80,8 +80,9 @@ Tests are found by naming convention, so a new test file needs no entry in `STEP
 - `home/agents/tests/*.sh`: `bash`, scope `install`.
 - `home/xdg-desktop-portal/tests/*.sh`, `home/lazygit/tests/*.sh`: `bash`, scope `install`; the lazygit tests need `nvim`.
 - `.claude/hooks/tests/*.sh` and `home/claude/.claude/hooks/tests/*.sh`: `hook-<name>`, scope `hooks`.
+- `.claude/skills/*/tests/run.sh` and `home/claude/.claude/skills/*/tests/run.sh` (`skill_tests()`): named after the skill's folder, `bash`. The scope is the one `PATH_SCOPES` gives the test's own path (`skills` for ship-batch and merge-prs, `hooks` for the rest), and `test_scopes.py` fails a skill test whose path reaches none. The tools a skill's test needs are in `SKILL_TEST_NEEDS`.
 
-Everything else (the voxcmd suites, the lint steps, the skill tests) is listed in `STEPS` by hand.
+Everything else (the voxcmd suites, the lint steps, the skill scripts that are not a `tests/run.sh`) is listed in `STEPS` by hand.
 
 ## Steps
 
@@ -129,10 +130,9 @@ The "needs" tools are optional unless stated. Each step's command and scope is i
 - `agent-shims`: `home/agents/tests/agent_shims.sh` runs `agent-shims` against stub agents: a shim only for an agent on `PATH`, removed once the agent is gone, shims and dead links never counted as installs, and `--remove` clears the folder.
 - `plans`: the unittest suite of the `plans` CLI (`home/plans/tests/`): the front matter subset, every lint rule, `ls`, `next`, `waiting` and `questions`, the board server (`test_server.py` for its reads, the watcher and shutdown, `test_server_writes.py` for its writes and conflicts), each command end to end on temp git repos with a stub `gh`, the issue check of `next` (`test_issues.py`: the ranking rule, the cache and each `gh` failure), and the safe write path (a stale read exits 3 and leaves the file as it was, writes to different keys from one read all land, forked writers racing on one doc leave one complete write, a crash after the temp file is written leaves the doc and no temp file). Needs git.
 - `hook-<test>`: one step per `.claude/hooks/tests/*.sh` and `home/claude/.claude/hooks/tests/*.sh` (found by name; see Scopes), each the test of the hook of that name. Each needs jq, plus tmux and flock where its file names them.
-- `owner-test-bar`: the owner-test-bar skill's `tests/run.sh`, when it changes. Needs jq.
-- `ship-batch`, `merge-prs`: those skills' `tests/run.sh`, when either changes.
+- `owner-test-bar`, `fleet`, `orchestrator`, `ship-batch`, `merge-prs`: each skill's `tests/run.sh` (found by name; see Scopes), when its skill changes. owner-test-bar needs jq, `orchestrator` jq and git (the registry resolver), `fleet` jq, git and flock (its launch and watch scripts against stub tmux, plans and gh).
 - `rebase-branch`: `.claude/skills/ship-batch/tests/rebase_branch.sh`, the ship-batch rebase helper against a temp origin.
-- `reviewers`: the orchestrator skill's `tests/run.sh` (registry resolver), when `reviewers.json`, `reviewers.sh` or its tests change.
+- `reviewers`: the orchestrator skill's `tests/local.sh`, when `reviewers.json`, `reviewers.sh` or its tests change.
 - `frame-lone-flush`: `home/hypr/tests/frame_lone_flush.lua` runs `config/general/frame.lua` against a stubbed `hl` and checks the lone-window flush opt-out (when it starts and ends) and the workspace animation swap, plus the exit watch's starts and `gone` calls. Needs lua.
 - `frame-exit-watch`: `home/hypr/tests/frame-exit-watch.sh` runs the helper command `frame.lua` starts for a Quickshell pid (`frame_exit_cmd.lua` prints it) against real processes, a stub `hyprctl` and a short `sleep` stub: a killed pid, a pid that ended before the helper started, two helpers for one pid, a missing `waitpid` or `flock`, and the instance the call goes to. Takes about 2 s. Needs lua, flock and waitpid.
 - `bind-action`: `home/hypr/tests/bind_action.lua` runs `keymaps/global/tools.lua` (which loads `lib/act/defs/tools.lua`) against a stubbed `hl`: the 14 tool actions get the keys, labels and `submap_universal` flags written out in the test with no warning, perform the command written out in the test through `Ipc`/`Cmd` argv, and their binds can be unbound. Needs lua.
