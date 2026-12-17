@@ -10,6 +10,70 @@ die() {
   exit 1
 }
 
+print_help() {
+  echo "$usage"
+  cat <<'EOF'
+
+Checks every PR, merges them in the order given, then cleans up. Stops at the first failure. PRs must come from this
+repository and be based on the default branch: stacked and fork PRs are refused before anything merges.
+
+Options
+  --method M          Force rebase, squash or merge. Default: the first of those the repo allows.
+  --check             Run only the review gate and exit 0 when every PR passes. Takes no lock and never runs the
+                      pre-merge step. Cannot be combined with --method, --keep-branch or --no-siblings.
+  --wait-review       Wait for a running or not yet started review instead of stopping, and ask once more after a
+                      failed one.
+  --request-review    With --wait-review: comment the reviewer's request when a later change needs its own review.
+  --skip-review-gate  Ignore the reviewers' states. Unresolved threads still block.
+  --keep-branch       Keep the remote branch and skip local and sibling cleanup.
+  --no-siblings       Keep sibling branches on origin.
+
+Review gate
+  A PR is blocked by an unresolved review thread, or by a gating reviewer that is running or failed. Which reviewers
+  gate comes from orchestrator/reviewers.sh: "never" is skipped, "always" is waited for, and "auto" counts only when
+  the reviewer is installed on the repo.
+  - A reviewer that has not started blocks only while the PR is fresh (MERGE_PRS_REVIEW_START). After that it is a note.
+  - A reviewer that hit a usage or rate limit is unavailable: a note, not a block.
+  - Codex is read from its summary comment. A summary that names no commit reviewed nothing.
+  - CodeRabbit is read from its check run on the head. With no posted review, a clean pass counts once
+    MERGE_PRS_SETTLE has passed and its summary names the head.
+  - A Codex review of an older commit still counts when the later commits change at most 20 lines, all in files it
+    covered. Rebases and generated paths do not count as changes. Otherwise get a new review
+    (--wait-review --request-review) or a waiver (--skip-review-gate).
+
+Conflicts and stale heads
+  - squash, merge: the base is merged into the head and pushed without force.
+  - rebase: a conflicting PR is rebased and force-pushed with a lease only when that drops a generated-only commit the
+    pre-merge step rebuilds.
+  - Any other conflict stops the run, to be resolved by hand.
+
+Cleanup
+  - Clean worktrees and local branches of merged PRs are removed, and the main checkout is pulled when it is on the
+    default branch with no tracked changes. Dirty worktrees and branches with extra commits are kept with a warning.
+  - Siblings (other attempts at the same branch, such as x-final, x-pr2 and x-retry2 for x) are deleted on origin only
+    when the default branch already has all their content. One with an open PR, a dirty worktree or newer commits
+    stays, and a "kept sibling" line gives the reason.
+  - A PR that is already merged counts as done and is still cleaned up. A closed PR stops the run.
+
+Files a repo can commit
+  .claude/merge-prs-refuse   Names the repo's own merge tool. merge-prs.sh then refuses to merge there by itself.
+                             --check still runs.
+  .claude/generated-paths    Path prefixes of generated files, one per line, # for comments. The gate ignores them.
+  .claude/pre-merge          Executable, run before each merge in a temporary worktree at an up-to-date PR head, with
+                             MERGE_PRS_PR, MERGE_PRS_BRANCH, MERGE_PRS_BASE and MERGE_PRS_REPO_ROOT set. A commit it
+                             makes is pushed and merged. A non-zero exit stops the run.
+
+Environment (seconds)
+  MERGE_PRS_REVIEW_START    300    how long a review that has not started still blocks
+  MERGE_PRS_SETTLE          180    wait after a CodeRabbit check that posts no review
+  MERGE_PRS_REVIEW_WAIT     1200   --wait-review limit per reviewer
+  MERGE_PRS_REVIEW_POLL     20     --wait-review poll interval
+  MERGE_PRS_WAIT_HEARTBEAT  60     --wait-review progress line interval
+  MERGE_PRS_WAIT            600    limit for a queued merge
+  MERGE_PRS_LOCK_WAIT       900    wait for another merge run in this repo (merge-prs.lock in the git common dir)
+EOF
+}
+
 # Runs gh, retrying a failed call up to 3 times. Only for calls that only read: a retried write can apply twice (a
 # graphql mutation stays on plain gh). Each try is buffered and its stdout printed only on success, so a --paginate call
 # that fails on page 2 does not print page 1 again on the retry. After the last failed try, that try's stderr is printed
@@ -77,7 +141,7 @@ while (($#)); do
     shift
     ;;
   -h | --help)
-    echo "$usage"
+    print_help
     exit 0
     ;;
   -*) die "$usage" ;;

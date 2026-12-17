@@ -1,0 +1,81 @@
+---
+name: work-report
+description: Write a client-facing report of finished development work, from GitHub pull requests or from the commits of a session or timeframe. Use when the user asks for a session, activity, commit or PR report, including a report for only part of a PR's work (e.g. "just today's work").
+argument-hint: "[<pr-number-or-url>... | <timeframe>] [description] [--split <date>[,<date>...]] [--since <date>] [--until <date>]"
+arguments:
+  - args
+---
+
+# Work Report
+
+Argument string (optional): `$args`.
+
+A report tells someone who wasn't there what work was done and why it mattered, in the order it happened. People read it to bill, plan or review the work, so it explains problems and outcomes, not just file changes.
+
+## Pick the source
+
+- **PRs**, when `$args` or the user names any (number, `#123` or URL): one report file per PR.
+- **Commits**, otherwise: use the timeframe given, in any form git accepts ("today", "3 days ago", "2026-10-20"). With none, start at the modification time of the newest `session-report*.md` (`stat -c %y`), or 24 hours ago if there is none.
+
+## Gather the record
+
+For PRs:
+
+- Commits: `gh pr view <pr> --json commits --jq '.commits[] | "\(.authoredDate) \(.oid[0:7]) \(.messageHeadline)\n\(.messageBody)\n"'`.
+- Diff: `gh pr diff <pr>`, or `git diff --stat <from>..<to>` in a local clone.
+- Related work outside the PR: `git log --all --grep '#<pr>' --grep '#<issue>'`. Include it with short SHAs, marked as going straight to the base branch.
+
+For a timeframe:
+
+- Commits: `git log --all --author="$(git config user.name)" --since="<timeframe minus a margin>" --reverse --format='%aI %h %D%n%s%n%b'`, then keep those whose authored date falls in the timeframe. Drop duplicates of one change on several branches (`git patch-id` confirms). Note the branch when it helps.
+- Uncommitted work (`git status --short`, `git diff --stat`): mention it only if it's substantial, and label it as uncommitted.
+
+For both:
+
+- Go by **authored** date, never committed date. A rebase or merge resets the committed date, so old work looks new.
+- Read the commit bodies, because they carry the why. Then check every claim against the final diff: messages, PR bodies and review comments can describe code that was later replaced. Describe a replaced approach only as the requirement the final code meets.
+- Line counts (`git diff --shortstat <from>..<to>`, `git show --shortstat <sha>`) cover source only. Leave out paths listed in `.claude/generated-paths`, minified output and build commits.
+- If the work happened in this conversation, include what left no commit: checks against live systems, configuration changes outside the repo, merges and deploys.
+
+## Splitting by date
+
+When the user asks for part of the work, or passes `--split`, `--since` or `--until`, partition the commits by authored date. A split date starts the later period. Write one report per period, each with its own title, impact and line counts, and never refer to the other period ("initial", "previously").
+
+## Output
+
+- Timeframe: `session-report-<start date>.md` at the repo root.
+- PR: `pr-report-<pr>.md`, or `pr-report-<pr>-1-<label>.md`, `pr-report-<pr>-2-<label>.md` for a split. Save it at the repo root when `origin` is the PR's repo, otherwise under `~/Documents/Notes/work/` (create it if missing).
+- Overwrite an existing file of that name. If `git check-ignore` shows the file isn't ignored, tell the user.
+
+```
+[Title: Area or Theme: What This Work Achieved]
+
+## [Section named after the work, e.g. "Recall Check Using the Right Data Source"]
+
+[The problem found and why it mattered, when the bullets don't make it obvious.]
+
+- [What was done, naming the concrete file, view, field, endpoint or setting]
+
+## Impact
+
+[What users or the team can do now that they couldn't before, and what risk is gone. Then lines added and removed across N files. Then anything the work depends on outside the repo.]
+```
+
+Use `-` for bullets, a blank line after each heading, and no `#` on the title, so it pastes cleanly into a document or spreadsheet cell.
+
+## Grouping
+
+- Group commits by the problem they solve, not by type: "Reviewer Race Conditions Found in Testing", not "Bug Fixes".
+- Order sections by when the work started, and bullets by time within a section.
+- Fold fix-ups, renames and review follow-ups into the work they adjust. Unrelated work streams get their own sections.
+
+## Writing
+
+- The report is client facing and used for billing. Keep it neutral and professional, in the first person, as the person who did the work. Never mention who directed it ("the owner said", "as requested").
+- Start bullets with a past-tense verb ("Added", "Moved") and keep each to one or two lines.
+- State the concrete problem and its mechanism: "The SMS view only matches reviewed records, so the check could never see a pickup", not "the check didn't work properly".
+- Name what a reader would search for: file paths, view and field keys, config names, PR numbers.
+- Give a new code file's size in lines, and a new asset's size in bytes with any format change.
+- Say how something was found when that was real work: "I checked every view against the live schema".
+- Don't praise or criticize the work ("overengineered", "mistake", "broken by us"). State a change of direction as the requirement it met: "Rebuilt the modal on Knack's own markup so Knack's stylesheet styles it".
+- If an estimate of human time is asked for, use the `time-estimates` skill.

@@ -94,8 +94,6 @@ structural cooperation), see [naming.md](naming.md).
 
 ### Comments (use when code can't carry the information)
 
-Write each comment sentence by the `plain-writing` skill.
-
 **Add a comment when:**
 - A reader might wonder *why* the code is written this way
 - A decision was made to *not* do something obvious — the absence needs explaining
@@ -120,8 +118,6 @@ statement. Reference specific identifiers in comments where possible — this ma
 the relationship between comment and code explicit and harder to accidentally break.
 
 ### Folder READMEs
-
-Write each README sentence by the `plain-writing` skill.
 
 - **Keep maps true.** When the diff adds, renames or removes a file and the
   nearest README's code map covers that folder, update the map. Keep each map
