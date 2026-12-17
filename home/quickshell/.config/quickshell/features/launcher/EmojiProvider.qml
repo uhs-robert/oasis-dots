@@ -95,7 +95,7 @@ PickerProvider {
         if (load_proc.running || root.reason(set) !== "") return;
         root.loading_set = set;
         const charsets = (root.set_fonts[set] || []).map(f => "; printf '\\036'; fc-list -f '%{charset}\\n' '" + f.pattern + "'").join("");
-        load_proc.command = ["sh", "-c", "cat " + root.data_dir + "/" + root.globs[set] + charsets];
+        load_proc.command = ["sh", "-c", "cat \"$1\"/" + root.globs[set] + charsets, "sh", root.data_dir];
         load_proc.running = true;
     }
 
