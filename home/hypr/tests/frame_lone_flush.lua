@@ -8,10 +8,10 @@ local windows, active, handlers = {}, nil, {}
 local window_reads = 0
 local rule_log, animation, config_calls = {}, nil, {}
 local gaps_out = 6
--- The owner's own values for every other key get_config is asked for, and the layers Hyprland reports.
+-- The owner's own values for every other key get_config is asked for.
 local owner = {}
-local layers = { { mapped = true, namespace = "quickshell-frame" } }
-local timer_fn, watchdog_on = nil, false
+-- Commands handed to hl.exec_cmd: each is a helper that waits for a Quickshell pid to end.
+local exec_log = {}
 -- One-shot timers waiting to run, and how often a rule was re-enabled (what makes Hyprland re-apply window rules).
 local oneshots, reapplied = {}, 0
 
@@ -44,15 +44,6 @@ _G.hl = {
 		end
 		return 0
 	end,
-	get_layers = function(filter)
-		local found = {}
-		for _, layer in ipairs(layers) do
-			if filter == nil or filter.namespace == layer.namespace then
-				table.insert(found, layer)
-			end
-		end
-		return found
-	end,
 	workspace_rule = function(spec)
 		return new_rule("workspace", spec)
 	end,
@@ -67,16 +58,12 @@ _G.hl = {
 		animation = spec
 	end,
 	timer = function(fn, opts)
-		if opts and opts.type == "oneshot" then
-			table.insert(oneshots, fn)
-			return {}
-		end
-		timer_fn = fn
-		return {
-			set_enabled = function(_, on)
-				watchdog_on = on
-			end,
-		}
+		assert(opts and opts.type == "oneshot", "frame.lua starts no repeat timer")
+		table.insert(oneshots, fn)
+		return {}
+	end,
+	exec_cmd = function(command)
+		table.insert(exec_log, command)
 	end,
 	on = function(event, fn)
 		handlers[event] = handlers[event] or {}
@@ -405,96 +392,68 @@ _G.ScreenFrame.set("round", 12, 2, "rgba(33ccffee)", "rgba(595959aa)", true)
 check("six arguments: frame on", last_config().general.border_size == 2 and flush_workspace_rule_enabled() == true)
 _G.ScreenFrame.clear()
 
--- The watchdog: with the frame off it waits on Quickshell's process, not on any layer (Quickshell can run with none).
--- alive_pids maps a pid to its /proc stat line.
-local alive_pids = {}
-local function quickshell_stat(pid, comm, state)
-	return pid .. " (" .. (comm or "qs") .. ") " .. (state or "S") .. " 1 1"
+-- The exit watch: every set carries Quickshell's pid, with the frame on or off, and starts a helper for its pid (flock ends the extras). The
+-- helper's end calls ScreenFrame.gone(pid), which restores only for the pid whose look is in force.
+local function set_with(pid, frame)
+	_G.ScreenFrame.set("round", 12, 2, "rgba(33ccffee)", "rgba(595959aa)", true, frame, pid)
 end
-local real_open = io.open
-io.open = function(path, mode)
-	-- The comm file answers too, so a check that trusts it alone is exercised.
-	local comm_pid = tostring(path):match("^/proc/(%d+)/comm$")
-	if comm_pid then
-		return alive_pids[tonumber(comm_pid)] and { read = function() end, close = function() end } or nil
-	end
-	local pid = tostring(path):match("^/proc/(%d+)/stat$")
-	if pid then
-		local line = alive_pids[tonumber(pid)]
-		return line and {
-			read = function()
-				return line
-			end,
-			close = function() end,
-		} or nil
-	end
-	return real_open(path, mode)
+local function helpers()
+	return #exec_log
 end
-local function tick(times)
-	for _ = 1, times do
-		timer_fn()
-	end
+local function pid_of(command)
+	return tonumber(command:match("waitpid %-e (%d+)"))
 end
-local function set_off(pid)
-	_G.ScreenFrame.set("round", 12, 2, "rgba(33ccffee)", "rgba(595959aa)", true, false, pid)
-end
-alive_pids[4242] = quickshell_stat(4242)
-layers = {}
-set_off(4242)
-check("watchdog: armed with the frame off", watchdog_on == true)
-tick(6)
+
+exec_log = {}
+set_with(4242, false)
+check("watch: a helper starts for the pid", helpers() == 1 and pid_of(exec_log[1]) == 4242)
 check(
-	"watchdog: live pid with no layers keeps the corner",
-	last_config().decoration.rounding == 6 and watchdog_on == true
+	"watch: the helper locks the pid's /proc entry, so a repeat ends at once",
+	exec_log[1]:find("flock -n /proc/4242 waitpid -e 4242", 1, true) ~= nil
 )
-alive_pids[4242] = nil
-tick(3)
-check("watchdog: dead pid restores the owner's values", owner_restored() and watchdog_on == false)
+_G.ScreenFrame.gone(4242)
+check("watch: gone restores the owner's values", owner_restored())
 
--- A restart brings a new pid, which re-arms the watch; the old one no longer matters.
-alive_pids[4242], alive_pids[5151] = quickshell_stat(4242), quickshell_stat(5151)
-set_off(4242)
-alive_pids[4242] = nil
-set_off(5151)
-tick(6)
-check("watchdog: a new pid takes over from the old one", last_config().decoration.rounding == 6)
-alive_pids[5151] = nil
-tick(3)
-check("watchdog: the new pid dying restores", owner_restored())
-
--- A missing or invalid pid restores rather than leaving the corner stuck.
-set_off(nil)
-tick(3)
-check("watchdog: no pid restores", owner_restored())
-set_off("junk")
-tick(3)
-check("watchdog: an invalid pid restores", owner_restored())
-
--- A pid that is alive but is not Quickshell (reused) or is a zombie counts as gone.
-alive_pids[4242] = quickshell_stat(4242, "firefox")
-set_off(4242)
-tick(3)
-check("watchdog: a reused pid restores", owner_restored())
-alive_pids[4242] = quickshell_stat(4242, "qs", "Z")
-set_off(4242)
-tick(3)
-check("watchdog: a zombie restores", owner_restored())
-alive_pids[4242] = quickshell_stat(4242, "quickshell")
-set_off(4242)
-tick(6)
-check("watchdog: a live quickshell keeps the corner", last_config().decoration.rounding == 6)
+-- clear, then the helper's gone: nothing is left to restore.
+exec_log = {}
+set_with(5151, true)
 _G.ScreenFrame.clear()
+set_with(5151, true)
+_G.ScreenFrame.clear()
+local configs_before = #config_calls
+_G.ScreenFrame.gone(5151)
+check("watch: gone after clear changes nothing", #config_calls == configs_before and owner_restored())
 
--- Frame on after off: the pid is dropped and the frame's layer decides, whatever the old pid does.
-alive_pids[4242] = quickshell_stat(4242)
-set_off(4242)
-layers = { { mapped = true, namespace = "quickshell" } }
-_G.ScreenFrame.set("round", 12, 2, "rgba(33ccffee)", "rgba(595959aa)", true, true)
-tick(3)
-check("watchdog: frame on after off needs the frame's layer, not the old pid", owner_restored())
-layers = { { mapped = true, namespace = "quickshell-frame" } }
-alive_pids[4242] = nil
-io.open = real_open
+-- A new Quickshell sets during the grace of the old one: the old helper's late gone must not undo the new look.
+exec_log = {}
+set_with(6001, false)
+set_with(6002, false)
+check("watch: a new pid starts its own helper", helpers() == 2 and pid_of(exec_log[2]) == 6002)
+_G.ScreenFrame.gone(6001)
+check("watch: the old pid's late gone leaves the new look", last_config().decoration.rounding == 6)
+_G.ScreenFrame.gone(6002)
+check("watch: the new pid's gone restores", owner_restored())
+
+-- A new Quickshell that cleared and set with a different pid, frame on after off.
+exec_log = {}
+set_with(7001, false)
+set_with(7002, true)
+_G.ScreenFrame.gone(7001)
+check("watch: frame on after off follows the new pid", last_config().general.border_size == 2)
+_G.ScreenFrame.gone(7002)
+check("watch: frame on, its pid gone restores", owner_restored())
+
+-- No pid (an older Quickshell), a junk pid and a fractional one start nothing and watch nothing.
+exec_log = {}
+set_with(nil, true)
+set_with("junk", true)
+set_with(12.5, true)
+set_with(0, true)
+check("watch: no usable pid starts no helper", helpers() == 0)
+_G.ScreenFrame.gone(nil)
+_G.ScreenFrame.gone("junk")
+check("watch: gone with no pid restores nothing", last_config().general.border_size == 2)
+_G.ScreenFrame.clear()
 
 -- Mixed monitors: Quickshell names the monitors that draw the frame (a 9th argument), and only those get its look.
 _G.ScreenFrame.clear()
