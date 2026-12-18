@@ -33,11 +33,11 @@ Plain paragraphs, in this order, skipping any that have nothing to say:
 ## Example
 
 ```
-fix(quickshell): show keyd's remaps in Settings, drop the Caps Lock toggle
+fix(auth): clear the session cookie on logout
 
-Settings > Keyboard's "Caps Lock as Escape" set an XKB option, but keyd (always installed) remaps Caps Lock below Hyprland, so the toggle did nothing either way, and keyd's own remaps appeared nowhere.
+Logging out deleted the server-side session but left the `sid` cookie, and the next request recreated a session from it, so a shared browser stayed signed in.
 
-The toggle and `caps_escape` are removed. The Keyboard section now reads `/etc/keyd/default.conf` and shows each `[main]` remap as a read-only row. Enter on Tab lists the keys of the vim layer. Rows hide when keyd is not running.
+The logout handler now expires the cookie in its response, and a request that arrives with a cookie for a deleted session starts a fresh anonymous session. Both cases have tests.
 
 Closes #610
 ```

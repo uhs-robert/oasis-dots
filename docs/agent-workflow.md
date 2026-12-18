@@ -11,7 +11,18 @@ The agent workflow is how Claude sessions plan, build, review and merge work in 
 - The interview skill turns a loose request into a plan that the owner approves.
 - The orchestrator-handoff skill moves the orchestrator role to a fresh session.
 - The ship-batch skill is the only way to merge a PR.
-- Three hooks watch the sessions: `context-budget.sh` warns an orchestrator about its context size, and `guard-git-stash.sh` blocks `git stash` for subagents. `name-tmux-window.sh` names the tmux window after the session at start and restores automatic naming at end.
+- The hooks that `home/claude/.claude/settings.json` registers are the list; each script's header says more. Under `home/claude/.claude/hooks/`:
+  - `context-budget.sh` warns an orchestrator when its context nears the budget.
+  - `guard-git-stash.sh` blocks `git stash` for subagents.
+  - `guard-masked-checks.sh` refuses commits with conflict markers staged, check runs piped into a filter that hides their exit code, synthetic CPU load and process kills by name.
+  - `check-committed-markers.sh` reports conflict markers in the commits a command just made.
+  - `guard-wait-loops.sh` refuses a `while` or `until` loop that polls with `pgrep -f` on a literal pattern.
+  - `guard-tmux-socket.sh` blocks a bare `tmux kill-server`, which would close the owner's sessions.
+  - `guard-gh-thread-mutations.sh` steers hand-written GraphQL review-thread replies and resolves to `resolve-thread.sh`.
+  - `remind-global-neutral.sh` reminds an agent editing a shared agent definition that every line must hold in any repo.
+  - `name-tmux-window.sh` names the tmux window after the session at start and restores automatic naming at end.
+  - `plans-reclaim.sh` points a resumed or cleared session's plan docs at its new pid or id.
+  - `clear-context-tag.sh` removes the session's context tag from its tmux pane at session end.
 
 ## The life of a piece
 
@@ -58,7 +69,7 @@ A piece moves only when the receiver acknowledges it, so a lost message leaves t
 
 ## The board
 
-Start it with `systemctl --user enable --now plans-serve` and open http://127.0.0.1:8765. It shows a column per status and a lane per repo. The cards come from the plan docs, so the board and the CLI never disagree. The board edits only status, owner and rank, through the same write path as `plans set`. Keys and limits are in the `plans` README.
+Start it with `systemctl --user enable --now plans-serve` and open http://127.0.0.1:8765. It shows a column per status and a lane per repo. The cards come from the plan docs, so the board and the CLI never disagree. The board edits `status`, `owner_session` and `rank` (by dragging a card), toggles task checkboxes and replaces the content of a `## ` section, all through the same write path as `plans set`. Keys and limits are in the `plans` README.
 
 ## Decisions
 
@@ -88,8 +99,5 @@ These choices from the design stay in force:
 | Interview skill | `home/claude/.claude/skills/interview/` | its `SKILL.md` |
 | Merging | `.claude/skills/ship-batch/` | its `SKILL.md`; the Merging section of [`AGENTS.md`](../AGENTS.md) |
 | Agent settings wiring | `home/claude/.claude/settings.json`, `.claude/settings.json`, `home/codex/.codex/hooks.json`, check `lib/check/steps/agent_settings.py` | the header comment; [`lib/check/README.md`](../lib/check/README.md) |
-| Context budget hook | `home/claude/.claude/hooks/context-budget.sh` | the header comment |
-| Git stash hook | `home/claude/.claude/hooks/guard-git-stash.sh` | the header comment |
-| Conflict marker hooks | `home/claude/.claude/hooks/guard-masked-checks.sh` before a command, `check-committed-markers.sh` after it, test `hooks/tests/guard-masked-checks.sh` | the header comments |
-| Tmux window name hook | `home/claude/.claude/hooks/name-tmux-window.sh`, test `hooks/tests/name-tmux-window.sh` | the header comment |
+| Agent hooks | `home/claude/.claude/hooks/*.sh` | the header comments. Each hook's test lives in `home/claude/.claude/hooks/tests/`, named after the hook (`check-committed-markers.sh` and `clear-context-tag.sh` have none) |
 | Plan doc layout | `.gitignore` | the Docs section of [`AGENTS.md`](../AGENTS.md) |
