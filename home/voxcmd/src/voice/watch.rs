@@ -498,10 +498,11 @@ mod tests {
 
     /// Spawns a detector that waits for `$0/go` before running `script` (`$0` is the gate directory), so the test reads
     /// the group id while the detector is sure to be running; an `exit` in the script would otherwise let it be reaped
-    /// and unlisted first. The directory must outlive the shell's last look for the file, so the caller holds it.
+    /// and unlisted first. The directory must outlive the shell's last look for the file, so the caller holds it. The
+    /// loops give up once it is gone, so a failed test leaves no shell polling for a file that cannot appear.
     fn detector_of(script: &str) -> (Detector, libc::pid_t, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
-        let gated = format!("while [ ! -e \"$0/go\" ]; do sleep 0.01; done; {script}");
+        let gated = format!("while [ -d \"$0\" ] && [ ! -e \"$0/go\" ]; do sleep 0.01; done; {script}");
         let mut command = Command::new("sh");
         command.arg("-c").arg(&gated).arg(dir.path());
         let detector = Detector::spawn(&mut command, &dir.path().join("discard"), None).unwrap();
@@ -525,7 +526,7 @@ mod tests {
     #[test]
     fn a_detector_s_group_stays_listed_while_a_child_of_it_runs() {
         // The child holds on a second gate, so the leader's exit and the child's end are each ordered by the test.
-        let script = "(while [ ! -e \"$0/child_go\" ]; do sleep 0.01; done) & exit 4";
+        let script = "(while [ -d \"$0\" ] && [ ! -e \"$0/child_go\" ]; do sleep 0.01; done) & exit 4";
         let (detector, group, dir) = detector_of(script);
         release(&dir, "go");
         let reaped = (0..500).any(|_| {
