@@ -25,7 +25,10 @@ source "$checkout_root/.claude/skills/shadow/shadow.sh"
 set +e +o pipefail
 
 # The real shadow_pids reads every /proc/*/environ; the sessions in the .sid files are what teardown must stop here.
-shadow_pids() { :; }
+# A stray is a sleep a test registers for one run; it counts only while alive, as the real scan would find it.
+stray_pid=''
+stray_for=''
+shadow_pids() { [[ $name == "$stray_for" && -n $stray_pid ]] && kill -0 "$stray_pid" 2>/dev/null && echo "$stray_pid"; }
 real_teardown=$(declare -f teardown)
 eval "real_$real_teardown"
 teardown() {
@@ -204,6 +207,35 @@ echo "$dead_stamp" >"$base/owners"
 touch -d "@$(($(date +%s) - 100000))" "$base/lease"
 reap
 [[ -d $base/logs ]] || fail "a kept folder with no process was reaped"
+
+# A teardown that died halfway (its session files gone, a stray left, or a test bar left) is retried; a folder marked
+# kept stays even with an old lease.
+make_bare() {
+  touch_lease=0 set_name "$1"
+  mkdir -p "$base/logs" "$runtime"
+  echo "$dead_stamp" >"$base/owners"
+  touch -d "@$(($(date +%s) - 600))" "$base/lease"
+}
+make_bare "s$run_id"
+sleep 300 &
+stray_pid=$!
+spawned+=("$stray_pid")
+stray_for="s$run_id"
+make_bare "t$run_id"
+echo "shadow-t$run_id" >"$base/test-bar"
+test_bar=$work/fake-test-bar
+printf '#!/bin/sh\necho "$@" >>"%s"\n' "$work/test-bar.calls" >"$test_bar"
+chmod +x "$test_bar"
+make_bare "q$run_id"
+: >"$base/kept"
+touch -d "@$(($(date +%s) - 100000))" "$base/lease"
+reap >/dev/null 2>&1
+alive "$stray_pid" && fail "a run with a stray process and no session file was not retried"
+[[ -d $root/s$run_id ]] && fail "the partly torn-down run's folder is still there"
+grep -qx "remove shadow-t$run_id" "$work/test-bar.calls" 2>/dev/null || fail "a leftover test bar was not removed on the next pass"
+[[ -d $root/t$run_id ]] && fail "the run with a leftover test bar is still there"
+[[ -d $root/q$run_id/logs ]] || fail "a folder marked kept was reaped"
+stray_for=''
 
 # status of a named run renews its lease before the sweep judges it.
 make_run "w$run_id" 600 "$dead_stamp"
