@@ -64,7 +64,9 @@ def survivors(work, grace_s=3.0):
 
 
 def run_qs(scenario, root_dir):
-    """Runs the harness shell once; returns (result or None, qs output, probe count, processes left after qs). The result holds the events and
+    """Runs the harness shell once; returns (result or None, qs output, probe count, after). `after` holds the
+    processes left once qs ended (`left`), qs's exit code (`returncode`) and whether the scenario got as far as
+    sending TERM to qs (`term_sent`). The result holds the events and
     the Sequencer's log, and `missed` when a wait ran out."""
     cfg = os.path.join(root_dir, "cfg")
     work = os.path.join(root_dir, "work")
@@ -90,6 +92,12 @@ def run_qs(scenario, root_dir):
         proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
     finally:
         left = survivors(work)
+    after = {
+        "left": left,
+        "returncode": proc.returncode,
+        "term_sent": os.path.exists(os.path.join(work, "term_sent")),
+        "stream_started": os.path.exists(os.path.join(work, "pids")),
+    }
     out = "qs exit code %d\n" % proc.returncode + proc.stdout + proc.stderr
     try:
         with open(os.path.join(work, "probes")) as f:
@@ -98,9 +106,9 @@ def run_qs(scenario, root_dir):
         probes = 0
     try:
         with open(os.path.join(root_dir, "state", "result.json")) as f:
-            return json.load(f), out, probes, left
+            return json.load(f), out, probes, after
     except (FileNotFoundError, ValueError):
-        return None, out, probes, left
+        return None, out, probes, after
 
 
 class Run:
@@ -263,14 +271,22 @@ def check_wanted_flap_during_restart_probe(r):
 
 
 def check_quit_leaves_nothing(r):
+    # A regression guard only: Quickshell's orderly quit already kills direct children, so this passes without the
+    # fix. sigterm_leaves_nothing is the case that proves it.
     p = []
     expect(p, "starts", len(r.ups), 1)
     return p
 
 
-def check_sigterm_leaves_nothing(r):
-    # qs dies on TERM before it saves a result; judge() takes only the processes left behind.
-    return []
+def judge_sigterm_leaves_nothing(after):
+    """qs dies on TERM before it saves a result, so the evidence is outside it: the stream had started, the case
+    sent TERM (only after the stream printed "up"), and qs ended by that signal. Without it a stream that never
+    started would pass as a stream that left nothing behind."""
+    p = []
+    expect(p, "stream started", after["stream_started"], True)
+    expect(p, "TERM sent to qs", after["term_sent"], True)
+    expect(p, "qs exit code", after["returncode"], -signal.SIGTERM)
+    return p
 
 
 def alive_counts(r):
@@ -319,18 +335,15 @@ SCENARIOS = {
     "wanted_flap_and_probe_while_stopping": check_wanted_flap_while_stopping,
     "wanted_flap_back_off_while_stopping": check_wanted_flap_back_off_while_stopping,
     "quit_leaves_nothing": check_quit_leaves_nothing,
-    "sigterm_leaves_nothing": check_sigterm_leaves_nothing,
 }
-# Scenarios that end qs without a result.
-ENDS_WITHOUT_RESULT = {"sigterm_leaves_nothing"}
 
 
-def judge(name, result, out, probes, left):
+def judge(name, result, out, probes, after):
     """The scenario's problems; a wait that ran out fails the case by name instead of being judged. No process the
     scenario started may outlive qs, on any scenario."""
-    survived = ["survived qs: " + entry for entry in left]
-    if name in ENDS_WITHOUT_RESULT:
-        return survived
+    survived = ["survived qs: " + entry for entry in after["left"]]
+    if name == "sigterm_leaves_nothing":
+        return judge_sigterm_leaves_nothing(after) + survived
     if result is None:
         return ["no result saved"] + survived
     late = ["%r did not hold within %d ms of step %d" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
@@ -348,10 +361,10 @@ def main():
     for name in names:
         root_dir = tempfile.mkdtemp(prefix="df-rs-", dir=socket_base_dir())
         try:
-            result, out, probes, left = run_qs(name, root_dir)
+            result, out, probes, after = run_qs(name, root_dir)
         finally:
             shutil.rmtree(root_dir, ignore_errors=True)
-        problems = judge(name, result, out, probes, left)
+        problems = judge(name, result, out, probes, after)
         print(("FAIL " if problems else "ok   ") + name)
         for problem in problems:
             print("     " + problem)
