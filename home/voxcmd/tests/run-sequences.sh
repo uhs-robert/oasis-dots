@@ -140,7 +140,7 @@ fresh
 seq_voxcmd "one and then two and then three"
 check "steps run in order" "[[ \$(ran) == one,two,three ]]"
 check "each step that succeeds keeps its own toast" "[[ \$(toasts 'Seq: one') == 1 && \$(toasts 'Seq: two') == 1 && \$(toasts 'Seq: three') == 1 ]]"
-check "the sequence leaves no state behind" "[[ -z \$(sequence_files) ]] && ! ls '$XDG_RUNTIME_DIR'/voxcmd/discard.* >/dev/null 2>&1"
+check "the sequence leaves no state behind" "[[ -z \$(sequence_files) ]] && ! ls '$sequence_dir'/*.tmp >/dev/null 2>&1 && ! ls '$XDG_RUNTIME_DIR'/voxcmd/discard.* >/dev/null 2>&1"
 fresh
 seq_status=0
 seq_stderr=$(env VOXCMD_CONFIG_DIR="$seq_config" VOXCMD_APP_SETTLE_SECS=0 "$seq_bin" run "one and then two" 2>&1 >/dev/null) || seq_status=$?
@@ -203,7 +203,7 @@ touch "$gate"
 wait "$seq_pid"
 check "Stop Voice during a wait ends the sequence without running the rest" "[[ \$(ran) == gate ]]"
 check "and without a toast" "[[ \$(toasts 'stopped at step') == 0 ]] && no_detached_toast 'stopped at step'"
-check "leaving no state behind" "[[ -z \$(sequence_files) ]] && ! ls '$XDG_RUNTIME_DIR'/voxcmd/discard.* >/dev/null 2>&1"
+check "leaving no state behind" "[[ -z \$(sequence_files) ]] && ! ls '$sequence_dir'/*.tmp >/dev/null 2>&1 && ! ls '$XDG_RUNTIME_DIR'/voxcmd/discard.* >/dev/null 2>&1"
 
 fresh
 seq_voxcmd "gate and then two" &

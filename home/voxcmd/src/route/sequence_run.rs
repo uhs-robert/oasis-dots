@@ -96,16 +96,18 @@ pub fn process_start_time(pid: u32) -> Option<String> {
 /// sequence that reuses the pid.
 struct OwnRecord {
     path: std::path::PathBuf,
-    _removed_on_signal: [process::RemovedOnSignal; 2],
+    _removed_on_signal: [process::RemovedOnSignal; 3],
 }
 
 impl OwnRecord {
     fn create() -> Self {
         let pid = std::process::id();
         let path = paths::sequence_dir().join(format!("{pid}.json"));
+        let pending_path = path.with_extension("json.tmp");
         // Listed before the file exists, so no signal falls between the two.
         let removed_on_signal = [
             process::RemovedOnSignal::new(&path),
+            process::RemovedOnSignal::new(&pending_path),
             process::RemovedOnSignal::new(&paths::discard_flag(pid)),
         ];
         let record = SequenceRecord {
@@ -113,7 +115,13 @@ impl OwnRecord {
             start: process_start_time(pid).unwrap_or_default(),
         };
         let _ = std::fs::create_dir_all(paths::sequence_dir());
-        let _ = std::fs::write(&path, serde_json::to_string(&record).unwrap_or_default());
+        // Written aside and renamed, so Stop Voice never reads a half-written record: it treats one that does not
+        // parse as stale and deletes it, and the sequence would then be missed. It skips names not ending in `.json`.
+        if std::fs::write(&pending_path, serde_json::to_string(&record).unwrap_or_default()).is_err()
+            || std::fs::rename(&pending_path, &path).is_err()
+        {
+            let _ = std::fs::remove_file(&pending_path);
+        }
         Self {
             path,
             _removed_on_signal: removed_on_signal,
