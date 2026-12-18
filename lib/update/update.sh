@@ -6,8 +6,8 @@ set -euo pipefail
 
 script_dir=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$script_dir" worktree list --porcelain | awk '/^worktree /{print substr($0, 10); exit}')
-# shellcheck source=base.sh
-source "$script_dir/base.sh"
+# shellcheck source=shared.sh
+source "$script_dir/shared.sh"
 
 die() {
   echo "update: $*" >&2

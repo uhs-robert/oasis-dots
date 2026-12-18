@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Usage: post-merge.sh (`just post-merge`); applies what changed on main since the last successful run to the live machine:
 # greeter sync, restows, unit reload, crate rebuild, install migrations, Hyprland reload and the bar restart. It never
-# pulls: it applies what is checked out. ship-batch calls it after its pull; after a merge on GitHub, run ship-batch.sh
-# with no PR numbers (pulls, then applies) or `git pull` then this; rerun it to recover from any failed step.
+# pulls: it applies what is checked out. `just update` (update.sh) and ship-batch call it after their pull; after a plain
+# `git pull`, run this; rerun it to recover from any failed step.
 # The commit applied is recorded (record_applied) only once every step succeeded, so a failed or interrupted run leaves
 # the record alone and the rerun covers everything since it, steps that already ran included (all are safe to repeat).
-# It lives beside ship-batch because it shares base.sh (the lock, the restow list) and live-hypr.sh with it.
+# The lock and the restow list are in shared.sh, which ship-batch sources too.
 set -euo pipefail
 
 repo=$(git -C "$(dirname "$0")" worktree list --porcelain | awk '/^worktree /{print substr($0, 10); exit}')
 ipc="$HOME/.config/hypr/scripts/qs-ipc"
 bars="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/test-bars"
 script_dir=$(cd "$(dirname "$0")" && pwd)
-# shellcheck source=base.sh
-source "$script_dir/base.sh"
+# shellcheck source=shared.sh
+source "$script_dir/shared.sh"
 # shellcheck source=live-hypr.sh
 source "$script_dir/live-hypr.sh"
 

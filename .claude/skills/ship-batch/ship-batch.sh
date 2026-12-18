@@ -136,7 +136,7 @@ git -C "$repo" pull -q --ff-only 9>&-
 # plain pull plus post-merge. The script runs from the main checkout, which now holds the merged version.
 release_lock
 post_merge_status=0
-"$repo/.claude/skills/ship-batch/post-merge.sh" || post_merge_status=$?
+"$repo/lib/update/post-merge.sh" || post_merge_status=$?
 
 echo "ship-batch: main is at $(git -C "$repo" log --oneline -1)"
 (cd "$repo" && "$HOME/.claude/skills/merge-prs/status.sh") || true

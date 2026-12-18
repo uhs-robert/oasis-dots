@@ -22,6 +22,7 @@ Before editing an area, read its README's code map: the `## Code` section of a f
 | Quickshell (bar, popups, pickers, lock) | [`home/quickshell/.config/quickshell/README.md`](home/quickshell/.config/quickshell/README.md); its key conventions and structure rules apply to every Quickshell diff, and reviewers check against them |
 | voxcmd | [`home/voxcmd/.config/voxcmd/README.md`](home/voxcmd/.config/voxcmd/README.md) |
 | Installer, stow, external repos | [`lib/install/README.md`](lib/install/README.md) |
+| Updating a machine (`just update`, `post-merge`) | [`lib/update/README.md`](lib/update/README.md) |
 | Package manifests | [`packages/README.md`](packages/README.md) |
 | The check runner | [`lib/check/README.md`](lib/check/README.md) |
 | Yazi | [`home/yazi/.config/yazi/README.md`](home/yazi/.config/yazi/README.md) |
