@@ -278,6 +278,10 @@ def check_quit_leaves_nothing(r):
     return p
 
 
+# Not in SCENARIOS: qs dies before it saves a result, so judge() reads the evidence around the run instead.
+SIGTERM_SCENARIO = "sigterm_leaves_nothing"
+
+
 def judge_sigterm_leaves_nothing(after):
     """qs dies on TERM before it saves a result, so the evidence is outside it: the stream had started, the case
     sent TERM (only after the stream printed "up"), and qs ended by that signal. Without it a stream that never
@@ -342,7 +346,7 @@ def judge(name, result, out, probes, after):
     """The scenario's problems; a wait that ran out fails the case by name instead of being judged. No process the
     scenario started may outlive qs, on any scenario."""
     survived = ["survived qs: " + entry for entry in after["left"]]
-    if name == "sigterm_leaves_nothing":
+    if name == SIGTERM_SCENARIO:
         return judge_sigterm_leaves_nothing(after) + survived
     if result is None:
         return ["no result saved"] + survived
@@ -356,7 +360,7 @@ def judge(name, result, out, probes, after):
 def main():
     # The runner stops a step with TERM, which skips finally; exiting lets the root folder be removed.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-    names = sys.argv[1:] or list(SCENARIOS)
+    names = sys.argv[1:] or list(SCENARIOS) + [SIGTERM_SCENARIO]
     failed = 0
     for name in names:
         root_dir = tempfile.mkdtemp(prefix="df-rs-", dir=socket_base_dir())
