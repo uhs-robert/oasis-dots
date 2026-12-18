@@ -236,8 +236,10 @@ exit "$(cat '{work}/verdict')""#,
             format!("{transcript}\n"),
         )
         .unwrap();
-        // Silence: the watcher stops the recording, as a live turn ends.
-        std::fs::write(self.work("verdict"), "0").unwrap();
+        // Silence: the watcher stops the recording, as a live turn ends. Renamed into place, so the detector never
+        // reads the file before its verdict is in.
+        std::fs::write(self.work("verdict.tmp"), "0").unwrap();
+        std::fs::rename(self.work("verdict.tmp"), self.work("verdict")).unwrap();
         assert!(
             wait_for(|| self.calls().matches("voxtype record stop").count() > stops),
             "the watcher did not stop the recording on silence\n{}",
