@@ -240,10 +240,11 @@ def judge_case(name, result):
     """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
     if result is None:
         return ["no result saved"]
+    late = ["%r did not hold within %d ms of step %d" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
     if result.get("missed"):
         missed = result["missed"]
-        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
-    return SCENARIOS[name](result["events"])
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])] + late
+    return SCENARIOS[name](result["events"]) + late
 
 
 def main():

@@ -62,35 +62,39 @@ ShellRoot {
         // The hover early map, played through the real HoverPopup, Popups, LazyPopup and PopupWarm with a stand-in window
         // (StubPopup). `enter` and `leave` move the pointer on a module; `probe` records the state of both popups.
         // The open delay is 300 ms and the warm dwell 90 ms. A state that comes after a delay is waited for (`a_warm`:
-        // a's warm is up and its window mapped); how soon it came is judged from the change events in run.py.
+        // a's warm is up and its window mapped); how soon it came is judged from the change events in run.py, and how
+        // late from a `deadline` (`a_warmed`: the warm moved to a), set where main probed: 170 ms for the warm, 130 ms
+        // for the drop after a leave, 50-80 ms after a switch or a close.
         // A sweep over two modules builds nothing.
         warm_sweep: [["enter", "a"], ["wait", 40], ["leave", "a"], ["wait", 20], ["enter", "b"], ["wait", 40], ["leave", "b"], ["wait", 150], ["probe"]],
         // Nothing before the dwell, a mapped window after it, and nothing again once the pointer leaves.
-        warm_dwell: [["enter", "a"], ["until", "a_warm"], ["probe"], ["leave", "a"], ["until", "a_dropped"], ["probe"]],
+        warm_dwell: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["probe"], ["leave", "a"], ["deadline", "a_dropped", 130], ["until", "a_dropped"], ["probe"]],
         // The hover that turns into an open keeps the one mapped window.
-        warm_open: [["enter", "a"], ["until", "a_warm"], ["probe"], ["until", "a_open"], ["probe"]],
+        // The open comes the 300 ms open delay after the enter (the deadline counts from the enter, with 150 ms for the
+        // frame and the map).
+        warm_open: [["enter", "a"], ["deadline", "a_warmed", 170], ["deadline", "a_open", 450], ["until", "a_warm"], ["probe"], ["until", "a_open"], ["probe"]],
         // An open of the warmed popup on another screen takes the window over: one map, the new screen latched.
-        warm_screen_change: [["enter", "a"], ["until", "a_warm"], ["open_other"], ["wait", 80], ["probe"]],
-        warm_battery: [["enter", "a"], ["until", "a_warm"], ["probe"], ["battery"], ["until", "a_dropped"], ["probe"]],
+        warm_screen_change: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["open_other"], ["wait", 80], ["probe"]],
+        warm_battery: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["probe"], ["battery"], ["deadline", "a_dropped", 80], ["until", "a_dropped"], ["probe"]],
         // A second warm of the popup from another module re-latches the placement and keeps the one window.
-        warm_relatch: [["enter", "a"], ["until", "a_warm"], ["warm_b_anchor"], ["wait", 60], ["probe"]],
+        warm_relatch: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["warm_b_anchor"], ["wait", 60], ["probe"]],
         // A second warm of the popup on another screen unmaps the window and maps it again on that screen.
-        warm_relatch_screen: [["enter", "a"], ["until", "a_warm"], ["warm_b_other_screen"], ["wait", 60], ["probe"]],
+        warm_relatch_screen: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["warm_b_other_screen"], ["wait", 60], ["probe"]],
         // A second warm on the same screen takes the new module's color with its anchor.
-        warm_relatch_color: [["enter", "a"], ["until", "a_warm"], ["warm_b_anchor"], ["wait", 60], ["probe"]],
+        warm_relatch_color: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["warm_b_anchor"], ["wait", 60], ["probe"]],
         // The warm of another popup unmaps this one, and LazyPopup drops it.
-        warm_then_other_popup: [["enter", "a"], ["until", "a_warm"], ["open", "b"], ["wait", 60], ["probe"]],
+        warm_then_other_popup: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["open", "b"], ["wait", 60], ["probe"]],
         // The pointer moves on to b while a's warm is up: b's warm replaces it, and a's late leave keeps b's.
-        warm_late_leave: [["enter", "a"], ["until", "a_warm"], ["enter", "b"], ["until", "b_warm"], ["probe"], ["leave", "a"], ["wait", 50], ["probe"]],
-        warm_disable: [["enter", "a"], ["until", "a_warm"], ["probe"], ["disable_a"], ["until", "a_dropped"], ["probe"]],
+        warm_late_leave: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["enter", "b"], ["deadline", "b_warmed", 170], ["until", "b_warm"], ["probe"], ["leave", "a"], ["wait", 50], ["probe"]],
+        warm_disable: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["probe"], ["disable_a"], ["deadline", "a_dropped", 50], ["until", "a_dropped"], ["probe"]],
         // A queue waiting on a popup's close: a warm now would send its own closelayer when it unmaps. The wait is longer
         // than the dwell.
         warm_after_close: [["open", "a"], ["wait", 50], ["after_close", "x"], ["wait", 50], ["enter", "b"], ["wait", 150], ["probe"], ["closelayer"], ["wait", 300]],
         // A warm asked while the popup still folds shut (a hover that came back): the warm waits for the window to hide, then maps it.
-        warm_in_fold: [["open", "b"], ["wait", 50], ["close"], ["wait", 10], ["warm_b_self"], ["until", "b_warm"], ["probe"]],
+        warm_in_fold: [["open", "b"], ["wait", 50], ["close"], ["wait", 10], ["warm_b_self"], ["deadline", "b_warm", 190], ["until", "b_warm"], ["probe"]],
         warm_floating: [["floating"], ["wait", 10], ["enter", "a"], ["wait", 160], ["probe"]],
         warm_over_open: [["open", "b"], ["wait", 10], ["enter", "a"], ["wait", 160], ["probe"]],
-        warm_then_close: [["enter", "a"], ["until", "a_warm"], ["close"], ["until", "a_dropped"], ["probe"]],
+        warm_then_close: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["close"], ["deadline", "a_dropped", 60], ["until", "a_dropped"], ["probe"]],
         // With nothing open and nothing queued, the action runs at once.
         nothing_open: [["wait", 100], ["after_close", "x"], ["wait", 300]]
     })
@@ -159,6 +163,8 @@ ShellRoot {
         if (name === "a_warm") return root.warm_up(lazy_a, "a");
         if (name === "b_warm") return root.warm_up(lazy_b, "b");
         if (name === "a_open") return Popups.open_name === "a";
+        if (name === "a_warmed") return Popups.warm_name === "a";
+        if (name === "b_warmed") return Popups.warm_name === "b";
         if (name === "a_dropped") return Popups.warm_name === "" && !lazy_a.active;
         return false;
     }
