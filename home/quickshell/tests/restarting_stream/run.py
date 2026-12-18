@@ -95,6 +95,8 @@ class Run:
         self.ups = [e["t"] for e in events if e["kind"] == "line" and e["text"] == "up"]
         self.exits = [e for e in events if e["kind"] == "exited"]
         self.actions = {e["name"]: e["t"] for e in reversed(events) if e["kind"] == "action"}
+        # The first action of each name, with the state the shell noted at it.
+        self.at = {e["name"]: e for e in reversed(events) if e["kind"] == "action"}
         self.end = [e for e in events if e["kind"] == "end"][0]
 
 
@@ -137,6 +139,7 @@ def check_stale_mark(r):
 
 def check_mark_after_exit(r):
     p = []
+    expect(p, "stream running at the mark (it must be down)", r.at["expect_exit"]["running"], False)
     expect(p, "exit delays", [e["delay"] for e in r.exits], [400, 800])
     expect(p, "quick-failure warnings", r.quick_warnings, 1)
     return p
@@ -219,6 +222,8 @@ def check_stop_leaves_nothing(r):
 
 def check_reprobe_while_running(r):
     p = []
+    # Otherwise the probe could still be running at the kill, and the case would not test a pass while running.
+    expect(p, "probes finished before the kill", r.at["kill"]["probes_done"], 2)
     expect(p, "starts", len(r.ups), 2)
     expect(p, "exit delays", [e["delay"] for e in r.exits], [400])
     if len(r.ups) == 2:
@@ -230,6 +235,8 @@ def check_reprobe_while_running(r):
 
 def check_wanted_flap_during_restart_probe(r):
     p = []
+    flap = r.at["wanted_true"]
+    expect(p, "the restart's probe in flight at the flap (started, finished)", (flap["probes"], flap["probes_done"]), (2, 1))
     expect(p, "starts", len(r.ups), 3)
     expect(p, "exit delays", [e["delay"] for e in r.exits], [400, 800])
     if len(r.ups) == 3 and len(r.exits) == 2:
@@ -290,10 +297,11 @@ def judge(name, result, out, probes):
     """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
     if result is None:
         return ["no result saved"]
+    late = ["%r did not hold within %d ms of step %d" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
     if result.get("missed"):
         missed = result["missed"]
-        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
-    return SCENARIOS[name](Run(result["events"], out, probes))
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])] + late
+    return SCENARIOS[name](Run(result["events"], out, probes)) + late
 
 
 def main():
