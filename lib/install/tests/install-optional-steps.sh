@@ -15,7 +15,7 @@ fail() {
 }
 
 optional_steps=(install_greetd enable_keyd enable_power_profiles install_steam install_nvidia setup_voxtype
-  setup_calendar_timer setup_syncthing setup_snapper)
+  setup_calendar_timer setup_shadow_reap_timer setup_syncthing setup_snapper)
 for step in "${optional_steps[@]}"; do
   calls=$(grep -nE "(^|[[:space:];])${step}([[:space:];]|$)" "$install_sh" | grep -vE "^[0-9]+:[[:space:]]*#")
   [[ -n $calls ]] || fail "$step is never called in install.sh"
