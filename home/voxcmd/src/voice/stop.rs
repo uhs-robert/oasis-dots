@@ -187,8 +187,12 @@ fn running_sequence_pids() -> Vec<u32> {
                 .file_stem()
                 .and_then(|name| std::path::Path::new(name).file_stem())
                 .and_then(|pid| pid.to_str()?.parse::<u32>().ok());
-            if writer.is_none_or(|pid| process_start_time(pid).is_none()) {
-                let _ = std::fs::remove_file(&path);
+            match writer {
+                // Flagged like a record: it is renamed in a moment, and the sequence then reads the flag.
+                Some(pid) if process_start_time(pid).is_some() => running.push(pid),
+                _ => {
+                    let _ = std::fs::remove_file(&path);
+                }
             }
             continue;
         }
