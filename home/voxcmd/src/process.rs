@@ -1011,10 +1011,15 @@ pub(crate) mod tests {
             });
             let pid_file = dir.join("child.pid");
             let ended = dir.join("ended");
+            let dir_of_ended = dir.clone();
             thread::spawn(move || {
                 let script = format!("sleep 30 & echo $! > '{}'; wait", pid_file.display());
                 let outcome = run_with_timeout(&mut sh(&script), Duration::from_secs(30)).unwrap();
-                std::fs::write(ended, outcome.how_it_ended()).unwrap();
+                // Renamed into place: the act below takes the file existing for the command having ended, and
+                // `write` creates it before it fills it.
+                let writing = dir_of_ended.join("ended.tmp");
+                std::fs::write(&writing, outcome.how_it_ended()).unwrap();
+                std::fs::rename(writing, ended).unwrap();
             });
             // The shell creates the file before `echo` writes the pid, so the file existing is not the pid being there.
             let by = Instant::now() + Duration::from_secs(10);
