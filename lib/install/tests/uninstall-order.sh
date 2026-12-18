@@ -128,10 +128,10 @@ rm -rf "$XDG_CONFIG_HOME/systemd"
 reap_dir="$HOME/.config/systemd/user/shadow-reap.service.d"
 mkdir -p "$reap_dir"
 : >"$reap_dir/checkout.conf"
-(
-  export XDG_CONFIG_HOME="$scratch/elsewhere"
-  run_uninstall -y
-) || fail 'main exited non-zero'
+saved_config_home=$XDG_CONFIG_HOME
+XDG_CONFIG_HOME="$scratch/elsewhere"
+run_uninstall -y || fail 'main exited non-zero'
+XDG_CONFIG_HOME=$saved_config_home
 [[ -e $reap_dir/checkout.conf ]] && fail 'the shadow reap drop-in under HOME is left behind when XDG_CONFIG_HOME differs'
 rm -rf "$HOME/.config/systemd"
 
