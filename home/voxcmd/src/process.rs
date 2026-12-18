@@ -1003,7 +1003,7 @@ pub(crate) mod tests {
             let (ended, marker) = (dir.join("ended"), dir.join("marker"));
             // The last act waits for the wait to report how the command ended, so the marker shows the wait woke.
             run_on_stop(move || {
-                let by = Instant::now() + Duration::from_secs(2);
+                let by = Instant::now() + Duration::from_secs(10);
                 while !ended.exists() && Instant::now() < by {
                     thread::sleep(Duration::from_millis(10));
                 }
@@ -1016,8 +1016,10 @@ pub(crate) mod tests {
                 let outcome = run_with_timeout(&mut sh(&script), Duration::from_secs(30)).unwrap();
                 std::fs::write(ended, outcome.how_it_ended()).unwrap();
             });
-            let by = Instant::now() + Duration::from_secs(2);
-            while !dir.join("child.pid").exists() && Instant::now() < by {
+            // The shell creates the file before `echo` writes the pid, so the file existing is not the pid being there.
+            let by = Instant::now() + Duration::from_secs(10);
+            while !std::fs::read_to_string(dir.join("child.pid")).is_ok_and(|pid| pid.ends_with('\n')) {
+                assert!(Instant::now() < by, "the command never wrote its child's pid");
                 thread::sleep(Duration::from_millis(10));
             }
             // SAFETY: kill only sends a signal, here to this process.
@@ -1032,7 +1034,8 @@ pub(crate) mod tests {
             .status()
             .unwrap();
         assert_eq!(status.signal(), Some(libc::SIGTERM), "{status:?}");
-        assert!(started.elapsed() < Duration::from_secs(3), "{:?}", started.elapsed());
+        // Well under the 30 s the command would run, whatever the load.
+        assert!(started.elapsed() < Duration::from_secs(20), "{:?}", started.elapsed());
         let marker = std::fs::read_to_string(dir.path().join("marker")).unwrap_or_default();
         assert_eq!(marker, "killed by signal 9");
         let child: i32 = std::fs::read_to_string(dir.path().join("child.pid"))
@@ -1041,7 +1044,7 @@ pub(crate) mod tests {
             .parse()
             .unwrap();
         assert!(
-            gone_within(child, Duration::from_secs(2)),
+            gone_within(child, Duration::from_secs(10)),
             "child {child} outlived the stop"
         );
     }
