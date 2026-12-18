@@ -134,6 +134,16 @@ polls_reach() { wait_for_count "$1" "$log" "$2"; }
 sequence_dir=$XDG_RUNTIME_DIR/voxcmd/sequences
 sequence_files() { ls "$sequence_dir"/*.json 2>/dev/null; }
 sequences_running() { [[ $(sequence_files | wc -l) == "$1" ]]; }
+# ended_within_5s <pid>...: each has ended, long before a wait's 15 s step timeout would end it.
+ended_within_5s() {
+  local deadline=$((SECONDS + 5)) pid
+  for pid in "$@"; do
+    while process_running "$pid"; do
+      ((SECONDS < deadline)) || return 1
+      sleep 0.02
+    done
+  done
+}
 
 section "order"
 fresh
@@ -196,12 +206,15 @@ check "with one error toast naming the step, the timeout and the steps not run" 
 fresh
 seq_voxcmd "gate and then two" &
 seq_pid=$!
-polls_reach '^ran gate' 1
+polls_reach '^poll' 1
 seq_voxcmd_cmd stop
-# A sequence the stop missed now runs its next step, which fails the case at once instead of after the step timeout.
+# The gate is still closed, so only the stop can end the wait; a wait that ignores it holds on until the step timeout.
+ended_within_5s "$seq_pid"
+stopped_by_stop=$?
+# Opened only now: a sequence the stop missed runs its next step, which fails the case below.
 touch "$gate"
 wait "$seq_pid"
-check "Stop Voice during a wait ends the sequence without running the rest" "[[ \$(ran) == gate ]]"
+check "Stop Voice during a wait ends the sequence, with the gate still closed, without running the rest" "[[ $stopped_by_stop == 0 && \$(ran) == gate ]]"
 check "and without a toast" "[[ \$(toasts 'stopped at step') == 0 ]] && no_detached_toast 'stopped at step'"
 check "leaving no state behind" "[[ -z \$(sequence_files) ]] && ! ls '$sequence_dir'/*.tmp >/dev/null 2>&1 && ! ls '$XDG_RUNTIME_DIR'/voxcmd/discard.* >/dev/null 2>&1"
 
@@ -211,10 +224,15 @@ first_pid=$!
 seq_voxcmd "gate and then three" &
 second_pid=$!
 polls_reach '^ran gate' 2
+# Both have run their first step; wait for polls on top of the ones so far, so both are in their wait.
+polls_so_far=$(grep -c '^poll' "$log")
+polls_reach '^poll' $((polls_so_far + 6))
 seq_voxcmd_cmd stop
+ended_within_5s "$first_pid" "$second_pid"
+stopped_by_stop=$?
 touch "$gate"
 wait "$first_pid" "$second_pid"
-check "Stop Voice ends every running sequence, not only the newest" "[[ \$(ran) == gate,gate ]] && [[ -z \$(sequence_files) ]]"
+check "Stop Voice ends every running sequence, not only the newest, with the gate still closed" "[[ $stopped_by_stop == 0 && \$(ran) == gate,gate ]] && [[ -z \$(sequence_files) ]]"
 mkdir -p "$sequence_dir"
 echo '{"pid": 999999, "start": "1"}' >"$sequence_dir/999999.json"
 seq_voxcmd_cmd stop
