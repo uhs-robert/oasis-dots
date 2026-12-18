@@ -84,8 +84,8 @@ ShellRoot {
         warm_relatch_color: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["warm_b_anchor"], ["wait", 60], ["probe"]],
         // The warm of another popup unmaps this one, and LazyPopup drops it.
         warm_then_other_popup: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["open", "b"], ["wait", 60], ["probe"]],
-        // The pointer moves on to b while a's warm is up: b's warm replaces it, and a's late leave keeps b's. A stall
-        // that lets a's open delay run out first ends the case naming that.
+        // The pointer moves on to b while a's warm is up: b's warm replaces it, and a's late leave keeps b's. Neither
+        // popup opens here (long_open_delay), so a stall cannot let a hover open come first and change the case.
         warm_late_leave: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["enter", "b"], ["deadline", "b_warmed", 170], ["until", "b_warm", null, "a_open"], ["probe"], ["leave", "a"], ["wait", 50], ["probe"]],
         warm_disable: [["enter", "a"], ["deadline", "a_warmed", 170], ["until", "a_warm"], ["probe"], ["disable_a"], ["deadline", "a_dropped", 50], ["until", "a_dropped"], ["probe"]],
         // A queue waiting on a popup's close: a warm now would send its own closelayer when it unmaps. The wait is longer
@@ -111,8 +111,15 @@ ShellRoot {
     }
     Module { id: mod_a }
     Module { id: mod_b }
+    // A case about the warm alone keeps the hover opens out of its way.
+    readonly property bool long_open_delay: root.scenario === "warm_late_leave"
     HoverPopup { id: hp_a; popup_name: "a"; module: mod_a }
-    HoverPopup { popup_name: "b"; module: mod_b }
+    HoverPopup { id: hp_b; popup_name: "b"; module: mod_b }
+    Component.onCompleted: {
+        if (!root.long_open_delay) return;
+        hp_a.open_delay = 60000;
+        hp_b.open_delay = 60000;
+    }
     LazyPopup { id: lazy_a; name: "a"; StubPopup { popup_name: "a" } }
     LazyPopup { id: lazy_b; name: "b"; StubPopup { popup_name: "b"; fold_ms: 150 } }
 
