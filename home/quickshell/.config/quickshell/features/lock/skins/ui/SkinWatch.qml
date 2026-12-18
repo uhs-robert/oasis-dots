@@ -61,7 +61,8 @@ Scope {
         id: watch_process
         // `qs log` takes about 70 ms to start, and the skin loads meanwhile. A noisy broken skin can log hundreds of lines
         // in that time, so the tail is big enough that the marker stays in it. The marker, not the tail, decides what counts.
-        command: ["qs", "log", "--pid", String(Quickshell.processId), "-f", "-t", "5000", "--no-color"]
+        // setpriv ends the log follower with the bar even when the bar is killed without a clean exit (see RestartingStream).
+        command: ["setpriv", "--pdeathsig", "TERM", "qs", "log", "--pid", String(Quickshell.processId), "-f", "-t", "5000", "--no-color"]
 
         stdout: SplitParser {
             onRead: line => {

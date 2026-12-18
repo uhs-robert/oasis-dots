@@ -16,6 +16,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "..", ".config", "quickshell", "core", "RestartingStream.qml")
@@ -33,21 +34,37 @@ def socket_base_dir():
     return "/tmp"
 
 
-def end_leftovers(work):
-    """Kills what the scenario started and qs left running: qs does not end a stream's process tree when it quits, so
-    each run would leave a `sleep 30` behind. They are found by the WORK they inherited, which no other process has."""
+def survivors(work, grace_s=3.0):
+    """Waits up to `grace_s` for every process the scenario started to be gone and returns the ones still alive,
+    each as "pid cmdline", after killing them. A stream is found by the WORK it inherited, which no other process
+    has. A stream dies a moment after qs does (its parent-death signal lands asynchronously), hence the wait."""
     marker = b"WORK=" + work.encode() + b"\0"
-    for pid in filter(str.isdigit, os.listdir("/proc")):
+    deadline = time.monotonic() + grace_s
+    while True:
+        left = []
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            try:
+                with open("/proc/%s/environ" % pid, "rb") as f:
+                    found = marker in f.read() + b"\0"
+                with open("/proc/%s/cmdline" % pid, "rb") as f:
+                    cmdline = f.read().replace(b"\0", b" ").decode(errors="replace").strip()
+            except OSError:
+                continue
+            if found:
+                left.append((int(pid), cmdline))
+        if not left or time.monotonic() >= deadline:
+            break
+        time.sleep(0.05)
+    for pid, _ in left:
         try:
-            with open("/proc/%s/environ" % pid, "rb") as f:
-                if marker in f.read() + b"\0":
-                    os.kill(int(pid), signal.SIGKILL)
-        except (OSError, ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
             pass
+    return ["%d %s" % entry for entry in left]
 
 
 def run_qs(scenario, root_dir):
-    """Runs the harness shell once; returns (result or None, qs output, probe count). The result holds the events and
+    """Runs the harness shell once; returns (result or None, qs output, probe count, processes left after qs). The result holds the events and
     the Sequencer's log, and `missed` when a wait ran out."""
     cfg = os.path.join(root_dir, "cfg")
     work = os.path.join(root_dir, "work")
@@ -72,7 +89,7 @@ def run_qs(scenario, root_dir):
     try:
         proc = subprocess.run(["qs", "-p", cfg], env=env, capture_output=True, text=True, timeout=30)
     finally:
-        end_leftovers(work)
+        left = survivors(work)
     out = "qs exit code %d\n" % proc.returncode + proc.stdout + proc.stderr
     try:
         with open(os.path.join(work, "probes")) as f:
@@ -81,9 +98,9 @@ def run_qs(scenario, root_dir):
         probes = 0
     try:
         with open(os.path.join(root_dir, "state", "result.json")) as f:
-            return json.load(f), out, probes
+            return json.load(f), out, probes, left
     except (FileNotFoundError, ValueError):
-        return None, out, probes
+        return None, out, probes, left
 
 
 class Run:
@@ -245,6 +262,17 @@ def check_wanted_flap_during_restart_probe(r):
     return p
 
 
+def check_quit_leaves_nothing(r):
+    p = []
+    expect(p, "starts", len(r.ups), 1)
+    return p
+
+
+def check_sigterm_leaves_nothing(r):
+    # qs dies on TERM before it saves a result; judge() takes only the processes left behind.
+    return []
+
+
 def alive_counts(r):
     return [e["count"] for e in r.events if e["kind"] == "alive_count"]
 
@@ -290,18 +318,26 @@ SCENARIOS = {
     "wanted_flap_while_stopping": check_wanted_flap_while_stopping,
     "wanted_flap_and_probe_while_stopping": check_wanted_flap_while_stopping,
     "wanted_flap_back_off_while_stopping": check_wanted_flap_back_off_while_stopping,
+    "quit_leaves_nothing": check_quit_leaves_nothing,
+    "sigterm_leaves_nothing": check_sigterm_leaves_nothing,
 }
+# Scenarios that end qs without a result.
+ENDS_WITHOUT_RESULT = {"sigterm_leaves_nothing"}
 
 
-def judge(name, result, out, probes):
-    """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
+def judge(name, result, out, probes, left):
+    """The scenario's problems; a wait that ran out fails the case by name instead of being judged. No process the
+    scenario started may outlive qs, on any scenario."""
+    survived = ["survived qs: " + entry for entry in left]
+    if name in ENDS_WITHOUT_RESULT:
+        return survived
     if result is None:
-        return ["no result saved"]
+        return ["no result saved"] + survived
     late = ["%r did not hold within %d ms of step %d" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
     if result.get("missed"):
         missed = result["missed"]
-        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])] + late
-    return SCENARIOS[name](Run(result["events"], out, probes)) + late
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])] + late + survived
+    return SCENARIOS[name](Run(result["events"], out, probes)) + late + survived
 
 
 def main():
@@ -312,10 +348,10 @@ def main():
     for name in names:
         root_dir = tempfile.mkdtemp(prefix="df-rs-", dir=socket_base_dir())
         try:
-            result, out, probes = run_qs(name, root_dir)
+            result, out, probes, left = run_qs(name, root_dir)
         finally:
             shutil.rmtree(root_dir, ignore_errors=True)
-        problems = judge(name, result, out, probes)
+        problems = judge(name, result, out, probes, left)
         print(("FAIL " if problems else "ok   ") + name)
         for problem in problems:
             print("     " + problem)

@@ -29,8 +29,14 @@ ShellRoot {
 
     // A slow stop takes 300 ms to exit after TERM, so `wanted` can change while the old process is still ending.
     readonly property string stream_script: "echo $$ > " + root.work + "/pid; echo $$ >> " + root.work + "/pids; "
-        + "echo up; "
-        + (root.cfg.slow_stop ? "sleep 30 & trap 'sleep 0.3; kill $!; exit 0' TERM; wait" : "exec sleep 30")
+        + (root.cfg.slow_stop ? "" : "echo up; ")
+        + (root.cfg.slow_stop ? "exec " + root.slow_stop_program : "exec sleep 30")
+    // One process like every real stream, so a survivor after qs ends is a stream the bar failed to stop. It takes
+    // 300 ms to exit after TERM and prints "up" only once its handler is in place.
+    readonly property string slow_stop_program: "python3 -c \"import signal, sys, time\n"
+        + "signal.signal(signal.SIGTERM, lambda *_: (time.sleep(0.3), sys.exit(0)))\n"
+        + "print('up', flush=True)\n"
+        + "time.sleep(30)\""
     // While $WORK/hold exists a probe also waits for $WORK/release (at most 10 s), so a case can keep one in flight.
     readonly property string probe_script: "echo x >> " + root.work + "/probes; sleep " + root.cfg.probe_sleep + "; "
         + "n=0; while [ -e " + root.work + "/hold ] && [ ! -e " + root.work + "/release ] && [ $n -lt 1000 ]; do sleep 0.01; n=$((n + 1)); done; "
@@ -93,7 +99,12 @@ ShellRoot {
         wanted_flap_back_off_while_stopping: {
             settings: { probe: false, slow_stop: true },
             steps: [["until", "up1"], ["wait", 300], ["wanted_false"], ["wait", 50], ["wanted_true"], ["wait", 50], ["wanted_false"], ["until", "exited1"], ["wait", 500], ["count_alive"], ["until", "count_reported"]]
-        }
+        },
+        // qs quits in order (Quickshell ends its direct children): run.py checks that no stream survives it.
+        quit_leaves_nothing: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300]] },
+        // qs is sent TERM, which it has no handler for: it dies without running a destructor, and the stream must
+        // follow it. The case ends with qs, so there is no result to judge.
+        sigterm_leaves_nothing: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["term_qs"], ["wait", 20000]] }
     })
     readonly property var plan: root.plans[root.scenario]
     readonly property var cfg: Object.assign({ probe: true, ttl: 10000, reprobe: 400, probe_sleep: "0", slow_stop: false }, root.plan.settings)
@@ -151,7 +162,7 @@ ShellRoot {
         if (name === "up3") return ups >= 3;
         if (name === "exited1") return root.count("exited") >= 1;
         if (name === "exited2") return root.count("exited") >= 2;
-        if (name === "sh_done") return !helper.running && root.count("sh_done") === root.count("action", e => ["kill", "absent", "present", "hold", "release"].indexOf(e.name) >= 0);
+        if (name === "sh_done") return !helper.running && root.count("sh_done") === root.count("action", e => ["kill", "absent", "present", "hold", "release", "term_qs"].indexOf(e.name) >= 0);
         if (name === "unavailable") return !stream.available;
         if (name === "restart_probe") return root.probes_started() >= 2;
         if (name === "reprobe_done") return root.lines_in("probes_done") >= 2;
@@ -194,6 +205,7 @@ ShellRoot {
         else if (name === "present") root.sh("touch " + root.work + "/present");
         else if (name === "hold") root.sh("touch " + root.work + "/hold");
         else if (name === "release") root.sh("touch " + root.work + "/release");
+        else if (name === "term_qs") root.sh("kill -TERM $PPID");
         else if (name === "wanted_false") stream.wanted = false;
         else if (name === "wanted_true") stream.wanted = true;
         else if (name === "check_alive") alive_check.running = true;
