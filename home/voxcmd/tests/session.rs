@@ -50,7 +50,18 @@ impl Setup {
             "bin/notify-send",
             &format!("echo \"notify-send $*\" >> '{}'", calls.display()),
         );
-        setup.script("stand-in/voxcmd-autostop", "exit 0");
+        // Answers the auto-stop probe at once, but as a detector never gives a verdict, so a watcher's recording
+        // ends only when the test ends it, however late the test thread gets there.
+        setup.script(
+            "stand-in/voxcmd-autostop",
+            &format!(
+                r#"[ "${{1-}}" = --check ] && exit 0
+# Gives up with the test's directory, as a failed test leaves it.
+while [ -d '{}' ]; do sleep 0.02; done
+exit 4"#,
+                setup.path().join("work").display()
+            ),
+        );
         std::fs::write(&state, "idle\n").unwrap();
         setup
     }
