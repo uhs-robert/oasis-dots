@@ -57,9 +57,10 @@ ShellRoot {
         // be, and blocking so the read lands in the tick itself. Switched off after its third read, it stops: the wait
         // leaves room for two more ticks.
         enabled_late: { settings: { path: "a.txt", enabled: false, interval_ms: 250, block_loading: true }, steps: [["wait", 400], ["enable"], ["deadline", "read", 150], ["until", "third_read"], ["disable"], ["wait", 600]] },
-        interval_start: { settings: { path: "a.txt", interval_ms: 200 }, steps: [["until", "third_read"]] },
-        // The first tick comes after one interval and well before two.
-        interval_no_start: { settings: { path: "a.txt", interval_ms: 200, run_on_start: false }, steps: [["deadline", "read", 380], ["until", "third_read"]] },
+        // The third tick by 700 ms, as main's fixed end had it; the deadline holds under load (see Sequencer.qml).
+        interval_start: { settings: { path: "a.txt", interval_ms: 200 }, steps: [["deadline", "third_read", 700], ["until", "third_read"]] },
+        // The first tick comes after one interval and well before two, the third by 700 ms.
+        interval_no_start: { settings: { path: "a.txt", interval_ms: 200, run_on_start: false }, steps: [["deadline", "read", 380], ["deadline", "third_read", 700], ["until", "third_read"]] },
         no_interval: { settings: { path: "a.txt" }, steps: [["wait", 500]] }
     })
     readonly property var path_change_steps: [["wait", 100], ["poll"], ["until", "read"], ["wait", 200], ["b.txt"], ["wait", 200], ["poll"], ["until", "read"], ["wait", 200], ["missing.txt"], ["wait", 200], ["poll"], ["until", "read"], ["wait", 200], ["a.txt"], ["wait", 200], ["poll"], ["until", "read"], ["wait", 300]]

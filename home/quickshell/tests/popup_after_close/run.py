@@ -243,6 +243,8 @@ def judge_case(name, result):
     late = ["%r did not hold within %d ms of step %d" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
     if result.get("missed"):
         missed = result["missed"]
+        if "past" in missed:
+            return ["step %d: %r came before %r, the case's order did not hold" % (missed["step"], missed["past"], missed["until"])] + late
         return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])] + late
     return SCENARIOS[name](result["events"]) + late
 

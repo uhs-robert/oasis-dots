@@ -164,6 +164,12 @@ def check_enabled_late(result, out):
     return problems
 
 
+def on_schedule(times, interval=200):
+    """Problems unless tick n comes no sooner than n intervals in. Gaps between ticks are not judged: a timer that
+    missed ticks during a stall fires them back to back, but never one ahead of its schedule."""
+    return ["read %d at %d ms, want no sooner than %d" % (n, t, n * interval - 30) for n, t in enumerate(times, 1) if t < n * interval - 30]
+
+
 def check_interval_start(result, out):
     problems = []
     events = read_events(result)
@@ -171,10 +177,7 @@ def check_interval_start(result, out):
     times = [e["t"] for e in after_startup(events)]
     expect(problems, "count", len(times), 3)  # 200, 400, 600
     expect(problems, "read at start", bool([e for e in events if e["t"] < STARTUP_MS]), True)
-    for earlier, later in zip(times, times[1:]):
-        if not 150 <= later - earlier <= 380:
-            problems.append("gap %d ms, want 150..380" % (later - earlier))
-    return problems
+    return problems + on_schedule(times)
 
 
 def check_interval_no_start(result, out):
@@ -183,11 +186,8 @@ def check_interval_no_start(result, out):
     expect(problems, "count", len(times), 3)  # 200, 400, 600
     if times:
         expect(problems, "first after one interval", times[0] >= 170, True)
-    # The shell's deadline caps the first tick; these cap the rest, as in interval_start.
-    for earlier, later in zip(times, times[1:]):
-        if not 150 <= later - earlier <= 380:
-            problems.append("gap %d ms, want 150..380" % (later - earlier))
-    return problems
+    # The shell's deadlines cap the first and the third tick.
+    return problems + on_schedule(times)
 
 
 def check_no_interval(result, out):
