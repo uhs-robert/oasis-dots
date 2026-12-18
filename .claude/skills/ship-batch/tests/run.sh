@@ -646,7 +646,7 @@ echo "== post-merge applies main since the last success"
 # Each scenario starts from an established machine (e2e_setup records the base commit as applied), commits straight onto
 # main (no merge needed) and runs post-merge.sh the way a hand run does.
 printf '#!/bin/sh\necho unlocked\n' >"$fake_home/.config/hypr/scripts/qs-ipc"
-pm() { env XDG_RUNTIME_DIR="$owner_run" HOME="$fake_home" PATH="$stubs:$PATH" timeout -k 5 $ship_timeout bash "$e2e/main/.claude/skills/ship-batch/post-merge.sh" >"$e2e/out" 2>&1; }
+pm() { env XDG_RUNTIME_DIR="$owner_run" HOME="$fake_home" PATH="$stubs:$PATH" POST_MERGE_GREETER_DIR="${POST_MERGE_GREETER_DIR:-$e2e}" timeout -k 5 $ship_timeout bash "$e2e/main/.claude/skills/ship-batch/post-merge.sh" >"$e2e/out" 2>&1; }
 pm_head() { git -C "$e2e/main" rev-parse HEAD; }
 pm_applied() { applied_commit "$e2e/main"; }
 pm_log_lines() { touch "$SHIP_LOG" && wc -l <"$SHIP_LOG"; }
@@ -870,6 +870,9 @@ e2e_setup
 pm_commit system/etc/greetd/quickshell/Greeter.qml system/etc/greetd/hyprland.lua system/usr/local/bin/qs-greeter
 pm
 check "greeter paths get the greeter line only" "[[ \$? == 0 ]] && grep -q 'greeter files changed; run: just greeter-sync --install' '$e2e/out' && [[ \$(hint_lines) == 0 ]]"
+pm_commit system/etc/greetd/quickshell/Greeter.qml
+POST_MERGE_GREETER_DIR="$e2e/no-greeter" pm
+check "a machine without the greeter skips it and still records the run" "[[ \$? == 0 ]] && grep -q 'greeter is not installed here; skipped' '$e2e/out' && ! grep -q 'greeter-sync' '$e2e/out' && [[ \$(pm_applied) == \$(pm_head) ]]"
 pm_commit system/etc/vtrgb-oasis 'system/etc/with space' home/other/file
 pm
 check "a path without a row is named whole, spaces included" "[[ \$? == 0 ]] && hint 'system/etc/with space changed, but it has no row in lib/common/system-files.sh, so no command deploys it' && hint 'system/etc/vtrgb-oasis changed; deploy with: just system-apply' && [[ \$(hint_lines) == 2 ]]"
