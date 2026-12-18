@@ -103,15 +103,15 @@ ShellRoot {
     // host `with_source`, `inset`, `shape`, `rises`) and its Sequencer `steps`. Actions are in act(), conditions in
     // check(). A sample is taken where its state is waited for: by the effect's progress, not by the clock, so a stall
     // cannot put it in the wrong phase. A case where nothing may play waits a minimum before each sample instead.
-    // How long a full run may take: the kind's own ms (OpenEffects.ms_of, or the brackets for lock-on) and 100 ms for
-    // the frame that ends it. A `deadline` step right after the start holds the run to it whatever the load (see
+    // How long a full run may take: the kind's own ms (OpenEffects.ms_of, or the brackets for lock-on) and 50 ms, about
+    // three frames, for the frame that ends it. A `deadline` step right after the start holds the run to it whatever the load (see
     // Sequencer.qml); an effect that runs slower than its row says misses it.
     readonly property real nominal_ms: (st.open_effect === "lockon" ? st.lockon_ms : OpenEffects.ms_of(st.open_effect, st, root.registry)) * lockon.anim_scale
-    readonly property real run_limit_ms: root.nominal_ms + 100
+    readonly property real run_limit_ms: root.nominal_ms + 50
     // `past` ends a wait for a window that the run went past, so a stall that skips it reads as such.
-    readonly property var fx_run_steps: [["start"], ["deadline", "rest", root.run_limit_ms], ["until", "covered"], ["sample", "early"], ["until", "mid", null, "rest"], ["sample", "mid"], ["until", "rest"], ["sample", "rest"]]
+    readonly property var fx_run_steps: [["start"], ["deadline", "rest", "run"], ["until", "covered"], ["sample", "early"], ["until", "mid", null, "rest"], ["sample", "mid"], ["until", "rest"], ["sample", "rest"]]
     // Lock-on's content delay is judged from when the content first rose (content_rises), not from a sample.
-    readonly property var lockon_run_steps: [["start"], ["deadline", "rest", root.run_limit_ms], ["until", "moving", null, "rest"], ["sample", "delay"], ["until", "rest"], ["sample", "end"]]
+    readonly property var lockon_run_steps: [["start"], ["deadline", "rest", "run"], ["until", "moving", null, "rest"], ["sample", "delay"], ["until", "rest"], ["sample", "end"]]
     readonly property var dither_run_steps: root.fx_run_steps
     readonly property var regained_steps: [["start"], ["until", "moving"], ["lose_ac"], ["wait", 50], ["sample", "first"], ["wait", 50], ["regain_ac"], ["wait", 200], ["sample", "second"]]
     readonly property var key_in_line_steps: [["begin_opening"], ["wait", 50], ["skip_opening"], ["wait", 50], ["start"], ["wait", 50], ["sample", "first"], ["wait", 150], ["sample", "second"]]
@@ -129,11 +129,11 @@ ShellRoot {
         return [["lose_ac"], ["wait", 50]].concat(root.gated("start", first - 50, second - 50));
     }
     function plays_steps(action) {
-        return [[action], ["deadline", "rest", root.run_limit_ms], ["until", "moving", null, "rest"], ["sample", "playing"], ["until", "rest"], ["sample", "rest"]];
+        return [[action], ["deadline", "rest", "run"], ["until", "moving", null, "rest"], ["sample", "playing"], ["until", "rest"], ["sample", "rest"]];
     }
     // A start before the surface is shown waits for it.
     function pending_steps(action) {
-        return [[action], ["wait", 30], ["sample", "hidden"], ["wait", 20], ["show"], ["until", "moving"], ["deadline", "rest", root.run_limit_ms], ["sample", "shown"], ["until", "rest"], ["sample", "end"]];
+        return [[action], ["wait", 30], ["sample", "hidden"], ["wait", 20], ["show"], ["until", "moving"], ["deadline", "rest", "run"], ["sample", "shown"], ["until", "rest"], ["sample", "end"]];
     }
 
     readonly property var plans: ({
@@ -152,12 +152,12 @@ ShellRoot {
         // hide_now, onClosed and a reopen during it all call finish.
         finish_mid: { steps: root.out_steps("finish") },
         // A restart after an interruption plays from the start again.
-        restart: { steps: [["start"], ["until", "moving"], ["finish"], ["sample", "interrupted"], ["wait", 100], ["start"], ["deadline", "rest", root.run_limit_ms], ["until", "moving", null, "rest"], ["sample", "replay"], ["until", "rest"], ["sample", "end"]] },
+        restart: { steps: [["start"], ["until", "moving"], ["finish"], ["sample", "interrupted"], ["wait", 100], ["start"], ["deadline", "rest", "run"], ["until", "moving", null, "rest"], ["sample", "replay"], ["until", "rest"], ["sample", "end"]] },
         // A key press while the popup's accent line runs cancels the pending start.
         key_in_line: { steps: root.key_in_line_steps },
         fx_key_in_line: { open_effect: "probe", steps: root.key_in_line_steps },
         // The next opening plays again.
-        key_then_reopen: { steps: [["begin_opening"], ["wait", 50], ["skip_opening"], ["wait", 50], ["start"], ["wait", 50], ["sample", "after_key"], ["wait", 50], ["begin_opening"], ["wait", 50], ["start"], ["deadline", "rest", root.run_limit_ms], ["until", "moving", null, "rest"], ["sample", "reopened"], ["until", "rest"], ["sample", "end"]] },
+        key_then_reopen: { steps: [["begin_opening"], ["wait", 50], ["skip_opening"], ["wait", 50], ["start"], ["wait", 50], ["sample", "after_key"], ["wait", 50], ["begin_opening"], ["wait", 50], ["start"], ["deadline", "rest", "run"], ["until", "moving", null, "rest"], ["sample", "reopened"], ["until", "rest"], ["sample", "end"]] },
         lockon_hidden: { hidden: true, steps: root.gated("start", 100, 300) },
         // Lock-on plays in a drawer too, on the same clock, and a start before the window is shown waits for it.
         lockon_drawer: { drawer: true, steps: root.lockon_run_steps },
@@ -177,9 +177,9 @@ ShellRoot {
         fx_ac_regained: { open_effect: "probe", steps: root.regained_steps },
         fx_hide_mid: { open_effect: "probe", steps: root.out_steps("hide") },
         fx_finish_mid: { open_effect: "probe", steps: root.out_steps("finish") },
-        fx_restart: { open_effect: "probe", steps: [["start"], ["until", "moving"], ["finish"], ["sample", "interrupted"], ["wait", 100], ["start"], ["deadline", "rest", root.run_limit_ms], ["until", "moving", null, "rest"], ["sample", "replay"], ["until", "rest"], ["sample", "end"]] },
+        fx_restart: { open_effect: "probe", steps: [["start"], ["until", "moving"], ["finish"], ["sample", "interrupted"], ["wait", 100], ["start"], ["deadline", "rest", "run"], ["until", "moving", null, "rest"], ["sample", "replay"], ["until", "rest"], ["sample", "end"]] },
         // A start over a running effect replays it from zero.
-        fx_reopen: { open_effect: "probe", steps: [["start"], ["until", "past_third", null, "rest"], ["sample", "first"], ["start"], ["deadline", "rest", root.run_limit_ms], ["sample", "replayed"], ["until", "rest"], ["sample", "rest"]] },
+        fx_reopen: { open_effect: "probe", steps: [["start"], ["until", "past_third", null, "rest"], ["sample", "first"], ["start"], ["deadline", "rest", "run"], ["sample", "replayed"], ["until", "rest"], ["sample", "rest"]] },
         fx_drawer_ok: { open_effect: "probe", drawer: true, steps: root.fx_run_steps },
         fx_drawer_excluded: { open_effect: "probe_flat", drawer: true, steps: root.gated("start", 100, 300) },
         // A drawer appearing mid-play on a kind that does not draw in one settles it.
@@ -412,6 +412,7 @@ ShellRoot {
         act: (name, arg) => root.act(name)
         check: root.check
         take: root.take
+        limit: name => root.run_limit_ms
         onFinished: result => result_file.setText(JSON.stringify(Object.assign(result, { starts: root.starts, start_times: root.start_times, content_rises: root.content_rises, run_limit_ms: root.run_limit_ms })))
     }
 }
