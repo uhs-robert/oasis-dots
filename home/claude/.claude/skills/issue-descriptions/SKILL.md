@@ -12,16 +12,16 @@ An issue says what is wrong or missing and why it matters, so whoever picks it u
 
 `Area: the problem`, in plain words, not Conventional Commits. Name the symptom or the missing capability, not the fix.
 
-- `Settings: Caps Lock toggle does nothing under keyd, and keyd's remaps are invisible`
+- `Login: logging out leaves the session cookie, so a shared browser stays signed in`
 - `Wallpaper: pin images per monitor and toggle automatic rotation`
 
 ## Body
 
 Plain paragraphs:
 
-1. **The problem.** The current state and what goes wrong, concretely: who hits it, when, and what it costs them. Name the mechanism if it is known ("keyd acts below Hyprland, so the XKB option has no effect").
+1. **The problem.** The current state and what goes wrong, concretely: who hits it, when, and what it costs them. Name the mechanism if it is known ("the logout handler clears the server session but not the cookie, so the next request signs in again").
 2. **Evidence**, when there is any: exact error text, a repro command, the PR or session where it showed up. Keep logs to the lines that matter.
-3. **The outcome wanted.** One or two sentences in "must" form that describe behavior, not code: "Settings must show what keyd does, read from its config." Constraints that any fix must respect go here too ("survive hotplug", "apply without restarting anything").
+3. **The outcome wanted.** One or two sentences in "must" form that describe behavior, not code: "Logging out must end the session in the browser as well." Constraints that any fix must respect go here too ("survive hotplug", "apply without restarting anything").
 
 ## Style
 
@@ -41,9 +41,9 @@ When work splits into several PRs, one issue states the overall problem and outc
 ## Example
 
 ```
-Settings: Caps Lock toggle does nothing under keyd, and keyd's remaps are invisible
+Login: logging out leaves the session cookie, so a shared browser stays signed in
 
-Every install enables keyd with `system/etc/keyd/default.conf`, which remaps Caps Lock and Left Ctrl (tap Escape, hold Ctrl) and turns a held Tab into a system-wide vim layer. keyd acts below Hyprland, so Settings > Keyboard's "Caps Lock as Escape" toggle, an XKB option, has no effect in either position, and nothing in Settings mentions the keyd remaps at all.
+The logout handler deletes the server-side session but leaves the `sid` cookie in place, and the next request recreates a session from it. On a shared computer, the next person who opens the site is signed in as the previous user, and nothing on the page shows it.
 
-The toggle must go, and the Keyboard section must show what keyd does, read from its config.
+Logging out must clear the cookie, and a request made after logging out must arrive signed out.
 ```
