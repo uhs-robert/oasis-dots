@@ -9,7 +9,8 @@ import QtQuick
 //                               holds)
 //   ["until", name, ms, past]   go on once check(name) is true; after ms (limit_ms by default) the run ends with
 //                               `missed`, and so does check(past) turning true first (a window the run went past)
-//   ["deadline", name, ms]      check(name) must hold within ms from now, or the result lists it in `late`
+//   ["deadline", name, ms]      check(name) must hold within ms from now, or the result lists it in `late`; ms may
+//                               be a name the shell's limit(name) turns into ms when the step runs
 //   ["sample", label]           record take(label) with its label and t
 //   [name, arg]                 anything else is the shell's act(name, arg)
 // The shell saves `finished`'s result, which comes once: after the last step, or at the first missed wait.
@@ -27,6 +28,7 @@ Item {
     property var act: (name, arg) => {}
     property var check: name => false
     property var take: label => ({})
+    property var limit: name => 0
     // Generous, so a busy machine only slows a case down; a product that never gets there still fails, by name.
     property int limit_ms: 5000
 
@@ -61,11 +63,13 @@ Item {
         root.pending = root.pending.filter(d => !root.check(d.until));
     }
 
-    function deadline_fired(deadline): void {
+    // By step, since a property var hands back copies of the objects stored in it.
+    function deadline_fired(step): void {
         root.settle_deadlines();
-        if (root.pending.indexOf(deadline) < 0) return;
-        root.pending = root.pending.filter(d => d !== deadline);
-        root.late.push({ step: deadline.step, until: deadline.until, within_ms: deadline.within_ms });
+        const unmet = root.pending.filter(d => d.step === step);
+        if (unmet.length === 0) return;
+        root.pending = root.pending.filter(d => d.step !== step);
+        root.late = root.late.concat([{ step: step, until: unmet[0].until, within_ms: unmet[0].within_ms }]);
     }
 
     function advance(): void {
@@ -87,9 +91,9 @@ Item {
                     return;
                 }
             } else if (step[0] === "deadline") {
-                const deadline = { step: root.index, until: step[1], within_ms: step[2] };
-                root.pending = root.pending.concat([deadline]);
-                deadline_timer.createObject(root, { interval: step[2], deadline: deadline });
+                const within = typeof step[2] === "string" ? root.limit(step[2]) : step[2];
+                root.pending = root.pending.concat([{ step: root.index, until: step[1], within_ms: within }]);
+                deadline_timer.createObject(root, { interval: within, step: root.index });
             } else if (step[0] === "sample") {
                 root.samples.push(Object.assign(root.take(step[1]), { label: step[1], t: root.now() }));
             } else {
@@ -114,10 +118,10 @@ Item {
     Component {
         id: deadline_timer
         Timer {
-            property var deadline
+            property int step
             running: true
             onTriggered: {
-                root.deadline_fired(deadline);
+                root.deadline_fired(step);
                 destroy();
             }
         }
