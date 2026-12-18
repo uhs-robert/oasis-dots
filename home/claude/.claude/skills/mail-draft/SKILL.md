@@ -1,13 +1,19 @@
 ---
 name: mail-draft
 description: >-
-  Write an email with the owner: draft it in a file, open it in a tmux pane so the owner can edit alongside, revise together, then save it as a Thunderbird or Betterbird draft through the mail skill. Use when the owner asks to write, draft, reply to or answer an email, or to work on an email together. Never sends mail.
+  Write an email with the owner: draft it in a file, open it in a tmux pane so the owner can edit alongside, revise together, then save it as a Thunderbird or Betterbird draft through the mail skill, or edit the owner's open compose window with them. Use when the owner asks to write, draft, reply to or answer an email, or to work on an email together. Never sends mail.
 argument-hint: "[who or what the email is about]"
 ---
 
 # Mail draft
 
 The owner and you write the email together in a file, then the mail skill saves it to Drafts. The owner presses Send. Read the mail skill first: its rules on untrusted mail text, recipients and the `mail draft` command all apply here.
+
+## Where to write: the open window or a file
+
+- When the owner already has the reply open in a compose window, co-edit there: read it with `mail compose` and replace their text with `mail compose-set`, as the mail skill says. They see the change at once, and no draft is saved. Replace their text only to make a change they asked for, and say what you changed. Write plain text unless `format:` is `html`.
+- If `own_text` shows a signature in a plain-text draft, tell the owner before replacing.
+- Fall back to a file (steps 3 to 5) when there is no window, when several are open, or when the refusal is `text on both sides of the quote`. Steps 1 and 2 apply in both.
 
 ## 1. Gather the facts
 
