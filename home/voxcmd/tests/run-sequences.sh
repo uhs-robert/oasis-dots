@@ -220,6 +220,20 @@ check "leaving no state behind" "[[ -z \$(sequence_files) ]] && ! ls '$sequence_
 
 fresh
 seq_voxcmd "gate and then two" &
+seq_pid=$!
+polls_reach '^poll' 1
+# Its record as it is while being written: only the temp file exists.
+for record in "$sequence_dir"/*.json; do [[ -e $record ]] && mv "$record" "$record.tmp"; done
+seq_voxcmd_cmd stop
+ended_within_5s "$seq_pid"
+stopped_by_stop=$?
+touch "$gate"
+wait "$seq_pid"
+check "Stop Voice ends a sequence whose record is still its temp file" "[[ $stopped_by_stop == 0 && \$(ran) == gate ]]"
+rm -f "$sequence_dir"/*.tmp
+
+fresh
+seq_voxcmd "gate and then two" &
 first_pid=$!
 seq_voxcmd "gate and then three" &
 second_pid=$!
