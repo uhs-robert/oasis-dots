@@ -61,6 +61,7 @@ launch() { exec setsid "$@" 9>&-; }
 # Runs are reaped when every session that used them is gone and they have sat idle, so each command that names a run
 # records its user and renews its lease. Sweeps (status of all, reap) set touch_lease=0 so looking never keeps a run alive.
 touch_lease=1
+lock_held=0
 idle_after_owners_s=120
 idle_max_s=$((4 * 3600))
 
@@ -91,13 +92,39 @@ owner_stamp() {
   proc_stamp "$PPID" || true
 }
 
+# Under the name's lock, so a reap in the middle of deciding sees either the old lease or the run already gone, never a
+# half-recorded use. `up` and `down` already hold the lock (lock_held). Only `up` creates the owners file: a run the old
+# script started has none, and naming it must not put it under the 2 minute rule, since its real driver never renews.
 record_use() {
   [[ -d $base ]] || return 0
   [[ -n ${owner_stamp_cached:-} ]] || owner_stamp_cached=$(owner_stamp)
-  if [[ -n $owner_stamp_cached ]] && ! grep -qxF "$owner_stamp_cached" "$base/owners" 2>/dev/null; then
+  if ((lock_held)); then
+    write_use
+    return 0
+  fi
+  (
+    exec 9>"$root/$name.lock"
+    flock -w 5 9 || exit 0
+    [[ -d $base ]] && write_use
+  )
+}
+
+write_use() {
+  if [[ -f $base/owners && -n $owner_stamp_cached ]] && ! grep -qxF "$owner_stamp_cached" "$base/owners"; then
     echo "$owner_stamp_cached" >>"$base/owners"
   fi
   touch "$base/lease"
+}
+
+# Whether any recorded session of the run still has a process.
+run_has_session() {
+  local sid_file sid
+  for sid_file in "$base"/*.sid; do
+    [[ -e $sid_file ]] || continue
+    sid=$(<"$sid_file")
+    pgrep -s "$sid" >/dev/null && return 0
+  done
+  return 1
 }
 
 owner_alive() { [[ $(proc_stamp "${1%% *}" 2>/dev/null) == "$1" ]]; }
@@ -130,6 +157,8 @@ reap_one() {
       touch "$base/lease"
       exit 0
     fi
+    # A folder with nothing running is a `down --keep` or a failed `up`, kept for its logs and shots.
+    run_has_session || exit 0
     local idle=$(($(date +%s) - $(stat -c %Y "$base/lease")))
     if ((idle > idle_max_s)); then
       echo "shadow: reaping '$name', idle $((idle / 60)) min"
@@ -462,7 +491,6 @@ stub_greeter_data() {
 
 # The shadow has no voxtype daemon, so `voxtype status --follow` is replaced by a stream of the states written to
 # $XDG_RUNTIME_DIR/voxtype-state (idle, recording, transcribing). That is the only way to raise the OSD without PipeWire.
-# One process that ends with its parent: a `tail -F | while` pipeline outlived the bar, leaving two processes per run.
 write_voxtype_stub() {
   cp "$skill_dir/fake_voxtype.py" "$shim_dir/voxtype"
   chmod +x "$shim_dir/voxtype"
@@ -573,6 +601,7 @@ resolve_source() {
 hold_lock() {
   mkdir -p "$root"
   exec 9>"$root/$name.lock"
+  lock_held=1
   flock -w 120 9 || die "shadow '$name' is being started or stopped by another command (lock $root/$name.lock)"
 }
 
@@ -632,6 +661,7 @@ up() {
   t0=$(now_ms)
   rm -rf "$base"
   mkdir -p "$logs"
+  : >"$base/owners"
   record_use
   trap abort_up EXIT
   echo "$size" >"$base/size"
@@ -1123,6 +1153,8 @@ status_one() {
 }
 
 status() {
+  # Naming a run renews its lease first, so the sweep never judges it on the lease of before this command.
+  if (($# > 0)); then set_name "$1"; fi
   reap
   if (($# > 0)); then
     status_one "$1"
@@ -1178,7 +1210,7 @@ teardown() {
   rm -rf "$runtime"
   rm -f "$base/signature" "$base/wl-socket"
   if [[ -f $base/test-bar ]]; then
-    "$test_bar" remove "$(<"$base/test-bar")"
+    "$test_bar" remove "$(<"$base/test-bar")" || die "could not remove test bar $(<"$base/test-bar"); '$name' kept"
     rm -f "$base/test-bar"
   fi
 }
