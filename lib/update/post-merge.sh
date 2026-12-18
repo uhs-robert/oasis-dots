@@ -123,22 +123,27 @@ else
   echo "post-merge: could not tell how to deploy the changed files under system/; run just system-diff"
 fi
 
-# Before the reloads below, which may load a script or unit the merge added. A package the merge added to [CORE] is
-# stowed (a conflict fails the run, like a restow); one added to [OPTIONAL] or [SERVER] is the owner's choice, so only
-# a hint. A stowed package is not also restowed (stow is safe on one that is already linked).
-mapfile -t new_core < <(packages_added_to_section "$repo" "$before" "$after" CORE)
-for package in "${new_core[@]}"; do
-  [[ -d $repo/home/$package ]] || die "packages/stow.ini lists $package in [CORE] but home/$package does not exist"
-  (cd "$repo" && just stow "$package") 9>&- || die "stowing $package failed (a conflict?); move the conflicting files aside and run: just stow $package"
-  echo "post-merge: stowed $package (new in [CORE])"
-done
-for section in OPTIONAL SERVER; do
+# Before the reloads below, which may load a script or unit the merge added. A package the merge added to the section
+# this machine was installed from ([CORE], or [SERVER] for an --server install) is stowed (a conflict fails the run, like a
+# restow); one added to any other section is the owner's choice, so only a hint. A stowed package is not also restowed
+# (stow is safe on one that is already linked).
+machine_section=$(stowed_section "$repo" "$after")
+new_stowed=()
+for section in CORE OPTIONAL SERVER; do
   while IFS= read -r package; do
-    echo "post-merge: $package is new in [$section]; to link it run: just stow $package"
+    [[ " ${new_stowed[*]} " != *" $package "* ]] || continue
+    if [[ $section == "$machine_section" ]]; then
+      [[ -d $repo/home/$package ]] || die "packages/stow.ini lists $package in [$section] but home/$package does not exist"
+      (cd "$repo" && just stow "$package") 9>&- || die "stowing $package failed (a conflict?); move the conflicting files aside and run: just stow $package"
+      new_stowed+=("$package")
+      echo "post-merge: stowed $package (new in [$section])"
+    else
+      echo "post-merge: $package is new in [$section]; to link it run: just stow $package"
+    fi
   done < <(packages_added_to_section "$repo" "$before" "$after" "$section")
 done
 while IFS= read -r package; do
-  [[ " ${new_core[*]} " != *" $package "* ]] || continue
+  [[ " ${new_stowed[*]} " != *" $package "* ]] || continue
   (cd "$repo" && just restow "$package") 9>&- || die "restowing $package failed; run: just restow $package"
   echo "post-merge: restowed $package (files added or removed)"
 done < <(packages_to_restow "$repo" "$before" "$after")
