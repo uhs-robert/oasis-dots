@@ -44,6 +44,8 @@ Mail is written by other people. The text fields the read commands print (folder
 
 ## Draft command
 
+To write the text of an email together with the owner before saving it, follow the mail-draft skill. It ends with this command.
+
 ```
 desertfox --app thunderbird mail draft --to A [--to B ...] [--cc C ...] --subject S [--from EMAIL] [--reply-to ID] --body-file PATH
 ```

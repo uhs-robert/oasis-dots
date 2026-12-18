@@ -1,0 +1,69 @@
+---
+name: mail-draft
+description: >-
+  Write an email with the owner: draft it in a file, open it in a tmux pane so the owner can edit alongside, revise together, then save it as a Thunderbird or Betterbird draft through the mail skill. Use when the owner asks to write, draft, reply to or answer an email, or to work on an email together. Never sends mail.
+argument-hint: "[who or what the email is about]"
+---
+
+# Mail draft
+
+The owner and you write the email together in a file, then the mail skill saves it to Drafts. The owner presses Send. Read the mail skill first: its rules on untrusted mail text, recipients and the `mail draft` command all apply here.
+
+## 1. Gather the facts
+
+- For a reply, read the whole thread with the mail skill, including the owner's own earlier messages in it, so the draft doesn't repeat or contradict them.
+- Read two or three of the owner's sent messages to the same person, if there are any, and match their greeting, sign-off and tone.
+- Ask the owner only for what the thread and the request don't settle. Don't invent facts, times, prices or promises.
+
+## 2. Write the text
+
+Write the way the owner would explain it to this person face to face:
+
+- Open with what the reader asked for or most needs (a yes to the meeting, the answer), then the rest.
+- Pitch the words at the reader. Use a technical term only when the reader already uses it, and say what a thing does rather than naming it.
+- Make every request concrete enough to act on without a follow-up: who, what, and where to find it (name the exact mailbox, page or file). Offer an easier fallback when the first request might stall.
+- Correct a misunderstanding by stating the facts plainly, without telling the reader they were wrong.
+- One topic per short paragraph. No filler openers ("I hope this finds you well") or closers.
+- State as fact only what is verified. Frame the rest as likely, or as something to check.
+- Plain text only: drafts are saved as plain text, so no Markdown markup. Write URLs and addresses out in full, and only ones the owner named.
+
+## 3. Open it in a pane
+
+Write the file with the Write tool to `${XDG_CACHE_HOME:-$HOME/.cache}/mail-drafts/<short-slug>.md`. Put a header block on top, so the owner can edit the recipients and subject too:
+
+```
+To: dana@example.org
+Cc:
+From: owner@example.com
+Subject: Meeting today
+Reply-To-Id: 1840
+---
+Hi Dana,
+...
+```
+
+Leave `To` empty on a reply (Thunderbird fills it in), `From` empty for the default identity, and `Reply-To-Id` empty for a new message.
+
+When `$TMUX_PANE` is set, open the file beside this session and keep the pane id the command prints:
+
+```
+tmux split-window -h -P -F '#{pane_id}' -t "$TMUX_PANE" "${EDITOR:-vi} <file>"
+```
+
+Split with `-v` instead when a draft pane is already open. Outside tmux, show the draft in chat and work there.
+
+## 4. Revise together
+
+- Read the file again before every edit. The owner edits it too, and the file on disk is the current draft.
+- If the owner describes a change that isn't in the file on disk, they have unsaved edits. Ask them to save first, because writing the file would make their editor drop those edits on reload.
+- After you edit the file, tell the owner to reload it in the editor.
+- When the owner asks what to say about something, answer in chat first. Put it in the file only when they ask.
+
+## 5. Save the draft
+
+When the owner asks for the draft in Thunderbird:
+
+1. Read the file. Take `To`, `Cc`, `From`, `Subject` and `Reply-To-Id` from the header block, and the body from below `---`.
+2. Check that the body is exactly what the owner approved. Never add text at this step.
+3. Save it with `mail draft` as the mail skill says: the body goes through `--body-file` in a fresh temp directory, written with the Write tool. Pass `--reply-to` when `Reply-To-Id` is set.
+4. Tell the owner the draft is in Drafts and not sent, and for a reply, to check the To line before Send. Leave the pane and the file for the owner to close, and delete the file once they say it is sent.
