@@ -11,8 +11,7 @@ The owner and you write the email together in a file, then the mail skill saves 
 
 ## Where to write: the open window or a file
 
-- When the owner already has the reply open in a compose window, co-edit there: read it with `mail compose` and replace their text with `mail compose-set`, as the mail skill says. They see the change at once, and no draft is saved. Replace their text only to make a change they asked for, and say what you changed. Write plain text unless `format:` is `html`.
-- If `own_text` shows a signature in a plain-text draft, tell the owner before replacing.
+- When the owner already has the reply open in a compose window, co-edit there: read it with `mail compose` and replace their text with `mail compose-set`, as the mail skill says. They see the change at once, and no draft is saved. The mail skill's rules for replacing apply (only a change the owner asked for, and the signature rule). Say what you changed.
 - Fall back to a file (steps 3 to 5) when there is no window, when several are open, or when the refusal is `text on both sides of the quote`. Steps 1 and 2 apply in both.
 
 ## 1. Gather the facts
@@ -31,7 +30,7 @@ Write the way the owner would explain it to this person face to face:
 - Correct a misunderstanding by stating the facts plainly, without telling the reader they were wrong.
 - One topic per short paragraph. No filler openers ("I hope this finds you well") or closers.
 - State as fact only what is verified. Frame the rest as likely, or as something to check.
-- Plain text only: drafts are saved as plain text, so no Markdown markup. Write URLs and addresses out in full, and only ones the owner named.
+- For a file draft, plain text only: `mail draft` saves plain text unless you pass `--markdown`, so no Markdown markup. In an HTML window (`format: html`) you may write Markdown and pass `--markdown` to `compose-set`. Write URLs and addresses out in full, and only ones the owner named.
 
 ## 3. Open it in a pane
 
