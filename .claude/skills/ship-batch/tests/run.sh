@@ -271,11 +271,13 @@ fi
 [[ \$1 != voxcmd-build || -z \${STUB_VOXCMD_BUILD_STATUS:-} ]] || exit "\$STUB_VOXCMD_BUILD_STATUS"
 exit \${STUB_JUST_STATUS:-0}
 STUB
-# Logs each call with fd 9 checked; STUB_SYSTEMCTL_STATUS makes try-restart fail.
+# Logs each call with fd 9 checked; STUB_SYSTEMCTL_STATUS makes try-restart fail, STUB_SYSTEMCTL_INACTIVE makes is-active
+# report a unit that is stopped or not installed.
 cat >"$stubs/systemctl" <<STUB
 #!/usr/bin/env bash
 echo "systemctl \$* $lock_state" >>"$e2e/log"
 [[ ! -e /proc/\$\$/fd/9 ]] || echo "systemctl fd9 leaked" >>"$e2e/log"
+[[ \$2 != is-active || -z \${STUB_SYSTEMCTL_INACTIVE:-} ]] || exit 3
 [[ \$2 != try-restart || -z \${STUB_SYSTEMCTL_STATUS:-} ]] || exit "\$STUB_SYSTEMCTL_STATUS"
 STUB
 # Without it, a greeter path in a test asks the real sudo.
@@ -828,6 +830,10 @@ STUB_SYSTEMCTL_STATUS=1 pm
 check "a failing restart fails the run, names the command and leaves the record" "[[ \$? != 0 ]] && grep -q 'restarting voxcmd-wake failed; run: systemctl --user try-restart voxcmd-wake' '$e2e/out' && [[ \$(pm_applied) == '$e2e_base' ]]"
 pm
 check "the rerun rebuilds, restarts the listener once and records main" "[[ \$? == 0 && \$(grep -c 'systemctl --user try-restart voxcmd-wake.service' '$SHIP_LOG') == 2 ]] && [[ \$(pm_applied) == \$(pm_head) ]]"
+e2e_setup
+pm_commit home/voxcmd/src/paths.rs
+STUB_SYSTEMCTL_INACTIVE=1 pm
+check "a listener that is not running or not installed is left alone, and the run records main" "[[ \$? == 0 ]] && grep -q 'systemctl --user is-active --quiet voxcmd-wake.service' '$SHIP_LOG' && ! grep -q 'try-restart voxcmd-wake' '$SHIP_LOG' && [[ \$(pm_applied) == \$(pm_head) ]]"
 e2e_setup
 pm_commit home/voxcmd/src/paths.rs
 STUB_VOXCMD_BUILD_STATUS=1 pm
