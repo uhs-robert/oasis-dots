@@ -205,7 +205,7 @@ ShellRoot {
         else if (name === "present") root.sh("touch " + root.work + "/present");
         else if (name === "hold") root.sh("touch " + root.work + "/hold");
         else if (name === "release") root.sh("touch " + root.work + "/release");
-        else if (name === "term_qs") root.sh("kill -TERM $PPID");
+        else if (name === "term_qs") root.sh("touch " + root.work + "/term_sent; kill -TERM $PPID");
         else if (name === "wanted_false") stream.wanted = false;
         else if (name === "wanted_true") stream.wanted = true;
         else if (name === "check_alive") alive_check.running = true;

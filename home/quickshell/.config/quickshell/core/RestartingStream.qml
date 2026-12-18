@@ -9,7 +9,8 @@ import Quickshell.Io
 // The command runs under `setpriv --pdeathsig TERM`, which execs it: quickshell has no SIGTERM handler, so a
 // bar killed that way ends with no destructors and its streams would live on. The kernel signals the stream
 // instead when the bar's thread ends. This only holds for a command that is one process (a wrapper must `exec`
-// its program), since the signal reaches no further than the command.
+// its program), since the signal reaches no further than the command. Without `setpriv` the stream does not start
+// (`available` stays false and one warning is logged), as in MpvProcess.
 //
 // The probe is re-run before every restart and, while the tool is missing, every
 // `reprobe_interval_ms`, so installing or removing the tool needs no shell restart.
@@ -32,7 +33,7 @@ Scope {
     // How long `expect_exit()` stays armed.
     property int expect_exit_ttl_ms: 10000
 
-    readonly property bool available: root.probe_command.length === 0 || root.probed
+    readonly property bool available: root.setpriv_found === true && (root.probe_command.length === 0 || root.probed)
     readonly property bool running: stream.running
     readonly property int restart_delay_ms: root.delay_ms
 
@@ -42,6 +43,8 @@ Scope {
     signal exited()
 
     property bool probed: false
+    // Null until the one-time check for setpriv answers.
+    property var setpriv_found: null
     property int delay_ms: root.initial_delay_ms
     property double started_ms: 0
     property bool warned: false
@@ -86,6 +89,17 @@ Scope {
     })
 
     Process {
+        id: setpriv_probe
+        command: ["sh", "-c", "command -v setpriv >/dev/null"]
+        running: true
+        onExited: code => {
+            root.setpriv_found = code === 0;
+            if (code !== 0) console.warn("RestartingStream: setpriv missing, not starting " + (root.command[0] || "the stream"));
+            root.sync();
+        }
+    }
+
+    Process {
         id: probe
         command: root.probe_command
         onExited: code => {
@@ -103,7 +117,7 @@ Scope {
     Timer {
         interval: root.reprobe_interval_ms
         repeat: true
-        running: root.probe_command.length > 0 && !root.available
+        running: root.probe_command.length > 0 && !root.probed
         onTriggered: root.reprobe()
     }
 
