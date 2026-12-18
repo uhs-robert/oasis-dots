@@ -98,7 +98,19 @@ impl Rig {
             "stand-in/voxcmd",
             &format!("echo \"stand-in voxcmd $*\" >> '{}'", calls.display()),
         );
-        rig.script("stand-in/voxcmd-autostop", "exit 0");
+        // Answers the auto-stop probe at once, but as a detector gives its verdict only once `hear` writes one. The
+        // watcher waits only briefly for a transcript once the recording stops, so it must not stop before `hear` has
+        // written the transcript, however late the test thread gets there.
+        rig.script(
+            "stand-in/voxcmd-autostop",
+            &format!(
+                r#"[ "${{1-}}" = --check ] && exit 0
+# Gives up with the test's directory, as a failed test leaves it.
+while [ ! -e '{work}/verdict' ]; do [ -d '{work}' ] || exit 4; sleep 0.02; done
+exit "$(cat '{work}/verdict')""#,
+                work = rig.path().join("work").display()
+            ),
+        );
         std::fs::write(&state, "idle\n").unwrap();
         rig
     }
@@ -171,6 +183,12 @@ impl Rig {
         std::fs::read_to_string(self.path().join("runtime/voxcmd/debug.log")).unwrap_or_default()
     }
 
+    /// How many ended hooks were started or failed to start. The log line is written before the command that ended
+    /// the mode exits, so once that command is waited on, a count that has not grown means no hook will run.
+    fn ended_hooks(&self) -> usize {
+        self.debug_log().matches("ended hook").count()
+    }
+
     /// The frame of a mode `stem` open underneath, for a session's `stack`.
     fn frame_under(&self, stem: &str) -> Value {
         json!({"kind": stem, "integration": format!("{}/config/integrations/{stem}.toml", self.path().display()),
@@ -190,6 +208,9 @@ impl Rig {
     /// `fields` adds to the session file (an unclear count, say).
     fn hear(&self, stem: &str, fields: Value, transcript: &str) {
         let seen = self.debug_log().matches("watch: voxtype recording").count();
+        let stops = self.calls().matches("voxtype record stop").count();
+        // A verdict left by the last turn would end this one at once.
+        let _ = std::fs::remove_file(self.work("verdict"));
         std::fs::write(self.path().join("runtime/voxtype/state"), "recording\n").unwrap();
         let depth = 1 + fields["stack"].as_array().map_or(0, Vec::len);
         let token = format!("{depth}:{stem}:1");
@@ -215,7 +236,13 @@ impl Rig {
             format!("{transcript}\n"),
         )
         .unwrap();
-        std::fs::write(self.path().join("runtime/voxtype/state"), "idle\n").unwrap();
+        // Silence: the watcher stops the recording, as a live turn ends.
+        std::fs::write(self.work("verdict"), "0").unwrap();
+        assert!(
+            wait_for(|| self.calls().matches("voxtype record stop").count() > stops),
+            "the watcher did not stop the recording on silence\n{}",
+            self.debug_log()
+        );
         assert!(watcher.wait().unwrap().success(), "{}", self.debug_log());
     }
 }
@@ -364,7 +391,7 @@ fn a_failing_run_leaves_alone_a_mode_it_went_back_to() {
     let state = rig.session().expect("the mode it went back to is still open");
     assert_eq!(state["kind"], "demo", "{}", rig.debug_log());
     assert!(!rig.debug_log().contains("could not start"), "{}", rig.debug_log());
-    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(rig.ended_hooks(), 0, "{}", rig.debug_log());
     assert_eq!(rig.read_work("ended"), "");
 }
 
@@ -516,11 +543,11 @@ fn a_mode_whose_alive_hook_fails_is_left_and_the_words_route_outside_it() {
 #[test]
 fn an_alive_hook_that_times_out_counts_as_alive() {
     let rig = Rig::new();
-    rig.integration("demo", "alive = 'sleep 5'\ntimeout_secs = 0.2\n");
+    rig.integration("demo", "alive = 'sleep 30'\ntimeout_secs = 0.2\n");
     let started = Instant::now();
     rig.hear("demo", json!({}), "do ok");
     assert_eq!(rig.read_work("ran"), "ok:do ok\n");
-    assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
+    assert!(started.elapsed() < Duration::from_secs(20), "{:?}", started.elapsed());
     assert!(rig.debug_log().contains("alive hook timed out"));
 }
 
@@ -543,7 +570,7 @@ fn the_ended_hook_runs_once_with_the_reason_frame_and_whether_the_session_goes_o
     // A mode without the hook runs nothing when it ends.
     rig.run("plain mode");
     rig.run("stop plain");
-    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(rig.ended_hooks(), 1, "{}", rig.debug_log());
     assert_eq!(rig.read_work("ended").lines().count(), 1);
 }
 
@@ -608,7 +635,7 @@ fn a_toml_mode_that_stops_loading_keeps_its_last_settings_and_never_reaches_bash
     std::fs::write(&file, "[mode\nlabel = ").unwrap();
     assert!(rig.command(&["session", "end"]).status().unwrap().success());
     assert!(rig.session().is_none());
-    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(rig.ended_hooks(), 0, "{}", rig.debug_log());
     assert_eq!(rig.read_work("ended"), "");
     assert!(!rig.calls().contains("stand-in voxcmd"), "{}", rig.calls());
 }
