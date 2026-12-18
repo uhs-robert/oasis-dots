@@ -1,0 +1,12 @@
+[Unit]
+Description=shadow bars: tear down abandoned runs (#2021)
+Documentation=https://github.com/uhs-robert/oasis-dots/issues/2021
+# Runs the main checkout's script, not a worktree copy. With the checkout moved or removed the unit is skipped, not failed.
+ConditionPathExists=%h/dotfiles/.claude/skills/shadow/shadow.sh
+
+[Service]
+Type=oneshot
+Nice=10
+# A teardown stuck on a process that will not die would hold the unit active forever, and the timer skips an active unit.
+TimeoutStartSec=5min
+ExecStart=%h/dotfiles/.claude/skills/shadow/shadow.sh reap

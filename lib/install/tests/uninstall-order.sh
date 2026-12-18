@@ -74,9 +74,9 @@ run_uninstall() {
   ) >"$scratch/out" 2>&1 </dev/null
 }
 
-all_enabled=(user:voxtype user:voxtype-duck user:voxcmd-wake user:plans-serve user:calendar-sync.timer user:plans-backup.timer
+all_enabled=(user:voxtype user:voxtype-duck user:voxcmd-wake user:plans-serve user:calendar-sync.timer user:plans-backup.timer user:shadow-reap.timer
   user:systemd-tmpfiles-clean.timer user:syncthing sys:paccache.timer)
-units=(voxtype voxtype-duck voxcmd-wake plans-serve calendar-sync.timer plans-backup.timer systemd-tmpfiles-clean.timer)
+units=(voxtype voxtype-duck voxcmd-wake plans-serve calendar-sync.timer plans-backup.timer shadow-reap.timer systemd-tmpfiles-clean.timer)
 
 case_name='units are disabled before the unstow and the user manager reloads after it'
 printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"

@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# Tests the idle teardown of shadow runs (#2021) with fake run folders and plain sleep processes, so no compositor is
+# involved: `reap` leaves a run with a live owner or a fresh lease alone, tears down one whose owners are gone and which
+# has idled, tears down any run idle for hours, adopts a run that has no lease, skips a run another command holds the
+# lock of, and carries on after one run fails to tear down. A command that names a run records its owner and renews its
+# lease, a sweep does not, and the voxtype stub leaves with its parent. Runs from a temp dir; the repo's `git status`
+# must not differ afterwards.
+# shellcheck disable=SC2154 # the sourced script assigns name, base, runtime and root
+set -u
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+checkout_root=$(git -C "$here" rev-parse --show-toplevel) || exit 1
+work=$(mktemp -d)
+failures=0
+before=$(git -C "$checkout_root" status --porcelain)
+fail() {
+  failures=$((failures + 1))
+  echo "FAIL $*" >&2
+}
+
+export XDG_CACHE_HOME=$work/cache
+cd "$work" || exit 1
+# shellcheck source=/dev/null # the shadow script, sourced for its functions only
+source "$checkout_root/.claude/skills/shadow/shadow.sh"
+set +e +o pipefail
+
+# The real shadow_pids reads every /proc/*/environ; the sessions in the .sid files are what teardown must stop here.
+shadow_pids() { :; }
+real_teardown=$(declare -f teardown)
+eval "real_$real_teardown"
+teardown() {
+  [[ $name == bad* ]] && die "teardown refused"
+  real_teardown
+}
+
+# Names stay at 8 characters or fewer.
+run_id=$((RANDOM % 1000))
+spawned=()
+cleanup() {
+  ((${#spawned[@]} == 0)) || kill "${spawned[@]}" 2>/dev/null
+  local n
+  for n in "$root"/*/; do
+    [[ -d $n ]] || continue
+    set_name "$(basename "$n")" 2>/dev/null && rm -rf "$runtime"
+  done
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+# A fake run: a folder with a lease aged $2 seconds, owners from $3 (a stamp list), and a process in its own session
+# that carries the run's runtime dir, as a real shadow process does.
+make_run() {
+  local n=$1 age=$2 owner=$3
+  touch_lease=0 set_name "$n"
+  mkdir -p "$base" "$runtime"
+  if [[ $age != none ]]; then
+    touch -d "@$(($(date +%s) - age))" "$base/lease"
+  fi
+  [[ -z $owner ]] || echo "$owner" >"$base/owners"
+  env XDG_RUNTIME_DIR="$runtime" setsid sleep 300 &
+  spawned+=("$!")
+  echo "$!" >"$base/qs.sid"
+  last_pid=$!
+}
+alive() { kill -0 "$1" 2>/dev/null; }
+settle() { sleep 0.2; }
+
+sleep 300 &
+live_owner=$!
+spawned+=("$live_owner")
+live_stamp=$(proc_stamp "$live_owner")
+sleep 0.05 &
+dead_owner=$!
+dead_stamp=$(proc_stamp "$dead_owner")
+wait "$dead_owner"
+
+[[ -n $live_stamp ]] || fail "no stamp for a live process"
+owner_alive "$live_stamp" || fail "a live owner reads as gone"
+owner_alive "$dead_stamp" && fail "a dead owner reads as alive"
+owner_alive "$live_owner 1" && fail "a recycled pid (other start time) reads as alive"
+
+reap || fail "reap with no run folder failed"
+
+make_run "k$run_id" 600 "$live_stamp"
+kept_pid=$last_pid
+make_run "f$run_id" 30 "$dead_stamp"
+fresh_pid=$last_pid
+make_run "d$run_id" 600 "$dead_stamp"
+dead_pid=$last_pid
+make_run "o$run_id" 18000 "$live_stamp"
+old_pid=$last_pid
+make_run "l$run_id" none ""
+legacy_pid=$last_pid
+make_run "u$run_id" 600 ""
+unowned_pid=$last_pid
+make_run "bad$run_id" 600 "$dead_stamp"
+bad_pid=$last_pid
+make_run "z$run_id" 600 "$dead_stamp"
+zdead_pid=$last_pid
+
+# A run another command holds the lock of (an `up` in progress).
+make_run "y$run_id" 600 "$dead_stamp"
+busy_pid=$last_pid
+flock "$root/y$run_id.lock" sleep 5 &
+spawned+=("$!")
+sleep 0.2
+
+out=$(reap 2>&1)
+settle
+alive "$kept_pid" && [[ -d $root/k$run_id ]] || fail "a run with a live owner was reaped"
+alive "$fresh_pid" || fail "a run with a fresh lease was reaped"
+alive "$dead_pid" && fail "a run with no live owner and an idle lease survived"
+[[ -d $root/d$run_id ]] && fail "the reaped run's folder is still there"
+alive "$old_pid" && fail "a run idle for hours survived its live owner"
+alive "$unowned_pid" || fail "a run with a lease but no recorded owners was reaped by the idle rule"
+alive "$legacy_pid" || fail "a run from before leases was reaped"
+[[ -f $root/l$run_id/lease ]] || fail "a run from before leases was not given a lease"
+alive "$bad_pid" || fail "the run whose teardown refuses lost its process anyway"
+[[ -d $root/bad$run_id ]] || fail "a failed teardown still removed the run's folder"
+grep -q "could not reap 'bad$run_id'" <<<"$out" || fail "a failed teardown was not reported: $out"
+alive "$zdead_pid" && fail "the sweep stopped after one run failed to tear down"
+alive "$busy_pid" || fail "a run whose lock another command holds was reaped"
+
+# A command that names a run records its owner and renews the lease; a sweep of all runs does not.
+lease_before=$(stat -c %Y "$root/k$run_id/lease")
+sleep 1.1
+status >/dev/null 2>&1
+[[ $(stat -c %Y "$root/k$run_id/lease") == "$lease_before" ]] || fail "status of all renewed a lease"
+set_name "k$run_id"
+[[ $(stat -c %Y "$base/lease") -gt $lease_before ]] || fail "naming a run did not renew its lease"
+[[ -s $base/owners ]] || fail "naming a run recorded no owner"
+owner_stamp_cached='' record_use
+[[ $(sort -u "$base/owners" | wc -l) == "$(wc -l <"$base/owners")" ]] || fail "an owner was recorded twice"
+
+# The nearest claude above the script is the owner, not the shell between.
+mkdir "$work/bin"
+printf '#!/bin/sh\nexec "$@"\n' >"$work/bin/claude"
+chmod +x "$work/bin/claude"
+fake_claude_stamp=$(
+  "$work/bin/claude" bash -c 'source "$1"; owner_stamp' _ "$checkout_root/.claude/skills/shadow/shadow.sh" 2>&1
+)
+[[ $fake_claude_stamp =~ ^[0-9]+\ [0-9]+$ ]] || fail "owner_stamp printed '$fake_claude_stamp'"
+
+# The voxtype stub is one process that follows the state file and ends with its parent.
+mkdir -p "$work/vox"
+state_dir=$work/vox
+: >"$state_dir/voxtype-state"
+echo recording >>"$state_dir/voxtype-state"
+XDG_RUNTIME_DIR=$state_dir SHADOW_SHIM_LOG=$work/vox/shim.log \
+  sh -c 'python3 "$1" status --follow >"$2" & echo $! >"$3"; wait' _ \
+  "$checkout_root/.claude/skills/shadow/fake_voxtype.py" "$work/vox/out" "$work/vox/pid" &
+parent=$!
+for _ in $(seq 40); do
+  [[ -s $work/vox/pid && -s $work/vox/out ]] && break
+  sleep 0.05
+done
+stub_pid=$(<"$work/vox/pid")
+echo idle >>"$state_dir/voxtype-state"
+for _ in $(seq 40); do
+  [[ $(wc -l <"$work/vox/out") -ge 2 ]] && break
+  sleep 0.05
+done
+[[ $(head -n1 "$work/vox/out") == '{"alt":"recording","class":"recording","tooltip":""}' ]] || fail "stub's first line: $(head -n1 "$work/vox/out")"
+[[ $(sed -n 2p "$work/vox/out") == '{"alt":"idle","class":"idle","tooltip":""}' ]] || fail "stub did not follow the state file"
+[[ $(pgrep -P "$parent" | wc -l) == 1 ]] || fail "the stub is more than one process"
+kill -9 "$parent"
+wait "$parent" 2>/dev/null
+for _ in $(seq 60); do
+  alive "$stub_pid" || break
+  sleep 0.05
+done
+alive "$stub_pid" && {
+  fail "the voxtype stub outlived its parent"
+  kill "$stub_pid"
+}
+
+if [[ $(git -C "$checkout_root" status --porcelain) != "$before" ]]; then fail "the repo's git status changed"; fi
+if ((failures)); then
+  echo "shadow-reap: $failures failed" >&2
+  exit 1
+fi
+echo "shadow-reap: ok"

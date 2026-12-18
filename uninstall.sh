@@ -12,7 +12,7 @@ OPT_YES=0
 # User units the installer or the owner enables. disable_services runs before the unstow so each unit is still found
 # and its wants link is removed. systemd-tmpfiles-clean.timer is the packaged one that cleans the agent temp folder. It also
 # runs the owner's other user-tmpfiles.d rules, so the prompt names it like the rest and a "no" keeps it. tests/uninstall-order.sh checks this list against every stowed unit with an [Install] section.
-USER_UNITS_TO_DISABLE=(voxtype voxtype-duck voxcmd-wake plans-serve calendar-sync.timer plans-backup.timer systemd-tmpfiles-clean.timer)
+USER_UNITS_TO_DISABLE=(voxtype voxtype-duck voxcmd-wake plans-serve calendar-sync.timer plans-backup.timer shadow-reap.timer systemd-tmpfiles-clean.timer)
 
 # Set by main after disable_services: remove_system_files keeps the greeter files while greetd is still enabled.
 GREETD_ENABLED=0

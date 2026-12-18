@@ -188,6 +188,7 @@ main() {
     run_optional_step install_nvidia "The NVIDIA setup did not finish; fix the error above, then rerun ./install.sh"
     run_optional_step setup_voxtype "voxtype was not set up; fix the error above, then rerun ./install.sh"
     run_optional_step setup_calendar_timer "The calendar timer was not set up; fix the error above, then rerun ./install.sh"
+    run_optional_step setup_shadow_reap_timer "The shadow reap timer was not enabled; fix the error above, then rerun ./install.sh"
     run_optional_step setup_agent_tmp_timer "The agent temp cleanup timer was not enabled; fix the error above, then rerun ./install.sh"
     setup_tailnet_ssh
     run_optional_step setup_syncthing "Syncthing was not set up; fix the error above, then run: just syncthing"

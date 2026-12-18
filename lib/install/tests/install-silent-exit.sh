@@ -39,7 +39,7 @@ for _step in require_cmd ensure_cmd install_packages install_aur_packages instal
   setup_git_identity setup_git_hooks install_artcraft install_voxcmd install_desertfox_host install_nvim_config \
   setup_root_symlinks bootstrap_neovim install_system_files install_desertfox_browser_module setup_pacman_tweaks \
   set_default_shell setup_snapper setup_tailnet_ssh setup_syncthing setup_agent_host install_greetd enable_keyd \
-  enable_power_profiles install_steam install_nvidia setup_voxtype setup_calendar_timer \
+  enable_power_profiles install_steam install_nvidia setup_voxtype setup_calendar_timer setup_shadow_reap_timer \
   retire_voxcmd_firefox_extension print_manual_installs read_ini_section; do
   [[ $_step == setup_git_identity && ${STUB_SCENARIO:-} == real_identity ]] && continue
   eval "$_step() { :; }"
