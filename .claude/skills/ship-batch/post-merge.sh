@@ -169,14 +169,21 @@ migrate() {
   echo "post-merge: ran the install migrations ($1)"
 }
 migrate "before the bar restart" || die "$migrate_failure"
-if ! git -C "$repo" diff --quiet "$before" "$after" -- home/hypr; then
+# No Hyprland socket at all means no desktop session (a TTY, SSH or topgrade run, as `just update` often is): Hyprland
+# and the bar read the new config at the next login, so there is nothing to reload or restart. A socket that no instance
+# answers is not this case and still fails in use_live_hypr.
+desktop_session=true
+compgen -G "$(owner_runtime_dir)/hypr/*/.socket.sock" >/dev/null || desktop_session=false
+if ! $desktop_session; then
+  echo "post-merge: no Hyprland session is running; Hyprland and the bar load the new config at the next login"
+elif ! git -C "$repo" diff --quiet "$before" "$after" -- home/hypr; then
   use_live_hypr "reload Hyprland by hand: hyprctl reload"
   hyprctl reload 9>&- >/dev/null || die "hyprctl reload failed (exit $?); reload Hyprland by hand: hyprctl reload"
   errors=$(hyprctl configerrors 9>&-) || die "hyprctl configerrors failed; check the config by hand: hyprctl configerrors"
   [[ -z ${errors//[[:space:]]/} ]] || die "Hyprland config errors after reload: $errors"
 fi
 
-if ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
+if $desktop_session && ! git -C "$repo" diff --quiet "$before" "$after" -- home/quickshell; then
   if pgrep -af "^qs .*-p $bars/" >/dev/null; then
     echo "post-merge: a test bar is running; restore it with the owner-test-bar skill"
   else

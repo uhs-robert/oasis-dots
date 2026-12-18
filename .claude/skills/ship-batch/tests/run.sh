@@ -333,7 +333,11 @@ STUB
   g -C "$e2e/wt-2" add -A
   g -C "$e2e/wt-2" commit -q -m two
 }
-ship() { HOME=$fake_home PATH="$stubs:$PATH" timeout -k 5 $ship_timeout bash "$e2e/main/.claude/skills/ship-batch/ship-batch.sh" "$@" >"$e2e/out" 2>&1; }
+# A runtime dir with a Hyprland socket, so post-merge sees a desktop session whatever the machine running the tests has.
+ship_run=$e2e/ship_run
+mkdir -p "$ship_run/hypr/session"
+touch "$ship_run/hypr/session/.socket.sock"
+ship() { XDG_RUNTIME_DIR=$ship_run HOME=$fake_home PATH="$stubs:$PATH" timeout -k 5 $ship_timeout bash "$e2e/main/.claude/skills/ship-batch/ship-batch.sh" "$@" >"$e2e/out" 2>&1; }
 logged() { grep -qxF -- "$1" "$SHIP_LOG" 2>/dev/null; }
 line_of() { grep -nxF -- "$1" "$SHIP_LOG" | cut -d: -f1; }
 
@@ -497,6 +501,9 @@ hypr_ship XDG_RUNTIME_DIR="$shadow_run" OWNER_RUNTIME_DIR="$owner_run"
 check "with only a shadow answering it dies instead of using it" "[[ $? != 0 ]] && grep -q 'hyprctl cannot reach Hyprland' '$e2e/out' && ! grep -q '^hyprctl' '$SHIP_LOG'"
 hypr_ship XDG_RUNTIME_DIR="$owner_run"
 check "with no instance answering it dies with a clear message" "[[ $? != 0 ]] && grep -q 'hyprctl cannot reach Hyprland' '$e2e/out'"
+mkdir -p "$e2e/no_session"
+hypr_ship XDG_RUNTIME_DIR="$e2e/no_session"
+check "with no Hyprland session at all it skips the reload, says why and finishes" "[[ $? == 0 ]] && grep -q 'no Hyprland session is running' '$e2e/out' && ! grep -q '^hyprctl' '$SHIP_LOG' && [[ \$(applied_commit '$e2e/main') == \$(git -C '$e2e/main' rev-parse HEAD) ]]"
 printf 'live\n' >"$STUB_LIVE_SIGS"
 hypr_ship XDG_RUNTIME_DIR="$owner_run" STUB_RELOAD_STATUS=4
 check "a failing reload dies with a message, not a silent exit" "[[ $? != 0 ]] && grep -q 'hyprctl reload failed (exit 4)' '$e2e/out'"
