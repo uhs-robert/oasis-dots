@@ -107,14 +107,14 @@ def stop(proc, grace=5):
 
 
 def run_to_end(args, env, timeout):
-    """subprocess.run for a process the registry knows; returns (exit code, stdout, stderr). One still running at the
-    timeout is killed and its output so far returned, headed by a line saying so: the cause of a qs that never finishes
-    is only in that output."""
+    """subprocess.run for a process the registry knows; returns (exit code, stdout, stderr, timed out). One still
+    running at the timeout is killed and its output so far returned, headed by a line saying so: the cause of a qs that
+    never finishes is only in that output. The caller fails on a timeout even when a result was saved before it."""
     proc = start(args, env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         try:
             out, err = proc.communicate(timeout=timeout)
-            return proc.returncode, out, err
+            return proc.returncode, out, err, False
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
@@ -123,8 +123,8 @@ def run_to_end(args, env, timeout):
             # A child that inherited the pipes could hold them open past the kill.
             out, err = proc.communicate(timeout=5)
         except subprocess.TimeoutExpired:
-            return proc.returncode, note + "(none: the pipes stayed open after the kill)\n", ""
-        return proc.returncode, note + out, err
+            return proc.returncode, note + "(none: the pipes stayed open after the kill)\n", "", True
+        return proc.returncode, note + out, err, True
     finally:
         stop(proc, grace=0)
 
@@ -184,8 +184,10 @@ def run_qs(scenario, root, cfg, seed=None):
         XDG_RUNTIME_DIR=os.path.join(root, "run"),
         HOME=os.path.join(root, "home"),
     )
-    code, stdout, stderr = run_to_end(["qs", "-p", cfg], env, timeout=30)
+    code, stdout, stderr, timed_out = run_to_end(["qs", "-p", cfg], env, timeout=30)
     out = "qs exit code %d\n" % code + stdout + stderr
+    if timed_out:
+        return None, out
     try:
         with open(os.path.join(state, "result.json")) as f:
             result = json.load(f)
@@ -260,7 +262,10 @@ def scenario_ipc(root, cfg):
     proc = start(["qs", "-p", cfg], env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def call(*args):
-        return run_to_end(["qs", "-p", cfg, "ipc", "call", "bareditor", *args], env, timeout=10)[1].strip()
+        code, stdout, stderr, timed_out = run_to_end(["qs", "-p", cfg, "ipc", "call", "bareditor", *args], env, timeout=10)
+        if timed_out:
+            raise RuntimeError("qs ipc call %s timed out:\n%s%s" % (" ".join(args), stdout, stderr))
+        return stdout.strip()
 
     problems = []
     try:
