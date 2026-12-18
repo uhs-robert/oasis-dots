@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // Harness shell for run.py: runs the scenario named by $SCENARIO against core/RestartingStream.qml. The stream
 // command writes its pid to $WORK/pid, prints "up" and sleeps; the probe command appends to $WORK/probes and
-// succeeds while $WORK/present exists (run.py creates it, or not, before qs starts). Every `line`, `exited` and
+// succeeds while $WORK/present exists, then appends to $WORK/probes_done (run.py creates it, or not, before qs starts). Every `line`, `exited` and
 // action is noted with its time in ms from start. The steps run in order through Sequencer.qml, and the events are
 // saved to result.json under $XDG_STATE_HOME after the last step, then qs quits.
 ShellRoot {
@@ -31,7 +31,8 @@ ShellRoot {
     readonly property string stream_script: "echo $$ > " + root.work + "/pid; echo $$ >> " + root.work + "/pids; "
         + "echo up; "
         + (root.cfg.slow_stop ? "sleep 30 & trap 'sleep 0.3; kill $!; exit 0' TERM; wait" : "exec sleep 30")
-    readonly property string probe_script: "echo x >> " + root.work + "/probes; sleep " + root.cfg.probe_sleep + "; test -e " + root.work + "/present"
+    readonly property string probe_script: "echo x >> " + root.work + "/probes; sleep " + root.cfg.probe_sleep + "; test -e " + root.work + "/present; "
+        + "passed=$?; echo x >> " + root.work + "/probes_done; exit $passed"
     readonly property string kill_script: "kill $(cat " + root.work + "/pid)"
     // Exits with the number of stream processes, of every start so far, that are still alive.
     readonly property string count_alive_script: "n=0; for p in $(cat " + root.work + "/pids); do kill -0 $p 2>/dev/null && n=$((n + 1)); done; exit $n"
@@ -66,8 +67,9 @@ ShellRoot {
         wanted_flap_in_backoff: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["wanted_false"], ["wait", 100], ["wanted_true"], ["until", "up2"], ["wait", 1000]] },
         // wanted false stops the stream and leaves no process behind.
         stop_leaves_nothing: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["wanted_false"], ["until", "exited1"], ["check_alive"], ["until", "alive_reported"]] },
-        // A probe passing while the stream runs leaves the backoff of its next exit in place.
-        reprobe_while_running: { settings: {}, steps: [["until", "up1"], ["wait", 300], ["reprobe"], ["wait", 500], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 200]] },
+        // A probe passing while the stream runs leaves the backoff of its next exit in place. The kill waits for that
+        // probe to finish.
+        reprobe_while_running: { settings: {}, steps: [["until", "up1"], ["wait", 300], ["reprobe"], ["until", "reprobe_done"], ["wait", 100], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 200]] },
         // wanted flapping while the restart's probe runs starts the stream before that probe passes; the pass must
         // not cost the next exit its backoff. The flap waits for the restart's probe to start (`restart_probe`), so it lands
         // inside that 300 ms probe however long the kill took.
@@ -150,6 +152,7 @@ ShellRoot {
         if (name === "sh_done") return !helper.running && root.count("sh_done") === root.count("action", e => e.name === "kill" || e.name === "absent" || e.name === "present");
         if (name === "unavailable") return !stream.available;
         if (name === "restart_probe") return root.probes_started() >= 2;
+        if (name === "reprobe_done") return root.lines_in("probes_done") >= 2;
         if (name === "alive_reported") return root.count("alive") >= 1;
         if (name === "count_reported") return root.count("alive_count") >= 1;
         return false;
@@ -157,8 +160,12 @@ ShellRoot {
 
     // Each probe appends a line to $WORK/probes as it starts; the first is the one at load.
     function probes_started() {
-        probes_file.reload();
-        return probes_file.text().split("\n").filter(line => line !== "").length;
+        return root.lines_in("probes");
+    }
+    function lines_in(name) {
+        const file = name === "probes" ? probes_file : probes_done_file;
+        file.reload();
+        return file.text().split("\n").filter(line => line !== "").length;
     }
     FileView {
         id: probes_file
@@ -166,9 +173,16 @@ ShellRoot {
         blockLoading: true
         printErrors: false
     }
+    FileView {
+        id: probes_done_file
+        path: root.work + "/probes_done"
+        blockLoading: true
+        printErrors: false
+    }
 
+    // Each action notes what its case relies on: whether the stream ran, and how many probes had started and finished.
     function act(name) {
-        root.note("action", { name: name });
+        root.note("action", { name: name, running: stream.running, probes: root.lines_in("probes"), probes_done: root.lines_in("probes_done") });
         if (name === "expect_exit") stream.expect_exit();
         else if (name === "kill") root.sh(root.kill_script);
         else if (name === "reprobe") stream.reprobe();
