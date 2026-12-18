@@ -64,7 +64,11 @@ qs_dir=home/quickshell/.config/quickshell
 greeter_paths="^($(greeter_qs_regex "$repo" "$qs_dir")|system/etc/greetd/(quickshell/|hyprland\.lua$)|system/usr/local/bin/qs-greeter$|lib/(install/greeter|common/greeter-files)\.sh$|lib/install/greeter-monitors\.lua$|justfile$)"
 changed=$(git -C "$repo" diff --name-only "$before" "$after")
 if grep -Eq "$greeter_paths" <<<"$changed"; then
-  if sudo -n true 2>/dev/null; then
+  # The greeter is an optional install (install_greetd); syncing into a machine without it fails on the missing
+  # destination, and that failure would keep every later run from recording success.
+  if [[ ! -d ${POST_MERGE_GREETER_DIR:-/etc/greetd/quickshell} ]]; then
+    echo "post-merge: greeter files changed but the greeter is not installed here; skipped"
+  elif sudo -n true 2>/dev/null; then
     (cd "$repo" && just greeter-sync --install) 9>&- || die "greeter-sync failed"
     echo "post-merge: synced the greeter"
   else
