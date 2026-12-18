@@ -162,7 +162,7 @@ echo "setsid-proc pid=$$ stdio=$stdio" >> '{calls}'
 fi
 if [ -e '{work}/room' ]; then cp '{work}/room' "$VOXCMD_AUTOSTOP_THRESHOLD_FILE"; else : > "$VOXCMD_AUTOSTOP_THRESHOLD_FILE"; fi
 echo $$ > '{work}/detector'
-while [ ! -e '{work}/verdict' ]; do sleep 0.02; done
+while [ ! -e '{work}/verdict' ]; do [ -d '{work}' ] || exit 4; sleep 0.02; done
 exit "$(cat '{work}/verdict')""#,
                 calls = calls.display(),
                 work = work.display()
@@ -211,6 +211,13 @@ exit "$(cat '{work}/verdict')""#,
 
     fn work(&self, name: &str) -> PathBuf {
         self.path().join("work").join(name)
+    }
+
+    /// Writes a verdict file whole or not at all: a detector that sees it half written would run `exit ""`.
+    fn give_verdict(&self, name: &str, verdict: &str) {
+        let tmp = self.work(&format!("{name}.tmp"));
+        std::fs::write(&tmp, verdict).unwrap();
+        std::fs::rename(&tmp, self.work(name)).unwrap();
     }
 
     fn script(&self, name: &str, body: &str) -> PathBuf {
@@ -495,7 +502,7 @@ fn the_detector_s_verdicts_say_how_the_recording_ended() {
     ] {
         let setup = Setup::toml("");
         let (mut watcher, _) = setup.rust_watcher("A long talk.");
-        std::fs::write(setup.work("verdict"), verdict).unwrap();
+        setup.give_verdict("verdict", verdict);
         assert!(
             exits_within(&mut watcher, Duration::from_secs(10)).is_some(),
             "{verdict}"
@@ -508,7 +515,7 @@ fn the_detector_s_verdicts_say_how_the_recording_ended() {
     let (mut watcher, _) = setup.rust_watcher("Kept.");
     let recorded = serde_json::json!({"ending": {"action": "send", "by": "voice"}});
     setup.open_session(watcher.id(), recorded);
-    std::fs::write(setup.work("verdict"), "5").unwrap();
+    setup.give_verdict("verdict", "5");
     assert!(exits_within(&mut watcher, Duration::from_secs(10)).is_some());
     assert!(setup.handled().starts_with("Kept.|send|"), "{}", setup.handled());
     assert!(setup.calls().contains("Dictate mode ended done"));
@@ -686,7 +693,7 @@ fn a_verdict_the_session_is_not_waiting_for_records_no_ending() {
             fields["owner"] = watcher.id().into();
         }
         setup.open_session(watcher.id(), fields);
-        std::fs::write(setup.work("verdict"), "5").unwrap();
+        setup.give_verdict("verdict", "5");
         assert!(exits_within(&mut watcher, Duration::from_secs(10)).is_some(), "{why}");
         let ending = setup.state().map_or(Value::Null, |state| state["ending"].clone());
         assert_eq!(ending, Value::Null, "{why}");
@@ -1024,7 +1031,7 @@ fn a_chained_ending_records_until_its_pause_then_the_text_is_handled_and_the_cha
     )));
     assert!(setup.record_calls().is_empty(), "the recording ended before its pause");
     assert!(exits_within(&mut watcher, Duration::from_millis(300)).is_none());
-    std::fs::write(setup.work("chain-verdict"), "0").unwrap();
+    setup.give_verdict("chain-verdict", "0");
     assert!(exits_within(&mut watcher, Duration::from_secs(10)).is_some());
     assert_eq!(setup.record_calls(), ["voxtype record stop"]);
     // The router splits what follows the ending into its steps, after the dictation was handed over without either.
@@ -1048,7 +1055,7 @@ fn a_cancel_with_a_chain_stops_the_recording_instead_and_drops_only_the_dictatio
     assert!(!setup.runtime().join(format!("discard.{}", watcher.id())).exists());
     assert!(setup.record_calls().is_empty());
     pid_in(&setup, "chain-detector");
-    std::fs::write(setup.work("chain-verdict"), "0").unwrap();
+    setup.give_verdict("chain-verdict", "0");
     assert!(exits_within(&mut watcher, Duration::from_secs(10)).is_some());
     assert_eq!(setup.record_calls(), ["voxtype record stop"]);
     assert_eq!(setup.handled(), "tap beta\n");
@@ -1146,7 +1153,7 @@ fn the_stopper_stops_only_its_own_recording_still_waiting_for_it_and_only_on_a_s
         } else {
             format!("f0:{}:{}", owner.id(), start_time_of(owner.id()))
         };
-        std::fs::write(setup.work("chain-verdict"), verdict).unwrap();
+        setup.give_verdict("chain-verdict", verdict);
         let status = setup
             .command(&["_chain-stop", &named, CHAIN_SETTINGS])
             .status()
@@ -1480,7 +1487,7 @@ fn a_chain_still_runs_after_the_hook_timed_out() {
     std::fs::write(setup.work("turn-hang"), "").unwrap();
     let (mut watcher, recording) = setup.rust_watcher("Ship it. Cortana send it and then tap beta.");
     confirm_running_the_stopper(&setup, "Cortana send it and then", &recording);
-    std::fs::write(setup.work("chain-verdict"), "0").unwrap();
+    setup.give_verdict("chain-verdict", "0");
     assert!(exits_within(&mut watcher, Duration::from_secs(15)).is_some());
     assert_eq!(setup.handled(), "partial|tap beta\n", "{}", setup.debug_log());
     assert!(setup.debug_log().contains("handle_turn ran past"));
