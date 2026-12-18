@@ -259,6 +259,14 @@ echo '{' >"$sequence_dir/$$.json.tmp"
 seq_voxcmd_cmd stop
 check "and a temp file left by a dead writer is swept, one of a live writer is kept and flagged" "[[ ! -e '$sequence_dir/$dead_pid.json.tmp' && -e '$sequence_dir/$$.json.tmp' && -e '$XDG_RUNTIME_DIR/voxcmd/discard.$$' ]]"
 rm -f "$sequence_dir/$$.json.tmp" "$XDG_RUNTIME_DIR/voxcmd/discard.$$"
+# A whole temp record whose pid is alive but is another process (one started after it was written, as after a pid reuse).
+sleep 60 &
+other_pid=$!
+echo '{"pid": '"$other_pid"', "start": "1"}' >"$sequence_dir/$other_pid.json.tmp"
+seq_voxcmd_cmd stop
+check "a temp file whose pid is another, later process is swept and that process not flagged" "[[ ! -e '$sequence_dir/$other_pid.json.tmp' && ! -e '$XDG_RUNTIME_DIR/voxcmd/discard.$other_pid' ]]"
+kill "$other_pid"
+wait "$other_pid" 2>/dev/null
 
 section "stopping"
 fresh
