@@ -714,18 +714,25 @@ lines_before=$(pm_log_lines)
 pm
 check "a second run does nothing" "[[ $? == 0 && \$(pm_log_lines) == $lines_before ]]"
 
-# Packages the merge adds to packages/stow.ini: the base commit has the ini and an installed package mv in [OPTIONAL].
+# Packages the merge adds to packages/stow.ini: the base commit has the ini, an installed package mv in [OPTIONAL], and
+# the install's own package stowed: bash ([CORE] only) for a desktop, or with $1 = server, sh ([SERVER]) for a server.
 pm_stow_setup() {
+  local installed=bash
+  [[ ${1:-} != server ]] || installed="sh"
   e2e_setup
-  mkdir -p "$e2e/main/packages" "$e2e/main/home/mv/.local/bin" "$fake_home/.local/bin"
-  printf '[CORE]\nbash\n\n[OPTIONAL]\nmv\n' >"$e2e/main/packages/stow.ini"
+  rm -f "$fake_home/.bashrc" "$fake_home/.shrc"
+  mkdir -p "$e2e/main/packages" "$e2e/main/home/mv/.local/bin" "$fake_home/.local/bin" "$e2e/main/home/bash" "$e2e/main/home/sh"
+  printf '[CORE]\nbash\nsh\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
   echo a >"$e2e/main/home/mv/.local/bin/old"
   echo b >"$e2e/main/home/mv/.local/bin/gone"
+  echo c >"$e2e/main/home/bash/.bashrc"
+  echo d >"$e2e/main/home/sh/.shrc"
   g -C "$e2e/main" add -A
   g -C "$e2e/main" commit -q -m "stow base"
   record_applied "$e2e/main" "$(pm_head)"
   ln -sfn "$e2e/main/home/mv/.local/bin/old" "$fake_home/.local/bin/old"
   ln -sfn "$e2e/main/home/mv/.local/bin/gone" "$fake_home/.local/bin/gone"
+  if [[ $installed == bash ]]; then ln -sfn "$e2e/main/home/bash/.bashrc" "$fake_home/.bashrc"; else ln -sfn "$e2e/main/home/sh/.shrc" "$fake_home/.shrc"; fi
   rm -f "$SHIP_LOG"
 }
 pm_stow_count() { touch "$SHIP_LOG" && { grep -c "^just $1 " "$SHIP_LOG" || true; }; }
@@ -733,15 +740,42 @@ pm_stow_clean() { rm -f "$fake_home/.local/bin/old" "$fake_home/.local/bin/gone"
 
 pm_stow_setup
 pm_commit home/pkg/.local/bin/pkg
-printf '[CORE]\nbash\npkg\n\n[OPTIONAL]\nmv\n' >"$e2e/main/packages/stow.ini"
+printf '[CORE]\nbash\nsh\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
 g -C "$e2e/main" commit -q -am "add pkg"
 pm
 check "a package new in CORE is stowed once, and not restowed" "[[ $? == 0 && \$(pm_stow_count 'stow pkg') == 1 && \$(pm_stow_count 'restow pkg') == 0 ]] || { cat '$e2e/out'; false; }"
 check "and the run records main" "[[ \$(pm_applied) == \$(pm_head) ]]"
 
+pm_stow_setup server
+pm_commit home/pkg/.local/bin/pkg home/srv/.local/bin/srv
+printf '[CORE]\nbash\nsh\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\nsrv\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add pkg and srv"
+pm
+check "on a server install a package new in SERVER is stowed and one new in CORE only gets a hint" "[[ $? == 0 && \$(pm_stow_count 'stow srv') == 1 && \$(pm_stow_count 'stow pkg') == 0 ]] && grep -q 'pkg is new in \\[CORE\\]; to link it run: just stow pkg' '$e2e/out' || { cat '$e2e/out'; false; }"
+
+# An --agent-host install is a server that also stows plans, which only [CORE] lists: here bash, one of three [CORE]-only packages.
+pm_stow_setup server
+ln -sfn "$e2e/main/home/bash/.bashrc" "$fake_home/.bashrc"
+mkdir -p "$e2e/main/home/kitty"
+echo e >"$e2e/main/home/kitty/kitty.conf"
+pm_commit home/pkg/.local/bin/pkg
+printf '[CORE]\nbash\nsh\nkitty\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" add -A
+g -C "$e2e/main" commit -q -m "add kitty and pkg"
+pm
+check "a server with one [CORE]-only package stowed among several is still a server" "[[ $? == 0 && \$(pm_stow_count 'stow pkg') == 0 ]] && grep -q 'pkg is new in \\[CORE\\]' '$e2e/out' || { cat '$e2e/out'; false; }"
+
+pm_stow_setup
+rm -f "$fake_home/.bashrc"
+pm_commit home/pkg/.local/bin/pkg
+printf '[CORE]\nbash\nsh\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add pkg"
+pm
+check "a checkout with no install stowed stows nothing new" "[[ $? == 0 && \$(pm_stow_count 'stow pkg') == 0 ]] && grep -q 'pkg is new in \\[CORE\\]' '$e2e/out' || { cat '$e2e/out'; false; }"
+
 pm_stow_setup
 pm_commit home/pkg/.local/bin/pkg
-printf '[CORE]\nbash\npkg\n\n[OPTIONAL]\nmv\n' >"$e2e/main/packages/stow.ini"
+printf '[CORE]\nbash\nsh\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
 g -C "$e2e/main" commit -q -am "add pkg"
 STUB_JUST_STATUS=1 pm
 check "a failing stow fails the run, naming the recipe, and records nothing" "[[ $? != 0 ]] && grep -q 'stowing pkg failed' '$e2e/out' && [[ \$(pm_applied) != \$(pm_head) ]]"

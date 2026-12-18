@@ -117,6 +117,40 @@ packages_added_to_section() {
     <(git -C "$repo" show "$after:packages/stow.ini" | awk "$awk_program" | sort -u)
 }
 
+# Succeeds when a file of home/<package> at <commit> resolves to this checkout from $HOME, that is, the package is stowed
+# here. Every file is compared, not only the first, since files a merge added are not linked until the restow. Two
+# realpath calls in all, because a package that isn't stowed would otherwise cost two processes per file.
+package_is_stowed() {
+  local repo=$1 commit=$2 package=$3
+  local -a relatives
+  mapfile -t relatives < <(git -C "$repo" ls-tree -r --name-only "$commit" -- "home/$package/" | sed "s|^home/$package/||")
+  ((${#relatives[@]})) || return 1
+  paste <(cd "$HOME" && realpath -m -- "${relatives[@]}") <(cd "$repo/home/$package" 2>/dev/null && realpath -m -- "${relatives[@]}") |
+    awk -F '\t' '$1 == $2 { found = 1; exit } END { exit !found }'
+}
+
+# Prints the packages/stow.ini section this machine was installed from, read from what is stowed, since install.sh records
+# no mode: CORE when at least half the packages only [CORE] lists are stowed, SERVER (an --server install) when any
+# [SERVER] package is, and nothing for a checkout the installer never stowed. Half, not any: an --agent-host install is a
+# server that also stows plans, which only [CORE] lists, while a desktop has nearly all of them.
+stowed_section() {
+  local repo=$1 commit=$2 ini package core_only=0 core_stowed=0
+  ini=$(git -C "$repo" show "$commit:packages/stow.ini" 2>/dev/null) || return 0
+  section_packages() { awk "/^\\[$1\\]/{found=1; next} /^\\[/{found=0} found && /^[^#[:space:]]/{print}" <<<"$ini" | sort -u; }
+  while IFS= read -r package; do
+    core_only=$((core_only + 1))
+    if package_is_stowed "$repo" "$commit" "$package"; then core_stowed=$((core_stowed + 1)); fi
+  done < <(comm -23 <(section_packages CORE) <(section_packages SERVER))
+  ((core_only == 0 || core_stowed * 2 < core_only)) || {
+    echo CORE
+    return 0
+  }
+  while IFS= read -r package; do
+    package_is_stowed "$repo" "$commit" "$package" && echo SERVER && return 0
+  done < <(section_packages SERVER)
+  return 0
+}
+
 # Prints "voxcmd-build" when the changed paths (one per line, on stdin) touch the voxcmd crate. Its tests, TOML and
 # scripts do not need a rebuild: the installed binary reads those from the checkout at run time.
 crate_rebuilds() {
