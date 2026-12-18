@@ -1,11 +1,11 @@
 [Unit]
-Description=shadow bars: look for abandoned runs every 2 minutes
+Description=shadow bars: look for abandoned runs every 15 minutes
 
 # Enabled by install.sh (setup_shadow_reap_timer). With no run under ~/.cache/dotfiles/shadow it does nothing.
 [Timer]
 OnBootSec=2min
-OnUnitInactiveSec=2min
-AccuracySec=30s
+OnUnitInactiveSec=15min
+AccuracySec=1min
 
 [Install]
 WantedBy=timers.target
