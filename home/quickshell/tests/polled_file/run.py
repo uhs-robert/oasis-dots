@@ -153,14 +153,14 @@ def check_enabled_late(result, out):
     problems = []
     times = [e["t"] for e in after_startup(read_events(result))]
     enable = [s["t"] for s in actions(result) if s["name"] == "enable"]
-    # Enabled with run_on_start: a read at once, then one a tick; disabled after the third, so a fourth would be a tick
-    # the disable failed to stop.
+    # Enabled with run_on_start: a read at once (the shell's deadline), then one a tick; disabled after the third, so a
+    # fourth would be a tick the disable failed to stop.
     expect(problems, "count", len(times), 3)
     if times and enable:
         expect(problems, "none before enable", min(times) >= enable[0] >= 400, True)
     # The span, not each gap: a late tick can be followed by one on the timer's own schedule.
-    if len(times) == 3 and times[2] - times[0] < 150:
-        problems.append("three reads within %d ms, want two 100 ms ticks between them" % (times[2] - times[0]))
+    if len(times) == 3 and times[2] - times[0] < 375:
+        problems.append("three reads within %d ms, want two 250 ms ticks between them" % (times[2] - times[0]))
     return problems
 
 
@@ -183,6 +183,10 @@ def check_interval_no_start(result, out):
     expect(problems, "count", len(times), 3)  # 200, 400, 600
     if times:
         expect(problems, "first after one interval", times[0] >= 170, True)
+    # The shell's deadline caps the first tick; these cap the rest, as in interval_start.
+    for earlier, later in zip(times, times[1:]):
+        if not 150 <= later - earlier <= 380:
+            problems.append("gap %d ms, want 150..380" % (later - earlier))
     return problems
 
 
@@ -195,10 +199,11 @@ def judge(name, result, out):
     """The scenario's problems; a wait that ran out fails the case by name instead of being judged."""
     if result is None:
         return ["no result saved"]
+    late = ["%r did not hold within %d ms of step %d" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
     if result.get("missed"):
         missed = result["missed"]
-        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
-    return SCENARIOS[name](result, out)
+        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])] + late
+    return SCENARIOS[name](result, out) + late
 
 
 SCENARIOS = {
