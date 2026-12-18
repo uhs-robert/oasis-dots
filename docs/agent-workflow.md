@@ -15,7 +15,7 @@ The agent workflow is how Claude sessions plan, build, review and merge work in 
   - `context-budget.sh` warns an orchestrator when its context nears the budget.
   - `guard-git-stash.sh` blocks `git stash` for subagents.
   - `guard-masked-checks.sh` refuses commits with conflict markers staged, check runs piped into a filter that hides their exit code, synthetic CPU load and process kills by name.
-  - `check-committed-markers.sh` reports conflict markers in the commits a command just made.
+  - `check-committed-markers.sh` reports conflict markers in the commits a command just made, but only when `guard-masked-checks.sh` left a note for that command, so it does not check every new commit.
   - `guard-wait-loops.sh` refuses a `while` or `until` loop that polls with `pgrep -f` on a literal pattern.
   - `guard-tmux-socket.sh` blocks a bare `tmux kill-server`, which would close the owner's sessions.
   - `guard-gh-thread-mutations.sh` steers hand-written GraphQL review-thread replies and resolves to `resolve-thread.sh`.
@@ -23,6 +23,7 @@ The agent workflow is how Claude sessions plan, build, review and merge work in 
   - `name-tmux-window.sh` names the tmux window after the session at start and restores automatic naming at end.
   - `plans-reclaim.sh` points a resumed or cleared session's plan docs at its new pid or id.
   - `clear-context-tag.sh` removes the session's context tag from its tmux pane at session end.
+- `settings.json` also registers `~/.local/bin/keeptabs-hook`, which sets the session's status tab (idle, running or waiting). It lives outside `home/claude/.claude/hooks/`.
 
 ## The life of a piece
 
@@ -69,7 +70,7 @@ A piece moves only when the receiver acknowledges it, so a lost message leaves t
 
 ## The board
 
-Start it with `systemctl --user enable --now plans-serve` and open http://127.0.0.1:8765. It shows a column per status and a lane per repo. The cards come from the plan docs, so the board and the CLI never disagree. The board edits `status`, `owner_session` and `rank` (by dragging a card), toggles task checkboxes and replaces the content of a `## ` section, all through the same write path as `plans set`. Keys and limits are in the `plans` README.
+Start it with `systemctl --user enable --now plans-serve` and open http://127.0.0.1:8765. It shows a column per status and a lane per repo. The cards come from the plan docs, so the board and the CLI never disagree. The board edits `status`, `owner_session` and `rank` (by dragging a card), toggles task checkboxes and replaces the content of a `## ` section, all under the same lock as `plans set`. `status`, `owner_session` and `rank` writes refuse a stale shown value as `plans set` does. A checkbox is found by its text and its place among identical lines, so a task of the same text added above it meanwhile can shift which one is toggled. A section edit is refused when the section changed. Keys and limits are in the `plans` README.
 
 ## Decisions
 
