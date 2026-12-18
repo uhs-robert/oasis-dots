@@ -158,9 +158,10 @@ def check_enabled_late(result, out):
     expect(problems, "count", len(times), 3)
     if times and enable:
         expect(problems, "none before enable", min(times) >= enable[0] >= 400, True)
-    # The span, not each gap: a late tick can be followed by one on the timer's own schedule.
-    if len(times) == 3 and times[2] - times[0] < 375:
-        problems.append("three reads within %d ms, want two 250 ms ticks between them" % (times[2] - times[0]))
+    # Against the timer's schedule from the enable, not each gap: a late tick can be followed by one on that schedule,
+    # but a tick never comes ahead of it. The 30 ms are the frame tolerance of on_schedule.
+    if len(times) == 3 and enable and times[2] < enable[0] + 2 * 250 - 30:
+        problems.append("third read %d ms after the enable, want two 250 ms ticks first" % (times[2] - enable[0]))
     return problems
 
 
