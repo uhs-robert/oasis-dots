@@ -31,16 +31,18 @@ ShellRoot {
     readonly property string stream_script: "echo $$ > " + root.work + "/pid; echo $$ >> " + root.work + "/pids; "
         + "echo up; "
         + (root.cfg.slow_stop ? "sleep 30 & trap 'sleep 0.3; kill $!; exit 0' TERM; wait" : "exec sleep 30")
-    readonly property string probe_script: "echo x >> " + root.work + "/probes; sleep " + root.cfg.probe_sleep + "; test -e " + root.work + "/present; "
-        + "passed=$?; echo x >> " + root.work + "/probes_done; exit $passed"
+    // While $WORK/hold exists a probe also waits for $WORK/release (at most 10 s), so a case can keep one in flight.
+    readonly property string probe_script: "echo x >> " + root.work + "/probes; sleep " + root.cfg.probe_sleep + "; "
+        + "n=0; while [ -e " + root.work + "/hold ] && [ ! -e " + root.work + "/release ] && [ $n -lt 1000 ]; do sleep 0.01; n=$((n + 1)); done; "
+        + "test -e " + root.work + "/present; passed=$?; echo x >> " + root.work + "/probes_done; exit $passed"
     readonly property string kill_script: "kill $(cat " + root.work + "/pid)"
     // Exits with the number of stream processes, of every start so far, that are still alive.
     readonly property string count_alive_script: "n=0; for p in $(cat " + root.work + "/pids); do kill -0 $p 2>/dev/null && n=$((n + 1)); done; exit $n"
 
     // Each plan: the stream's settings and its Sequencer `steps`. Actions: expect_exit, kill, reprobe, absent, present,
-    // wanted_false, wanted_true, check_alive, count_alive; kill, absent and present run a shell command, and `sh_done`
-    // waits for it to finish. Conditions are in check(): `up2` holds once the stream printed "up" twice, `exited1` once
-    // it exited once. A wait is a minimum. Delays are scaled down from production.
+    // hold, release, wanted_false, wanted_true, check_alive, count_alive; kill, absent, present, hold and release run a
+    // shell command, and `sh_done` waits for it to finish. Conditions are in check(): `up2` holds once the stream printed
+    // "up" twice, `exited1` once it exited once. A wait is a minimum. Delays are scaled down from production.
     readonly property var plans: ({
         // A planned exit restarts after the initial delay, with no warning and no doubling.
         planned: { settings: { probe: false }, steps: [["until", "up1"], ["wait", 300], ["expect_exit"], ["wait", 10], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 500]] },
@@ -71,11 +73,11 @@ ShellRoot {
         // probe to finish.
         reprobe_while_running: { settings: {}, steps: [["until", "up1"], ["wait", 300], ["reprobe"], ["until", "reprobe_done"], ["wait", 100], ["kill"], ["until", "sh_done"], ["until", "up2"], ["wait", 200]] },
         // wanted flapping while the restart's probe runs starts the stream before that probe passes; the pass must
-        // not cost the next exit its backoff. The flap waits for the restart's probe to start (`restart_probe`), so it lands
-        // inside that 300 ms probe however long the kill took.
+        // not cost the next exit its backoff. The restart's probe is held (`hold`) until the flap has started the stream,
+        // so the flap lands inside it however slow the machine is, and the kill waits for that probe to pass.
         wanted_flap_during_restart_probe: {
             settings: { probe_sleep: "0.3" },
-            steps: [["until", "up1"], ["wait", 500], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["until", "restart_probe"], ["wanted_false"], ["wait", 50], ["wanted_true"], ["until", "up2"], ["wait", 400], ["kill"], ["until", "sh_done"], ["until", "up3"], ["wait", 200]]
+            steps: [["until", "up1"], ["wait", 500], ["hold"], ["until", "sh_done"], ["kill"], ["until", "sh_done"], ["until", "exited1"], ["until", "restart_probe"], ["wanted_false"], ["wait", 50], ["wanted_true"], ["until", "up2"], ["release"], ["until", "sh_done"], ["until", "reprobe_done"], ["wait", 100], ["kill"], ["until", "sh_done"], ["until", "up3"], ["wait", 200]]
         },
         // wanted back on while the stopped stream is still ending: it comes back once, at the exit, which is no failure.
         wanted_flap_while_stopping: {
@@ -149,7 +151,7 @@ ShellRoot {
         if (name === "up3") return ups >= 3;
         if (name === "exited1") return root.count("exited") >= 1;
         if (name === "exited2") return root.count("exited") >= 2;
-        if (name === "sh_done") return !helper.running && root.count("sh_done") === root.count("action", e => e.name === "kill" || e.name === "absent" || e.name === "present");
+        if (name === "sh_done") return !helper.running && root.count("sh_done") === root.count("action", e => ["kill", "absent", "present", "hold", "release"].indexOf(e.name) >= 0);
         if (name === "unavailable") return !stream.available;
         if (name === "restart_probe") return root.probes_started() >= 2;
         if (name === "reprobe_done") return root.lines_in("probes_done") >= 2;
@@ -165,6 +167,8 @@ ShellRoot {
     function lines_in(name) {
         const file = name === "probes" ? probes_file : probes_done_file;
         file.reload();
+        // reload() starts the read; without the wait, text() can still hold the last contents.
+        file.waitForJob();
         return file.text().split("\n").filter(line => line !== "").length;
     }
     FileView {
@@ -188,6 +192,8 @@ ShellRoot {
         else if (name === "reprobe") stream.reprobe();
         else if (name === "absent") root.sh("rm -f " + root.work + "/present");
         else if (name === "present") root.sh("touch " + root.work + "/present");
+        else if (name === "hold") root.sh("touch " + root.work + "/hold");
+        else if (name === "release") root.sh("touch " + root.work + "/release");
         else if (name === "wanted_false") stream.wanted = false;
         else if (name === "wanted_true") stream.wanted = true;
         else if (name === "check_alive") alive_check.running = true;
