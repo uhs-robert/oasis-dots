@@ -132,14 +132,84 @@ set_name "k$run_id"
 owner_stamp_cached='' record_use
 [[ $(sort -u "$base/owners" | wc -l) == "$(wc -l <"$base/owners")" ]] || fail "an owner was recorded twice"
 
-# The nearest claude above the script is the owner, not the shell between.
+# The nearest claude above the script is the owner, not the shell between. A copy of bash named claude keeps its comm
+# (a shell script that execs would lose it), and a second command after the inner shell keeps it from exec-ing away.
 mkdir "$work/bin"
-printf '#!/bin/sh\nexec "$@"\n' >"$work/bin/claude"
-chmod +x "$work/bin/claude"
-fake_claude_stamp=$(
-  "$work/bin/claude" bash -c 'source "$1"; owner_stamp' _ "$checkout_root/.claude/skills/shadow/shadow.sh" 2>&1
+cp "$(command -v bash)" "$work/bin/claude"
+shadow_script=$checkout_root/.claude/skills/shadow/shadow.sh
+claude_out=$(
+  # shellcheck disable=SC2016 # the inner shells expand it
+  SHADOW_SCRIPT=$shadow_script "$work/bin/claude" -c 'bash -c '\''source "$SHADOW_SCRIPT"; owner_stamp'\''; echo "claude $$"'
 )
-[[ $fake_claude_stamp =~ ^[0-9]+\ [0-9]+$ ]] || fail "owner_stamp printed '$fake_claude_stamp'"
+claude_pid=${claude_out##*claude }
+[[ ${claude_out%%$'\n'*} == "$claude_pid "* ]] || fail "owner is not the claude process $claude_pid: $claude_out"
+# Outside any claude: reparented to init or a subreaper, so the owner is the parent shell, whatever it is.
+SHADOW_SCRIPT=$shadow_script NO_CLAUDE_OUT=$work/no-claude.out setsid -f bash -c 'source "$SHADOW_SCRIPT"; echo "$PPID $(owner_stamp)" >"$NO_CLAUDE_OUT"'
+for _ in $(seq 40); do
+  [[ -s $work/no-claude.out ]] && break
+  sleep 0.05
+done
+read -r ppid_seen stamp_pid _ <"$work/no-claude.out"
+[[ -n $ppid_seen && $ppid_seen == "$stamp_pid" ]] || fail "without claude the owner is not the parent: $(cat "$work/no-claude.out")"
+
+# A launched daemon does not keep the name's lock; `up` and `down` hold it, and a command naming a run waits for it.
+touch_lease=0 set_name "k$run_id"
+(
+  exec 9>"$root/$name.lock"
+  flock -n 9 || exit 1
+  launch sleep 30 &
+  echo $! >"$work/launched.pid"
+  sleep 0.3
+  exec 9>&-
+  flock -n "$root/$name.lock" true
+) || fail "a launched daemon holds the lock fd"
+kill "$(<"$work/launched.pid")" 2>/dev/null
+(
+  hold_lock
+  flock -n "$root/$name.lock" true && exit 1
+  exit 0
+) || fail "hold_lock does not hold the lock"
+flock "$root/$name.lock" sleep 2 &
+spawned+=("$!")
+sleep 0.2
+started=$(now_ms)
+down "k$run_id" --keep >/dev/null 2>&1
+(($(now_ms) - started >= 1000)) || fail "down did not wait for the lock another command held"
+# `down` ran in this shell, so it still holds the lock; a real command ends there.
+exec 9>&-
+# shellcheck disable=SC2034 # read by set_name and record_use
+lock_held=0
+# shellcheck disable=SC2034 # read by set_name
+touch_lease=1
+mkdir -p "$base"
+touch -d '-10 sec' "$base/lease"
+flock "$root/$name.lock" sleep 2 &
+spawned+=("$!")
+sleep 0.2
+started=$(now_ms)
+set_name "k$run_id"
+(($(now_ms) - started >= 1000)) || fail "naming a run did not wait for the lock a reap holds"
+[[ $(($(date +%s) - $(stat -c %Y "$base/lease"))) -lt 5 ]] || fail "the lease was not renewed after the lock freed"
+
+# Naming a run the old script started renews its lease but creates no owners file.
+make_run "n$run_id" 600 ""
+set_name "n$run_id"
+[[ -e $base/owners ]] && fail "naming an old run created its owners file"
+[[ $(($(date +%s) - $(stat -c %Y "$base/lease"))) -lt 60 ]] || fail "naming an old run did not renew its lease"
+
+# A folder with no process left (down --keep, a failed up) is kept however long it idles.
+touch_lease=0 set_name "v$run_id"
+mkdir -p "$base/logs"
+echo "$dead_stamp" >"$base/owners"
+touch -d "@$(($(date +%s) - 100000))" "$base/lease"
+reap
+[[ -d $base/logs ]] || fail "a kept folder with no process was reaped"
+
+# status of a named run renews its lease before the sweep judges it.
+make_run "w$run_id" 600 "$dead_stamp"
+w_pid=$last_pid
+status "w$run_id" >/dev/null 2>&1
+alive "$w_pid" || fail "status <name> reaped the run it was asked about"
 
 # The voxtype stub is one process that follows the state file and ends with its parent.
 mkdir -p "$work/vox"
