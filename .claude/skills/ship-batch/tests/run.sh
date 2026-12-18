@@ -158,6 +158,19 @@ g -C "$ini_repo" commit -q -am remove
 check "a removed package lists nothing" "[[ -z \$(added '$ini_added' HEAD CORE) ]]"
 check "a commit with no stow.ini (the first-run empty tree) lists nothing" "[[ -z \$(added '$(git -C "$ini_repo" hash-object -t tree /dev/null)' HEAD CORE) ]]"
 
+echo "== a stowed package is found however many files it has"
+# Enough paths that paste is still writing when the first row matches: an early awk exit used to kill it with SIGPIPE.
+big_repo=$root/big-repo big_home=$root/big-home
+git init -q -b main "$big_repo"
+mkdir -p "$big_repo/home/big/.config/big" "$big_home/.config"
+for i in $(seq 3000); do : >"$big_repo/home/big/.config/big/file-with-a-fairly-long-name-$i"; done
+g -C "$big_repo" add -A
+g -C "$big_repo" commit -q -m big
+ln -sfn "$big_repo/home/big/.config/big" "$big_home/.config/big"
+check "a large folded package counts as stowed under pipefail" "(set -o pipefail; HOME='$big_home' package_is_stowed '$big_repo' HEAD big)"
+rm "$big_home/.config/big"
+check "and as not stowed once its link is gone" "! (set -o pipefail; HOME='$big_home' package_is_stowed '$big_repo' HEAD big)"
+
 echo "== the branch check, and a branch with no local worktree"
 origin=$root/origin.git
 work=$root/work
@@ -753,17 +766,36 @@ g -C "$e2e/main" commit -q -am "add pkg and srv"
 pm
 check "on a server install a package new in SERVER is stowed and one new in CORE only gets a hint" "[[ $? == 0 && \$(pm_stow_count 'stow srv') == 1 && \$(pm_stow_count 'stow pkg') == 0 ]] && grep -q 'pkg is new in \\[CORE\\]; to link it run: just stow pkg' '$e2e/out' || { cat '$e2e/out'; false; }"
 
-# An --agent-host install is a server that also stows plans, which only [CORE] lists: here bash, one of three [CORE]-only packages.
+# An --agent-host install is a server that also stows plans, which only [CORE] lists: here bash, one of three [CORE]-only
+# packages before the merge.
 pm_stow_setup server
 ln -sfn "$e2e/main/home/bash/.bashrc" "$fake_home/.bashrc"
-mkdir -p "$e2e/main/home/kitty"
+mkdir -p "$e2e/main/home/kitty" "$e2e/main/home/rofi"
 echo e >"$e2e/main/home/kitty/kitty.conf"
-pm_commit home/pkg/.local/bin/pkg
-printf '[CORE]\nbash\nsh\nkitty\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
+echo f >"$e2e/main/home/rofi/config.rasi"
+printf '[CORE]\nbash\nsh\nkitty\nrofi\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
 g -C "$e2e/main" add -A
-g -C "$e2e/main" commit -q -m "add kitty and pkg"
+g -C "$e2e/main" commit -q -m "add kitty and rofi"
+record_applied "$e2e/main" "$(pm_head)"
+pm_commit home/pkg/.local/bin/pkg
+printf '[CORE]\nbash\nsh\nkitty\nrofi\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add pkg"
 pm
 check "a server with one [CORE]-only package stowed among several is still a server" "[[ $? == 0 && \$(pm_stow_count 'stow pkg') == 0 ]] && grep -q 'pkg is new in \\[CORE\\]' '$e2e/out' || { cat '$e2e/out'; false; }"
+
+# A desktop at exactly half its [CORE]-only packages: the package the merge adds must not tip it to a server.
+pm_stow_setup
+mkdir -p "$e2e/main/home/kitty"
+echo e >"$e2e/main/home/kitty/kitty.conf"
+printf '[CORE]\nbash\nsh\nkitty\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" add -A
+g -C "$e2e/main" commit -q -m "add kitty"
+record_applied "$e2e/main" "$(pm_head)"
+pm_commit home/pkg/.local/bin/pkg
+printf '[CORE]\nbash\nsh\nkitty\npkg\n\n[OPTIONAL]\nmv\n\n[SERVER]\nsh\n' >"$e2e/main/packages/stow.ini"
+g -C "$e2e/main" commit -q -am "add pkg"
+pm
+check "a desktop at the half mark still stows the [CORE] package the merge adds" "[[ $? == 0 && \$(pm_stow_count 'stow pkg') == 1 ]] || { cat '$e2e/out'; false; }"
 
 pm_stow_setup
 rm -f "$fake_home/.bashrc"

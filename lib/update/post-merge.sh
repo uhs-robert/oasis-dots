@@ -127,7 +127,11 @@ fi
 # this machine was installed from ([CORE], or [SERVER] for an --server install) is stowed (a conflict fails the run, like a
 # restow); one added to any other section is the owner's choice, so only a hint. A stowed package is not also restowed
 # (stow is safe on one that is already linked).
-machine_section=$(stowed_section "$repo" "$after")
+# Read from the manifest before the merge, so the packages it adds cannot change the answer and skip their own stow; a
+# first run, whose base has no manifest, reads the merged one.
+section_commit=$before
+git -C "$repo" cat-file -e "$before:packages/stow.ini" 2>/dev/null || section_commit=$after
+machine_section=$(stowed_section "$repo" "$section_commit")
 new_stowed=()
 for section in CORE OPTIONAL SERVER; do
   while IFS= read -r package; do

@@ -119,14 +119,15 @@ packages_added_to_section() {
 
 # Succeeds when a file of home/<package> at <commit> resolves to this checkout from $HOME, that is, the package is stowed
 # here. Every file is compared, not only the first, since files a merge added are not linked until the restow. Two
-# realpath calls in all, because a package that isn't stowed would otherwise cost two processes per file.
+# realpath calls in all, because a package that isn't stowed would otherwise cost two processes per file. awk reads to the
+# end even after a match: exiting early would kill paste with SIGPIPE on a large package and, under pipefail, fail.
 package_is_stowed() {
   local repo=$1 commit=$2 package=$3
   local -a relatives
   mapfile -t relatives < <(git -C "$repo" ls-tree -r --name-only "$commit" -- "home/$package/" | sed "s|^home/$package/||")
   ((${#relatives[@]})) || return 1
   paste <(cd "$HOME" && realpath -m -- "${relatives[@]}") <(cd "$repo/home/$package" 2>/dev/null && realpath -m -- "${relatives[@]}") |
-    awk -F '\t' '$1 == $2 { found = 1; exit } END { exit !found }'
+    awk -F '\t' '$1 == $2 { found = 1 } END { exit !found }'
 }
 
 # Prints the packages/stow.ini section this machine was installed from, read from what is stowed, since install.sh records
