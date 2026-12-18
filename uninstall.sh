@@ -279,8 +279,9 @@ remove_voxtype_gpu_files() {
 }
 
 # The drop-in install.sh wrote to point shadow-reap.service at its checkout; it is not stowed, so the unstow leaves it.
+# Under $HOME/.config like the stowed units (the stow target is ~), whatever XDG_CONFIG_HOME says.
 remove_shadow_reap_dropin() {
-  local dropin_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/shadow-reap.service.d"
+  local dropin_dir="$HOME/.config/systemd/user/shadow-reap.service.d"
   [[ -f $dropin_dir/checkout.conf ]] || return 0
   rm -f "$dropin_dir/checkout.conf" && success "Removed $dropin_dir/checkout.conf"
   rmdir "$dropin_dir" 2>/dev/null || true

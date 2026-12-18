@@ -124,6 +124,16 @@ mkdir -p "$reap_dir"
 run_uninstall -y || fail 'main exited non-zero'
 [[ -e $reap_dir/checkout.conf ]] && fail 'the shadow reap drop-in is left behind'
 rm -rf "$XDG_CONFIG_HOME/systemd"
+# The stow target is ~, so the drop-in sits under $HOME/.config even when XDG_CONFIG_HOME names another folder.
+reap_dir="$HOME/.config/systemd/user/shadow-reap.service.d"
+mkdir -p "$reap_dir"
+: >"$reap_dir/checkout.conf"
+(
+  export XDG_CONFIG_HOME="$scratch/elsewhere"
+  run_uninstall -y
+) || fail 'main exited non-zero'
+[[ -e $reap_dir/checkout.conf ]] && fail 'the shadow reap drop-in under HOME is left behind when XDG_CONFIG_HOME differs'
+rm -rf "$HOME/.config/systemd"
 
 case_name='a "no" to every prompt still reaches the unstow'
 printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"

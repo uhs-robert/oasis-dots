@@ -15,7 +15,9 @@ setup_shadow_reap_timer() {
 }
 
 write_shadow_reap_dropin() {
+  # systemd reads % as a specifier in both settings, so a literal one in the path is doubled.
   local script="$DOTFILES_DIR/.claude/skills/shadow/shadow.sh"
+  script=${script//%/%%}
   local dropin_dir="$HOME/.config/systemd/user/shadow-reap.service.d"
   mkdir -p "$dropin_dir"
   printf '%s\n' '# Written by install.sh: the checkout this machine runs the shadow script from.' \
