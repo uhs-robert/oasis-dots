@@ -509,11 +509,23 @@ def missed_text(missed):
     return "step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])
 
 
+# A run never ends before its length is up; the margin is for the animation clock starting at the frame before the
+# start call, as for CONTENT_DELAY_LOW.
+RUN_LOW_SLACK = 20
+
+
+def full_runs_too_short(result):
+    """Problems for each run that ended by itself sooner than the kind's length (the deadline caps the other side)."""
+    return ["a run ended %d ms after its start, want the kind's %d ms" % (run["end"] - run["start"], result["nominal_ms"])
+            for run in result["runs"] if "end" in run and not run["cut"] and run["end"] - run["start"] < result["nominal_ms"] - RUN_LOW_SLACK]
+
+
 def judge(name, result):
     """The scenario's problems. A wait that ran out or a missing sample fails this case by name; the rest still run."""
     if result is None:
         return ["no result saved"]
     late = ["%r did not hold within %d ms of step %d (the run's limit)" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
+    late += full_runs_too_short(result)
     if result.get("missed"):
         return [missed_text(result["missed"])] + late
     try:

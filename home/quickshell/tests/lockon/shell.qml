@@ -355,7 +355,15 @@ ShellRoot {
         onSaveFailed: Qt.quit()
     }
 
+    // Set while an action runs, so a run it ends is told apart from one that ran its course.
+    property bool acting: false
     function act(name) {
+        root.acting = true;
+        root.perform(name);
+        root.acting = false;
+    }
+
+    function perform(name) {
         if (name === "start") lockon.start(false);
         else if (name === "start_open") lockon.start_open(false);
         else if (name === "start_now") lockon.start_now(false);
@@ -384,16 +392,23 @@ ShellRoot {
     // How often an effect started, counted on every change rather than sampled, so a case where nothing may play also
     // fails on a start that ended between two samples.
     property int starts: 0
-    // When each run started and when the content first rose from 0 after it, on the Sequencer's clock.
+    // When each run started and when the content first rose from 0 after it, on the Sequencer's clock. `runs` holds
+    // each run's start, end and whether an action cut it short, so run.py can hold a full run to the kind's length.
     property var start_times: []
+    property var runs: []
     property var content_rises: []
     property real content_before: lockon.lockon_content
     Connections {
         target: lockon
         function onRunningChanged() {
-            if (!lockon.running) return;
+            if (!lockon.running) {
+                const last = root.runs[root.runs.length - 1];
+                if (last) root.runs[root.runs.length - 1] = Object.assign(last, { end: sequencer.now(), cut: root.acting });
+                return;
+            }
             root.starts++;
             root.start_times.push(sequencer.now());
+            root.runs.push({ start: sequencer.now() });
         }
         function onLockon_contentChanged() {
             if (root.content_before === 0 && lockon.lockon_content > 0) root.content_rises.push(sequencer.now());
@@ -413,6 +428,6 @@ ShellRoot {
         check: root.check
         take: root.take
         limit: name => root.run_limit_ms
-        onFinished: result => result_file.setText(JSON.stringify(Object.assign(result, { starts: root.starts, start_times: root.start_times, content_rises: root.content_rises, run_limit_ms: root.run_limit_ms })))
+        onFinished: result => result_file.setText(JSON.stringify(Object.assign(result, { starts: root.starts, start_times: root.start_times, content_rises: root.content_rises, runs: root.runs, nominal_ms: root.nominal_ms, run_limit_ms: root.run_limit_ms })))
     }
 }
