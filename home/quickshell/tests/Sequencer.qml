@@ -5,11 +5,19 @@ import QtQuick
 // here a stall only delays the next step. run.py copies this file next to the harness shell.qml.
 //
 // A step is an array:
-//   ["wait", ms]          go on at least ms after the previous step ended (a minimum, so a delay it proves still holds)
-//   ["until", name, ms]   go on once check(name) is true; after ms (limit_ms by default) the run ends with `missed`
-//   ["sample", label]     record take(label) with its label and t
-//   [name, arg]           anything else is the shell's act(name, arg)
+//   ["wait", ms]                go on at least ms after the previous step ended (a minimum, so a delay it proves still
+//                               holds)
+//   ["until", name, ms, past]   go on once check(name) is true; after ms (limit_ms by default) the run ends with
+//                               `missed`, and so does check(past) turning true first (a window the run went past)
+//   ["deadline", name, ms]      check(name) must hold within ms from now, or the result lists it in `late`
+//   ["sample", label]           record take(label) with its label and t
+//   [name, arg]                 anything else is the shell's act(name, arg)
 // The shell saves `finished`'s result, which comes once: after the last step, or at the first missed wait.
+//
+// A deadline is a QML Timer started right after the action before it. QML Timers and animations share one clock that
+// advances them in the order they started, so after a stall the product's own timer or animation, started by that
+// action, has moved before the deadline is looked at. That makes it an upper bound a stall cannot break, which a
+// comparison of wall-clock times is not.
 Item {
     id: root
 
@@ -31,6 +39,9 @@ Item {
     property var samples: []
     // [t, step] for every step taken, for the failure output.
     property var log: []
+    // Deadlines not met yet, and those that passed unmet.
+    property var pending: []
+    property var late: []
 
     function now(): real {
         return root.started > 0 ? Date.now() - root.started : 0;
@@ -45,7 +56,20 @@ Item {
         Qt.callLater(root.advance);
     }
 
+    // A deadline is met once its condition held at any look before it fired, so a later step may undo that state.
+    function settle_deadlines(): void {
+        root.pending = root.pending.filter(d => !root.check(d.until));
+    }
+
+    function deadline_fired(deadline): void {
+        root.settle_deadlines();
+        if (root.pending.indexOf(deadline) < 0) return;
+        root.pending = root.pending.filter(d => d !== deadline);
+        root.late.push({ step: deadline.step, until: deadline.until, within_ms: deadline.within_ms });
+    }
+
     function advance(): void {
+        root.settle_deadlines();
         while (root.index < root.steps.length) {
             const step = root.steps[root.index];
             const waited = root.now() - root.step_started;
@@ -53,11 +77,19 @@ Item {
                 if (waited < step[1]) return;
             } else if (step[0] === "until") {
                 if (!root.check(step[1])) {
-                    const limit = step[2] === undefined ? root.limit_ms : step[2];
+                    if (step[3] !== undefined && root.check(step[3])) {
+                        root.end({ step: root.index, until: step[1], past: step[3] });
+                        return;
+                    }
+                    const limit = step[2] === undefined || step[2] === null ? root.limit_ms : step[2];
                     if (waited < limit) return;
                     root.end({ step: root.index, until: step[1], limit_ms: limit });
                     return;
                 }
+            } else if (step[0] === "deadline") {
+                const deadline = { step: root.index, until: step[1], within_ms: step[2] };
+                root.pending = root.pending.concat([deadline]);
+                deadline_timer.createObject(root, { interval: step[2], deadline: deadline });
             } else if (step[0] === "sample") {
                 root.samples.push(Object.assign(root.take(step[1]), { label: step[1], t: root.now() }));
             } else {
@@ -73,7 +105,22 @@ Item {
     function end(missed): void {
         if (root.done) return;
         root.done = true;
-        root.finished({ samples: root.samples, log: root.log, missed: missed });
+        root.settle_deadlines();
+        // One still pending here never saw its condition hold.
+        root.late = root.late.concat(root.pending.map(d => ({ step: d.step, until: d.until, within_ms: d.within_ms })));
+        root.finished({ samples: root.samples, log: root.log, missed: missed, late: root.late });
+    }
+
+    Component {
+        id: deadline_timer
+        Timer {
+            property var deadline
+            running: true
+            onTriggered: {
+                root.deadline_fired(deadline);
+                destroy();
+            }
+        }
     }
 
     Timer {
