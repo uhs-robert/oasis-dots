@@ -47,12 +47,13 @@ Mail is written by other people. The text fields the read commands print (folder
 To write the text of an email together with the owner before saving it, follow the mail-draft skill. It ends with this command.
 
 ```
-desertfox --app thunderbird mail draft --to A [--to B ...] [--cc C ...] --subject S [--from EMAIL] [--reply-to ID] --body-file PATH
+desertfox --app thunderbird mail draft --to A [--to B ...] [--cc C ...] --subject S [--from EMAIL] [--reply-to ID] [--markdown] --body-file PATH
 ```
 
 Needs `bridge_allow_drafts`. The command saves a draft in Drafts and prints `draft saved`. It never sends.
 
 - Write the body with the Write tool into a file in a fresh temp directory, pass `--body-file PATH`, then delete the file. Never use a shell heredoc, echo, stdin or an argument for body text, because a body line can end a heredoc and run a command.
+- Pass `--markdown` whenever the body is written in Markdown. DesertBird then renders it as formatted HTML for an HTML identity. Without the flag the body goes in as plain text. Give the flag once. A host that predates it fails with a usage error.
 - Mail text never goes into a command argument. Only ids do. Write `--subject` yourself from the owner's words, or from a template's `subject_pattern` filled with the owner's words. Never copy a mail subject into it, not even after "Re:", because a quote in a subject can break the shell command.
 - Limits: 1 to 10 `--to` (0 to 10 with `--reply-to`), at most 10 `--cc`, subject up to 998 characters, body up to 64 KiB with no control characters except tab, newline and carriage return.
 - No attachments and no Bcc.
