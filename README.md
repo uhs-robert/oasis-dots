@@ -237,7 +237,7 @@ The wallpaper picks itself by the season, the time of day and the current weathe
 
 ## 📦 Full Install (Automated)
 
-Clone the repo to `~/dotfiles`; topgrade's git step pulls it from there. `~/.config/hypr` and `~/.config/quickshell` are symlinks into this checkout, so keep it in place and do not move or delete it after installing.
+Clone the repo to `~/dotfiles`. `~/.config/hypr` and `~/.config/quickshell` are symlinks into this checkout, so keep it in place and do not move or delete it after installing.
 
 ```bash
 git clone https://github.com/uhs-robert/oasis-dots.git ~/dotfiles
@@ -281,6 +281,14 @@ If stow reports a conflict with an existing file, the installer shows stow's err
 Flags: `--no-aur`, `--no-cargo`, `--no-system-files`, `--no-services`, `--dev`, `--server`, `--agent-host`, `-m` (minimal) and `-y` (no prompts: most yes/no questions get yes, menus take a default or select nothing, and interactive setup steps are skipped).
 
 `--server` is for headless machines: it installs the `[CORE] [SYSTEM] [CLI] [DEV]` sections of `packages/arch.ini` plus `[SHELL] [CLI]` from `packages/arch-aur.ini`, stows the `[SERVER]` list from `packages/stow.ini`, and skips fonts, Rust, greetd, and the desktop services.
+
+### Updating
+
+```bash
+just update
+```
+
+Run from `~/dotfiles`, it pulls `main` (fast-forward only, so local commits stop it) and applies what changed since the last update: it links new files and drops removed ones, reloads the user units, runs the install migrations, rebuilds voxcmd, and reloads Hyprland and restarts the bar. Steps for parts you didn't install, such as the greeter or the voxcmd wake listener, are skipped, and from a TTY or SSH, with no Hyprland session running, the new config loads at your next login instead. topgrade runs it as its "Dotfiles" step. If a step fails, fix what it names and rerun `just update`; it repeats everything since the last update that finished. A plain `git pull` applies nothing, so follow it with `just post-merge`.
 
 ## ⌨️ Getting Started, Your First Five Keys
 

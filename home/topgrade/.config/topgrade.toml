@@ -148,6 +148,8 @@ run_in_tmux = true
 # "Python Environment" = "~/dev/.env/bin/pip install -i https://pypi.python.org/simple -U --upgrade-strategy eager jupyter"
 # "Custom command using interactive shell (unix)" = "-i vim_upgrade"
 "Prune pacman cache" = "sudo paccache -rk2 && sudo paccache -ruk0"
+# Pulls and applies ~/dotfiles (restows, unit reloads, migrations); it is not in [git] repos, whose pull would skip those.
+"Dotfiles" = "just --justfile \"$(readlink -f ~/.local/share/dotfiles/repos)/../justfile\" update"
 "Dotfiles repos" = "just --justfile \"$(readlink -f ~/.local/share/dotfiles/repos)/../justfile\" update-repos"
 "ArtCraft apps" = "just --justfile \"$(readlink -f ~/.local/share/dotfiles/repos)/../justfile\" artcraft-update --if-installed"
 # "Prune paru cache" = "paru -Sc"
@@ -283,7 +285,7 @@ max_concurrency = 5
 
 # Additional git repositories to pull or fetch
 # Topgrade expands only ~ here, not $GITHUB_DIR; edit if your checkouts live elsewhere.
-repos = ["~/dotfiles", "~/Development/external/", "~/Development/forks/"]
+repos = ["~/Development/external/", "~/Development/forks/"]
 
 # Set to `false` to skip pulling/fetching the predefined git repos
 # pull_predefined = false
