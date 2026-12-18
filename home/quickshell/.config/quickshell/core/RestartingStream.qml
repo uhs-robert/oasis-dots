@@ -6,6 +6,11 @@ import Quickshell.Io
 // when it exits. Starts itself once loaded: with `wanted` true and no `probe_command` that is
 // at load, so a caller that must not run yet sets `wanted` false.
 //
+// The command runs under `setpriv --pdeathsig TERM`, which execs it: quickshell has no SIGTERM handler, so a
+// bar killed that way ends with no destructors and its streams would live on. The kernel signals the stream
+// instead when the bar's thread ends. This only holds for a command that is one process (a wrapper must `exec`
+// its program), since the signal reaches no further than the command.
+//
 // The probe is re-run before every restart and, while the tool is missing, every
 // `reprobe_interval_ms`, so installing or removing the tool needs no shell restart.
 Scope {
@@ -110,7 +115,7 @@ Scope {
 
     Process {
         id: stream
-        command: root.command
+        command: root.command.length === 0 ? [] : ["setpriv", "--pdeathsig", "TERM"].concat(root.command)
         onStarted: {
             root.started_ms = Date.now();
             // A stop whose process never exited (a failed start emits no `exited`) must not mark this run's exit.
