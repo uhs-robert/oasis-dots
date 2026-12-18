@@ -237,6 +237,12 @@ mkdir -p "$sequence_dir"
 echo '{"pid": 999999, "start": "1"}' >"$sequence_dir/999999.json"
 seq_voxcmd_cmd stop
 check "and a file left by a dead sequence is cleaned up" "[[ -z \$(sequence_files) ]]"
+# A temp file is a record being written: swept once its writer is gone, left alone while the writer lives ($$ is).
+echo '{' >"$sequence_dir/999999.json.tmp"
+echo '{' >"$sequence_dir/$$.json.tmp"
+seq_voxcmd_cmd stop
+check "and a temp file left by a dead writer is swept, one of a live writer is not" "[[ ! -e '$sequence_dir/999999.json.tmp' && -e '$sequence_dir/$$.json.tmp' ]]"
+rm -f "$sequence_dir/$$.json.tmp"
 
 section "stopping"
 fresh
