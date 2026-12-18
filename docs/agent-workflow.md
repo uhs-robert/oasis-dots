@@ -95,7 +95,7 @@ These choices from the design stay in force:
 | Orchestrator skill, reviewers | `home/claude/.claude/skills/orchestrator/` | its `SKILL.md` and `reviewers.md` |
 | Handoff skill and its scripts | `home/claude/.claude/skills/orchestrator-handoff/` | its `SKILL.md` |
 | Status report skill | `home/claude/.claude/skills/orchestrator-status/` | its `SKILL.md` |
-| Fleet skill and its scripts | `home/claude/.claude/skills/fleet/`, tests `fleet/tests/run.sh` (step `fleet`) and `hooks/tests/fleet-launch.sh` and `fleet-watch.sh` | its `SKILL.md` |
+| Fleet skill and its scripts | `home/claude/.claude/skills/fleet/`, tests `fleet/tests/run.sh` (step `fleet`) and `home/claude/.claude/hooks/tests/fleet-launch.sh` and `fleet-watch.sh` | its `SKILL.md` |
 | Interview skill | `home/claude/.claude/skills/interview/` | its `SKILL.md` |
 | Merging | `.claude/skills/ship-batch/` | its `SKILL.md`; the Merging section of [`AGENTS.md`](../AGENTS.md) |
 | Agent settings wiring | `home/claude/.claude/settings.json`, `.claude/settings.json`, `home/codex/.codex/hooks.json`, check `lib/check/steps/agent_settings.py` | the header comment; [`lib/check/README.md`](../lib/check/README.md) |

@@ -13,7 +13,7 @@ An issue says what is wrong or missing and why it matters, so whoever picks it u
 `Area: the problem`, in plain words, not Conventional Commits. Name the symptom or the missing capability, not the fix.
 
 - `Login: logging out leaves the session cookie, so a shared browser stays signed in`
-- `Wallpaper: pin images per monitor and toggle automatic rotation`
+- `Export: pin a report to a date range and toggle automatic refresh`
 
 ## Body
 
