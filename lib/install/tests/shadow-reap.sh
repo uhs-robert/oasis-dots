@@ -43,6 +43,12 @@ grep -qxF "ConditionPathExists=$DOTFILES_DIR/.claude/skills/shadow/shadow.sh" "$
 grep -qxF 'systemctl --user enable --now shadow-reap.timer' "$calls" || fail "the timer was not enabled: $(cat "$calls")"
 grep -qxF 'systemctl --user daemon-reload' "$calls" || fail "no daemon-reload after writing the drop-in"
 
+# A literal % in the checkout path is doubled, or systemd would read it as a specifier.
+DOTFILES_DIR="$scratch/100%clone"
+setup_shadow_reap_timer
+grep -qxF "ExecStart=\"$scratch/100%%clone/.claude/skills/shadow/shadow.sh\" reap" "$dropin" || fail "ExecStart does not double the %: $(cat "$dropin")"
+grep -qxF "ConditionPathExists=$scratch/100%%clone/.claude/skills/shadow/shadow.sh" "$dropin" || fail "ConditionPathExists does not double the %"
+
 if [[ $failures -gt 0 ]]; then
   echo "shadow-reap-install: $failures failed" >&2
   exit 1
