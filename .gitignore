@@ -132,6 +132,8 @@ home/claude/.claude/hooks/**/__pycache__/
 !home/claude/.claude/skills/
 !home/claude/.claude/skills/**
 home/claude/.claude/skills/synced/
+# A link that the private UpHill brand repo installs. No trailing slash: git treats a link as a file.
+home/claude/.claude/skills/uphill-doc
 !home/claude/.claude/AGENTS.md
 !home/claude/.claude/settings.json
 !home/claude/.claude/keybindings.json
