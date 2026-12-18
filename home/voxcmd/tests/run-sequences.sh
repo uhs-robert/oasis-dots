@@ -196,8 +196,10 @@ check "with one error toast naming the step, the timeout and the steps not run" 
 fresh
 seq_voxcmd "gate and then two" &
 seq_pid=$!
-polls_reach '^poll' 3
+polls_reach '^ran gate' 1
 seq_voxcmd_cmd stop
+# A sequence the stop missed now runs its next step, which fails the case at once instead of after the step timeout.
+touch "$gate"
 wait "$seq_pid"
 check "Stop Voice during a wait ends the sequence without running the rest" "[[ \$(ran) == gate ]]"
 check "and without a toast" "[[ \$(toasts 'stopped at step') == 0 ]] && no_detached_toast 'stopped at step'"
@@ -208,9 +210,9 @@ seq_voxcmd "gate and then two" &
 first_pid=$!
 seq_voxcmd "gate and then three" &
 second_pid=$!
-wait_until sequences_running 2
-polls_reach '^poll' 6
+polls_reach '^ran gate' 2
 seq_voxcmd_cmd stop
+touch "$gate"
 wait "$first_pid" "$second_pid"
 check "Stop Voice ends every running sequence, not only the newest" "[[ \$(ran) == gate,gate ]] && [[ -z \$(sequence_files) ]]"
 mkdir -p "$sequence_dir"

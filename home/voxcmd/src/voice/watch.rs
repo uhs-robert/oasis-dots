@@ -496,37 +496,56 @@ mod tests {
         false
     }
 
-    fn detector_of(script: &str) -> (Detector, libc::pid_t) {
+    /// Spawns a detector that waits for `$0/go` before running `script` (`$0` is the gate directory), so the test reads
+    /// the group id while the detector is sure to be running; an `exit` in the script would otherwise let it be reaped
+    /// and unlisted first. The directory must outlive the shell's last look for the file, so the caller holds it.
+    fn detector_of(script: &str) -> (Detector, libc::pid_t, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
+        let gated = format!("while [ ! -e \"$0/go\" ]; do sleep 0.01; done; {script}");
         let mut command = Command::new("sh");
-        command.args(["-c", script]);
+        command.arg("-c").arg(&gated).arg(dir.path());
         let detector = Detector::spawn(&mut command, &dir.path().join("discard"), None).unwrap();
         let group = detector.group.lock().unwrap().as_ref().unwrap().id;
-        (detector, group)
+        (detector, group, dir)
+    }
+
+    fn release(dir: &tempfile::TempDir, gate: &str) {
+        std::fs::write(dir.path().join(gate), "").unwrap();
     }
 
     // A stop signal mid-route, long after the detector exited, must not reach its group id, which may have been
     // handed out again by then.
     #[test]
     fn a_reaped_detector_s_group_is_no_longer_signalled_on_stop() {
-        let (detector, group) = detector_of("exit 4");
+        let (detector, group, dir) = detector_of("exit 4");
+        release(&dir, "go");
         assert!(unlisted_within_10s(&detector, group));
     }
 
     #[test]
     fn a_detector_s_group_stays_listed_while_a_child_of_it_runs() {
-        let (detector, group) = detector_of("sleep 1 & exit 4");
-        thread::sleep(Duration::from_millis(300));
-        assert!(
-            detector
+        // The child holds on a second gate, so the leader's exit and the child's end are each ordered by the test.
+        let script = "(while [ ! -e \"$0/child_go\" ]; do sleep 0.01; done) & exit 4";
+        let (detector, group, dir) = detector_of(script);
+        release(&dir, "go");
+        let reaped = (0..500).any(|_| {
+            let reaped = detector
                 .group
                 .lock()
                 .unwrap()
                 .as_ref()
-                .is_some_and(|held| held.leader.is_none()),
+                .is_some_and(|held| held.leader.is_none());
+            if !reaped {
+                thread::sleep(GROUP_POLL);
+            }
+            reaped
+        });
+        assert!(
+            reaped,
             "the detector was not reaped, or its group was dropped with its child running"
         );
         assert!(process::tests::is_listed(group));
+        release(&dir, "child_go");
         assert!(unlisted_within_10s(&detector, group));
     }
 }
