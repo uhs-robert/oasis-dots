@@ -115,6 +115,14 @@ shaders:
 check:
     sh ./lib/check.sh
 
+# Update this machine: pull main (fast-forward only) and apply it with post-merge. Topgrade runs this; run it by hand any time, and rerun it after a failed step
+update:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [[ $(git branch --show-current) == main ]] || { echo "update: the checkout is on $(git branch --show-current), not main; switch back first" >&2; exit 1; }
+    git pull --ff-only
+    just post-merge
+
 # Apply main to this machine after it changed (applies what is checked out, never pulls: after a merge on GitHub run .claude/skills/ship-batch/ship-batch.sh with no PR numbers, which pulls then applies, or git pull then this; also rerun it to recover from a failed step): restow, reload units, rebuild voxcmd, migrate, reload Hyprland, sync the greeter, restart the bar, for what changed since the last successful run. Waits for a running ship-batch; skips the bar restart and exits non-zero while the screen is locked, so rerun it once unlocked
 post-merge:
     bash .claude/skills/ship-batch/post-merge.sh
