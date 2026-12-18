@@ -15,6 +15,8 @@ use crate::paths;
 use crate::route::sequence_run::process_start_time;
 use crate::session::{self, SessionLock, dictation, text_of};
 use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+use std::time::Duration;
 
 pub fn run() -> Result<(), CliError> {
     if dictation::stop_recording_locked(&SessionLock::take()) {
@@ -172,7 +174,8 @@ fn runtime_dir_of(environ: &[u8]) -> std::path::PathBuf {
 }
 
 /// The pid of each sequence running now. A record whose process is gone, or is another one under a reused pid (its
-/// start time differs), is stale and removed, as is a temp file whose writer is gone.
+/// start time differs), is stale and removed, as is a temp file that is not a write in progress by a running process
+/// (a temp file that is whole and names another process than its writer, or an old one, or one whose writer is gone).
 fn running_sequence_pids() -> Vec<u32> {
     let Ok(entries) = std::fs::read_dir(paths::sequence_dir()) else {
         return Vec::new();
@@ -180,39 +183,45 @@ fn running_sequence_pids() -> Vec<u32> {
     let mut running = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().is_some_and(|extension| extension == "tmp") {
-            // A record being written aside (see `OwnRecord::create`), or one a killed sequence left; only the latter
-            // is removed.
-            let writer = path
-                .file_stem()
-                .and_then(|name| std::path::Path::new(name).file_stem())
-                .and_then(|pid| pid.to_str()?.parse::<u32>().ok());
-            match writer {
-                // Flagged like a record: it is renamed in a moment, and the sequence then reads the flag.
-                Some(pid) if process_start_time(pid).is_some() => running.push(pid),
-                _ => {
-                    let _ = std::fs::remove_file(&path);
-                }
-            }
+        let is_temp = path.extension().is_some_and(|extension| extension == "tmp");
+        if !is_temp && path.extension().is_none_or(|extension| extension != "json") {
             continue;
         }
-        if path.extension().is_none_or(|extension| extension != "json") {
-            continue;
-        }
-        let record: serde_json::Value = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let record: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
         let pid = text_of(&record["pid"]).parse::<u32>().ok();
         let start = text_of(&record["start"]);
-        match pid {
-            Some(pid) if process_start_time(pid).is_some_and(|now| now == start) => running.push(pid),
-            _ => {
+        let alive = match pid {
+            Some(pid) if process_start_time(pid).is_some_and(|now| now == start) => Some(pid),
+            // A temp file is a record still being written (see `OwnRecord::create`): the write is not yet whole, so
+            // the pid comes from its name and only a fresh file counts. An older one is a killed sequence's.
+            None if is_temp && written_within(&path, Duration::from_secs(10)) => temp_writer(&path),
+            _ => None,
+        };
+        match alive {
+            Some(pid) => running.push(pid),
+            None => {
                 let _ = std::fs::remove_file(&path);
             }
         }
     }
     running
+}
+
+/// The pid in a `<pid>.json.tmp` name, if that process is running.
+fn temp_writer(path: &Path) -> Option<u32> {
+    let pid = Path::new(path.file_stem()?)
+        .file_stem()?
+        .to_str()?
+        .parse::<u32>()
+        .ok()?;
+    process_start_time(pid).map(|_| pid)
+}
+
+fn written_within(path: &Path, span: Duration) -> bool {
+    std::fs::metadata(path)
+        .and_then(|meta| meta.modified())
+        .is_ok_and(|modified| modified.elapsed().is_ok_and(|age| age < span))
 }
 
 #[cfg(test)]
