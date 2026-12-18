@@ -99,5 +99,5 @@ These choices from the design stay in force:
 | Interview skill | `home/claude/.claude/skills/interview/` | its `SKILL.md` |
 | Merging | `.claude/skills/ship-batch/` | its `SKILL.md`; the Merging section of [`AGENTS.md`](../AGENTS.md) |
 | Agent settings wiring | `home/claude/.claude/settings.json`, `.claude/settings.json`, `home/codex/.codex/hooks.json`, check `lib/check/steps/agent_settings.py` | the header comment; [`lib/check/README.md`](../lib/check/README.md) |
-| Agent hooks | `home/claude/.claude/hooks/*.sh` | the header comments. Each hook's test lives in `home/claude/.claude/hooks/tests/`, named after the hook (`check-committed-markers.sh` and `clear-context-tag.sh` have none) |
+| Agent hooks | `home/claude/.claude/hooks/*.sh` | the header comments. Each hook's test lives in `home/claude/.claude/hooks/tests/`, named after the hook (`check-committed-markers.sh` is covered by `guard-masked-checks.sh` and `clear-context-tag.sh` by `statusline-context.sh`) |
 | Plan doc layout | `.gitignore` | the Docs section of [`AGENTS.md`](../AGENTS.md) |
