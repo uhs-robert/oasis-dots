@@ -187,17 +187,7 @@ fn running_sequence_pids() -> Vec<u32> {
         if !is_temp && path.extension().is_none_or(|extension| extension != "json") {
             continue;
         }
-        let text = std::fs::read_to_string(&path).unwrap_or_default();
-        let record: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
-        let pid = text_of(&record["pid"]).parse::<u32>().ok();
-        let start = text_of(&record["start"]);
-        let alive = match pid {
-            Some(pid) if process_start_time(pid).is_some_and(|now| now == start) => Some(pid),
-            // A temp file is a record still being written (see `OwnRecord::create`): the write is not yet whole, so
-            // the pid comes from its name and only a fresh file counts. An older one is a killed sequence's.
-            None if is_temp && written_within(&path, Duration::from_secs(10)) => temp_writer(&path),
-            _ => None,
-        };
+        let alive = running_sequence_of(&path, is_temp);
         match alive {
             Some(pid) => running.push(pid),
             None => {
@@ -206,6 +196,28 @@ fn running_sequence_pids() -> Vec<u32> {
         }
     }
     running
+}
+
+/// The pid of the running sequence a record file or temp file stands for, if any.
+fn running_sequence_of(path: &Path, is_temp: bool) -> Option<u32> {
+    let text = match std::fs::read_to_string(path) {
+        // The sequence renamed its temp file after the scan listed it: its published record is the same one.
+        Err(error) if is_temp && error.kind() == std::io::ErrorKind::NotFound => {
+            std::fs::read_to_string(path.with_extension(""))
+        }
+        read => read,
+    }
+    .unwrap_or_default();
+    let record: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    let pid = text_of(&record["pid"]).parse::<u32>().ok();
+    let start = text_of(&record["start"]);
+    match pid {
+        Some(pid) if process_start_time(pid).is_some_and(|now| now == start) => Some(pid),
+        // A temp file is a record still being written (see `OwnRecord::create`): the write is not yet whole, so
+        // the pid comes from its name and only a fresh file counts. An older one is a killed sequence's.
+        None if is_temp && written_within(path, Duration::from_secs(10)) => temp_writer(path),
+        _ => None,
+    }
 }
 
 /// The pid in a `<pid>.json.tmp` name, if that process is running.
@@ -227,6 +239,16 @@ fn written_within(path: &Path, span: Duration) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_temp_record_renamed_since_the_scan_is_judged_by_its_published_record() {
+        let dir = tempfile::tempdir().unwrap();
+        let pid = std::process::id();
+        let record = format!(r#"{{"pid": {pid}, "start": "{}"}}"#, process_start_time(pid).unwrap());
+        std::fs::write(dir.path().join(format!("{pid}.json")), record).unwrap();
+        let listed = dir.path().join(format!("{pid}.json.tmp"));
+        assert_eq!(running_sequence_of(&listed, true), Some(pid));
+    }
 
     #[test]
     fn only_the_listener_s_own_command_line_is_flagged() {
