@@ -123,12 +123,28 @@ def starts(result, want):
     return [] if result["starts"] == want else ["started %d times, want %d" % (result["starts"], want)]
 
 
+# The shell's lockon_content_delay is 100 ms. The content rises at the first frame after it, which a stall can only make
+# later; the 10 ms below it allow for the animation clock starting at the frame before the start call.
+CONTENT_DELAY_LOW = 90
+
+
+def content_delay(result, nth):
+    """Problems unless the content first rose from 0 no sooner than the delay after the nth start."""
+    start = result["start_times"][nth]
+    rises = [t for t in result["content_rises"] if t >= start]
+    if not rises:
+        return ["the content never rose after start %d" % nth]
+    if rises[0] - start < CONTENT_DELAY_LOW:
+        return ["content rose %d ms after start %d, want its %d ms delay first" % (rises[0] - start, nth, CONTENT_DELAY_LOW + 10)]
+    return []
+
+
 def judge_runs(result):
     samples = result["samples"]
     delay, end = sample(samples, "delay"), sample(samples, "end")
     # The lock-on kind is not a host kind: the clock and the Loader stay at rest.
     host_idle = [p for s in samples for p in expect("host idle at %s" % s["label"], s["open"] == 1 and not s["host_active"] and not s["item"], s)]
-    return expect("in its content delay, content not yet shown", playing(delay) and delay["content"] == 0, delay) + expect("settled at the end", settled(end), end) + host_idle
+    return expect("brackets playing", playing(delay), delay) + content_delay(result, 0) + expect("settled at the end", settled(end), end) + host_idle
 
 
 def judge_keeps_content(result):
@@ -168,7 +184,8 @@ def judge_restart(result):
     interrupted, replay, end = sample(samples, "interrupted"), sample(samples, "replay"), sample(samples, "end")
     return (
         expect("settled while interrupted", settled(interrupted), interrupted)
-        + expect("replaying from the start, content in its delay", playing(replay) and replay["content"] == 0, replay)
+        + expect("replaying", playing(replay), replay)
+        + content_delay(result, 1)
         + expect("settled at the end", settled(end), end)
         + starts(result, 2)
     )
@@ -274,12 +291,15 @@ DITHER_LEVELS = 17
 
 def judge_dither_runs(result):
     samples = result["samples"]
-    early, half, end = sample(samples, "early"), sample(samples, "half"), sample(samples, "rest")
-    tracks = lambda s: abs(s["level"] - DITHER_LEVELS * s["item_progress"]) < 0.5
-    # From near nothing at the covered start to about half-way at half progress.
+    early, mid, end = sample(samples, "early"), sample(samples, "mid"), sample(samples, "rest")
+
+    def tracks(s):
+        return abs(s["level"] - DITHER_LEVELS * s["item_progress"]) < 0.5
+
+    # From near nothing at the covered start, and in step with progress mid-play.
     return (
         expect("playing early with a low level that follows progress", fx_playing(early) and early["level"] < 0.2 * DITHER_LEVELS and tracks(early), early)
-        + expect("about half-way at 0.3 to 0.7 progress", fx_playing(half) and 0.3 <= half["item_progress"] <= 0.7 and tracks(half), half)
+        + expect("mid-play with a level that follows progress", fx_playing(mid) and 0.2 < mid["item_progress"] < 0.9 and tracks(mid), mid)
         + expect("at rest at the end", at_rest(end), end)
     )
 
@@ -483,17 +503,23 @@ SCENARIOS = {
 }
 
 
+def missed_text(missed):
+    if "past" in missed:
+        return "step %d: the run reached %r before %r, a stall may have skipped the window" % (missed["step"], missed["past"], missed["until"])
+    return "step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])
+
+
 def judge(name, result):
     """The scenario's problems. A wait that ran out or a missing sample fails this case by name; the rest still run."""
     if result is None:
         return ["no result saved"]
+    late = ["%r did not hold within %d ms of step %d (the run's limit)" % (d["until"], d["within_ms"], d["step"]) for d in result["late"]]
     if result.get("missed"):
-        missed = result["missed"]
-        return ["step %d never saw %r within %d ms" % (missed["step"], missed["until"], missed["limit_ms"])]
+        return [missed_text(result["missed"])] + late
     try:
-        return SCENARIOS[name](result)
+        return SCENARIOS[name](result) + late
     except MissingSample as missing:
-        return ["no sample %r" % missing.args[0]]
+        return ["no sample %r" % missing.args[0]] + late
 
 
 # Scenario name prefixes whose captured log must hold no QML error from an open-effect file. The lifecycle checks do not
