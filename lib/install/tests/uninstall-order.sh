@@ -117,6 +117,14 @@ run_uninstall -y || fail 'main exited non-zero'
 [[ -L $gpu_dir/gpu.conf ]] || fail 'a gpu.conf symlink was removed'
 rm -rf "$XDG_CONFIG_HOME/systemd"
 
+case_name='the shadow reap drop-in install.sh wrote is removed'
+reap_dir="$XDG_CONFIG_HOME/systemd/user/shadow-reap.service.d"
+mkdir -p "$reap_dir"
+: >"$reap_dir/checkout.conf"
+run_uninstall -y || fail 'main exited non-zero'
+[[ -e $reap_dir/checkout.conf ]] && fail 'the shadow reap drop-in is left behind'
+rm -rf "$XDG_CONFIG_HOME/systemd"
+
 case_name='a "no" to every prompt still reaches the unstow'
 printf '%s\n' "${all_enabled[@]}" >"$T_ENABLED"
 mkdir -p "$XDG_CACHE_HOME/calendar"

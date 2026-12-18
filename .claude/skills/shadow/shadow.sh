@@ -116,6 +116,17 @@ write_use() {
   touch "$base/lease"
 }
 
+# Whether the run still has something to stop. A folder `down --keep` or a failed `up` left (it carries `kept`) has not,
+# and is skipped without the slow scan for strays. One without that marker and without sessions is either from an older
+# script or a teardown that died halfway: it is reapable while a stray process or a test bar remains, so the next pass
+# finishes the job, and skipped once nothing is left.
+run_needs_teardown() {
+  run_has_session && return 0
+  [[ -f $base/kept ]] && return 1
+  [[ -f $base/test-bar ]] && return 0
+  [[ -n $(shadow_pids) ]]
+}
+
 # Whether any recorded session of the run still has a process.
 run_has_session() {
   local sid_file sid
@@ -157,8 +168,7 @@ reap_one() {
       touch "$base/lease"
       exit 0
     fi
-    # A folder with nothing running is a `down --keep` or a failed `up`, kept for its logs and shots.
-    run_has_session || exit 0
+    run_needs_teardown || exit 0
     local idle=$(($(date +%s) - $(stat -c %Y "$base/lease")))
     if ((idle > idle_max_s)); then
       echo "shadow: reaping '$name', idle $((idle / 60)) min"
@@ -617,6 +627,7 @@ abort_up() {
     tail -n 10 "$logs/$log.log" | cut -c1-300 >&2
   done
   teardown
+  : >"$base/kept"
   exit "$status"
 }
 
@@ -1227,6 +1238,7 @@ down() {
     rm -rf "$base"
     echo "shadow: '$name' down and removed, no process references $runtime"
   else
+    [[ ! -d $base ]] || : >"$base/kept"
     echo "shadow: '$name' down, no process references $runtime; logs and shots kept in $base"
   fi
 }

@@ -278,6 +278,14 @@ remove_voxtype_gpu_files() {
   if [[ -f $gpu_env ]]; then rm -f "$gpu_env" && success "Removed $gpu_env"; fi
 }
 
+# The drop-in install.sh wrote to point shadow-reap.service at its checkout; it is not stowed, so the unstow leaves it.
+remove_shadow_reap_dropin() {
+  local dropin_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/shadow-reap.service.d"
+  [[ -f $dropin_dir/checkout.conf ]] || return 0
+  rm -f "$dropin_dir/checkout.conf" && success "Removed $dropin_dir/checkout.conf"
+  rmdir "$dropin_dir" 2>/dev/null || true
+}
+
 # Reverts the default shell to bash if it was changed to zsh by the installer.
 revert_shell() {
   local zsh_path bash_path
@@ -371,6 +379,7 @@ main() {
   if [[ $OPT_SERVICES -eq 1 ]]; then systemctl --user daemon-reload || warn "User systemd did not reload"; fi
   remove_repo_links
   remove_voxtype_gpu_files
+  remove_shadow_reap_dropin
   # Checked even under --no-services: greetd stays enabled there, so its files must stay too.
   if systemctl is-enabled greetd &>/dev/null; then GREETD_ENABLED=1; fi
   remove_system_files
