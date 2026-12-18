@@ -91,7 +91,7 @@ Refusals exit 1 with fixed text on stderr. Do not retry any of them in a loop.
 desertfox --app thunderbird mail compose-set --revision R --body-file PATH [--to A ...] [--cc C ...] [--subject S] [--markdown]
 ```
 
-Needs `bridge_allow_drafts`. It replaces the owner's own text in the open compose window, keeps the quote (and an HTML signature, see the last bullet), and never sends. Use it only to make a change the owner asked for.
+Needs `bridge_allow_drafts`. It replaces the owner's own text in the open compose window, keeps the quote, and never sends. The signature is kept too, except for some in a plain-text draft; see the last bullet. Use it only to make a change the owner asked for.
 
 1. Run `mail compose` and read `own_text` and `revision`.
 2. Write the full new own text (not a diff) with the Write tool to a file in a fresh temp directory, as in the Draft command section, and run compose-set with that revision.
@@ -102,7 +102,7 @@ Needs `bridge_allow_drafts`. It replaces the owner's own text in the open compos
 - If it prints `the text in the compose window may have been replaced`, or the refusal is `the extension did not answer in time`, `the extension disconnected`, `the client left` or `the text was set, but the window could not be read again`: run `mail compose` to see what the window holds before doing anything else, and keep any `previous_text_file` it printed. Never retry blindly. After `the text was set, but the window could not be read again` there is no undo file, so the `own_text` you read earlier is the only copy of the replaced text.
 - On `the text was replaced, but the previous text could not be saved`, the replaced text follows on stdout. Show it to the owner if they want it back.
 - Refusals to act on, beyond the compose table: `the own text is over 64 KiB, so it was read cut off and is not replaced` (tell the owner; it cannot be replaced) and `the text could not be set` (tell the owner). `bad address`, `the subject is over 998 characters ...`, `the body is over 64 KiB` and `the request has a missing or bad field` mean fix the request, not retry.
-- In a plain-text draft, a signature above the quote counts as the owner's own text. If `own_text` shows one, tell the owner before replacing, and keep it in your text only if they want it.
+- In a plain-text draft, an HTML, file-loaded or edited signature above the quote counts as the owner's own text and is replaced. If `own_text` shows a signature, tell the owner before replacing, and keep it in your text only if they want it.
 
 ## Templates
 
