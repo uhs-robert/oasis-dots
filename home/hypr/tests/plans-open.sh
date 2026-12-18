@@ -17,7 +17,9 @@ work=$(mktemp -d)
 listener=
 trap '[ -n "$listener" ] && kill "$listener" 2>/dev/null; [ -f "$work/started.pid" ] && kill "$(cat "$work/started.pid")" 2>/dev/null; rm -rf "$work"' EXIT
 failures=0
-port=${PLANS_TEST_PORT:-48765}
+# A kernel-assigned free port per run, so two checks at once never share one; PLANS_TEST_PORT pins it for debugging.
+port=${PLANS_TEST_PORT:-$(python3 -I -c 'import socket
+s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}
 
 mkdir "$work/bin" "$work/home"
 cat >"$work/bin/systemctl" <<'STUB'
