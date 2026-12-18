@@ -240,6 +240,8 @@ PATH_SCOPES = [
     (".claude/hooks/*", "hooks"),
     (".claude/skills/owner-test-bar/*", "hooks"),
     (".claude/skills/ship-batch/*", "skills"),
+    # The update scripts ship-batch calls; its suite tests them.
+    ("lib/update/*", "skills"),
     # checkscope: the runner's own modules and tests.
     ("lib/check/*", "checkscope"),
     # Only the steps that always run (whitespace, conflicts, symlinks, packages, git diff) look at these, plus the
@@ -465,6 +467,7 @@ SHELL_GROUPS = {
     ],
     # Linted with -x, which follows `source`, so each is checked together with its libraries.
     "sourcing": [
+        "lib/update/*.sh",
         "home/quickshell/.config/quickshell/scripts/lib/*.sh",
         "home/quickshell/.config/quickshell/scripts/ff7-audio",
         "home/quickshell/.config/quickshell/scripts/goldeneye-audio",
