@@ -47,15 +47,16 @@ Leave `To` empty on a reply (Thunderbird fills it in), `From` empty for the defa
 When `$TMUX_PANE` is set, open the file beside this session and keep the pane id the command prints:
 
 ```
-tmux split-window -h -P -F '#{pane_id}' -t "$TMUX_PANE" "${EDITOR:-vi} <file>"
+tmux split-window -h -P -F '#{pane_id}' -t "$TMUX_PANE" "${EDITOR:-vi}" "<file>"
 ```
+
+The editor and the file go as separate arguments, so tmux runs the editor directly and a space in the path can't split it.
 
 Split with `-v` instead when a draft pane is already open. Outside tmux, show the draft in chat and work there.
 
 ## 4. Revise together
 
-- Read the file again before every edit. The owner edits it too, and the file on disk is the current draft.
-- If the owner describes a change that isn't in the file on disk, they have unsaved edits. Ask them to save first, because writing the file would make their editor drop those edits on reload.
+- Before every edit, ask the owner to save in the editor, unless they just said they had, then read the file again. The owner edits it too, and an unsaved edit isn't on disk: writing the file would make their editor drop it on reload.
 - After you edit the file, tell the owner to reload it in the editor.
 - When the owner asks what to say about something, answer in chat first. Put it in the file only when they ask.
 
@@ -63,7 +64,7 @@ Split with `-v` instead when a draft pane is already open. Outside tmux, show th
 
 When the owner asks for the draft in Thunderbird:
 
-1. Read the file. Take `To`, `Cc`, `From`, `Subject` and `Reply-To-Id` from the header block, and the body from below `---`.
+1. Ask the owner to save in the editor, unless they just said they had, then read the file. Take `To`, `Cc`, `From`, `Subject` and `Reply-To-Id` from the header block, and the body from below `---`.
 2. Check that the body is exactly what the owner approved. Never add text at this step.
 3. Save it with `mail draft` as the mail skill says: the body goes through `--body-file` in a fresh temp directory, written with the Write tool. Pass `--reply-to` when `Reply-To-Id` is set.
 4. Tell the owner the draft is in Drafts and not sent, and for a reply, to check the To line before Send. Leave the pane and the file for the owner to close, and delete the file once they say it is sent.
