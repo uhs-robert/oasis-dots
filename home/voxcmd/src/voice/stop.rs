@@ -172,7 +172,7 @@ fn runtime_dir_of(environ: &[u8]) -> std::path::PathBuf {
 }
 
 /// The pid of each sequence running now. A record whose process is gone, or is another one under a reused pid (its
-/// start time differs), is stale and removed.
+/// start time differs), is stale and removed, as is a temp file whose writer is gone.
 fn running_sequence_pids() -> Vec<u32> {
     let Ok(entries) = std::fs::read_dir(paths::sequence_dir()) else {
         return Vec::new();
@@ -180,6 +180,18 @@ fn running_sequence_pids() -> Vec<u32> {
     let mut running = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
+        if path.extension().is_some_and(|extension| extension == "tmp") {
+            // A record being written aside (see `OwnRecord::create`), or one a killed sequence left; only the latter
+            // is removed.
+            let writer = path
+                .file_stem()
+                .and_then(|name| std::path::Path::new(name).file_stem())
+                .and_then(|pid| pid.to_str()?.parse::<u32>().ok());
+            if writer.is_none_or(|pid| process_start_time(pid).is_none()) {
+                let _ = std::fs::remove_file(&path);
+            }
+            continue;
+        }
         if path.extension().is_none_or(|extension| extension != "json") {
             continue;
         }
