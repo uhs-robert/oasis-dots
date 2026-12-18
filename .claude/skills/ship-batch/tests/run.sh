@@ -299,7 +299,7 @@ e2e_setup() {
   git init -q --bare -b main "$e2e/origin.git"
   git clone -q "$e2e/origin.git" "$e2e/main" 2>/dev/null
   mkdir -p "$e2e/main/lib" "$e2e/main/.claude/skills/ship-batch"
-  cp "$here/../ship-batch.sh" "$here/../post-merge.sh" "$here/../base.sh" "$here/../live-hypr.sh" "$e2e/main/.claude/skills/ship-batch/"
+  cp "$here/../ship-batch.sh" "$here/../post-merge.sh" "$here/../update.sh" "$here/../base.sh" "$here/../live-hypr.sh" "$e2e/main/.claude/skills/ship-batch/"
   mkdir -p "$e2e/main/lib/common" "$e2e/main/home/hypr/.local/bin"
   cp "$here/../../../../lib/common/system-files.sh" "$e2e/main/lib/common/"
   cp "$here/../../../../home/hypr/.local/bin/hypr-live" "$e2e/main/home/hypr/.local/bin/"
@@ -920,6 +920,33 @@ check "first run: it succeeds" "[[ \$? == 0 ]]"
 grep -oE '(^| )system/[^ ]+' <(sed 's/; deploy with: .*//; s/^post-merge://' "$e2e/out") | tr -d ' ' | sort >"$e2e/hinted"
 grep -vE '^system/(etc/greetd/(quickshell/|hyprland\.lua$)|usr/local/bin/qs-greeter$)' <<<"$table_paths" | sort >"$e2e/expected"
 check "first run: every row outside the greeter sync is listed once" "[[ -s '$e2e/expected' ]] && diff '$e2e/expected' '$e2e/hinted'"
+
+echo "== just update pulls only under the ship lock, then applies"
+upd() { env XDG_RUNTIME_DIR="$owner_run" HOME="$fake_home" PATH="$stubs:$PATH" timeout -k 5 $ship_timeout bash "$e2e/main/.claude/skills/ship-batch/update.sh" >"$e2e/out" 2>&1; }
+e2e_setup
+rm -rf "$e2e/other" && git clone -q "$e2e/origin.git" "$e2e/other" 2>/dev/null
+echo new >"$e2e/other/new"
+g -C "$e2e/other" add -A
+g -C "$e2e/other" commit -q -m new
+git -C "$e2e/other" push -q origin main 2>/dev/null
+# Another run holds the lock until $e2e/lock_hold goes away.
+touch "$e2e/lock_hold"
+(
+  exec 9<>"$SHIP_LOCK"
+  flock 9
+  while [[ -e $e2e/lock_hold ]]; do sleep 0.1; done
+) &
+holder=$!
+until ! flock -n "$SHIP_LOCK" true; do sleep 0.1; done
+SHIP_BATCH_LOCK_WAIT=1 upd
+check "a held lock stops the pull and nothing moves" "[[ $? != 0 ]] && grep -q 'gave up waiting' '$e2e/out' && [[ ! -e '$e2e/main/new' ]]"
+rm "$e2e/lock_hold"
+wait "$holder"
+upd
+check "with the lock free it pulls, and post-merge records the new main and frees the lock" "[[ $? == 0 ]] && [[ -e '$e2e/main/new' ]] && [[ \$(applied_commit '$e2e/main') == \$(git -C '$e2e/main' rev-parse HEAD) ]] && flock -n '$SHIP_LOCK' true"
+git -C "$e2e/main" switch -q -c elsewhere
+upd
+check "off main it refuses before pulling" "[[ $? != 0 ]] && grep -q 'not main; switch it back first' '$e2e/out'"
 
 echo "$pass passed, $fail failed"
 ((fail == 0))
