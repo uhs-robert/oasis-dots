@@ -53,11 +53,13 @@ ShellRoot {
         path_change_blocking: { settings: { path: "a.txt", block_loading: true }, steps: root.path_change_steps },
         // Disabled gates the timer, not poll(). The wait after the poll leaves room for four ticks that must not come.
         disabled: { settings: { path: "a.txt", enabled: false, interval_ms: 100 }, steps: [["wait", 500], ["poll"], ["until", "read"], ["wait", 400]] },
-        // Switched on, the timer starts then and reads at once (run_on_start); switched off after its third read, it
-        // stops: the wait leaves room for five more ticks.
-        enabled_late: { settings: { path: "a.txt", enabled: false, interval_ms: 100 }, steps: [["wait", 400], ["enable"], ["until", "third_read"], ["disable"], ["wait", 550]] },
+        // Switched on, the timer starts then and reads at once (run_on_start): within 150 ms, where a 250 ms tick cannot
+        // be, and blocking so the read lands in the tick itself. Switched off after its third read, it stops: the wait
+        // leaves room for two more ticks.
+        enabled_late: { settings: { path: "a.txt", enabled: false, interval_ms: 250, block_loading: true }, steps: [["wait", 400], ["enable"], ["deadline", "read", 150], ["until", "third_read"], ["disable"], ["wait", 600]] },
         interval_start: { settings: { path: "a.txt", interval_ms: 200 }, steps: [["until", "third_read"]] },
-        interval_no_start: { settings: { path: "a.txt", interval_ms: 200, run_on_start: false }, steps: [["until", "third_read"]] },
+        // The first tick comes after one interval and well before two.
+        interval_no_start: { settings: { path: "a.txt", interval_ms: 200, run_on_start: false }, steps: [["deadline", "read", 380], ["until", "third_read"]] },
         no_interval: { settings: { path: "a.txt" }, steps: [["wait", 500]] }
     })
     readonly property var path_change_steps: [["wait", 100], ["poll"], ["until", "read"], ["wait", 200], ["b.txt"], ["wait", 200], ["poll"], ["until", "read"], ["wait", 200], ["missing.txt"], ["wait", 200], ["poll"], ["until", "read"], ["wait", 200], ["a.txt"], ["wait", 200], ["poll"], ["until", "read"], ["wait", 300]]
