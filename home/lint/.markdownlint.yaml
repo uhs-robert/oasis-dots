@@ -1,3 +1,5 @@
+# Read by the owner's Neovim config (uhs-robert/neovim), not by anything in this repo:
+# its markdownlint-cli2 lint and fix commands pass --config $HOME/.markdownlint.yaml.
 # By default, enable all rules provided by the linter
 default: true
 
