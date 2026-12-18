@@ -257,8 +257,8 @@ check "and a file left by a dead sequence is cleaned up" "[[ -z \$(sequence_file
 echo '{' >"$sequence_dir/$dead_pid.json.tmp"
 echo '{' >"$sequence_dir/$$.json.tmp"
 seq_voxcmd_cmd stop
-check "and a temp file left by a dead writer is swept, one of a live writer is not" "[[ ! -e '$sequence_dir/$dead_pid.json.tmp' && -e '$sequence_dir/$$.json.tmp' ]]"
-rm -f "$sequence_dir/$$.json.tmp"
+check "and a temp file left by a dead writer is swept, one of a live writer is kept and flagged" "[[ ! -e '$sequence_dir/$dead_pid.json.tmp' && -e '$sequence_dir/$$.json.tmp' && -e '$XDG_RUNTIME_DIR/voxcmd/discard.$$' ]]"
+rm -f "$sequence_dir/$$.json.tmp" "$XDG_RUNTIME_DIR/voxcmd/discard.$$"
 
 section "stopping"
 fresh
