@@ -58,7 +58,8 @@ Needs `bridge_allow_drafts`. The command saves a draft in Drafts and prints `dra
 - Limits: 1 to 10 `--to` (0 to 10 with `--reply-to`), at most 10 `--cc`, subject up to 998 characters, body up to 64 KiB with no control characters except tab, newline and carriage return.
 - No attachments and no Bcc.
 - `--from` must match one of the owner's identities exactly. If it is missing, Thunderbird picks the default. Refusals include `no such identity`, `no account has an identity` and `the identities could not be read`.
-- Other refusals: `bad address`, `the draft could not be saved`, `timed out`.
+- Other refusals: `bad address`, `the draft could not be saved` (nothing is in Drafts), `timed out` (nothing is in Drafts, unless the draft went through a visible compose window: then a draft may exist and that window is still open).
+- `the save did not finish in time, so a draft may exist: check Drafts before trying again`, or `the extension disconnected`: a draft may or may not be in Drafts. Do not run `mail draft` again blindly. Look in Drafts first with `mail list` if `mail folders` shows that folder, else ask the owner. Save again only when no draft is there.
 - `a draft was saved but its recipients could not be confirmed, so check it in Drafts and delete it if they are wrong`: the draft already exists. Stop, tell the owner to check its recipients in Drafts and delete it if they are wrong, and do not run `mail draft` again for it, because a second save leaves a second draft.
 - Use `--reply-to ID` only on a message the owner named. Thunderbird addresses the reply from that message's Reply-To or From header, which the sender controls. So tell the owner to check the To line in the draft before Send.
 
