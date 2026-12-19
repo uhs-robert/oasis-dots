@@ -88,6 +88,7 @@ STUB
 cat >"$stubs/qs" <<'STUB'
 #!/usr/bin/env bash
 if [ "$1" = list ] && [[ " $* " == *" --all "* ]]; then
+  [ -z "${QS_HANG:-}" ] || "$REAL_SLEEP" 5
   [ "$("$WORK/next-word" bar-up "$QS")" = up ] && echo '[{"pid":42}]' || echo "No running instances."
   exit 0
 fi
@@ -234,7 +235,7 @@ run_case() {
     QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE="$hypr_sig" \
     WAYLAND_DISPLAY=wayland-1 HYPRLOCK_PIDS="$hyprlock_pids" \
     COMPOSITOR_STATUS="$compositor_status" COMPOSITOR_SLEEP="${compositor_sleep:-}" IPC_DELAY="${ipc_delay:-}" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
-    BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
+    BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" QS_HANG="${qs_hang:-}" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
     LOCK_DURING_RESTART="${lock_during_restart:-}" bash "$target" "$@" </dev/null >"$work/stdout" 2>/dev/null
   code=$?
 }
@@ -249,6 +250,9 @@ hyprlock_only='hyprlock --immediate-render --no-fade-in'
 
 hyprlock_from=1 expect "hyprlock already running: nothing" ""
 qs=down expect "no bar: hyprlock" "$hyprlock"
+# A `qs list` that hangs counts as no bar: hyprlock after the 1s limit, not after the hang (5s here, up then).
+qs_hang=1 real_time=1 expect "qs list hangs: hyprlock" "$hyprlock"
+qs_hang='' real_time=0
 
 # A bar that says it is locked and reads secure is checked against Hyprland (lock-flag compositor-locked). Only a clear
 # "no lock" (1) acts: hyprlock locks, and its restart replaces the stale bar.
