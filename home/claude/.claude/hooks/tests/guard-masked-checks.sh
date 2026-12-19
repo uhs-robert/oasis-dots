@@ -274,5 +274,23 @@ else
   fail=$((fail + 1))
 fi
 
+echo "== a line of only assignments"
+# The hook once died on "$1: unbound variable" here, and the failed hook did not block the command.
+rebase_conflict
+assign_input=$(jq -n --arg d "$repo" '{tool_input: {command: "p=/tmp/x\ngit status"}, cwd: $d}')
+assign_out=$("$hook" <<<"$assign_input" 2>&1)
+assign_status=$?
+if ((assign_status == 0)) && [[ -z $assign_out ]]; then
+  echo "ok   assignment line then git status: exit 0, no output"
+  pass=$((pass + 1))
+else
+  echo "FAIL assignment line then git status (exit $assign_status, output: ${assign_out:-none})"
+  fail=$((fail + 1))
+fi
+expect deny "$staged a" "$repo" $'p=/tmp/x\ngit add a && git rebase --continue'
+run_both marked $'p=$(touch other)\ngit add a && git rebase --continue'
+rebase_conflict
+run_both marked $'( touch other )\ngit add a && git rebase --continue'
+
 echo "$pass passed, $fail failed"
 ((fail == 0))
