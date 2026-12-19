@@ -30,13 +30,14 @@ touch "$sock_a"
 
 echo "== the restart waits for a settled bar"
 # The stub qs-ipc answers $LOCK_ANSWER. "pending" is the concurrency window: Hyprland may not show that lock yet, so it
-# stays refused. "handed-off" is a state the bar no longer has, so it counts as unknown.
+# stays refused. "handed-off" is a state the bar no longer has, so it counts as unknown. The bar is one that restarted
+# itself after a crash: `qs list` shows it, but no process is named `qs`.
 # shellcheck disable=SC2016 # expanded by the stub
 printf '#!/bin/sh\necho "$LOCK_ANSWER"\n' >"$root/qs-ipc"
 chmod +x "$root/qs-ipc"
 for answer in unlocked secure handed-off pending ""; do
   # shellcheck disable=SC2016 # expanded by the sourced script
-  out=$(LOCK_ANSWER=$answer bash -c 'source "$1"; ipc=$2; pgrep() { return 0; }; require_unlocked' _ "$here/../owner-test-bar.sh" "$root/qs-ipc" 2>&1)
+  out=$(LOCK_ANSWER=$answer bash -c 'source "$1"; ipc=$2; pgrep() { return 1; }; qs() { echo "[{\"pid\":7}]"; }; require_unlocked' _ "$here/../owner-test-bar.sh" "$root/qs-ipc" 2>&1)
   code=$?
   if [[ $answer == unlocked || $answer == secure ]]; then
     check "restarts on '$answer'" "[[ $code == 0 ]]"
@@ -44,6 +45,11 @@ for answer in unlocked secure handed-off pending ""; do
     check "refuses on '${answer:-no answer}'" "[[ $code != 0 ]] && grep -qF \"lock state is '${answer:-unknown}'\" <<<\"\$out\""
   fi
 done
+
+# shellcheck disable=SC2016 # expanded by the sourced script
+out=$(LOCK_ANSWER=pending bash -c 'source "$1"; ipc=$2; pgrep() { return 0; }; qs() { echo "No running instances."; }; require_unlocked' _ "$here/../owner-test-bar.sh" "$root/qs-ipc" 2>&1)
+code=$?
+check "no bar in qs list: nothing to wait for, even with a process named qs" "[[ $code == 0 ]]"
 
 echo "== no claim"
 out=$(as b "$root/b.sock" guard_owner 0)
@@ -803,6 +809,12 @@ STUB
 for stub in pkill pgrep; do
   printf '#!/usr/bin/env bash\necho "%s $*" >>"$LV_CALLS"\nexit 1\n' "$stub" >"$lv_bin/$stub"
 done
+# `qs list` shows the bars in $RL_LIST, or the notice an empty list gives; no test may read the owner's bar.
+cat >"$lv_bin/qs" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == list ]] || exit 0
+if [[ -s ${RL_LIST:-/nonexistent} ]]; then cat "$RL_LIST"; else echo "No running instances."; fi
+STUB
 # shellcheck disable=SC2016
 printf '#!/usr/bin/env bash\necho "hyprctl $HYPRLAND_INSTANCE_SIGNATURE $*" >>"$LV_CALLS"\n' >"$lv_bin/hyprctl"
 chmod +x "$lv_bin"/*
@@ -830,7 +842,7 @@ rm -f "$LV_LIVE"
 out=$(lv_launch)
 code=$?
 show "$out"
-check "with none answering it dies before stopping qs" "[[ $code != 0 ]] && grep -q 'hyprctl cannot reach Hyprland' <<<\"\$out\" && ! grep -q pkill '$LV_CALLS'"
+check "with none answering it dies before stopping qs" "[[ $code != 0 ]] && grep -q 'hyprctl cannot reach Hyprland' <<<\"\$out\" && ! grep -q 'pkill\|^kill' '$LV_CALLS'"
 touch "$LV_LIVE"
 out=$(lv_restore)
 code=$?
@@ -952,6 +964,53 @@ check "folder names are plain text, not a regex" "[[ \$out == 300 ]]"
 
 out=$(bar_pid_with "100 qs -n -p /home/tester/.config/quickshell/shell.qml" TMPDIR=/)
 check "a TMPDIR of only slashes skips nothing" "[[ \$out == 100 ]]"
+
+echo "== a bar that restarted itself after a crash is the bar"
+# After a crash the bar is a process named `quickshell` with no arguments, so no pgrep pattern finds it; only `qs list`
+# does. The crash report window is also `quickshell`, is not in `qs list`, and must never be signalled. `kill` and the
+# list are stubs: nothing real is signalled.
+rl_dir=$root/rl
+mkdir -p "$rl_dir"
+export RL_LIST=$rl_dir/list RL_BARS=$root/cache/dotfiles/test-bars
+printf '[{"pid":4242,"config_path":"%s/clicks/home/quickshell/.config/quickshell/shell.qml"}]\n' "$RL_BARS" >"$rl_dir/list-test"
+: >"$rl_dir/list-none"
+printf '[{"pid":4243,"config_path":"/home/tester/.config/quickshell/shell.qml"}]\n' >"$rl_dir/list-stowed"
+# rl_run <list file> <code>: the code runs with the stubs of lv_bin, a kill that logs and ends the listed bar, and a hypr-live.
+rl_run() {
+  : >"$LV_CALLS"
+  cp "$rl_dir/$1" "$RL_LIST"
+  touch "$LV_LIVE"
+  PATH="$lv_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; sleep() { :; }
+    kill() { echo "kill $*" >>"$LV_CALLS"; : >"$RL_LIST"; }
+    '"$2" _ "$here/../owner-test-bar.sh" "$lv_bin/hypr-live" 2>&1
+}
+out=$(rl_run list-test 'launch "qs -n"')
+code=$?
+show "$out"
+check "launch stops a relaunched bar by pid and starts exactly one new one" "[[ $code == 0 ]] && [[ \$(grep -c '^kill' '$LV_CALLS') == 1 ]] && grep -qx 'kill 4242' '$LV_CALLS' && [[ \$(grep -c dispatch '$LV_CALLS') == 1 ]] && [[ \$(grep -n '^kill' '$LV_CALLS' | cut -d: -f1) -lt \$(grep -n dispatch '$LV_CALLS' | cut -d: -f1) ]]"
+# shellcheck disable=SC2016 # expanded by the sourced script
+out=$(rl_run list-test 'launch "qs -n"; echo "left: $(qs list)"')
+check "after launch no bar is left behind it" "grep -q 'left: No running' <<<\"\$out\""
+out=$(rl_run list-none 'launch "qs -n"')
+check "with nothing listed (only a crash report window) nothing is signalled by pid" "! grep -q '^kill' '$LV_CALLS' && grep -q dispatch '$LV_CALLS'"
+out=$(rl_run list-test 'guard_live_bar other 0')
+code=$?
+check "a relaunched test bar still guards its owner's test" "[[ $code != 0 ]] && grep -q \"test bar 'clicks' is running\" <<<\"\$out\""
+out=$(rl_run list-test 'guard_live_bar clicks 0')
+code=$?
+check "the same name may replace it" "[[ $code == 0 && -z \$out ]]"
+out=$(rl_run list-stowed 'guard_live_bar other 0')
+check "the stowed bar is no test bar" "[[ $code == 0 && -z \$out ]]"
+# shellcheck disable=SC2016 # expanded by the sourced script
+out=$(rl_run list-test 'test_bar_running "$bars/clicks" && echo yes')
+check "a relaunched test bar is found by its folder" "[[ \$out == yes ]]"
+# shellcheck disable=SC2016 # expanded by the sourced script
+out=$(rl_run list-test 'test_bar_running "$bars/click" && echo yes')
+check "a folder name that is only a prefix does not match" "[[ -z \$out ]]"
+out=$(rl_run list-test 'owner_status() { :; }; voxcmd_status() { :; }; voxtype_status() { :; }; status')
+check "status names a relaunched test bar" "grep -q \"test bar 'clicks'\" <<<\"\$out\""
+out=$(rl_run list-stowed 'owner_status() { :; }; voxcmd_status() { :; }; voxtype_status() { :; }; status')
+check "status calls a relaunched stowed bar stowed" "grep -q 'bar: stowed' <<<\"\$out\""
 
 echo "$pass passed, $fail failed"
 ((fail == 0))

@@ -82,8 +82,15 @@ printf '%s\n' "$HYPRCTL_JSON"
 STUB
 # lock-flag reaches its bar by pid; $BAR_STATE is that bar's answer to `lock state`, $QS_LIST the default-config bars
 # `qs list` shows (restart-bar.sh restarts only those).
+# lock-screen.sh asks `qs list --all` whether any bar runs: each such call takes the next word of $QS ("up" lists a
+# bar, "down" prints the notice an empty list gives) and is not logged. A bar that restarted itself after a crash is
+# `quickshell` with no arguments, so no process named `qs` exists in any case, and the pgrep stub below says so.
 cat >"$stubs/qs" <<'STUB'
 #!/usr/bin/env bash
+if [ "$1" = list ] && [[ " $* " == *" --all "* ]]; then
+  [ "$("$WORK/next-word" bar-up "$QS")" = up ] && echo '[{"pid":42}]' || echo "No running instances."
+  exit 0
+fi
 printf -v args ' [%s]' "$@"
 echo "qs$args" >>"$LOG"
 [ "${*: -1}" = state ] && "$WORK/next-word" bar-state "$BAR_STATE"
@@ -136,15 +143,12 @@ echo "sleep [$*]" >>"$LOG"
 [ "${REAL_TIME:-}" = 1 ] && exec "$REAL_SLEEP" "$@"
 exit 0
 STUB
-# Each call takes the next word of $QS ("up" or "down"), and the last word repeats.
+# No process is named `qs` and any pgrep is a wrong way to find the bar: it would also match a crash report window
+# (`quickshell`) or a `qs log` follower.
 cat >"$stubs/pgrep" <<'STUB'
 #!/usr/bin/env bash
-[ "$*" = "-x qs" ] || echo "unexpected: pgrep $*" >>"$LOG"
-read -r call <"$WORK/pgrep-calls"
-echo $((call + 1)) >"$WORK/pgrep-calls"
-read -ra states <<<"$QS"
-last=$((${#states[@]} - 1))
-[ "${states[call < last ? call : last]}" = up ]
+echo "unexpected: pgrep $*" >>"$LOG"
+exit 1
 STUB
 # hyprlock counts as running from call number $HYPRLOCK_FROM on, as the processes $HYPRLOCK_PIDS.
 cat >"$stubs/pidof" <<'STUB'

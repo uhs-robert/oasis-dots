@@ -119,11 +119,35 @@ owner_status() {
   echo "owner: session ${session:-unknown} at ${address:-no address}, test bar '$(owner_field bar)' since $(owner_field since), $liveness"
 }
 
+# The running bars as `qs list` shows them, one JSON object per line. A bar that restarted itself after a crash is a process
+# named `quickshell` with no arguments, so its name and command line say nothing, and the crash report window it leaves
+# behind looks the same; only the list tells them apart. --all: a test bar is not in the default config. An empty list is a
+# plain-text notice, not `[]`.
+bar_list() {
+  local list
+  list=$(qs list --all --json 2>/dev/null) || return 0
+  [[ $list == "["* ]] || return 0
+  jq -c '.[]' <<<"$list" 2>/dev/null || true
+}
+
+bar_pids() { bar_list | jq -r '.pid'; }
+
+bar_running() { [[ -n $(bar_list) ]]; }
+
+# Whether a bar runs from the test bar folder $1 (a path under $bars).
+test_bar_running() {
+  local config
+  while IFS= read -r config; do
+    [[ $config == "${1%/}/"* ]] && return 0
+  done < <(bar_list | jq -r '.config_path')
+  return 1
+}
+
 # A "secure" bar is restarted: the restart sends no unlock, the compositor keeps the session locked while no client
 # holds it, and the new bar relocks because Hyprland shows the lock. "pending" and unknown answers stay refused:
 # Hyprland may not show a pending lock yet, so a restart in that window could come back unlocked.
 require_unlocked() {
-  pgrep -x qs >/dev/null || return 0
+  bar_running || return 0
   local state
   state=$(timeout 3 "$ipc" call lock state 2>/dev/null || true)
   [[ $state == unlocked || $state == secure ]] || die "lock state is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked' or 'secure'"
@@ -132,8 +156,7 @@ require_unlocked() {
 # The owner may be mid-test on another bar; refuse to replace it unless asked to.
 guard_live_bar() {
   local name=$1 replace=$2 live
-  # pgrep exits 1 when no test bar runs, which pipefail would turn into a silent exit.
-  live=$( (pgrep -af "^qs .*-p $bars/" || true) | sed -n "s|.*-p $bars/\([^/]*\)/.*|\1|p" | head -n 1)
+  live=$(bar_list | jq -r '.config_path' | sed -n "s|^$bars/\([^/]*\)/.*|\1|p" | head -n 1)
   [[ -z $live || $live == "$name" || $replace == 1 ]] && return 0
   [[ -f $bars/$live.branches ]] || die "test bar '$live' is running and the owner may be testing it, but it has no branch record (built by hand?), so its branches cannot be included; pass --replace once the owner agrees"
   die "test bar '$live' is running and the owner may be testing it; include its branches ($(paste -sd ' ' "$bars/$live.branches")) in this bar, or pass --replace once the owner agrees"
@@ -154,9 +177,13 @@ use_live_hypr() {
 # Launch through Hyprland so qs does not inherit this shell's TMUX environment.
 launch() {
   use_live_hypr "not stopping qs"
+  # pkill by name stops the bars that never crashed, the list's pids the ones that restarted themselves. The crash report
+  # window is in neither and is left alone.
+  local pid
   pkill -x qs || true
+  for pid in $(bar_pids); do kill "$pid" 2>/dev/null || true; done
   for _ in $(seq 20); do
-    pgrep -x qs >/dev/null || break
+    bar_running || break
     sleep 0.2
   done
   hyprctl dispatch "hl.dsp.exec_cmd('$1')" >/dev/null
@@ -169,7 +196,8 @@ load_hint='a QML type or file failed to load; for `X is not a type` on a folder 
 
 verify() {
   local log=$1
-  pgrep -af '^qs ' || die "qs is not running after launch; read the log with: $log"
+  bar_running || die "qs is not running after launch; read the log with: $log"
+  bar_list | jq -r '"\(.pid) \(.config_path)"'
   local errors
   errors=$($log 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "$fail_pattern" || true)
   [[ -z $errors ]] || {
@@ -728,9 +756,9 @@ branches_state() {
 
 status() {
   local line path name dir head
-  line=$(pgrep -af '^qs ' || true)
+  line=$(bar_list | jq -r '"\(.pid) \(.config_path)"')
   echo "qs: ${line:-not running}"
-  path=$(sed -n 's/.* -p \([^ ]*\).*/\1/p' <<<"$line" | head -1)
+  path=$(sed -n '1s/^[0-9]* //p' <<<"$line")
   if [[ $path == "$bars"/* ]]; then
     name=${path#"$bars"/}
     name=${name%%/*}
@@ -756,7 +784,8 @@ status() {
 # The bar's pid by the qs-ipc rule: the newest `qs -n` that is no throwaway. A throwaway runs with `-p` under /tmp, under
 # the agent folder (`$XDG_CACHE_HOME/agent-tmp`, the TMPDIR agent-run gives agents) or under TMPDIR when that is another
 # folder. The folders are matched as plain text. `pgrep -nx qs` would also match a `qs log -f` follower, which the lock skins
-# started before they followed the text log with tail. Change with qs-ipc and voxcmd's bar_pid().
+# started before they followed the text log with tail. Change with qs-ipc and voxcmd's bar_pid(). A bar that restarted itself
+# after a crash has no `-n` on its command line, so this rule misses it (qs-ipc and voxcmd too).
 bar_pid() {
   local skip=(-e ' -p /tmp/') cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
   [[ $cache == /* ]] && skip+=(-e " -p ${cache%/}/agent-tmp/")
@@ -983,7 +1012,7 @@ main() {
     ;;
   remove)
     dir="$bars/${2:?usage: owner-test-bar.sh remove <name>}"
-    pgrep -af "^qs .*-p $dir/" >/dev/null && die "that test bar is running; run owner-test-bar.sh restore first"
+    test_bar_running "$dir" && die "that test bar is running; run owner-test-bar.sh restore first"
     remove_failed=0
     if [[ -f $hypr_bar && $(<"$hypr_bar") == "${2}" ]]; then
       require_unlocked
@@ -1015,7 +1044,7 @@ main() {
     # Checked before removal: once up refuses over another live bar, this bar and its branch record are already gone.
     guard_live_bar "$name" "$replace"
     # Removing a running bar's worktree would pull its files out from under qs, so the stowed bar takes over first.
-    if pgrep -af "^qs .*-p $dir/" >/dev/null; then "$0" restore; fi
+    if test_bar_running "$dir"; then "$0" restore; fi
     "$0" remove "$name"
     up_args=("$name" "${branches[@]}")
     ((replace)) && up_args+=(--replace)
