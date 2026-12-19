@@ -39,6 +39,8 @@ mkdir -p "$rb_bin"
 cat >"$rb_bin/qs" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 == list ]]; then
+  [[ ${RB_LIST_FAILS:-} == exit ]] && exit 1
+  [[ ${RB_LIST_FAILS:-} == garbage ]] && { echo "qs: error while loading shared libraries"; exit 0; }
   if [[ -n ${RB_LIST:-} ]]; then echo "$RB_LIST"; else echo "No running instances."; fi
   exit 0
 fi
@@ -80,6 +82,11 @@ rb_throwaway='{"pid":9,"config_path":"/tmp/render/shell.qml"},{"pid":10,"config_
 out=$(rb_require "$rb_bar_2,$rb_throwaway" "8=unlocked 9=pending 10=pending")
 code=$?
 check "throwaway instances in /tmp and the agent folder are not asked" "[[ $code == 0 ]]"
+for fails in "exit:exits 1" "garbage:prints an error"; do
+  out=$(RB_LIST_FAILS=${fails%%:*} rb_require "$rb_test_bar" "7=pending")
+  code=$?
+  check "a qs list that ${fails#*:} is not 'no bar': refuses" "[[ $code != 0 ]] && grep -q 'cannot tell' <<<\"\$out\""
+done
 out=$(rb_require "" "")
 code=$?
 check "no bar in qs list (only a crash report window): nothing to wait for" "[[ $code == 0 && -z \$out ]]"
@@ -1066,6 +1073,7 @@ sh_bin=$root/sh_bin
 mkdir -p "$sh_bin"
 cat >"$sh_bin/hypr-live" <<'STUB'
 #!/usr/bin/env bash
+[[ -z ${SH_NOHYPR:-} ]] || exit 1
 printf 'HYPRLAND_INSTANCE_SIGNATURE=live\nXDG_RUNTIME_DIR=/run/lv\n'
 STUB
 cat >"$sh_bin/qs" <<'STUB'
@@ -1082,7 +1090,8 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$sh_bin/hyprctl"
 chmod +x "$sh_bin"/*
 export SH_LIST="[{\"pid\":7,\"config_path\":\"$bars_dir/clicks/shell.qml\"}]"
 sh_main() {
-  XDG_RUNTIME_DIR=/tmp/shadow-x PATH="$sh_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; sleep() { :; }
+  XDG_RUNTIME_DIR=/tmp/shadow-x OWNER_RUNTIME_DIR=/run/lv PATH="$sh_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; sleep() { :; }
+    build() { echo "build $*"; }
     git() { echo "git $*"; }; voxcmd_linked_bars() { :; }; voxtype_linked_bars() { :; }; main "${@:3}"' _ "$here/../owner-test-bar.sh" "$sh_bin/hypr-live" "$@" 2>&1
 }
 # The test folder is under /tmp, which counts as throwaway, so the probe's bar is one elsewhere.
@@ -1093,6 +1102,21 @@ check "probe from a shadow refuses the owner's bar that is mid-lock" "[[ $code !
 out=$(sh_main remove clicks)
 code=$?
 check "remove from a shadow sees the owner's running test bar" "[[ $code != 0 ]] && grep -q 'that test bar is running' <<<\"\$out\" && ! grep -q '^git' <<<\"\$out\""
+
+# No live Hyprland (a tty, ssh, after logout): shadow.sh down still removes its test bar, and the owner's runtime dir is
+# still read when it can be.
+out=$(SH_NOHYPR=1 sh_main remove clicks)
+code=$?
+check "remove with no live Hyprland still sees the owner's running test bar" "[[ $code != 0 ]] && grep -q 'that test bar is running' <<<\"\$out\" && ! grep -q '^git' <<<\"\$out\""
+out=$(SH_LIST='[]' SH_NOHYPR=1 sh_main remove clicks)
+code=$?
+show "$out"
+check "remove with no live Hyprland and no running bar still removes" "[[ $code == 0 ]] && grep -q 'worktree remove' <<<\"\$out\""
+# up from a shadow shell: the owner's other test bar is found before the claim is written.
+rm -f "$owner_file"
+out=$(SH_LIST="[{\"pid\":7,\"config_path\":\"$bars_dir/other/shell.qml\"}]" sh_main up clicks feat/x)
+code=$?
+check "up from a shadow refuses over the owner's other bar, before it writes the claim or builds" "[[ $code != 0 ]] && grep -q \"test bar 'other' is running\" <<<\"\$out\" && ! grep -q '^build' <<<\"\$out\" && [[ ! -e $owner_file ]]"
 
 echo "$pass passed, $fail failed"
 ((fail == 0))
