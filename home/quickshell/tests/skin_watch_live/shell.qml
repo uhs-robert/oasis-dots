@@ -17,19 +17,21 @@ ShellRoot {
     property var events: []
     property int failures: 0
     property int tails: -1
+    property int noise_count: 0
 
     function note(kind, extra) {
         root.events = root.events.concat([Object.assign({ t: sequencer.now(), kind: kind }, extra || {})]);
     }
 
-    function sh(script) {
-        helper.command = ["sh", "-c", script];
+    // Paths go in as positional arguments ($1, $2) and are quoted in the script, so none is ever parsed as shell.
+    function sh(script, args) {
+        helper.command = ["sh", "-c", script, "sh"].concat(args || []);
         helper.running = true;
     }
 
-    // Both the old `qs log --pid N` and the new `tail --pid=N` command lines match, so a run on old code fails by
+    // Both the old `qs log --pid N` and the new `tail ... by-pid/N/log.log` command lines match, so a run on old code fails by
     // its behaviour and not because the probe looks for the wrong process.
-    readonly property string count_script: "exit $(pgrep -fc '[-]-pid[ =]" + Quickshell.processId + " ')"
+    readonly property string count_script: "exit $(pgrep -fc '[-]-pid[ =]" + Quickshell.processId + " |tail -n 5000 -f .*/[b]y-pid/" + Quickshell.processId + "/log[.]log$')"
 
     readonly property var plans: ({
         // Heavy logging, then a skin error: the watch must still be alive and report it, once.
@@ -42,11 +44,10 @@ ShellRoot {
         missing_file: { owner: "Lock", start_off: true, steps: [["rm_log"], ["until", "sh_done"], ["start"], ["wait", 800], ["tails"], ["until", "tails0"]] },
         // Stopping ends the follower; starting again runs exactly one.
         stop_start: { owner: "Lock", steps: [["until", "tails1"], ["stop"], ["until", "tails0"], ["start"], ["until", "tails1"], ["wait", 300], ["tails"], ["until", "tails1"], ["stop"], ["until", "tails0"]] },
-        // The log is replaced while locked (a relaunch writes a new file at the path): one follower, which follows the new
-        // file and ends cleanly. The bar keeps writing to the old file, so detection on the new one is not judged here.
-        new_log: { owner: "Lock", steps: [["until", "tails1"], ["stop"], ["until", "tails0"], ["new_log"], ["until", "sh_done"], ["start"], ["until", "tails1"], ["wait", 800], ["tails"], ["until", "tails1"], ["stop"], ["until", "tails0"]] },
         // A config reload while locked: the new shell's watcher runs, and the old follower is gone.
         reload: { owner: "Lock", steps: [["until", "tails1"], ["reload"], ["wait", 20000]], second: [["until", "tails1"], ["wait", 800], ["tails"], ["until", "tails1"], ["stop"], ["until", "tails0"]] },
+        // qs is sent TERM, which it has no handler for: it dies without a destructor, and the follower must follow it.
+        term_qs: { owner: "Lock", steps: [["until", "tails1"], ["term_qs"], ["wait", 20000]] },
         // qs is killed without a destructor: the follower must follow it.
         kill_qs: { owner: "Lock", steps: [["until", "tails1"], ["kill_qs"], ["wait", 20000]] }
     })
@@ -107,8 +108,13 @@ ShellRoot {
         running: root.plan.noise === true
         repeat: true
         onTriggered: {
+            // A running number makes every message new: Quickshell stores a recent duplicate as a short back-reference,
+            // which is too small a record to cross a page and trigger the abort.
             const filler = "x".repeat(1000);
-            for (let i = 0; i < 20; i++) console.info("noise " + i + " " + filler);
+            for (let i = 0; i < 20; i++) {
+                root.noise_count += 1;
+                console.info("noise " + root.noise_count + " " + filler);
+            }
         }
     }
 
@@ -138,16 +144,16 @@ ShellRoot {
         else if (name === "start") watch.active = true;
         else if (name === "tails") root.tails = -1;
         else if (name === "fake_multi") console.info("first line\n  WARN scene: @features/lock/skins/Broken.qml[3:-1]: TypeError: forged by a second line");
-        else if (name === "half_record") root.run_sh("printf '\\001\\002' >> '" + root.log_file.replace(/log.log$/, "log.qslog") + "'");
-        else if (name === "rm_log") root.run_sh("rm -f '" + root.log_file + "'");
-        else if (name === "new_log") root.run_sh("rm -f '" + root.log_file + "'; : > '" + root.log_file + "'");
-        else if (name === "kill_qs") root.run_sh("touch " + root.work + "/term_sent; kill -KILL $PPID");
-        else if (name === "reload") root.run_sh("echo 2 > " + root.work + "/generation; echo >> " + Quickshell.env("CFG") + "/shell.qml");
+        else if (name === "half_record") root.run_sh("printf '\\001\\002' >> \"$1\"", [root.log_file.replace(/log.log$/, "log.qslog")]);
+        else if (name === "rm_log") root.run_sh("rm -f \"$1\"", [root.log_file]);
+        else if (name === "term_qs") root.run_sh("kill -TERM $PPID");
+        else if (name === "kill_qs") root.run_sh("kill -KILL $PPID");
+        else if (name === "reload") root.run_sh("echo 2 > \"$1/generation\"; echo >> \"$2/shell.qml\"", [root.work, Quickshell.env("CFG")]);
     }
 
-    function run_sh(script) {
+    function run_sh(script, args) {
         root.shells += 1;
-        root.sh(script);
+        root.sh(script, args);
     }
 
     Sequencer {

@@ -71,7 +71,7 @@ ipc() { "$shadow" ipc "$name" "$@"; }
 snap() { ipc lock_test snapshot; }
 field() { snap | jq -r "$1"; }
 bar_pid() { pgrep -fx ".*/qs-shadow -p $qs_dir" | head -n1; }
-watchers() { pgrep -fc "(^|/)tail -n 5000 -f --pid=$(bar_pid) " || true; }
+watchers() { pgrep -fc "(^|/)tail -n 5000 -f .*/by-pid/$(bar_pid)/log\.log\$" || true; }
 log_mark() { wc -l <"$log"; }
 log_since() { tail -n +"$(($1 + 1))" "$log" | sed 's/\x1b\[[0-9;]*m//g'; }
 count_since() { log_since "$1" | grep -c -- "$2" || true; }
@@ -495,7 +495,7 @@ test_greeter() {
   check "greeter: its watcher started" grep -q "SkinWatch Greeter start" <<<"$output"
   local gpid
   gpid=$(sed -n 's/^greeter: qs pid \([0-9]*\)$/\1/p' <<<"$output")
-  check "greeter: no watcher left after the greeter exits" bash -c '! pgrep -f "(^|/)tail -n 5000 -f --pid=$1 " >/dev/null' _ "${gpid:-0}"
+  check "greeter: no watcher left after the greeter exits" bash -c '! pgrep -f "(^|/)tail -n 5000 -f .*/by-pid/$1/log\.log\$" >/dev/null' _ "${gpid:-0}"
   [[ -s $out/greeter-swap.png ]] && echo "     shot $out/greeter-swap.png"
   rm -rf "$tmp"
 }
