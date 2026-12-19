@@ -290,6 +290,10 @@ fi
 expect deny "$staged a" "$repo" $'p=/tmp/x\ngit add a && git rebase --continue'
 run_both marked $'p=$(touch other)\ngit add a && git rebase --continue'
 rebase_conflict
+run_both marked $'p=$(./fix-it)\ngit add a && git rebase --continue'
+rebase_conflict
+run_both marked $'p=`./fix-it`\ngit add a && git rebase --continue'
+rebase_conflict
 run_both marked $'( touch other )\ngit add a && git rebase --continue'
 
 echo "$pass passed, $fail failed"
