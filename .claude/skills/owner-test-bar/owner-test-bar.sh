@@ -129,6 +129,13 @@ bar_list() {
   jq -c '.[]' <<<"$list" 2>/dev/null || true
 }
 
+# Whether `qs list` answered with a list or its empty notice. Anything else (a failing or broken qs) says nothing about the bars.
+bar_list_answers() {
+  local list
+  list=$(qs list --all --json 2>/dev/null) || return 1
+  [[ $list == "["* || $list == "No running instances"* ]]
+}
+
 bar_pids() { bar_list | jq -r '.pid'; }
 
 bar_running() { [[ -n $(bar_list) ]]; }
@@ -173,6 +180,7 @@ real_bars() {
 # and one that is mid-lock must stop the restart even when another bar is idle.
 require_unlocked() {
   local pid config state
+  bar_list_answers || die "cannot tell which bars run: 'qs list' failed or printed something unexpected, so a bar may be mid-lock; nothing is restarted"
   while read -r pid config; do
     state=$(timeout 3 qs ipc --pid "$pid" call lock state 2>/dev/null || true)
     [[ $state == unlocked || $state == secure ]] || die "lock state of bar $pid is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked' or 'secure'"
@@ -198,6 +206,21 @@ use_live_hypr() {
   lines=$("$live" --owner --env 2>/dev/null) || die "hyprctl cannot reach Hyprland (no instance answers 'hyprctl version'); $1"
   # shellcheck disable=SC2163 # each line is NAME=value, which export takes whole
   while IFS= read -r line; do export "$line"; done <<<"$lines"
+}
+
+# For a command that needs no Hyprland (remove, which shadow.sh down runs from a tty or over ssh): the owner's runtime dir
+# is selected as use_live_hypr does, and without a live Hyprland only that, by hypr-live's own rule (a shadow's
+# /tmp/shadow-* runtime gives way to the owner's), so a bar that outlived Hyprland is still seen by the guards.
+use_owner_runtime() {
+  local live lines line
+  live=$hypr_live_bin
+  [[ -x $live ]] || live=$(command -v hypr-live) || live=
+  if [[ -n $live ]] && lines=$("$live" --owner --env 2>/dev/null); then
+    # shellcheck disable=SC2163 # each line is NAME=value, which export takes whole
+    while IFS= read -r line; do export "$line"; done <<<"$lines"
+  elif [[ ${XDG_RUNTIME_DIR:-} == /tmp/shadow-* ]]; then
+    export XDG_RUNTIME_DIR=${OWNER_RUNTIME_DIR:-/run/user/$UID}
+  fi
 }
 
 # Launch through Hyprland so qs does not inherit this shell's TMUX environment.
@@ -964,7 +987,8 @@ main() {
   # Every guard below reads `qs list`, which lists the bars of the current XDG_RUNTIME_DIR. From a shadow that is the
   # shadow's, so the owner's runtime dir is selected first, the way launch does.
   case ${1:-} in
-  swap | restore | remove | rebuild | probe) use_live_hypr "nothing was changed" ;;
+  up | swap | restore | rebuild | probe) use_live_hypr "nothing was changed" ;;
+  remove) use_owner_runtime ;;
   esac
 
   case ${1:-} in
