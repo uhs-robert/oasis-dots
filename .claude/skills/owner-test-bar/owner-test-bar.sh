@@ -755,8 +755,8 @@ status() {
 
 # The bar's pid by the qs-ipc rule: the newest `qs -n` that is no throwaway. A throwaway runs with `-p` under /tmp, under
 # the agent folder (`$XDG_CACHE_HOME/agent-tmp`, the TMPDIR agent-run gives agents) or under TMPDIR when that is another
-# folder. The folders are matched as plain text. `pgrep -nx qs` would also match the `qs log -f` followers the lock skins
-# start. Change with qs-ipc and voxcmd's bar_pid().
+# folder. The folders are matched as plain text. `pgrep -nx qs` would also match a `qs log -f` follower, which the lock skins
+# started before they followed the text log with tail. Change with qs-ipc and voxcmd's bar_pid().
 bar_pid() {
   local skip=(-e ' -p /tmp/') cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
   [[ $cache == /* ]] && skip+=(-e " -p ${cache%/}/agent-tmp/")

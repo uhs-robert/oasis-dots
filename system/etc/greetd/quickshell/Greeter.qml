@@ -411,7 +411,7 @@ Singleton {
     }
 
     // Runs from the start, so its marker reaches the log before the screens load the skin. Logs its "unavailable" line
-    // when `qs log` cannot run as the greeter user; the greeter then keeps the skin.
+    // when `tail` cannot read the bar's log as the greeter user; the greeter then keeps the skin.
     SkinWatch {
         owner: "Greeter"
         active: root.skin_file !== "" && !root.skin_failed && !root.granted

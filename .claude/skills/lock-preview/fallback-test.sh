@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the lock skin fallback's risky paths in a shadow: the `qs log` watcher's start and stop, a swap while checking,
+# Drives the lock skin fallback's risky paths in a shadow: the log watcher's start and stop, a swap while checking,
 # during the unlock animation and on one of two outputs, error lines from another skin or an earlier lock, and the key
 # guards. Prints one `ok` or `FAIL` line per check and exits non-zero on any failure.
 #
@@ -71,7 +71,7 @@ ipc() { "$shadow" ipc "$name" "$@"; }
 snap() { ipc lock_test snapshot; }
 field() { snap | jq -r "$1"; }
 bar_pid() { pgrep -fx ".*/qs-shadow -p $qs_dir" | head -n1; }
-watchers() { pgrep -fc "(^|/)qs log --pid $(bar_pid) " || true; }
+watchers() { pgrep -fc "(^|/)tail -n 5000 -f --pid=$(bar_pid) " || true; }
 log_mark() { wc -l <"$log"; }
 log_since() { tail -n +"$(($1 + 1))" "$log" | sed 's/\x1b\[[0-9;]*m//g'; }
 count_since() { log_since "$1" | grep -c -- "$2" || true; }
@@ -460,9 +460,9 @@ test_guards() {
   unlock_now || fail "guards: unlock"
 }
 
-# A watcher that cannot run (no working `qs` on the bar's PATH) leaves the skin up and never retries.
+# A watcher that cannot run (no working `tail` on the bar's PATH) leaves the skin up and never retries.
 test_dead() {
-  local mark stub=$base/shim/qs
+  local mark stub=$base/shim/tail
   inside_shadow "$stub"
   printf '#!/bin/sh\nexit 7\n' >"$stub"
   chmod +x "$stub"
@@ -470,7 +470,7 @@ test_dead() {
   mark=$(log_mark)
   lock_now || fail "dead: lock"
   sleep 3
-  check "dead: the watcher logs that qs log is unavailable" test "$(count_since "$mark" "qs log unavailable (7), staying on the skin")" = 1
+  check "dead: the watcher logs that the log watch is unavailable" test "$(count_since "$mark" "log watch unavailable (7), staying on the skin")" = 1
   check "dead: the skin error swaps nothing" skin_failed_is false
   check "dead: no retry" test "$(count_since "$mark" "SkinWatch Lock start")" = 1
   ipc lock_test type abc >/dev/null
@@ -495,7 +495,7 @@ test_greeter() {
   check "greeter: its watcher started" grep -q "SkinWatch Greeter start" <<<"$output"
   local gpid
   gpid=$(sed -n 's/^greeter: qs pid \([0-9]*\)$/\1/p' <<<"$output")
-  check "greeter: no watcher left after the greeter exits" bash -c '! pgrep -f "(^|/)qs log --pid $1 " >/dev/null' _ "${gpid:-0}"
+  check "greeter: no watcher left after the greeter exits" bash -c '! pgrep -f "(^|/)tail -n 5000 -f --pid=$1 " >/dev/null' _ "${gpid:-0}"
   [[ -s $out/greeter-swap.png ]] && echo "     shot $out/greeter-swap.png"
   rm -rf "$tmp"
 }
