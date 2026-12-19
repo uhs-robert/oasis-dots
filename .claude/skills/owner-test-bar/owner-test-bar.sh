@@ -6,7 +6,6 @@ set -euo pipefail
 repo=$(dirname "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --path-format=absolute --git-common-dir)")
 qs_rel=home/quickshell/.config/quickshell
 bars="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/test-bars"
-ipc="$repo/home/hypr/.config/hypr/scripts/qs-ipc"
 # Beside this script first, so a worktree runs its own hypr-live; PATH serves a copy run from elsewhere.
 hypr_live_bin="$(dirname "${BASH_SOURCE[0]}")/../../../home/hypr/.local/bin/hypr-live"
 hypr_link="$HOME/.config/hypr"
@@ -143,14 +142,41 @@ test_bar_running() {
   return 1
 }
 
+# Config paths of throwaway instances (offscreen renders, tests), by the qs-ipc rule: under /tmp, under the agent folder
+# ($XDG_CACHE_HOME/agent-tmp, the TMPDIR agent-run gives agents) or under TMPDIR when that is another folder. Plain-text
+# prefixes. Change with qs-ipc and voxcmd's bar_pid().
+throwaway_prefixes() {
+  local cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}} tmp=${TMPDIR:-}
+  echo /tmp/
+  [[ $cache == /* ]] && echo "${cache%/}/agent-tmp/"
+  tmp=${tmp%"${tmp##*[!/]}"} # no trailing slashes; "/" leaves nothing
+  [[ -n $tmp ]] && echo "$tmp/"
+  return 0
+}
+
+# "<pid> <config path>" of each listed bar that is no throwaway, oldest first.
+real_bars() {
+  local pid config prefix throwaway
+  local -a prefixes
+  mapfile -t prefixes < <(throwaway_prefixes)
+  while read -r pid config; do
+    throwaway=0
+    for prefix in "${prefixes[@]}"; do [[ $config == "$prefix"* ]] && throwaway=1; done
+    ((throwaway)) || echo "$pid $config"
+  done < <(bar_list | jq -r '"\(.pid) \(.config_path)"' | sort -n)
+}
+
 # A "secure" bar is restarted: the restart sends no unlock, the compositor keeps the session locked while no client
 # holds it, and the new bar relocks because Hyprland shows the lock. "pending" and unknown answers stay refused:
 # Hyprland may not show a pending lock yet, so a restart in that window could come back unlocked.
+# Every real bar is asked by its pid: a bar that restarted itself has no `-n` on its command line, so qs-ipc cannot find it,
+# and one that is mid-lock must stop the restart even when another bar is idle.
 require_unlocked() {
-  bar_running || return 0
-  local state
-  state=$(timeout 3 "$ipc" call lock state 2>/dev/null || true)
-  [[ $state == unlocked || $state == secure ]] || die "lock state is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked' or 'secure'"
+  local pid config state
+  while read -r pid config; do
+    state=$(timeout 3 qs ipc --pid "$pid" call lock state 2>/dev/null || true)
+    [[ $state == unlocked || $state == secure ]] || die "lock state of bar $pid is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked' or 'secure'"
+  done < <(real_bars)
 }
 
 # The owner may be mid-test on another bar; refuse to replace it unless asked to.
@@ -785,14 +811,17 @@ status() {
 # the agent folder (`$XDG_CACHE_HOME/agent-tmp`, the TMPDIR agent-run gives agents) or under TMPDIR when that is another
 # folder. The folders are matched as plain text. `pgrep -nx qs` would also match a `qs log -f` follower, which the lock skins
 # started before they followed the text log with tail. Change with qs-ipc and voxcmd's bar_pid(). A bar that restarted itself
-# after a crash has no `-n` on its command line, so this rule misses it (qs-ipc and voxcmd too).
+# after a crash has no `-n` on its command line, so the rule finds nothing and the newest real bar of `qs list` is taken.
 bar_pid() {
   local skip=(-e ' -p /tmp/') cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
   [[ $cache == /* ]] && skip+=(-e " -p ${cache%/}/agent-tmp/")
   local tmp=${TMPDIR:-}
   tmp=${tmp%"${tmp##*[!/]}"} # no trailing slashes; "/" leaves nothing
   [[ -n $tmp ]] && skip+=(-e " -p $tmp/")
-  pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1 || true
+  local pid
+  pid=$(pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1 || true)
+  [[ -n $pid ]] || pid=$(real_bars | tail -1 | cut -d' ' -f1)
+  echo "$pid"
 }
 
 probe() {
@@ -805,7 +834,7 @@ probe() {
   for call in "$@"; do
     read -ra args <<<"$call"
     echo "probe: ipc call ${args[*]}"
-    "$ipc" call "${args[@]}" || echo "probe: call failed: $call" >&2
+    qs ipc --pid "$pid" call "${args[@]}" || echo "probe: call failed: $call" >&2
     sleep 0.4
   done
   sleep 1.5
@@ -931,6 +960,12 @@ main() {
     esac
   done
   set -- "${args[@]}"
+
+  # Every guard below reads `qs list`, which lists the bars of the current XDG_RUNTIME_DIR. From a shadow that is the
+  # shadow's, so the owner's runtime dir is selected first, the way launch does.
+  case ${1:-} in
+  swap | restore | remove | rebuild | probe) use_live_hypr "nothing was changed" ;;
+  esac
 
   case ${1:-} in
   build)

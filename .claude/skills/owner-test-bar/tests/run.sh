@@ -29,27 +29,60 @@ sock_a=$root/a.sock
 touch "$sock_a"
 
 echo "== the restart waits for a settled bar"
-# The stub qs-ipc answers $LOCK_ANSWER. "pending" is the concurrency window: Hyprland may not show that lock yet, so it
-# stays refused. "handed-off" is a state the bar no longer has, so it counts as unknown. The bar is one that restarted
-# itself after a crash: `qs list` shows it, but no process is named `qs`.
-# shellcheck disable=SC2016 # expanded by the stub
-printf '#!/bin/sh\necho "$LOCK_ANSWER"\n' >"$root/qs-ipc"
-chmod +x "$root/qs-ipc"
+# "pending" is the concurrency window: Hyprland may not show that lock yet, so it stays refused. "handed-off" is a state
+# the bar no longer has, so it counts as unknown. The bars are ones that restarted themselves after a crash: `qs list`
+# shows them, but no process is named `qs` and none has `-n` on its command line, so qs-ipc finds none and its plain
+# `qs ipc` finds no default config either, as for a test bar. The stub qs answers `ipc --pid N` with N's word of
+# $RB_ANSWERS, and a call without a pid like the real one.
+rb_bin=$root/rb_bin
+mkdir -p "$rb_bin"
+cat >"$rb_bin/qs" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == list ]]; then
+  if [[ -n ${RB_LIST:-} ]]; then echo "$RB_LIST"; else echo "No running instances."; fi
+  exit 0
+fi
+if [[ $1 == ipc && $2 == --pid ]]; then
+  for pair in $RB_ANSWERS; do [[ ${pair%%=*} == "$3" ]] && echo "${pair#*=}"; done
+  exit 0
+fi
+echo 'No running instances for "/home/tester/.config/quickshell/shell.qml".'
+exit 255
+STUB
+printf '#!/usr/bin/env bash\nexit 1\n' >"$rb_bin/pgrep"
+chmod +x "$rb_bin"/*
+rb_test_bar='{"pid":7,"config_path":"/home/tester/bars/clicks/shell.qml"}'
+rb_bar_2='{"pid":8,"config_path":"/home/tester/.config/quickshell/shell.qml"}'
+# rb_require <list objects, comma separated> <answers>: runs the real require_unlocked on that list.
+rb_require() {
+  RB_LIST="[$1]" RB_ANSWERS=$2 PATH="$rb_bin:$PATH" HOME=/home/tester XDG_CACHE_HOME=/home/tester/.cache TMPDIR='' \
+    bash -c 'source "$1"; require_unlocked' _ "$here/../owner-test-bar.sh" 2>&1
+}
 for answer in unlocked secure handed-off pending ""; do
-  # shellcheck disable=SC2016 # expanded by the sourced script
-  out=$(LOCK_ANSWER=$answer bash -c 'source "$1"; ipc=$2; pgrep() { return 1; }; qs() { echo "[{\"pid\":7}]"; }; require_unlocked' _ "$here/../owner-test-bar.sh" "$root/qs-ipc" 2>&1)
+  out=$(rb_require "$rb_test_bar" "7=$answer")
   code=$?
   if [[ $answer == unlocked || $answer == secure ]]; then
-    check "restarts on '$answer'" "[[ $code == 0 ]]"
+    check "a relaunched test bar that reads '$answer' is restarted" "[[ $code == 0 ]]"
   else
-    check "refuses on '${answer:-no answer}'" "[[ $code != 0 ]] && grep -qF \"lock state is '${answer:-unknown}'\" <<<\"\$out\""
+    check "refuses on '${answer:-no answer}'" "[[ $code != 0 ]] && grep -qF \"is '${answer:-unknown}'\" <<<\"\$out\""
   fi
 done
-
-# shellcheck disable=SC2016 # expanded by the sourced script
-out=$(LOCK_ANSWER=pending bash -c 'source "$1"; ipc=$2; pgrep() { return 0; }; qs() { echo "No running instances."; }; require_unlocked' _ "$here/../owner-test-bar.sh" "$root/qs-ipc" 2>&1)
+out=$(rb_require "$rb_test_bar,$rb_bar_2" "7=unlocked 8=pending")
 code=$?
-check "no bar in qs list: nothing to wait for, even with a process named qs" "[[ $code == 0 ]]"
+check "with two bars, one mid-lock refuses" "[[ $code != 0 ]] && grep -qF \"bar 8 is 'pending'\" <<<\"\$out\""
+out=$(rb_require "$rb_test_bar,$rb_bar_2" "7=pending 8=unlocked")
+code=$?
+check "with two bars, the first one mid-lock refuses too" "[[ $code != 0 ]] && grep -qF \"bar 7 is 'pending'\" <<<\"\$out\""
+out=$(rb_require "$rb_test_bar,$rb_bar_2" "7=unlocked 8=secure")
+code=$?
+check "with two bars, both settled restarts" "[[ $code == 0 ]]"
+rb_throwaway='{"pid":9,"config_path":"/tmp/render/shell.qml"},{"pid":10,"config_path":"/home/tester/.cache/agent-tmp/x/shell.qml"}'
+out=$(rb_require "$rb_bar_2,$rb_throwaway" "8=unlocked 9=pending 10=pending")
+code=$?
+check "throwaway instances in /tmp and the agent folder are not asked" "[[ $code == 0 ]]"
+out=$(rb_require "" "")
+code=$?
+check "no bar in qs list (only a crash report window): nothing to wait for" "[[ $code == 0 && -z \$out ]]"
 
 echo "== no claim"
 out=$(as b "$root/b.sock" guard_owner 0)
@@ -283,7 +316,7 @@ rr_swap_cmd() {
   PATH="$rr_stubs:$PATH" HOME=$rr_home XDG_RUNTIME_DIR=$root/rr_run bash -c 'source "$1"; repo=$2; shift 2
     require_unlocked() { :; }; launch() { :; }; verify() { :; }; guard_owner() { :; }; guard_live_bar() { :; }
     hypr_swap() { echo "hypr_swap" >>"$RR_CALLS"; }
-    voxtype_swap() { :; }; main swap rustbar' _ "$rr_repo/.claude/skills/owner-test-bar/owner-test-bar.sh" "$rr_repo" 2>&1
+    voxtype_swap() { :; }; use_live_hypr() { :; }; main swap rustbar' _ "$rr_repo/.claude/skills/owner-test-bar/owner-test-bar.sh" "$rr_repo" 2>&1
 }
 # The same swap as a background process whose $! is the bash itself, so a signal sent to it is the one swap receives.
 # Python resets SIGINT: a background job of a non-interactive shell starts with it ignored, which traps cannot undo.
@@ -294,7 +327,7 @@ rr_swap_exec() {
     bash -c 'source "$1"; repo=$2; shift 2
     require_unlocked() { :; }; launch() { :; }; verify() { :; }; guard_owner() { :; }; guard_live_bar() { :; }
     hypr_swap() { echo "hypr_swap" >>"$RR_CALLS"; }
-    voxtype_swap() { :; }; main swap rustbar' _ "$rr_repo/.claude/skills/owner-test-bar/owner-test-bar.sh" "$rr_repo"
+    voxtype_swap() { :; }; use_live_hypr() { :; }; main swap rustbar' _ "$rr_repo/.claude/skills/owner-test-bar/owner-test-bar.sh" "$rr_repo"
 }
 rr_link_is() { [[ $(readlink -m "$rr_home/.local/bin/$1") == "$2" ]]; }
 export RR_CALLS=$rr_calls
@@ -744,7 +777,7 @@ check "copy_assets skips __pycache__" "[[ ! -e $dest/__pycache__ ]]"
 
 git -C "$fake" worktree add -q --detach "$root/bars/tb"
 touch "$root/bars/tb.branches" "$root/bars/tb.check.log"
-bash -c 'source "$1"; repo=$2; bars=$3; main remove tb' _ "$here/../owner-test-bar.sh" "$fake" "$root/bars" >/dev/null 2>&1
+bash -c 'source "$1"; repo=$2; bars=$3; use_live_hypr() { :; }; main remove tb' _ "$here/../owner-test-bar.sh" "$fake" "$root/bars" >/dev/null 2>&1
 check "remove deletes the build's branches record and check log" "[[ ! -e $root/bars/tb && ! -e $root/bars/tb.branches && ! -e $root/bars/tb.check.log ]]"
 
 echo "== swap command with a failing hypr swap"
@@ -756,7 +789,7 @@ git init -q -b main "$hy_repo"
 # The swap command, with hypr_swap failing the way a config error does.
 hy_swap_cmd() {
   HOME=$hy_home bash -c 'source "$1"; repo=$2; bars=$3; require_unlocked() { :; }; launch() { :; }; verify() { :; }
-    hypr_swap() { echo hypr failed >&2; exit 1; }; hypr_restore() { echo hypr_restore; }; main swap hyprbar' _ "$here/../owner-test-bar.sh" "$hy_repo" "$bars_dir" 2>&1
+    hypr_swap() { echo hypr failed >&2; exit 1; }; hypr_restore() { echo hypr_restore; }; use_live_hypr() { :; }; main swap hyprbar' _ "$here/../owner-test-bar.sh" "$hy_repo" "$bars_dir" 2>&1
 }
 mkdir -p "$bars_dir/hyprbar"
 echo hyprbar >"$bars_dir/hyprbar.branches"
@@ -770,7 +803,7 @@ echo "== swap command: a plain failing command inside the hypr swap"
 hy_swap_plain_fail() {
   HOME=$hy_home bash -c 'source "$1"; repo=$2; bars=$3; require_unlocked() { :; }; launch() { :; }; verify() { :; }
     voxcmd_swap() { echo voxcmd swap ran; }; voxtype_swap() { :; }; hypr_restore() { echo hypr_restore; }
-    hypr_swap() { false; echo hypr carried on; }; main swap hyprbar' _ "$here/../owner-test-bar.sh" "$hy_repo" "$bars_dir" 2>&1
+    hypr_swap() { false; echo hypr carried on; }; use_live_hypr() { :; }; main swap hyprbar' _ "$here/../owner-test-bar.sh" "$hy_repo" "$bars_dir" 2>&1
 }
 out=$(hy_swap_plain_fail)
 code=$?
@@ -905,9 +938,14 @@ exit 0
 STUB
 cat >"$pr_bin/qs" <<'STUB'
 #!/usr/bin/env bash
+if [[ $1 == list ]]; then
+  if [[ -n ${PR_LIST:-} ]]; then echo "$PR_LIST"; else echo "No running instances."; fi
+  exit 0
+fi
+if [[ $1 == ipc ]]; then echo "ipc $*" >>"$PR_CALLS"; [[ $5 == lock ]] && echo unlocked; exit 0; fi
 [[ $1 == log ]] || exit 0
 echo "$3" >>"$PR_CALLS"
-[[ $3 == 100 ]] || exit 255
+[[ $3 == 100 || $3 == 300 ]] || exit 255
 echo "INFO line"
 STUB
 printf '#!/usr/bin/env bash\necho "[]"\n' >"$pr_bin/hyprctl"
@@ -917,7 +955,7 @@ chmod +x "$pr_bin"/*
 export PR_CALLS=$root/pr_calls
 pr_probe() {
   : >"$PR_CALLS"
-  PATH="$pr_bin:$PATH" bash -c 'source "$1"; ipc=$2; sleep() { :; }; probe "zoom start"' _ "$here/../owner-test-bar.sh" "$pr_bin/ipc" 2>&1
+  PATH="$pr_bin:$PATH" bash -c 'source "$1"; sleep() { :; }; probe "zoom start"' _ "$here/../owner-test-bar.sh" 2>&1
 }
 out=$(PR_BAR=1 pr_probe)
 code=$?
@@ -928,13 +966,21 @@ code=$?
 show "$out"
 check "with only a follower running, probe says qs is not running" "[[ $code != 0 ]] && grep -q 'qs is not running' <<<\"\$out\""
 
+export PR_LIST='[{"pid":300,"config_path":"/home/tester/bars/clicks/shell.qml"}]'
+out=$(pr_probe)
+code=$?
+show "$out"
+check "a relaunched bar (no -n on its command line) is probed by pid, calls included" "[[ $code == 0 ]] && sort -u '$PR_CALLS' | grep -qx 300 && grep -q 'ipc ipc --pid 300 call zoom' '$PR_CALLS'"
+unset PR_LIST
+
 echo "== bar_pid skips throwaway bars in /tmp, the agent folder and TMPDIR"
 # A stub pgrep prints $BP_LINES. The paths are made up, so nothing here depends on where the test runs.
 bp_bin=$root/bp_bin
 mkdir -p "$bp_bin"
 # shellcheck disable=SC2016 # the stub expands $BP_LINES when it runs
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$BP_LINES"\n' >"$bp_bin/pgrep"
-chmod +x "$bp_bin/pgrep"
+printf '#!/usr/bin/env bash\necho "No running instances."\n' >"$bp_bin/qs"
+chmod +x "$bp_bin/pgrep" "$bp_bin/qs"
 # bar_pid_with <pgrep lines> [env assignments...]: the pid bar_pid finds with the home /home/tester.
 bar_pid_with() {
   local lines=$1
@@ -1011,6 +1057,42 @@ out=$(rl_run list-test 'owner_status() { :; }; voxcmd_status() { :; }; voxtype_s
 check "status names a relaunched test bar" "grep -q \"test bar 'clicks'\" <<<\"\$out\""
 out=$(rl_run list-stowed 'owner_status() { :; }; voxcmd_status() { :; }; voxtype_status() { :; }; status')
 check "status calls a relaunched stowed bar stowed" "grep -q 'bar: stowed' <<<\"\$out\""
+
+echo "== a guard run from a shadow shell looks at the owner's bars"
+# `qs list` reads the current XDG_RUNTIME_DIR. A shadow shell has its own, with no bar in it, so the guards must first
+# select the owner's, the way launch does (use_live_hypr, through hypr-live --owner). The stub hypr-live exports the
+# owner's runtime dir /run/lv; the stub qs shows the bar only there.
+sh_bin=$root/sh_bin
+mkdir -p "$sh_bin"
+cat >"$sh_bin/hypr-live" <<'STUB'
+#!/usr/bin/env bash
+printf 'HYPRLAND_INSTANCE_SIGNATURE=live\nXDG_RUNTIME_DIR=/run/lv\n'
+STUB
+cat >"$sh_bin/qs" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == list ]]; then
+  if [[ $XDG_RUNTIME_DIR == /run/lv ]]; then echo "$SH_LIST"; else echo "No running instances."; fi
+  exit 0
+fi
+[[ $1 == ipc && $2 == --pid ]] && echo "${SH_STATE:-unlocked}"
+exit 0
+STUB
+printf '#!/usr/bin/env bash\nexit 1\n' >"$sh_bin/pgrep"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$sh_bin/hyprctl"
+chmod +x "$sh_bin"/*
+export SH_LIST="[{\"pid\":7,\"config_path\":\"$bars_dir/clicks/shell.qml\"}]"
+sh_main() {
+  XDG_RUNTIME_DIR=/tmp/shadow-x PATH="$sh_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; sleep() { :; }
+    git() { echo "git $*"; }; voxcmd_linked_bars() { :; }; voxtype_linked_bars() { :; }; main "${@:3}"' _ "$here/../owner-test-bar.sh" "$sh_bin/hypr-live" "$@" 2>&1
+}
+# The test folder is under /tmp, which counts as throwaway, so the probe's bar is one elsewhere.
+out=$(SH_LIST='[{"pid":7,"config_path":"/home/tester/bars/clicks/shell.qml"}]' SH_STATE=pending sh_main probe "zoom start")
+code=$?
+show "$out"
+check "probe from a shadow refuses the owner's bar that is mid-lock" "[[ $code != 0 ]] && grep -q \"is 'pending'\" <<<\"\$out\""
+out=$(sh_main remove clicks)
+code=$?
+check "remove from a shadow sees the owner's running test bar" "[[ $code != 0 ]] && grep -q 'that test bar is running' <<<\"\$out\" && ! grep -q '^git' <<<\"\$out\""
 
 echo "$pass passed, $fail failed"
 ((fail == 0))

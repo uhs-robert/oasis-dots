@@ -63,10 +63,13 @@ out_of_budget() {
 }
 
 # A bar that restarted itself after a crash is a process named `quickshell` with no arguments, and a crash report window is
-# one too, so no process name or command line finds the bar; `qs list` shows only running bars. --all (which also lifts the
-# display filter): a test bar is not in the default config. A list with no bar is a plain-text notice, not `[]`.
+# one too, so no process name or command line finds the bar; `qs list` shows only running bars. --all: a test bar is not
+# in the default config (--all also lifts the display filter). The lock request below still goes through qs-ipc, which
+# cannot find a relaunched test bar (no `-n` on its command line), so that lock falls back to hyprlock; a relaunched
+# default-config bar is reached. A list with no bar is a plain-text notice, not `[]`. The 1s limit counts a stalled
+# `qs list` as no bar, which is hyprlock, like every other query here.
 bar_running() {
-  [[ $(qs list --all --json 2>/dev/null) == "["*"{"* ]]
+  [[ $(timeout 1 qs list --all --json 2>/dev/null) == "["*"{"* ]]
 }
 
 bar_running || fallback
