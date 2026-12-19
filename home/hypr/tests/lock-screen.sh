@@ -89,6 +89,7 @@ cat >"$stubs/qs" <<'STUB'
 #!/usr/bin/env bash
 if [ "$1" = list ] && [[ " $* " == *" --all "* ]]; then
   [ -z "${QS_HANG:-}" ] || "$REAL_SLEEP" 5
+  [ -z "${QS_LIST_DELAY:-}" ] || "$REAL_SLEEP" "$QS_LIST_DELAY"
   [ "$("$WORK/next-word" bar-up "$QS")" = up ] && echo '[{"pid":42}]' || echo "No running instances."
   exit 0
 fi
@@ -235,7 +236,7 @@ run_case() {
     QS="$qs" REPLIES="$replies" HYPRLOCK_FROM="$hyprlock_from" HYPRLOCK_EXIT="$hyprlock_exit" HYPRLAND_INSTANCE_SIGNATURE="$hypr_sig" \
     WAYLAND_DISPLAY=wayland-1 HYPRLOCK_PIDS="$hyprlock_pids" \
     COMPOSITOR_STATUS="$compositor_status" COMPOSITOR_SLEEP="${compositor_sleep:-}" IPC_DELAY="${ipc_delay:-}" HYPRCTL_STATUS="$hyprctl_status" HYPRCTL_JSON="$hyprctl_json" HYPRCTL_SLEEP="${hyprctl_sleep:-}" \
-    BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" QS_HANG="${qs_hang:-}" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
+    BAR_STATE="$bar_state" HYPRLOCK_HOLD="${hyprlock_hold:-}" QS_LIST="$qs_list" QS_HANG="${qs_hang:-}" QS_LIST_DELAY="${qs_list_delay:-}" REAL_TIME="$real_time" REAL_SLEEP="$real_sleep" REAL_TIMEOUT="$real_timeout" \
     LOCK_DURING_RESTART="${lock_during_restart:-}" bash "$target" "$@" </dev/null >"$work/stdout" 2>/dev/null
   code=$?
 }
@@ -377,6 +378,10 @@ deadline_case() {
 real_time=1 replies="ok pending" deadline_case "pending bar, before sleep: poll loop stops at the budget" --before-sleep
 # Three slow bar calls (about 3.1s) leave under 1s: the stale check's state query is skipped.
 real_time=1 ipc_delay=0.95 replies="- - secure" deadline_case "slow bar, before sleep: stale state query skipped" --before-sleep
+# Each poll asks the bar and `qs list`, both slow but under their 1s limits, and the bar stays pending: the fallback must
+# still start inside the budget, so an iteration is not admitted unless both fit.
+real_time=1 ipc_delay=0.6 qs_list_delay=0.6 replies="ok pending" deadline_case "slow list and slow bar, always pending, before sleep" --before-sleep
+qs_list_delay=''
 
 # Without Quickshell's lock-flag there is no bar to restart: hyprlock runs from lock-screen.sh, still only one.
 "$real_mv" "$flag_script" "$flag_script.off"

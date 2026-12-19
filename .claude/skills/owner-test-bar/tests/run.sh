@@ -39,6 +39,9 @@ mkdir -p "$rb_bin"
 cat >"$rb_bin/qs" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 == list ]]; then
+  if [[ ${RB_LIST_FAILS:-} == after-first ]]; then
+    n=$(cat "$RB_COUNT" 2>/dev/null || echo 0); echo $((n + 1)) >"$RB_COUNT"; [[ $n -gt 0 ]] && exit 1
+  fi
   [[ ${RB_LIST_FAILS:-} == exit ]] && exit 1
   [[ ${RB_LIST_FAILS:-} == garbage ]] && { echo "qs: error while loading shared libraries"; exit 0; }
   if [[ -n ${RB_LIST:-} ]]; then echo "$RB_LIST"; else echo "No running instances."; fi
@@ -57,7 +60,8 @@ rb_test_bar='{"pid":7,"config_path":"/home/tester/bars/clicks/shell.qml"}'
 rb_bar_2='{"pid":8,"config_path":"/home/tester/.config/quickshell/shell.qml"}'
 # rb_require <list objects, comma separated> <answers>: runs the real require_unlocked on that list.
 rb_require() {
-  RB_LIST="[$1]" RB_ANSWERS=$2 PATH="$rb_bin:$PATH" HOME=/home/tester XDG_CACHE_HOME=/home/tester/.cache TMPDIR='' \
+  rm -f "$root/rb_count"
+  RB_COUNT=$root/rb_count RB_LIST="[$1]" RB_ANSWERS=$2 PATH="$rb_bin:$PATH" HOME=/home/tester XDG_CACHE_HOME=/home/tester/.cache TMPDIR='' \
     bash -c 'source "$1"; require_unlocked' _ "$here/../owner-test-bar.sh" 2>&1
 }
 for answer in unlocked secure handed-off pending ""; do
@@ -82,6 +86,9 @@ rb_throwaway='{"pid":9,"config_path":"/tmp/render/shell.qml"},{"pid":10,"config_
 out=$(rb_require "$rb_bar_2,$rb_throwaway" "8=unlocked 9=pending 10=pending")
 code=$?
 check "throwaway instances in /tmp and the agent folder are not asked" "[[ $code == 0 ]]"
+out=$(RB_LIST_FAILS=after-first rb_require "$rb_test_bar" "7=pending")
+code=$?
+check "a list that works once and then fails is read once: the pending bar refuses" "[[ $code != 0 ]] && grep -q \"is 'pending'\" <<<\"\$out\""
 for fails in "exit:exits 1" "garbage:prints an error"; do
   out=$(RB_LIST_FAILS=${fails%%:*} rb_require "$rb_test_bar" "7=pending")
   code=$?
@@ -853,6 +860,8 @@ done
 cat >"$lv_bin/qs" <<'STUB'
 #!/usr/bin/env bash
 [[ $1 == list ]] || exit 0
+echo "qs list" >>"$LV_CALLS"
+[[ -z ${RL_FAIL_AFTER:-} ]] || { n=$(grep -c '^qs list' "$LV_CALLS"); [[ $n -gt $RL_FAIL_AFTER ]] && exit 1; }
 if [[ -s ${RL_LIST:-/nonexistent} ]]; then cat "$RL_LIST"; else echo "No running instances."; fi
 STUB
 # shellcheck disable=SC2016
@@ -1055,10 +1064,10 @@ check "the same name may replace it" "[[ $code == 0 && -z \$out ]]"
 out=$(rl_run list-stowed 'guard_live_bar other 0')
 check "the stowed bar is no test bar" "[[ $code == 0 && -z \$out ]]"
 # shellcheck disable=SC2016 # expanded by the sourced script
-out=$(rl_run list-test 'test_bar_running "$bars/clicks" && echo yes')
+out=$(rl_run list-test 'load_bars; test_bar_running "$bars/clicks" && echo yes')
 check "a relaunched test bar is found by its folder" "[[ \$out == yes ]]"
 # shellcheck disable=SC2016 # expanded by the sourced script
-out=$(rl_run list-test 'test_bar_running "$bars/click" && echo yes')
+out=$(rl_run list-test 'load_bars; test_bar_running "$bars/click" && echo yes')
 check "a folder name that is only a prefix does not match" "[[ -z \$out ]]"
 out=$(rl_run list-test 'owner_status() { :; }; voxcmd_status() { :; }; voxtype_status() { :; }; status')
 check "status names a relaunched test bar" "grep -q \"test bar 'clicks'\" <<<\"\$out\""
@@ -1079,6 +1088,7 @@ STUB
 cat >"$sh_bin/qs" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 == list ]]; then
+  [[ -z ${SH_LISTFAIL:-} ]] || exit 1
   if [[ $XDG_RUNTIME_DIR == /run/lv ]]; then echo "$SH_LIST"; else echo "No running instances."; fi
   exit 0
 fi
@@ -1092,7 +1102,8 @@ export SH_LIST="[{\"pid\":7,\"config_path\":\"$bars_dir/clicks/shell.qml\"}]"
 sh_main() {
   XDG_RUNTIME_DIR=/tmp/shadow-x OWNER_RUNTIME_DIR=/run/lv PATH="$sh_bin:$PATH" bash -c 'source "$1"; hypr_live_bin=$2; sleep() { :; }
     build() { echo "build $*"; }
-    git() { echo "git $*"; }; voxcmd_linked_bars() { :; }; voxtype_linked_bars() { :; }; main "${@:3}"' _ "$here/../owner-test-bar.sh" "$sh_bin/hypr-live" "$@" 2>&1
+    git() { echo "git $*"; }; voxcmd_linked_bars() { :; }; voxtype_linked_bars() { :; }
+    owner_status() { :; }; voxcmd_status() { :; }; voxtype_status() { :; }; main "${@:3}"' _ "$here/../owner-test-bar.sh" "$sh_bin/hypr-live" "$@" 2>&1
 }
 # The test folder is under /tmp, which counts as throwaway, so the probe's bar is one elsewhere.
 out=$(SH_LIST='[{"pid":7,"config_path":"/home/tester/bars/clicks/shell.qml"}]' SH_STATE=pending sh_main probe "zoom start")
@@ -1117,6 +1128,29 @@ rm -f "$owner_file"
 out=$(SH_LIST="[{\"pid\":7,\"config_path\":\"$bars_dir/other/shell.qml\"}]" sh_main up clicks feat/x)
 code=$?
 check "up from a shadow refuses over the owner's other bar, before it writes the claim or builds" "[[ $code != 0 ]] && grep -q \"test bar 'other' is running\" <<<\"\$out\" && ! grep -q '^build' <<<\"\$out\" && [[ ! -e $owner_file ]]"
+
+# A list that cannot be read is not "no bar": nothing is replaced, removed or rebuilt over a bar that may run.
+out=$(SH_LISTFAIL=1 sh_main remove clicks)
+code=$?
+check "remove refuses when qs list fails, and deletes nothing" "[[ $code != 0 ]] && grep -q 'cannot tell which bars run' <<<\"\$out\" && ! grep -q '^git' <<<\"\$out\""
+touch "$bars_dir/clicks.branches"
+rm -f "$owner_file"
+out=$(SH_LISTFAIL=1 sh_main rebuild clicks)
+code=$?
+check "rebuild refuses when qs list fails, and restores and removes nothing" "[[ $code != 0 ]] && grep -q 'cannot tell which bars run' <<<\"\$out\" && ! grep -q '^git' <<<\"\$out\""
+rm -f "$bars_dir/clicks.branches" "$owner_file"
+out=$(rl_run list-stowed 'qs() { return 1; }; guard_live_bar other 0')
+code=$?
+check "guard_live_bar refuses when qs list fails, so it cannot replace a live test bar" "[[ $code != 0 ]] && grep -q 'cannot tell which bars run' <<<\"\$out\""
+# launch: a read that fails is not a bar that is gone. The stub fails every list after the first.
+out=$(RL_FAIL_AFTER=1 rl_run list-test 'launch "qs -n"')
+check "launch keeps waiting while qs list fails, and reads it each time" "[[ \$(grep -c '^qs list' '$LV_CALLS') -gt 20 ]]"
+# status from a shadow shell reads the owner's bars, with or without Hyprland, and reports an unreadable list.
+out=$(SH_NOHYPR=1 SH_LIST="[{\"pid\":7,\"config_path\":\"$bars_dir/clicks/shell.qml\"}]" sh_main status)
+check "status from a shadow shell without Hyprland sees the owner's test bar" "grep -q \"test bar 'clicks'\" <<<\"\$out\""
+out=$(SH_LISTFAIL=1 sh_main status)
+code=$?
+check "status says so when qs list fails, and does not die" "[[ $code == 0 ]] && grep -q 'qs: unknown' <<<\"\$out\""
 
 echo "$pass passed, $fail failed"
 ((fail == 0))
