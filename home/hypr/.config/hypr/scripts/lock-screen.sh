@@ -62,7 +62,14 @@ out_of_budget() {
   [ $((4000000 - (${EPOCHREALTIME/[.,]/} - started_us))) -lt $(($1 * 1000)) ]
 }
 
-pgrep -x qs >/dev/null || fallback
+# A bar that restarted itself after a crash is a process named `quickshell` with no arguments, and a crash report window is
+# one too, so no process name or command line finds the bar; `qs list` shows only running bars. --all (which also lifts the
+# display filter): a test bar is not in the default config. A list with no bar is a plain-text notice, not `[]`.
+bar_running() {
+  [[ $(qs list --all --json 2>/dev/null) == "["*"{"* ]]
+}
+
+bar_running || fallback
 
 # A bar taking the lock under load can miss the 1s limit, so silence is not a failure: a hyprlock started then replaces
 # the bar's lock, and the restart after it drops the bar's.
@@ -96,7 +103,7 @@ for _ in $(seq 24); do
   *) fallback ;;
   esac
   # Pending also covers the backdrop capture, before the bar asks for the lock, so a bar that exits now never locks.
-  pgrep -x qs >/dev/null || fallback
+  bar_running || fallback
   [ -z "$answered" ] && [ "$silent_polls" -ge 2 ] && fallback
   sleep 0.25
 done
