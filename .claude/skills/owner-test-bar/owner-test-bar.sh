@@ -118,34 +118,36 @@ owner_status() {
   echo "owner: session ${session:-unknown} at ${address:-no address}, test bar '$(owner_field bar)' since $(owner_field since), $liveness"
 }
 
-# The running bars as `qs list` shows them, one JSON object per line. A bar that restarted itself after a crash is a process
-# named `quickshell` with no arguments, so its name and command line say nothing, and the crash report window it leaves
-# behind looks the same; only the list tells them apart. --all: a test bar is not in the default config. An empty list is a
-# plain-text notice, not `[]`.
-bar_list() {
-  local list
-  list=$(qs list --all --json 2>/dev/null) || return 0
-  [[ $list == "["* ]] || return 0
-  jq -c '.[]' <<<"$list" 2>/dev/null || true
+# The running bars as `qs list` shows them. A bar that restarted itself after a crash is a process named `quickshell` with
+# no arguments, so its name and command line say nothing, and the crash report window it leaves behind looks the same; only
+# the list tells them apart. --all: a test bar is not in the default config. An empty list is a plain-text notice, not `[]`.
+# read_bars puts one JSON object per bar and line in $listed and fails when `qs list` fails or prints anything else, which
+# says nothing about the bars: a failed read is never "no bar". The filters below are pure functions of $listed, so one
+# decision reads the list once.
+listed=''
+read_bars() {
+  local raw
+  raw=$(qs list --all --json 2>/dev/null) || return 1
+  if [[ $raw == "No running instances"* ]]; then
+    listed=''
+  else
+    [[ $raw == "["* ]] && listed=$(jq -c '.[]' <<<"$raw" 2>/dev/null)
+  fi
 }
 
-# Whether `qs list` answered with a list or its empty notice. Anything else (a failing or broken qs) says nothing about the bars.
-bar_list_answers() {
-  local list
-  list=$(qs list --all --json 2>/dev/null) || return 1
-  [[ $list == "["* || $list == "No running instances"* ]]
+# For a guard: nothing is stopped, replaced, claimed or deleted on a list that cannot be read.
+load_bars() {
+  read_bars || die "cannot tell which bars run: 'qs list' failed or printed something unexpected, so a bar may be running or mid-lock; nothing was changed"
 }
 
-bar_pids() { bar_list | jq -r '.pid'; }
-
-bar_running() { [[ -n $(bar_list) ]]; }
+bar_pids() { jq -r '.pid' <<<"$listed"; }
 
 # Whether a bar runs from the test bar folder $1 (a path under $bars).
 test_bar_running() {
   local config
   while IFS= read -r config; do
     [[ $config == "${1%/}/"* ]] && return 0
-  done < <(bar_list | jq -r '.config_path')
+  done <<<"$(jq -r '.config_path' <<<"$listed")"
   return 1
 }
 
@@ -170,7 +172,7 @@ real_bars() {
     throwaway=0
     for prefix in "${prefixes[@]}"; do [[ $config == "$prefix"* ]] && throwaway=1; done
     ((throwaway)) || echo "$pid $config"
-  done < <(bar_list | jq -r '"\(.pid) \(.config_path)"' | sort -n)
+  done < <(jq -r '"\(.pid) \(.config_path)"' <<<"$listed" | sort -n)
 }
 
 # A "secure" bar is restarted: the restart sends no unlock, the compositor keeps the session locked while no client
@@ -180,7 +182,7 @@ real_bars() {
 # and one that is mid-lock must stop the restart even when another bar is idle.
 require_unlocked() {
   local pid config state
-  bar_list_answers || die "cannot tell which bars run: 'qs list' failed or printed something unexpected, so a bar may be mid-lock; nothing is restarted"
+  load_bars
   while read -r pid config; do
     state=$(timeout 3 qs ipc --pid "$pid" call lock state 2>/dev/null || true)
     [[ $state == unlocked || $state == secure ]] || die "lock state of bar $pid is '${state:-unknown}'; Quickshell is mid-lock or not answering, so it is not restarted until it reports 'unlocked' or 'secure'"
@@ -190,7 +192,8 @@ require_unlocked() {
 # The owner may be mid-test on another bar; refuse to replace it unless asked to.
 guard_live_bar() {
   local name=$1 replace=$2 live
-  live=$(bar_list | jq -r '.config_path' | sed -n "s|^$bars/\([^/]*\)/.*|\1|p" | head -n 1)
+  load_bars
+  live=$(jq -r '.config_path' <<<"$listed" | sed -n "s|^$bars/\([^/]*\)/.*|\1|p" | head -n 1)
   [[ -z $live || $live == "$name" || $replace == 1 ]] && return 0
   [[ -f $bars/$live.branches ]] || die "test bar '$live' is running and the owner may be testing it, but it has no branch record (built by hand?), so its branches cannot be included; pass --replace once the owner agrees"
   die "test bar '$live' is running and the owner may be testing it; include its branches ($(paste -sd ' ' "$bars/$live.branches")) in this bar, or pass --replace once the owner agrees"
@@ -226,13 +229,15 @@ use_owner_runtime() {
 # Launch through Hyprland so qs does not inherit this shell's TMUX environment.
 launch() {
   use_live_hypr "not stopping qs"
+  local pid
+  load_bars
   # pkill by name stops the bars that never crashed, the list's pids the ones that restarted themselves. The crash report
   # window is in neither and is left alone.
-  local pid
   pkill -x qs || true
   for pid in $(bar_pids); do kill "$pid" 2>/dev/null || true; done
+  # A read that fails is not a bar that is gone.
   for _ in $(seq 20); do
-    bar_running || break
+    read_bars && [[ -z $listed ]] && break
     sleep 0.2
   done
   hyprctl dispatch "hl.dsp.exec_cmd('$1')" >/dev/null
@@ -245,8 +250,8 @@ load_hint='a QML type or file failed to load; for `X is not a type` on a folder 
 
 verify() {
   local log=$1
-  bar_running || die "qs is not running after launch; read the log with: $log"
-  bar_list | jq -r '"\(.pid) \(.config_path)"'
+  read_bars && [[ -n $listed ]] || die "qs is not running after launch; read the log with: $log"
+  jq -r '"\(.pid) \(.config_path)"' <<<"$listed"
   local errors
   errors=$($log 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "$fail_pattern" || true)
   [[ -z $errors ]] || {
@@ -805,8 +810,14 @@ branches_state() {
 
 status() {
   local line path name dir head
-  line=$(bar_list | jq -r '"\(.pid) \(.config_path)"')
-  echo "qs: ${line:-not running}"
+  # It only reports, so a list that cannot be read is said and not fatal.
+  if read_bars; then
+    line=$(jq -r '"\(.pid) \(.config_path)"' <<<"$listed")
+    echo "qs: ${line:-not running}"
+  else
+    line=
+    echo "qs: unknown ('qs list' failed)"
+  fi
   path=$(sed -n '1s/^[0-9]* //p' <<<"$line")
   if [[ $path == "$bars"/* ]]; then
     name=${path#"$bars"/}
@@ -843,7 +854,7 @@ bar_pid() {
   [[ -n $tmp ]] && skip+=(-e " -p $tmp/")
   local pid
   pid=$(pgrep -af '^([^ ]*/)?(qs|quickshell) (.* )?(-n|--no-duplicate)( |$)' | grep -v -F "${skip[@]}" | tail -1 | cut -d' ' -f1 || true)
-  [[ -n $pid ]] || pid=$(real_bars | tail -1 | cut -d' ' -f1)
+  if [[ -z $pid ]] && read_bars; then pid=$(real_bars | tail -1 | cut -d' ' -f1); fi
   echo "$pid"
 }
 
@@ -988,7 +999,7 @@ main() {
   # shadow's, so the owner's runtime dir is selected first, the way launch does.
   case ${1:-} in
   up | swap | restore | rebuild | probe) use_live_hypr "nothing was changed" ;;
-  remove) use_owner_runtime ;;
+  remove | status) use_owner_runtime ;;
   esac
 
   case ${1:-} in
@@ -1071,6 +1082,7 @@ main() {
     ;;
   remove)
     dir="$bars/${2:?usage: owner-test-bar.sh remove <name>}"
+    load_bars
     test_bar_running "$dir" && die "that test bar is running; run owner-test-bar.sh restore first"
     remove_failed=0
     if [[ -f $hypr_bar && $(<"$hypr_bar") == "${2}" ]]; then
@@ -1103,6 +1115,7 @@ main() {
     # Checked before removal: once up refuses over another live bar, this bar and its branch record are already gone.
     guard_live_bar "$name" "$replace"
     # Removing a running bar's worktree would pull its files out from under qs, so the stowed bar takes over first.
+    load_bars
     if test_bar_running "$dir"; then "$0" restore; fi
     "$0" remove "$name"
     up_args=("$name" "${branches[@]}")

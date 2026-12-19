@@ -106,7 +106,9 @@ for _ in $(seq 24); do
   *) fallback ;;
   esac
   # Pending also covers the backdrop capture, before the bar asks for the lock, so a bar that exits now never locks.
-  bar_running || fallback
+  # The list query (1s limit) and the sleep below must still fit the budget; without room the query is skipped, and a bar
+  # that is gone answers the next bar query with an error, which is hyprlock too.
+  out_of_budget 1250 || bar_running || fallback
   [ -z "$answered" ] && [ "$silent_polls" -ge 2 ] && fallback
   sleep 0.25
 done
