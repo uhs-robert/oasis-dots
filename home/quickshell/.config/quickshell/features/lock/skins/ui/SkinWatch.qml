@@ -59,10 +59,13 @@ Scope {
 
     Process {
         id: watch_process
-        // `qs log` takes about 70 ms to start, and the skin loads meanwhile. A noisy broken skin can log hundreds of lines
-        // in that time, so the tail is big enough that the marker stays in it. The marker, not the tail, decides what counts.
-        // setpriv ends the log follower with the bar even when the bar is killed without a clean exit (see RestartingStream).
-        command: ["setpriv", "--pdeathsig", "TERM", "qs", "log", "--pid", String(Quickshell.processId), "-f", "-t", "5000", "--no-color"]
+        // The plain-text log file, not `qs log -f`: the follower of `qs log` aborts when it reads a record the bar has only half
+        // written (Quickshell issue 1489), which dropped about a third of the real lock watches. Plain `-f`, not `-F`: a
+        // missing file must end the watch rather than wait for it. The tail is big enough that the marker stays in it while
+        // the process starts and a noisy broken skin logs hundreds of lines; the marker, not the tail, decides what counts.
+        // --pid ends tail with the bar, and setpriv does so at once even when the bar is killed (see RestartingStream).
+        readonly property string log_path: Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell/by-pid/" + Quickshell.processId + "/log.log"
+        command: ["setpriv", "--pdeathsig", "TERM", "tail", "-n", "5000", "-f", "--pid=" + Quickshell.processId, watch_process.log_path]
 
         stdout: SplitParser {
             onRead: line => {
@@ -82,8 +85,8 @@ Scope {
         onExited: (code, status) => {
             // A restart may already run the next process by the time the old one reports its exit.
             if (!root.active || root.start_pending || watch_process.running) return;
-            if (Date.now() - root.started_at < 2000) console.warn("SkinWatch: qs log unavailable (" + code + "), staying on the skin");
-            else console.warn("SkinWatch: qs log ended (" + code + "), staying on the skin");
+            if (Date.now() - root.started_at < 2000) console.warn("SkinWatch: log watch unavailable (" + code + "), staying on the skin");
+            else console.warn("SkinWatch: log watch ended (" + code + "), staying on the skin");
         }
     }
 }

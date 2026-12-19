@@ -1,5 +1,5 @@
 // Runs the lock skin watcher's matcher and key rule (features/lock/skins/ui/SkinWatch.js) under node, against log lines
-// in the format `qs log` prints.
+// in the format of the bar's log.log file, the one SkinWatch.qml follows with tail.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -13,24 +13,24 @@ const { new_state, scan, strip_ansi, offer_key } = context;
 
 const marker = "SkinWatch Lock start 4242-1-1796962695547";
 const lines = {
-  marker: "  INFO qml: " + marker,
-  hit: "  WARN scene: @features/lock/skins/Broken.qml[26:-1]: TypeError: Cannot read property 'field' of undefined",
-  reference: "  WARN scene: @features/lock/skins/Goldeneye.qml[812:13]: ReferenceError: watch is not defined",
-  range: "  WARN scene: @features/lock/skins/goldeneye/Watch.qml[40:9]: RangeError: Invalid array length",
-  shared_ui: "  WARN scene: @features/lock/skins/ui/Loop.qml[18:5]: TypeError: Cannot read property 't' of null",
-  shared_saver: "  WARN scene: @features/lock/skins/screensavers/Starfield.qml[30:5]: TypeError: Cannot read property 'x' of undefined",
-  shared_sound: "  WARN scene: @features/lock/skins/sound/SkinSound.qml[12:5]: ReferenceError: ctx is not defined",
-  colored: "\x1b[33m  WARN\x1b[97m scene\x1b[0m: @features/lock/skins/Broken.qml[26:-1]: TypeError: Cannot read property 'field' of undefined",
-  other_skin: "  WARN scene: @features/lock/skins/Other.qml[10:5]: TypeError: Cannot read property 'a' of undefined",
-  other_folder: "  WARN scene: @features/lock/skins/ff7/Menu.qml[10:5]: TypeError: Cannot read property 'a' of undefined",
-  unable_to_assign: "  WARN scene: @features/lock/skins/Goldeneye.qml[120:9]: Unable to assign [undefined] to QString",
-  component_load: "  WARN scene: @features/lock/skins/goldeneye/ArmIntro.qml[3:1]: module \"QtQuick3D\" is not installed",
-  reload_style: "  WARN scene: @features/lock/LockSkins.qml[19:5]: ReferenceError: Style is not defined",
-  reload_ctx: "  WARN scene: @features/lock/LockCtx.qml[44:5]: ReferenceError: Style is not defined",
-  info_level: "  INFO scene: @features/lock/skins/Broken.qml[26:-1]: TypeError: Cannot read property 'field' of undefined",
-  handle_key_catch: "  WARN qml: Lock: skin handle_key failed: TypeError: Cannot read property 'field' of undefined",
-  own_swap_line: "  WARN qml: Lock: skin Broken.qml failed at runtime (WARN scene: @features/lock/skins/Broken.qml[26:-1]: TypeError: x), showing the generic screen",
-  object_warning: "  WARN scene: QML FileView at @features/lock/skins/Broken.qml[15:5]: Read of /x failed: File does not exist.",
+  marker: "2026-12-18 21:11:56.430  INFO qml: " + marker,
+  hit: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/Broken.qml[26:-1]: TypeError: Cannot read property 'field' of undefined",
+  reference: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/Goldeneye.qml[812:13]: ReferenceError: watch is not defined",
+  range: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/goldeneye/Watch.qml[40:9]: RangeError: Invalid array length",
+  shared_ui: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/ui/Loop.qml[18:5]: TypeError: Cannot read property 't' of null",
+  shared_saver: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/screensavers/Starfield.qml[30:5]: TypeError: Cannot read property 'x' of undefined",
+  shared_sound: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/sound/SkinSound.qml[12:5]: ReferenceError: ctx is not defined",
+  colored: "2026-12-18 21:11:56.430  \x1b[33mWARN\x1b[97m scene\x1b[0m: @features/lock/skins/Broken.qml[26:-1]: TypeError: Cannot read property 'field' of undefined",
+  other_skin: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/Other.qml[10:5]: TypeError: Cannot read property 'a' of undefined",
+  other_folder: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/ff7/Menu.qml[10:5]: TypeError: Cannot read property 'a' of undefined",
+  unable_to_assign: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/Goldeneye.qml[120:9]: Unable to assign [undefined] to QString",
+  component_load: "2026-12-18 21:11:56.430  WARN scene: @features/lock/skins/goldeneye/ArmIntro.qml[3:1]: module \"QtQuick3D\" is not installed",
+  reload_style: "2026-12-18 21:11:56.430  WARN scene: @features/lock/LockSkins.qml[19:5]: ReferenceError: Style is not defined",
+  reload_ctx: "2026-12-18 21:11:56.430  WARN scene: @features/lock/LockCtx.qml[44:5]: ReferenceError: Style is not defined",
+  info_level: "2026-12-18 21:11:56.430  INFO scene: @features/lock/skins/Broken.qml[26:-1]: TypeError: Cannot read property 'field' of undefined",
+  handle_key_catch: "2026-12-18 21:11:56.430  WARN qml: Lock: skin handle_key failed: TypeError: Cannot read property 'field' of undefined",
+  own_swap_line: "2026-12-18 21:11:56.430  WARN qml: Lock: skin Broken.qml failed at runtime (WARN scene: @features/lock/skins/Broken.qml[26:-1]: TypeError: x), showing the generic screen",
+  object_warning: "2026-12-18 21:11:56.430  WARN scene: QML FileView at @features/lock/skins/Broken.qml[15:5]: Read of /x failed: File does not exist.",
 };
 const opts = { skin_file: "Broken.qml" };
 
@@ -49,7 +49,9 @@ const hits = (seq, skin_file) => run(seq, skin_file).length;
 
 const cases = [
   ["a TypeError from the skin's file after the marker hits", () => hits(["marker", "hit"]), 1],
-  ["the hit reports its line without the indent", () => run(["marker", "hit"])[0], lines.hit.trim()],
+  ["the hit reports its line without the timestamp", () => run(["marker", "hit"])[0], lines.hit.replace(/^\S+ \S+\s+/, "")],
+  ["an error line without a timestamp is no hit (a continuation line of a multi-line message)", () => hits(["marker", lines.hit.replace(/^\S+ \S+\s+/, "  ")]), 0],
+  ["a multi-line message whose second line looks like an error is no hit", () => hits(["marker", "2026-12-18 21:11:56.430  INFO qml: first line", lines.hit.replace(/^\S+ \S+\s+/, "  ")]), 0],
   ["the same line before the marker does not count", () => hits(["hit", "marker"]), 0],
   ["no marker, no hit", () => hits(["hit", "hit"]), 0],
   ["a ReferenceError from the skin's file hits", () => hits(["marker", "reference"], "Goldeneye.qml"), 1],
@@ -74,7 +76,7 @@ const cases = [
     const cut = lines.hit.indexOf("TypeError") + 4;
     return [hits(["marker", lines.hit.slice(0, cut), lines.hit.slice(cut)]), hits(["marker", lines.hit.slice(0, cut), lines.hit.slice(cut), "hit"])];
   }, [0, 1]],
-  ["a marker split by the reader does not arm", () => hits([lines.marker.slice(0, 20), lines.marker.slice(20), "hit"]), 0],
+  ["a marker split by the reader does not arm", () => hits([lines.marker.slice(0, lines.marker.length - 10), lines.marker.slice(-10), "hit"]), 0],
   ["no active skin file: only the shared folders count", () => [hits(["marker", "hit"], ""), hits(["marker", "shared_ui"], "")], [0, 1]],
 ];
 

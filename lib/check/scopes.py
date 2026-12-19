@@ -497,6 +497,7 @@ SHELL_EXCEPTIONS = [
     ("home/quickshell/tests/polled_file/run.sh", NOT_CLEANED_UP),
     ("home/quickshell/tests/popup_after_close/run.sh", NOT_CLEANED_UP),
     ("home/quickshell/tests/restarting_stream/run.sh", NOT_CLEANED_UP),
+    ("home/quickshell/tests/skin_watch_live/run.sh", NOT_CLEANED_UP),
     ("home/quickshell/tests/window_cwd/run.sh", NOT_CLEANED_UP),
     ("home/tmux/.tmux/scripts/cliamp.sh", NOT_CLEANED_UP),
     ("home/tmux/.tmux/scripts/marks.sh", NOT_CLEANED_UP),

@@ -875,7 +875,7 @@ check "remove stops before git worktree remove when the Hyprland restore fails" 
 rm -f "$bars_dir/.hypr_bar"
 
 echo "== probe reads the bar's log, not its log follower"
-# The lock skins start `qs log --pid <bar> -f`, a newer `qs` process than the bar. All tools are stubs on PATH.
+# A person can still run `qs log --pid <bar> -f` (the lock skins did before they used tail), a newer `qs` process than the bar. All tools are stubs on PATH.
 pr_bin=$root/pr_bin
 mkdir -p "$pr_bin"
 cat >"$pr_bin/pgrep" <<'STUB'

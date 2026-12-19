@@ -2,10 +2,14 @@
 
 // What counts as a lock skin's runtime failure in the host's own log, and which keys a skin may see. Pure, so node tests it.
 
+// The file log gives each record's first line a timestamp and no colour; a continuation line of a multi-line message has
+// none, so text quoted in a message cannot pass for an error.
 // Only these classes count: they are script errors. "Unable to assign [undefined]" and component-load warnings are left out,
 // because Goldeneye loads optional parts on purpose and a plain missing ctx field costs one label, not the screen.
-const error_line = /^\s*WARN\s+scene:\s+@features\/lock\/skins\/(\S+?)\[\d+:-?\d+\]:\s+(TypeError|ReferenceError|RangeError):/;
+const error_line = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\s+WARN\s+scene:\s+@features\/lock\/skins\/(\S+?)\[\d+:-?\d+\]:\s+(TypeError|ReferenceError|RangeError):/;
 const shared_folders = ["ui/", "sound/", "screensavers/"];
+
+const timestamp = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\s+/;
 
 function strip_ansi(line) {
     return String(line).replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
@@ -25,7 +29,7 @@ function owns_path(path, skin_file) {
     return path.indexOf(folder) === 0;
 }
 
-// Feeds one log line. Lines before the watcher's own start marker never count, so the tail `qs log -t` prints is harmless.
+// Feeds one log line. Lines before the watcher's own start marker never count, so the tail the follower prints is harmless.
 // Returns the next state, whether this line is the first failure, and that line.
 function scan(state, line, opts) {
     const text = strip_ansi(line);
@@ -36,7 +40,7 @@ function scan(state, line, opts) {
     if (state.hit) return { state: state, hit: false, first_line: "" };
     const found = text.match(error_line);
     if (!found || !owns_path(found[1], (opts || {}).skin_file || "")) return { state: state, hit: false, first_line: "" };
-    return { state: { marker: state.marker, armed: true, hit: true }, hit: true, first_line: text.trim() };
+    return { state: { marker: state.marker, armed: true, hit: true }, hit: true, first_line: text.replace(timestamp, "").trim() };
 }
 
 const qt_key_backspace = 0x01000003;
