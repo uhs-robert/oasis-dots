@@ -205,7 +205,9 @@ while IFS= read -r segment; do
   while ((i < ${#words[@]})) && [[ ${words[i]} =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do ((i++)); done
   # Test the index, not an empty word: in '( fix-it )' the stripped paren leaves words[0] empty before a real command.
   if ((i == ${#words[@]})); then
-    [[ $segment != *\$\(* && $segment != *'`'* ]] || may_have_edited=true
+    case $segment in
+    *\$\(* | *'`'* | *'>'* | *'<('*) may_have_edited=true ;;
+    esac
     continue
   fi
   case ${words[i]:-} in
