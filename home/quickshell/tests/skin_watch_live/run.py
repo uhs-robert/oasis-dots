@@ -64,7 +64,10 @@ def survivors(work, grace_s=3.0):
 
 
 def no_core_dump():
-    resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
+    """Limits core files to 1 byte, which writes none. Only the soft limit moves: a hard limit inherited from the
+    caller (even 0) stays as it is, since an unprivileged process cannot raise it."""
+    _, hard = resource.getrlimit(resource.RLIMIT_CORE)
+    resource.setrlimit(resource.RLIMIT_CORE, (min(1, hard), hard))
 
 
 def run_qs(scenario, root_dir):
@@ -118,9 +121,13 @@ def failed_events(result):
 
 def judge(name, result, out, left, returncode):
     problems = []
-    if name == "kill_qs":
-        if returncode != -signal.SIGKILL:
-            problems.append("qs exit code: got %r, want %d" % (returncode, -signal.SIGKILL))
+    if "qs still running after" in out:
+        # The watchdog killed qs: no result, and for kill_qs a KILL exit code that would pass for the case's own.
+        return ["qs did not end by itself: " + out.splitlines()[0]] + ["left running: " + entry for entry in left]
+    if name in ("kill_qs", "term_qs"):
+        want = signal.SIGKILL if name == "kill_qs" else signal.SIGTERM
+        if returncode != -want:
+            problems.append("qs exit code: got %r, want %d" % (returncode, -want))
         return problems + ["left running: " + entry for entry in left]
     if result is None:
         return ["no result saved"] + ["left running: " + entry for entry in left]
@@ -145,7 +152,7 @@ def judge(name, result, out, left, returncode):
     return problems + ["left running: " + entry for entry in left]
 
 
-SCENARIOS = ["noisy", "partial_record", "multi_line", "missing_file", "stop_start", "new_log", "reload", "kill_qs"]
+SCENARIOS = ["noisy", "partial_record", "multi_line", "missing_file", "stop_start", "reload", "term_qs", "kill_qs"]
 
 
 def main():

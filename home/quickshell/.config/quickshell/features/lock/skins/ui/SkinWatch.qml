@@ -63,9 +63,10 @@ Scope {
         // written (Quickshell issue 1489), which dropped about a third of the real lock watches. Plain `-f`, not `-F`: a
         // missing file must end the watch rather than wait for it. The tail is big enough that the marker stays in it while
         // the process starts and a noisy broken skin logs hundreds of lines; the marker, not the tail, decides what counts.
-        // --pid ends tail with the bar, and setpriv does so at once even when the bar is killed (see RestartingStream).
+        // No --pid: tail would wake every second to poll the pid, and nothing may poll while locked on battery. setpriv's
+        // parent-death signal ends tail with the bar, however the bar dies (see RestartingStream).
         readonly property string log_path: Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell/by-pid/" + Quickshell.processId + "/log.log"
-        command: ["setpriv", "--pdeathsig", "TERM", "tail", "-n", "5000", "-f", "--pid=" + Quickshell.processId, watch_process.log_path]
+        command: ["setpriv", "--pdeathsig", "TERM", "tail", "-n", "5000", "-f", watch_process.log_path]
 
         stdout: SplitParser {
             onRead: line => {
