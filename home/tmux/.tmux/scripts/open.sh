@@ -31,7 +31,7 @@ launch() {
   read -r -a geo <<<"$geometry"
   ((want_cwd)) && cwd=(-c "$(tmux display-message -p -t "$origin" '#{pane_current_path}')")
   if [[ $mode == pane ]]; then
-    tmux split-window -h -P -F '#{pane_id}' -t "$origin" "${cwd[@]}" -- ~/.tmux/scripts/tool.sh "$@"
+    tmux split-window -hf -P -F '#{pane_id}' -t "$origin" "${cwd[@]}" -- ~/.tmux/scripts/tool.sh "$@"
   else
     tmux new-pane -P -F '#{pane_id}' -t "$origin" "${cwd[@]}" -X "${geo[0]}%" -Y "${geo[1]}%" -x "${geo[2]}%" -y "${geo[3]}%" \
       -T "$title" -- ~/.tmux/scripts/tool.sh "$@"
