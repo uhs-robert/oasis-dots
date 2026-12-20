@@ -31,10 +31,10 @@ launch() {
   read -r -a geo <<<"$geometry"
   ((want_cwd)) && cwd=(-c "$(tmux display-message -p -t "$origin" '#{pane_current_path}')")
   if [[ $mode == pane ]]; then
-    tmux split-window -hf -P -F '#{pane_id}' -t "$origin" "${cwd[@]}" -- ~/.tmux/scripts/tool.sh "$@"
+    tmux split-window -hf -P -F '#{pane_id}' -t "$origin" "${cwd[@]}" -- ~/.tmux/scripts/tool.sh --name "$title" "$@"
   else
     tmux new-pane -P -F '#{pane_id}' -t "$origin" "${cwd[@]}" -X "${geo[0]}%" -Y "${geo[1]}%" -x "${geo[2]}%" -y "${geo[3]}%" \
-      -T "$title" -- ~/.tmux/scripts/tool.sh "$@"
+      -T "$title" -- ~/.tmux/scripts/tool.sh --name "$title" "$@"
   fi
 }
 
@@ -54,7 +54,7 @@ if ((once)); then
   lock=${XDG_RUNTIME_DIR:-/tmp}/tmux-open-$(id -u)-$(printf '%s' "${TMUX%%,*}" | cksum | cut -d' ' -f1)-$title.lock
   exec 9>"$lock"
   flock 9
-  # The pane runs the tool under tool.sh, so its command reads bash; the @tool pane option tags it instead.
+  # The @tool pane option tags the pane with the title, whatever name the running tool gives itself.
   existing=$(tmux list-panes -a -F '#{pane_id} #{@tool}' | awk -v t="$title" '$2 == t { print $1; exit }')
   if [[ -n $existing ]]; then
     tmux switch-client ${client:+-c "$client"} -t "$existing"
