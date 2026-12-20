@@ -236,11 +236,18 @@ just() {
 
 alias j='just'
 
-# The justfile and folder go in the environment, not as flags, so the chooser's preview (`just --show`, run by fzf) reads
-# the global justfile too instead of looking for one in $HOME.
+# The justfile and folder are flags, not JUST_JUSTFILE and JUST_WORKING_DIRECTORY: a recipe inherits those and a `just`
+# it starts in a project would read this justfile. The chooser's preview runs `just --show` in $HOME, where it finds no
+# justfile, so for that one call the preview in JUST_CHOOSER (.zshenv) gets the same two flags.
 jg() {
-  (( $# == 0 )) && [[ -t 0 && -t 1 ]] && set -- --choose
-  JUST_JUSTFILE="$HOME/.config/just/justfile" JUST_WORKING_DIRECTORY="$HOME" just "$@"
+  local global="$HOME/.config/just/justfile"
+  local -a flags=(--justfile "$global" --working-directory "$HOME")
+  if (( $# == 0 )) && [[ -t 0 && -t 1 ]]; then
+    local preview_flags="--justfile \"$global\" --working-directory \"$HOME\""
+    JUST_CHOOSER=${JUST_CHOOSER/just --unstable/just $preview_flags --unstable} just "${flags[@]}" --choose
+  else
+    just "${flags[@]}" "$@"
+  fi
 }
 
 _jg() {
