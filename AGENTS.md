@@ -33,24 +33,24 @@ Before editing an area, read its README's code map: the `## Code` section of a f
 ## Commands
 
 ```bash
-just                  # list recipes
-just check            # full validation (run before committing)
+just                    # list recipes
+just check              # full validation (run before committing)
 lib/check.sh --changed origin/main   # only the steps the changed files can affect; every run reruns its steps
 lib/check.sh --only voxcmd-click,voxcmd-rust   # just those steps
-just lint             # the shellcheck and shfmt steps of just check, over every script in SHELL_GROUPS; fails if either tool is missing
-just shaders          # rebuild every Quickshell .frag.qsb from its .frag (qsb); the shaders check step fails on a stale one
-just stow <pkg>       # symlink one package into ~
-just restow <pkg>     # fix stale/broken links
+just lint               # the shellcheck and shfmt steps of just check, over every script in SHELL_GROUPS; fails if either tool is missing
+just shaders            # rebuild every Quickshell .frag.qsb from its .frag (qsb); the shaders check step fails on a stale one
+just stow <pkg>         # symlink one package into ~
+just restow <pkg>       # fix stale/broken links
 just unstow <pkg>
-just stow-core        # packages under [CORE] in packages/stow.ini
-just stow-optional    # packages under [OPTIONAL]
-just system-diff      # list the files system-apply would copy (no sudo)
-just --yes system-apply     # copy the files of system/ that differ into / (sudo) and reload udev, systemd and keyd; the `apply` column of lib/common/system-files.sh says which, and it prints what it skips and the command that installs it
-just sync-root-yazi   # regenerate root's Yazi keymap
-just repos [--dev]    # set up repos/ without a full install
-just update-repos     # pull non-linked clones in repos/
-./install.sh -m       # minimal install, skips AUR/rust/system files/services
-./install.sh --server # headless install, no desktop packages/configs/services
+just stow-core          # packages under [CORE] in packages/stow.ini
+just stow-optional      # packages under [OPTIONAL]
+just system-diff        # list the files system-apply would copy (no sudo)
+just --yes system-apply # copy the files of system/ that differ into / (sudo) and reload udev, systemd and keyd; the `apply` column of lib/common/system-files.sh says which, and it prints what it skips and the command that installs it
+just sync-root-yazi     # regenerate root's Yazi keymap
+just repos [--dev]      # set up repos/ without a full install
+just update-repos       # pull non-linked clones in repos/
+./install.sh -m         # minimal install, skips AUR/rust/system files/services
+./install.sh --server   # headless install, no desktop packages/configs/services
 ```
 
 A new check step, or a path that should reach one, goes in the tables of `lib/check/scopes.py`; keep step docs in `lib/check/README.md`, not in `lib/check.sh` (an edit to the shim reruns every step).
