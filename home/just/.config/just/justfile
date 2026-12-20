@@ -83,7 +83,7 @@ failed:
 
 # Dot file management
 
-# Symlink one package of the current directory into ~ with plain stow (the dotfiles repo has its own stow recipe)
+# Symlink one package of the home folder into ~ with plain stow (the dotfiles repo has its own stow recipe)
 stow name:
     stow -t ~ {{name}}
 

@@ -277,7 +277,6 @@ cat >"$stubs/just" <<STUB
 : "\${SHIP_LOG:=$e2e/log}" "\${SHIP_LOCK:=$e2e/main/.git/ship-batch.lock}"
 echo "just \$* $lock_state" >>"\$SHIP_LOG"
 [[ ! -e /proc/\$\$/fd/9 ]] || echo "just fd9 leaked" >>"\$SHIP_LOG"
-[[ \$1 != --yes ]] || shift
 if [[ \$1 == migrate-quickshell-state ]]; then
   grep -q qs "\$STUB_QS_PROCS" 2>/dev/null && bar=up || bar=down
   echo "migrate bar \$bar" >>"\$SHIP_LOG"
@@ -542,7 +541,7 @@ esac
 STUB
 chmod +x "$fake_home/.config/hypr/scripts/restart-bar.sh"
 printf 'live\n' >"$STUB_LIVE_SIGS"
-migrate_step='just --yes migrate-quickshell-state held'
+migrate_step='just migrate-quickshell-state held'
 migrate_ship() {
   e2e_setup
   local f
@@ -929,7 +928,7 @@ pm_table() { # appended to the table of the test repository
 e2e_setup
 pm_commit system/etc/keyd/default.conf system/etc/makepkg.conf.d/oasis.conf system/etc/greetd/config.toml
 pm
-check "copy and refresh rows share one system-apply line" "[[ \$? == 0 ]] && hint 'system/etc/greetd/config.toml system/etc/keyd/default.conf system/etc/makepkg.conf.d/oasis.conf changed; deploy with: just system-apply' && [[ \$(hint_lines) == 1 ]] || { cat '$e2e/out'; false; }"
+check "copy and refresh rows share one system-apply line" "[[ \$? == 0 ]] && hint 'system/etc/greetd/config.toml system/etc/keyd/default.conf system/etc/makepkg.conf.d/oasis.conf changed; deploy with: just --yes system-apply' && [[ \$(hint_lines) == 1 ]] || { cat '$e2e/out'; false; }"
 check "nothing is deployed and sudo is not used" "! grep -qs 'system-apply\|greeter-sync\|^sudo' '$SHIP_LOG' && [[ \$(pm_applied) == \$(pm_head) ]]"
 pm_commit system/etc/ssh/sshd_config.d/10-tailnet-only.conf
 pm
@@ -946,7 +945,7 @@ check "install=none row: nothing to deploy" "[[ \$? == 0 ]] && hint 'system/etc/
 pm_table "SYSTEM_FILES+=('etc/hint-greeter 644 greeter skip keep -' 'etc/hint-system 644 system skip keep -' 'etc/hint-pacman 644 pacman skip keep -' 'etc/hint-none 644 none copy keep -')"
 pm_commit system/etc/hint-greeter system/etc/hint-system system/etc/hint-pacman system/etc/hint-none
 pm
-check "the other word pairs have a command too" "[[ \$? == 0 ]] && hint 'system/etc/hint-greeter changed; deploy with: just greeter-sync --install' && hint 'system/etc/hint-pacman system/etc/hint-system changed; deploy with: ./install.sh' && hint 'system/etc/hint-none changed; deploy with: just system-apply'"
+check "the other word pairs have a command too" "[[ \$? == 0 ]] && hint 'system/etc/hint-greeter changed; deploy with: just greeter-sync --install' && hint 'system/etc/hint-pacman system/etc/hint-system changed; deploy with: ./install.sh' && hint 'system/etc/hint-none changed; deploy with: just --yes system-apply'"
 
 e2e_setup
 pm_commit system/etc/greetd/quickshell/Greeter.qml system/etc/greetd/hyprland.lua system/usr/local/bin/qs-greeter
@@ -957,7 +956,7 @@ POST_MERGE_GREETER_DIR="$e2e/no-greeter" pm
 check "a machine without the greeter skips it and still records the run" "[[ \$? == 0 ]] && grep -q 'greeter is not installed here; skipped' '$e2e/out' && ! grep -q 'greeter-sync' '$e2e/out' && [[ \$(pm_applied) == \$(pm_head) ]]"
 pm_commit system/etc/vtrgb-oasis 'system/etc/with space' home/other/file
 pm
-check "a path without a row is named whole, spaces included" "[[ \$? == 0 ]] && hint 'system/etc/with space changed, but it has no row in lib/common/system-files.sh, so no command deploys it' && hint 'system/etc/vtrgb-oasis changed; deploy with: just system-apply' && [[ \$(hint_lines) == 2 ]]"
+check "a path without a row is named whole, spaces included" "[[ \$? == 0 ]] && hint 'system/etc/with space changed, but it has no row in lib/common/system-files.sh, so no command deploys it' && hint 'system/etc/vtrgb-oasis changed; deploy with: just --yes system-apply' && [[ \$(hint_lines) == 2 ]]"
 g -C "$e2e/main" rm -q 'system/etc/with space' system/etc/greetd/hyprland.lua
 g -C "$e2e/main" mv system/etc/vtrgb-oasis system/etc/moved-é
 g -C "$e2e/main" commit -q -m removed

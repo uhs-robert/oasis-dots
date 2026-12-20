@@ -376,9 +376,9 @@ just desertfox-host   # install or update the DesertFox native hosts
 just ssh-server       # opt in to an SSH server reachable only over Tailscale
 ```
 
-In zsh, a bare `just` (or `j`, or `jg` for the global justfile) typed at a terminal opens an fzf chooser of the recipes; Esc leaves quietly. With any argument, or with stdin or stdout piped, it is plain `just`. `JUST_CHOOSER` (set in `home/zsh/.zshenv`) makes the chooser single-select, so one Enter runs one recipe.
+In zsh, a bare `just` (or `j`, or `jg` for the global justfile) typed at a terminal opens an fzf chooser of the recipes; q or Ctrl-C leaves quietly (Esc switches fzf's vim mode). With any argument, or with stdin or stdout piped, it is plain `just`. `JUST_CHOOSER` (set in `home/zsh/.zshenv`) makes the chooser single-select, so one Enter runs one recipe.
 
-Recipes that deploy, delete or change the system carry `[confirm]` and ask first (`install`, `uninstall`, `system-apply`, `unstow-all`, `greeter-keyring`, `retire-firefox-extension`, `migrate-quickshell-state`). Without a terminal they fail unless you pass `--yes`, as `just --yes migrate-quickshell-state` does in `lib/update/post-merge.sh`.
+Recipes that deploy, delete or change the system carry `[confirm]` and ask first (`system-apply`, `unstow-all`, `greeter-keyring`, `retire-firefox-extension`). Without a terminal they fail unless you pass `--yes`, e.g. `just --yes system-apply`.
 
 ## 🦊 Firefox autoconfig
 

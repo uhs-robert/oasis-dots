@@ -102,7 +102,7 @@ system_deploy_hints() {
       continue
     fi
     case $apply:$installer in
-    copy:* | refresh:*) command='just system-apply' ;;
+    copy:* | refresh:*) command='just --yes system-apply' ;;
     # No recipe deploys only these.
     *:root) command="sudo install -Dm$mode system/$file /$file" ;;
     *:none)
@@ -171,10 +171,10 @@ fi
 migrate_paths='^(lib/install/(migrate|load)\.sh|install\.sh|justfile)$'
 run_migrations=false
 grep -Eq "$migrate_paths" <<<"$changed" && run_migrations=true
-migrate_failure='migrating failed; fix it and rerun: just post-merge (or just migrate-quickshell-state, which asks first)'
+migrate_failure='migrating failed; fix it and rerun: just post-merge (or just migrate-quickshell-state)'
 migrate() {
   $run_migrations || return 0
-  (cd "$repo" && just --yes migrate-quickshell-state) 9>&- || return 1
+  (cd "$repo" && just migrate-quickshell-state) 9>&- || return 1
   echo "post-merge: ran the install migrations ($1)"
 }
 migrate "before the bar restart" || die "$migrate_failure"

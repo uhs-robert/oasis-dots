@@ -236,11 +236,11 @@ just() {
 
 alias j='just'
 
+# The justfile and folder go in the environment, not as flags, so the chooser's preview (`just --show`, run by fzf) reads
+# the global justfile too instead of looking for one in $HOME.
 jg() {
   (( $# == 0 )) && [[ -t 0 && -t 1 ]] && set -- --choose
-  just --justfile "$HOME/.config/just/justfile" \
-       --working-directory "$HOME" \
-       "$@"
+  JUST_JUSTFILE="$HOME/.config/just/justfile" JUST_WORKING_DIRECTORY="$HOME" just "$@"
 }
 
 _jg() {
