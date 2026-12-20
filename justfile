@@ -70,7 +70,6 @@ migrate-systemd *ARGS:
     migrate_systemd {{ARGS}}
 
 # Run every Quickshell migration (what install.sh and _stow run): link the lock assets, copy Quickshell's input.json to typing.json (kept, never overwritten), move weather.local.json from the checkout into the state dir (old copy deleted once the copy is verified), and move its per-checkout notifications/Claude usage state (by-shell) into the shared state dir; newest wins, so run it before and again after the bar restart (by-shell is deleted only by a run with no bar up: stop the bar, run, start it); MIGRATE_DRY_RUN=1 only reports
-[confirm("Migrate the Quickshell state and delete the old by-shell copy?")]
 migrate-quickshell-state:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -90,12 +89,10 @@ _seed *pkgs:
     seed_generated_defaults {{pkgs}}
 
 # Run full dotfiles install (packages, stow, services); pass flags like --minimal
-[confirm("Run the full dotfiles install (packages, stow, services)?")]
 install *ARGS:
     ./install.sh {{ARGS}}
 
 # Run uninstall script; pass through any flags
-[confirm("Run the uninstall script?")]
 uninstall *ARGS:
     ./uninstall.sh {{ARGS}}
 

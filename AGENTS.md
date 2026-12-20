@@ -45,7 +45,7 @@ just unstow <pkg>
 just stow-core        # packages under [CORE] in packages/stow.ini
 just stow-optional    # packages under [OPTIONAL]
 just system-diff      # list the files system-apply would copy (no sudo)
-just system-apply     # copy the files of system/ that differ into / (sudo) and reload udev, systemd and keyd; the `apply` column of lib/common/system-files.sh says which, and it prints what it skips and the command that installs it
+just --yes system-apply     # copy the files of system/ that differ into / (sudo) and reload udev, systemd and keyd; the `apply` column of lib/common/system-files.sh says which, and it prints what it skips and the command that installs it
 just sync-root-yazi   # regenerate root's Yazi keymap
 just repos [--dev]    # set up repos/ without a full install
 just update-repos     # pull non-linked clones in repos/
