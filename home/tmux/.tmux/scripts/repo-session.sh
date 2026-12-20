@@ -138,7 +138,8 @@ popup() {
 }
 
 # Runs inside the pane the Open menu made: picks a repo, then starts the command in it. The first row is the
-# pane's own folder (a worktree included). Esc starts nothing and exits 0, so the pane closes without a message.
+# pane's own folder (a worktree included). The explicit esc bind overrides the owner's fzf options, which turn Esc
+# into a mode switch. Esc starts nothing and exits 0, so the pane closes without a message.
 run_in_repo() {
   local pick d
   declare -F load_fzf_env >/dev/null && load_fzf_env
@@ -146,6 +147,7 @@ run_in_repo() {
     printf '%s\t  . %s (this folder)\t%s\n' "$PWD" "${PWD##*/}" "$(repo_session_name "$PWD")"
     list_rows
   } | fzf --delimiter="$tab" --with-nth=2 --no-sort --height=100% --prompt='repo > ' \
+    --bind=esc:abort \
     --preview "'$self' preview {}" --preview-window=right:60%:border-left) || exit 0
   [[ -n $pick ]] || exit 0
   cd -- "$(row_path "$pick")" || exit 1
