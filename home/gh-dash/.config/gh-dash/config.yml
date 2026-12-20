@@ -1,6 +1,6 @@
 # gh-dash/.config/gh-dash/config.yml
 # gh-dash is a gh extension: pick it in the installer's dev-tools list, or run `gh extension install dlvhdr/gh-dash`.
-# Open it with `gh dash`, or prefix t p in tmux.
+# Open it with `gh dash`, or prefix o p in tmux.
 prSections:
     - title: My Pull Requests
       filters: is:open author:@me

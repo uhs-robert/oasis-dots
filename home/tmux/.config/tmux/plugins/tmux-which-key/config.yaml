@@ -11,17 +11,18 @@ title:
 position:
   x: R
   y: P
-custom_variables:
-  - name: log_info
-    value: '#[fg=#{@thm_primary},italics] [info]#[default]#[italics]'
+custom_variables: []
 macros:
-  - name: reload-config
+  - name: open-float
     commands:
-      - display "#{log_info} Loading config... "
-      - source-file $HOME/.tmux.conf
-      - display -p "\n\n... Press ENTER to continue"
+      - set-option -g @open_mode float
+      - source-file $HOME/.tmux/menus/open.conf
+  - name: open-pane
+    commands:
+      - set-option -g @open_mode pane
+      - source-file $HOME/.tmux/menus/open.conf
 items:
-  - name: Run
+  - name: Command prompt
     key: space
     command: command-prompt
   - name: Last window
@@ -54,9 +55,18 @@ items:
   - name: +Buffer
     key: b
     command: source-file $HOME/.tmux/menus/buffer.conf
-  - name: +Tools
+  - name: +Open (float)
+    key: o
+    macro: open-float
+  - name: +Open (pane)
+    key: O
+    macro: open-pane
+  - name: +Run
+    key: r
+    command: source-file $HOME/.tmux/menus/run.conf
+  - name: +Tmux
     key: t
-    command: source-file $HOME/.tmux/menus/tools.conf
+    command: source-file $HOME/.tmux/menus/tmux.conf
   - name: Copy mode
     key: c
     command: copy-mode
@@ -102,9 +112,6 @@ items:
       - name: Clean
         key: c
         command: run-shell $TMUX_PLUGIN_MANAGER_PATH/tpm/bindings/clean_plugins
-  - name: Reload config
-    key: r
-    macro: reload-config
   - separator: true
   - name: Time
     key: T

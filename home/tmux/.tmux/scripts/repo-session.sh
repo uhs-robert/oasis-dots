@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Repo picker for the tmux session and window menus (C-a s g, C-a w g).
+# Repo picker for the tmux session and window menus (C-a s g, C-a w g) and for Claude in the Open menu.
 # Usage: repo-session.sh open <session|window> <client> <session_id> | popup <mode> <client> <session_id>
-#        | preview <row>
+#        | run <command> [args...] | preview <row>
 # A row has three tab-separated fields: the repo folder, its label and its session name. The label
 # starts with "*" when a session for the repo already exists.
 set -u
@@ -137,6 +137,21 @@ popup() {
   fi
 }
 
+# Runs inside the pane the Open menu made: picks a repo, then starts the command in it. The first row is the
+# pane's own folder (a worktree included). Esc starts nothing and exits 0, so the pane closes without a message.
+run_in_repo() {
+  local pick d
+  declare -F load_fzf_env >/dev/null && load_fzf_env
+  pick=$({
+    printf '%s\t  . %s (this folder)\t%s\n' "$PWD" "${PWD##*/}" "$(repo_session_name "$PWD")"
+    list_rows
+  } | fzf --delimiter="$tab" --with-nth=2 --no-sort --height=100% --prompt='repo > ' \
+    --preview "'$self' preview {}" --preview-window=right:60%:border-left) || exit 0
+  [[ -n $pick ]] || exit 0
+  cd -- "$(row_path "$pick")" || exit 1
+  exec "$@"
+}
+
 # display-popup does not expand formats in its command, so the menus pass the ids through run-shell,
 # which does.
 open_popup() {
@@ -146,9 +161,14 @@ open_popup() {
 case ${1:-} in
 open) open_popup "$2" "$3" "$4" ;;
 popup) popup "$2" "$3" "$4" ;;
+run)
+  shift
+  (($#)) || exit 2
+  run_in_repo "$@"
+  ;;
 preview) preview_row "$2" ;;
 *)
-  echo "usage: $0 open|popup <session|window> <client> <session_id> | preview <row>" >&2
+  echo "usage: $0 open|popup <session|window> <client> <session_id> | run <command...> | preview <row>" >&2
   exit 2
   ;;
 esac
