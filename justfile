@@ -12,6 +12,7 @@ system-diff:
     diff_system_files
 
 # Copy the changed files of system/ into /, e.g. /etc, /usr/local/bin, then reload udev, systemd and keyd (needs sudo)
+[confirm("Copy system/ files into / with sudo and reload udev, systemd and keyd?")]
 system-apply:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -37,6 +38,7 @@ restow name:
 stow-all: stow-core stow-optional
 
 # Remove symlinks for every package in home/
+[confirm("Remove the symlinks of every package in home/ from ~?")]
 unstow-all:
     @just _stow D $(ls home)
 
@@ -68,6 +70,7 @@ migrate-systemd *ARGS:
     migrate_systemd {{ARGS}}
 
 # Run every Quickshell migration (what install.sh and _stow run): link the lock assets, copy Quickshell's input.json to typing.json (kept, never overwritten), move weather.local.json from the checkout into the state dir (old copy deleted once the copy is verified), and move its per-checkout notifications/Claude usage state (by-shell) into the shared state dir; newest wins, so run it before and again after the bar restart (by-shell is deleted only by a run with no bar up: stop the bar, run, start it); MIGRATE_DRY_RUN=1 only reports
+[confirm("Migrate the Quickshell state and delete the old by-shell copy?")]
 migrate-quickshell-state:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -87,10 +90,12 @@ _seed *pkgs:
     seed_generated_defaults {{pkgs}}
 
 # Run full dotfiles install (packages, stow, services); pass flags like --minimal
+[confirm("Run the full dotfiles install (packages, stow, services)?")]
 install *ARGS:
     ./install.sh {{ARGS}}
 
 # Run uninstall script; pass through any flags
+[confirm("Run the uninstall script?")]
 uninstall *ARGS:
     ./uninstall.sh {{ARGS}}
 
@@ -156,6 +161,7 @@ voxcmd-wake-sample minutes="60":
     home/voxcmd/tests/wake-sample.sh {{minutes}}
 
 # Let the greetd login unlock the GNOME keyring (needs sudo); greeter-sync --install and the installer also run it
+[confirm("Edit /etc/pam.d/greetd with sudo so the login unlocks the keyring?")]
 greeter-keyring:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -164,6 +170,7 @@ greeter-keyring:
     enable_greetd_keyring_unlock
 
 # Remove the retired voxcmd Firefox extension: its host manifest, installed xpi and policy entry (needs sudo)
+[confirm("Delete the voxcmd Firefox extension files, including system files with sudo?")]
 retire-firefox-extension:
     #!/usr/bin/env bash
     set -euo pipefail

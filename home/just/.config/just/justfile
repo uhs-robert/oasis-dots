@@ -2,82 +2,106 @@
 
 global := env_var("HOME") / ".config/just/justfile"
 
+# List these global recipes
 default:
     @just --justfile {{global}} --working-directory ~ --list
 
 
 # Shortcuts
 
+# Edit this justfile in nvim
 config:
     nvim ~/.config/just/justfile
 
+# Browse the nvim config in yazi
 nvim:
     cd ~/.config/nvim && yazi .
 
+# Browse the yazi config in yazi
 yazi:
     cd ~/.config/yazi && yazi .
 
+# Browse the Hyprland config in yazi
 hypr:
     cd ~/.config/hypr && yazi .
 
+# Browse ~/.ssh in yazi
 ssh:
     cd ~/.ssh && yazi .
 
 # System
 
+# Update the system, packages and tools with topgrade
 update:
     topgrade
 
+# Check the Arch news for items to read before updating
 arch-news:
     arch_news_check
 
+# List orphaned packages (installed as dependencies, no longer needed)
 orphans:
     paru -Qtdq
 
+# Remove every orphaned package and its config files, recursively (sudo)
+[confirm("Remove all orphaned packages with their config files?")]
 orphans-remove:
     paru -Qtdq | paru -Rns -
 
+# Delete cached package files of packages that are no longer installed (sudo pacman -Sc)
+[confirm("Delete cached package files of uninstalled packages?")]
 clean:
     sudo pacman -Sc
 
 # Hyprland
 
+# Reload the Hyprland config
 reload:
     hyprctl reload
 
 # Diagnostics
 
+# Show the network addresses per interface
 ip:
     ip -brief addr
 
+# Show the listening TCP and UDP ports and their processes
 ports:
     ss -tulpn
 
+# Show disk usage of the home directory with dust
 disk:
     dust ~
 
+# Show errors from the journal since this boot
 journal:
     journalctl -p 3 -xb
 
+# List failed systemd units
 failed:
     systemctl --failed
 
 # Dot file management
 
+# Symlink one package of the current directory into ~ with plain stow (the dotfiles repo has its own stow recipe)
 stow name:
     stow -t ~ {{name}}
 
+# Remove one package's symlinks from ~ with plain stow
 unstow name:
     stow -D -t ~ {{name}}
 
+# Browse the dotfiles home/ packages in yazi
 dots:
     cd ~/dotfiles/home/ && yazi .
 
+# Edit ~/.zshrc in nvim
 zsh:
     cd ~ && nvim ./.zshrc
 
 # Search
 
+# Search the repos for TODO, FIXME and HACK, pick one and open it in nvim
 todo:
     @result="$(rg --line-number --column --no-heading 'TODO|FIXME|HACK' "${GITHUB_DIR:-$HOME/Development}" | \
       fzf --delimiter ':' \
@@ -88,6 +112,7 @@ todo:
     line="$(echo "$result" | cut -d: -f2)"; \
     nvim "+$line" "$file"
 
+# Pick a repo under the development folder and open it in yazi
 repos:
     @dir="$(fd -H '^\.git$' "${GITHUB_DIR:-$HOME/Development}" -t d | sed 's|/.git$||' | fzf)"; \
     [ -z "$dir" ] && exit 0; \
@@ -95,5 +120,7 @@ repos:
 
 # Backups
 
+# Sync ~/Documents to the rclone remote, deleting remote files that are gone locally
+[confirm("Sync ~/Documents to the remote, deleting files there that are gone here?")]
 backup-docs:
     rclone sync ~/Documents remote:Documents

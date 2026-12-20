@@ -223,9 +223,21 @@ alias lt='ls --tree'
 alias tdf='tdf -w 1E2A38 -b F5F5DC'
 
 # Just
+# A bare `just` at a terminal opens the recipe chooser. Anything else (an argument, a pipe, a script, an agent)
+# gets plain just, so a caller that expects the justfile's own default recipe still gets it. The function keeps the
+# name `just`, so its completion and the j alias both reach it.
+just() {
+  if (( $# == 0 )) && [[ -t 0 && -t 1 ]]; then
+    command just --choose
+  else
+    command just "$@"
+  fi
+}
+
 alias j='just'
 
 jg() {
+  (( $# == 0 )) && [[ -t 0 && -t 1 ]] && set -- --choose
   just --justfile "$HOME/.config/just/justfile" \
        --working-directory "$HOME" \
        "$@"

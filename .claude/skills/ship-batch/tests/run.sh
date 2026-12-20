@@ -277,6 +277,7 @@ cat >"$stubs/just" <<STUB
 : "\${SHIP_LOG:=$e2e/log}" "\${SHIP_LOCK:=$e2e/main/.git/ship-batch.lock}"
 echo "just \$* $lock_state" >>"\$SHIP_LOG"
 [[ ! -e /proc/\$\$/fd/9 ]] || echo "just fd9 leaked" >>"\$SHIP_LOG"
+[[ \$1 != --yes ]] || shift
 if [[ \$1 == migrate-quickshell-state ]]; then
   grep -q qs "\$STUB_QS_PROCS" 2>/dev/null && bar=up || bar=down
   echo "migrate bar \$bar" >>"\$SHIP_LOG"
@@ -541,7 +542,7 @@ esac
 STUB
 chmod +x "$fake_home/.config/hypr/scripts/restart-bar.sh"
 printf 'live\n' >"$STUB_LIVE_SIGS"
-migrate_step='just migrate-quickshell-state held'
+migrate_step='just --yes migrate-quickshell-state held'
 migrate_ship() {
   e2e_setup
   local f

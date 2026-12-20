@@ -365,7 +365,7 @@ Claude sessions plan and ship work through plan docs, which the `plans` command 
 Common tasks are wrapped in a `justfile` (run with [`just`](https://github.com/casey/just)). With `just`, you can just run:
 
 ```bash
-just                  # list recipes
+just                  # at a terminal in zsh: pick a recipe (see below); in a script or pipe: list recipes
 just stow <package>   # symlink one package
 just unstow <package> # remove one package's symlinks
 just install          # run install.sh
@@ -375,6 +375,10 @@ just update-repos     # pull the external repos cloned into repos/
 just desertfox-host   # install or update the DesertFox native hosts
 just ssh-server       # opt in to an SSH server reachable only over Tailscale
 ```
+
+In zsh, a bare `just` (or `j`, or `jg` for the global justfile) typed at a terminal opens an fzf chooser of the recipes; Esc leaves quietly. With any argument, or with stdin or stdout piped, it is plain `just`. `JUST_CHOOSER` (set in `home/zsh/.zshenv`) makes the chooser single-select, so one Enter runs one recipe.
+
+Recipes that deploy, delete or change the system carry `[confirm]` and ask first (`install`, `uninstall`, `system-apply`, `unstow-all`, `greeter-keyring`, `retire-firefox-extension`, `migrate-quickshell-state`). Without a terminal they fail unless you pass `--yes`, as `just --yes migrate-quickshell-state` does in `lib/update/post-merge.sh`.
 
 ## 🦊 Firefox autoconfig
 
