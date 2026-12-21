@@ -27,7 +27,7 @@ Item {
     readonly property bool ink_body: Style.bar_icon_set === "reticle"
     readonly property color body_color: root.ink_body && root.vector && root.vector.accent ? Style.bar_fg : root.tint
     readonly property color lit_color: root.ink_body ? root.tint : root.highlight
-    // Reticle's unlit blocks and its off-state slash.
+    // Reticle's unlit blocks.
     readonly property color dim_color: Qt.alpha(Style.bar_fg, 0.3)
 
     readonly property var rows: IconSets.sprite(Style.bar_icon_set, root.name, root.variant, root.fallback_variant)
@@ -142,6 +142,15 @@ Item {
             fillRule: ShapePath.WindingFill
             scale: Qt.size(root.unit, root.unit)
             PathSvg { path: root.vector && root.vector.alert ? root.vector.alert : "" }
+        }
+
+        // Apart from `alert`: theme_label is not red in every palette, and an off slash always is.
+        ShapePath {
+            fillColor: Theme.red
+            strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            scale: Qt.size(root.unit, root.unit)
+            PathSvg { path: root.vector && root.vector.slash ? root.vector.slash : "" }
         }
     }
 }

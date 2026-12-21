@@ -15,7 +15,7 @@ Item {
     // Pango rise in 1/1024pt, for a bobbing glyph (keeptabs' running/done icons).
     property real glyph_rise: 0
     property real glyph_opacity: 1
-    // A thin diagonal slash over the icon in `tint`, for an icon whose feature is switched off. Sized from the icon, so it holds in every skin and on a side bar.
+    // A thin red diagonal slash over the icon, for a switched-off feature whose icon has no drawn off state. Sized from the icon, so it holds in every skin and on a side bar.
     property bool slashed: false
     // The background behind the icon: a wider line of it under the slash cuts the slash out of the icon. Transparent draws no gap.
     property color gap_color: "transparent"
@@ -68,8 +68,8 @@ Item {
         height: Math.max(1, Math.round(glyph_icon.height / 9))
         x: glyph_icon.x + (glyph_icon.width - width) / 2
         y: glyph_icon.y + (glyph_icon.height - height) / 2
-        rotation: -Math.atan2(glyph_icon.height, glyph_icon.width) * 180 / Math.PI
-        color: root.tint
+        rotation: Math.atan2(glyph_icon.height, glyph_icon.width) * 180 / Math.PI
+        color: Theme.red
         antialiasing: true
     }
 
