@@ -66,15 +66,17 @@ BarModule {
         }
 
         BadgedGlyph {
+            id: off_badge
             Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
             vertical: root.vertical
             cross: root.cross
             visible: root.off
             icon_name: "updates"
-            icon_variant: "official"
+            icon_variant: "off"
             glyph: "󰮯"
             tint: Theme.fg_dim
-            slashed: true
+            // Only the Nerd Font glyph needs a slash: each icon set draws its own off state.
+            slashed: !off_badge.glyph_item.drawn
             gap_color: root.gap_fill
         }
 

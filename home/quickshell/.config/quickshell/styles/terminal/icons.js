@@ -48,7 +48,8 @@ var icons = {
     },
     "updates": {
         "official": {"text": "📦"},
-        "aur": {"text": "🛠️"}
+        "aur": {"text": "🛠️"},
+        "off": {"text": "📪"}
     },
     "media": {
         "normal": {"text": "🎵"}
