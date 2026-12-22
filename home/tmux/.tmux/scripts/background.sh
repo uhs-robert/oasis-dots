@@ -25,10 +25,10 @@ project_name() {
   printf '%s\n' "${root##*/}"
 }
 
-# The session starts in $HOME, never in the job's folder: repo-session.sh takes a session started in a repo for that
+# Prints the id of the window it made. The session starts in $HOME, never in the job's folder: repo-session.sh takes a session started in a repo for that
 # repo's own session. The status bar is off because the session is only ever seen inside the list popup.
 create_session() {
-  tmux new-session -d -s "$session" -c "$HOME" "$@" && tmux set-option -t "=$session:" status off
+  tmux new-session -d -P -F '#{window_id}' -s "$session" -c "$HOME" "$@" && tmux set-option -t "=$session:" status off
 }
 
 session_exists() { tmux has-session -t "=$session" 2>/dev/null; }
@@ -40,7 +40,7 @@ start_job() {
   if session_exists; then
     tmux new-window -d -t "=$session:" -n "$name" -- "${command[@]}"
   else
-    create_session -n "$name" -- "${command[@]}"
+    create_session -n "$name" -- "${command[@]}" >/dev/null
   fi
 }
 
@@ -72,8 +72,7 @@ send() {
   # Taking a session's only pane would close the session, so a fresh shell takes its place.
   ((panes == 1 && windows == 1)) && tmux new-window -d -t "=$from:" -c "$dir"
   if ! session_exists; then
-    create_session
-    placeholder=$(tmux display-message -p -t "=$session:" '#{window_id}')
+    placeholder=$(create_session)
   fi
   name="$(project_name "$dir"): $tool"
   if tmux break-pane -d -s "$pane" -t "=$session:" -n "$name"; then
@@ -96,8 +95,7 @@ push() {
   # Taking a session's only window would close the session, so a fresh shell takes its place.
   ((windows == 1)) && tmux new-window -d -t "=$from:" -c "$dir"
   if ! session_exists; then
-    create_session
-    placeholder=$(tmux display-message -p -t "=$session:" '#{window_id}')
+    placeholder=$(create_session)
   fi
   # A name the owner chose stays. An automatic one says only the program, which is no help in the job list.
   ((auto_named)) && tmux rename-window -t "$window" "$(project_name "$dir"): $tool"
@@ -110,9 +108,13 @@ push() {
   return 0
 }
 
+# A pane keeps its id when it moves, so a stale row in the list can name a pane that is back in a normal session.
+is_job() { [[ $(tmux display-message -p -t "$1" '#{session_name}' 2>/dev/null) == "$session" ]]; }
+
 # Moves the job's window into the session the list was opened from and selects it there.
 foreground() {
   local pane=$1 client=$2 window target
+  is_job "$pane" || return 0
   window=$(tmux display-message -p -t "$pane" '#{window_id}')
   target=$(tmux display-message -p -c "$client" '#{client_session}')
   if [[ $target == "$session" ]]; then
@@ -138,13 +140,14 @@ list() {
 }
 
 # The keys are plain letters, so the query line is off and the owner's fzf modes are not loaded.
+# --track with the pane id keeps the cursor on its job when a reload drops a row above it, so x cannot hit a neighbour.
 # zero closes the popup once the last job is gone.
 # The list reloads each second so a job that fails while it is open shows as failed.
 browse() {
   local client=$1
   popup_tty=$(tty)
   export popup_tty
-  rows | FZF_DEFAULT_OPTS='' fzf --no-input --layout=reverse --delimiter="$tab" --with-nth=2.. --tabstop=14 \
+  rows | FZF_DEFAULT_OPTS='' fzf --no-input --layout=reverse --delimiter="$tab" --with-nth=2.. --track --id-nth=1 --tabstop=14 \
     --header='enter view (prefix d returns here)   f foreground   r restart   x stop   q close' \
     --preview "tmux capture-pane -p -e -S -200 -t {1}" --preview-window='down,75%,follow,border-top' \
     --bind='j:down,k:up,g:first,G:last,q:abort,esc:abort,h:abort' \
@@ -180,6 +183,7 @@ interrupt() {
 
 restart() {
   local pane=$1 option
+  is_job "$pane" || return 0
   interrupt "$pane"
   for option in @job_exit @job_stopping remain-on-exit; do
     tmux set-option -p -u -t "$pane" "$option"
@@ -188,16 +192,28 @@ restart() {
 }
 
 stop() {
+  is_job "$1" || return 0
   interrupt "$1"
   tmux kill-pane -t "$1"
 }
 
-# A second command list in the bind cannot do this: its formats still see the session the client came from.
+# One switch straight to the target: passing through the hidden session would make it the client's last session, and
+# "Last" would then land there. The order matches switch-client -n and -p.
 step() {
-  local direction=$1 client=$2
-  tmux switch-client -c "$client" "-$direction"
-  [[ $(tmux display-message -p -c "$client" '#{client_session}') == "$session" ]] || return 0
-  tmux switch-client -c "$client" "-$direction"
+  local direction=$1 client=$2 current id name offset=1 i
+  local -a ids=() names=()
+  while IFS=$tab read -r id name; do
+    ids+=("$id")
+    names+=("$name")
+  done < <(tmux list-sessions -O name -F "#{session_id}$tab#{session_name}")
+  current=$(tmux display-message -p -c "$client" '#{client_session}')
+  [[ $direction == p ]] && offset=$((${#ids[@]} - 1))
+  for i in "${!names[@]}"; do
+    [[ ${names[i]} == "$current" ]] && break
+  done
+  i=$(((i + offset) % ${#ids[@]}))
+  [[ ${names[i]} == "$session" ]] && i=$(((i + offset) % ${#ids[@]}))
+  tmux switch-client -c "$client" -t "${ids[i]}"
 }
 
 ended() {
