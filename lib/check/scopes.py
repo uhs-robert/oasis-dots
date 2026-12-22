@@ -461,6 +461,7 @@ SHELL_GROUPS = {
         "home/lazygit/tests/*.sh",
         "home/tmux/.tmux/scripts/repo-session.sh",
         "home/tmux/.tmux/scripts/open.sh",
+        "home/tmux/.tmux/scripts/background.sh",
         "home/tmux/.tmux/scripts/tldr.sh",
         "home/tmux/.tmux/scripts/tpm.sh",
         "home/xdg-desktop-portal/.config/*/yazi-wrapper.sh",

@@ -12,7 +12,8 @@ i=0
 exec 9>"$(tmux display-message -p '#{socket_path}').tree-keys.lock"
 flock 9
 # choose-tree lists sessions by creation order, which is session id order.
+# The background session is hidden from the session picker, so it must not use up a letter.
 while read -r session_id; do
     tmux set-option -t "$session_id" @tree_key "${letters:i:1}"
     i=$((i + 1))
-done < <(tmux list-sessions -F '#{session_id}' | sort -t '$' -k 2 -n)
+done < <(tmux list-sessions -f '#{!=:#{session_name},background}' -F '#{session_id}' | sort -t '$' -k 2 -n)
