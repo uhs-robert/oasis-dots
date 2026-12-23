@@ -12,7 +12,20 @@ json = [
 csv = [
   { run = 'nless %s', block = true, desc = "Nless", for = "unix" },
   { run = '/usr/bin/nvim %s', block = true, desc = "NeoVim", for = "unix" },
+  { run = 'gridcraft %s', orphan = true, desc = "GridCraft", for = "unix" },
   { run = 'libreoffice --calc %s', block = false, desc = "Libreoffice", for = "unix" },
+]
+spreadsheet = [
+  { run = 'gridcraft %s', orphan = true, desc = "GridCraft", for = "unix" },
+  { run = 'libreoffice --calc %s', orphan = true, desc = "Libreoffice", for = "unix" },
+]
+document = [
+  { run = 'wordcraft %s', orphan = true, desc = "WordCraft", for = "unix" },
+  { run = 'libreoffice --writer %s', orphan = true, desc = "Libreoffice", for = "unix" },
+]
+presentation = [
+  { run = 'deckcraft %s', orphan = true, desc = "DeckCraft", for = "unix" },
+  { run = 'libreoffice --impress %s', orphan = true, desc = "Libreoffice", for = "unix" },
 ]
 edit = [
   { run = '/usr/bin/nvim %s', block = true, desc = "NeoVim", for = "unix" },
@@ -22,20 +35,38 @@ edit = [
 ]
 image = [
   { run = 'imv-dir %s', block = true, desc = "Imv", for = "unix" },
+  { run = 'photocraft %s', orphan = true, desc = "PhotoCraft", for = "unix" },
+  { run = 'vectorcraft %s', orphan = true, desc = "VectorCraft", for = "unix" },
+  { run = '/usr/bin/nvim %s', block = true, desc = "NeoVim", for = "unix" },
   { run = 'gimp %s', block = true, desc = "Gimp", for = "unix" },
   { run = 'inkscape %s', block = true, desc = "Inkscape", for = "unix" },
-  { run = '/usr/bin/nvim %s', block = true, desc = "NeoVim", for = "unix" },
+]
+layered-image = [
+  { run = 'photocraft %s', orphan = true, desc = "PhotoCraft", for = "unix" },
+  { run = 'gimp %s', orphan = true, desc = "Gimp", for = "unix" },
+]
+vector = [
+  { run = 'vectorcraft %s', orphan = true, desc = "VectorCraft", for = "unix" },
+  { run = 'inkscape %s', orphan = true, desc = "Inkscape", for = "unix" },
 ]
 install-rpm = [
   { run = "sh -lc 'sudo dnf -y install \"$1\"' -- \"$@\"", block = true, desc = "DNF Install (sudo)", for = "unix" },
 ]
 video = [
   { run = 'vlc %s', orphan = true, desc = "VLC", for = "unix" },
+  { run = 'filmcraft %s', orphan = true, desc = "FilmCraft", for = "unix" },
   { run = 'kdenlive %s', orphan = true, desc = "Kdenlive", for = "unix" },
+]
+film-project = [
+  { run = 'filmcraft %s', orphan = true, desc = "FilmCraft", for = "unix" },
+]
+audio = [
+  { run = 'soundcraft %s', orphan = true, desc = "SoundCraft", for = "unix" },
 ]
 pdf = [
   { run = 'tdf -w 1E2A38 -b F5F5DC %s', block = true, desc = "tdf", for = "unix" },
   { run = 'zathura %s', orphan = true, desc = "Zathura", for = "unix" },
+  { run = 'pdfcraft %s', orphan = true, desc = "PdfCraft", for = "unix" },
 ]
 html = [
   { run = '/usr/bin/nvim %s', block = true, desc = "NeoVim", for = "unix" },
@@ -58,12 +89,23 @@ prepend_rules = [
     "trash-empty",
   ] },
   { url = "*.json", use = "json" },
-  { url = "*.csv", use = "csv" },
+  { url = "*.{csv,tsv}", use = "csv" },
+  { url = "*.{xlsx,xlsm,xlsb,ods}", use = "spreadsheet" },
+  { url = "*.{docx,docm,dotx,dotm,doc,odt,rtf}", use = "document" },
+  { url = "*.{pptx,potx,ppsx,ppt,deckcraft}", use = "presentation" },
+  { url = "*.{psd,psb,pdn,ora,kra,pcraft}", use = "layered-image" },
+  { url = "*.{ai,ait,eps,dxf,dwg,vectorcraft,drawcraft,vctemplate,afdesign,afpub}", use = "vector" },
+  { url = "*.fcproj", use = "film-project" },
+  { url = "*.{scraft,mid,midi}", use = "audio" },
   { url = "*.{html,htm}", use = "html" },
   { mime = "text/csv", use = "csv" },
   { url = "*.rpm", use = "install-rpm" },
   { mime = "image/*", use = "image" },
   { mime = "video/*", use = "video" },
+  { mime = "audio/*", use = [
+    "play",
+    "audio",
+  ] },
   { mime = "application/pdf", use = "pdf" },
 ]
 
