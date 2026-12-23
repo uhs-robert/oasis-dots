@@ -49,8 +49,8 @@
 [credential "https://github.com"]
 	helper = !gh auth git-credential
 [filter "nless-update-state"]
-	# nless rewrites its config with its update-check state on every run; commit the settings without it.
-	clean = jq --indent 4 'del(.last_update_check, .latest_pypi_version)'
+	# nless rewrites its config with its update-check state and the version it last ran as; commit the settings without it.
+	clean = jq --indent 4 'del(.last_update_check, .latest_pypi_version, .last_seen_version)'
 	smudge = cat
 [filter "yazi-plugin-pins"]
 	# yazi's plugin list is committed without its version pins, so every install takes the latest; the working copy keeps them.
