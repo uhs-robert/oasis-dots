@@ -708,6 +708,7 @@ stage() {
   validate_config
   ((DRY)) || preflight "${1:-}"
   save_state
+  hide_private_modules
   stage_weather
   set_dnd true
   # Interface sounds stay off for the take; the lock music and the background music carry the audio.
@@ -725,32 +726,57 @@ stage() {
 }
 
 # The bar editor saves every key press at once and monitors can share the layout, so a take that dies halfway would
-# leave the owner's bars rearranged.
+# leave the owner's bars rearranged. The stage and the editor beat keep separate backups, named by $1.
 save_bars() {
+  local name=${1:-bars}
   if ((DRY)); then
-    emit bars "save $DEMO_BARS_FILE"
+    emit bars "save $DEMO_BARS_FILE as $name"
     return 0
   fi
   mkdir -p "$state_dir"
   if [[ -f $DEMO_BARS_FILE ]]; then
-    cp -- "$DEMO_BARS_FILE" "$state_dir/bars.bak"
+    cp -- "$DEMO_BARS_FILE" "$state_dir/$name.bak"
   else
     # The editor creates the file on its first edit; without one the bar uses the shipped layout.
-    : >"$state_dir/bars_absent"
+    : >"$state_dir/${name}_absent"
   fi
 }
 
 restore_bars() {
+  local name=${1:-bars}
   if ((DRY)); then
-    emit bars "put back $DEMO_BARS_FILE"
+    emit bars "put back $DEMO_BARS_FILE from $name"
     return 0
   fi
-  if [[ -f $state_dir/bars_absent ]]; then
-    rm -f -- "$DEMO_BARS_FILE" "$state_dir/bars_absent"
+  if [[ -f $state_dir/${name}_absent ]]; then
+    rm -f -- "$DEMO_BARS_FILE" "$state_dir/${name}_absent"
   fi
-  [[ -f $state_dir/bars.bak ]] || return 0
-  cmp -s "$state_dir/bars.bak" "$DEMO_BARS_FILE" || cat -- "$state_dir/bars.bak" >"$DEMO_BARS_FILE"
-  rm -f "$state_dir/bars.bak"
+  [[ -f $state_dir/$name.bak ]] || return 0
+  cmp -s "$state_dir/$name.bak" "$DEMO_BARS_FILE" || cat -- "$state_dir/$name.bak" >"$DEMO_BARS_FILE"
+  rm -f "$state_dir/$name.bak"
+}
+
+# The unread mail count and the notification badge stay off camera. The bar has no setting for the badge alone, so
+# both modules go.
+hide_private_modules() {
+  # A second `stage` must not replace the owner's layout with the staged one.
+  [[ -f $state_dir/staged_bars.bak || -f $state_dir/staged_bars_absent ]] || save_bars staged_bars
+  if ((DRY)); then
+    emit bars "hide mail and notifications"
+    return 0
+  fi
+  local layout='{}'
+  [[ ! -f $DEMO_BARS_FILE ]] || layout=$(<"$DEMO_BARS_FILE")
+  # A monitor with its own layout ignores the shared placements, and a second bar's placement would add a module back.
+  layout=$(jq '
+    def strip: reduce ("left", "center", "right") as $side (.;
+      if has($side) then .[$side] -= ["mail", "notifications"] else . end);
+    .shared.place.mail = "hidden" | .shared.place.notifications = "hidden"
+    | if .shared.second_bar.place then del(.shared.second_bar.place["mail", "notifications"]) else . end
+    | if .monitors then .monitors |= map_values(strip | if .second_bar then .second_bar |= strip else . end) else . end
+  ' <<<"$layout") || die "could not edit $DEMO_BARS_FILE"
+  mkdir -p "$(dirname -- "$DEMO_BARS_FILE")"
+  printf '%s\n' "$layout" >"$DEMO_BARS_FILE"
 }
 
 restore_ui() {
@@ -795,6 +821,7 @@ restore() {
   restore_volume
   restore_ui
   restore_bars
+  restore_bars staged_bars
   restore_weather
   if [[ -f $state_dir/saved.json ]]; then
     local style palette sync dnd
@@ -1433,7 +1460,7 @@ usage() {
   cat <<EOF
 usage: showcase.sh [--dry-run] <command>
 
-  stage            prepare $DEMO_OUTPUT: weather, DND, Moonlight with Sync Neovim, $DEMO_START_STYLE style, overlay
+  stage            prepare $DEMO_OUTPUT: hidden mail and notification modules, weather, DND, Moonlight with Sync Neovim, $DEMO_START_STYLE style, overlay
   beat <name>      rehearse one beat (with its off-camera setup); see: list
   all              rehearse every beat in order, no recording
   record           stage, film every beat as one continuous take, restore, then edit
