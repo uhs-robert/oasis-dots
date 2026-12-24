@@ -26,7 +26,7 @@ DEMO_AGENT_PROMPT=${DEMO_AGENT_PROMPT:-summarize the dotfiles readme in three bu
 DEMO_START_STYLE=${DEMO_START_STYLE:-neovim}
 DEMO_PALETTES=${DEMO_PALETTES:-lagoon mirage sol moonlight}
 # Style id and the name typed into Settings > Style's filter, in the order the styles beat switches them.
-DEMO_STYLES=${DEMO_STYLES:-ff7:ffvii goldeneye:goldeneye gameboy:gameboy metroid:metroid oasis:oasis ps1:psx}
+DEMO_STYLES=${DEMO_STYLES:-ff7:ffvii goldeneye:goldeneye gameboy:gameboy metroid:metroid reticle:reticle oasis:oasis ps1:psx}
 # One image for the whole take; empty keeps whatever the output shows when `stage` runs.
 DEMO_WALLPAPER=${DEMO_WALLPAPER:-}
 # Background music for the cava bar once the unlock ends: an MPRIS player (default: the first one playerctl lists)
@@ -78,7 +78,7 @@ beats=(unlock session resize palettes turn empty styles kickoff overview region 
 # The README hero is cut from these.
 hero_beats=(palettes turn styles)
 stage_classes=(kitty-tmux-dotfiles kitty-tmux-files kitty-tmux-agent kitty-tmux-monitor kitty-tmux-git firefox)
-declare -A style_reveal_ms=([neovim]=400 [ps1]=500 [ff7]=500 [goldeneye]=500 [gameboy]=500 [metroid]=500 [tie]=500 [oasis]=600)
+declare -A style_reveal_ms=([neovim]=400 [ps1]=500 [ff7]=500 [goldeneye]=500 [gameboy]=500 [metroid]=500 [tie]=500 [reticle]=500 [oasis]=600)
 
 DRY=0
 # Set while a stage is live but not yet restored, so a failing take puts the owner's settings back on exit.
@@ -651,14 +651,15 @@ unpin_wallpaper() {
 
 stage_weather() {
   if ((DRY)); then
-    emit weather "write {location_name: $DEMO_LOCATION} to $DEMO_WEATHER_FILE"
+    emit weather "write $DEMO_LOCATION and its fake coordinates to $DEMO_WEATHER_FILE"
     return 0
   fi
   mkdir -p "$state_dir" "$(dirname -- "$DEMO_WEATHER_FILE")"
   if [[ -f $DEMO_WEATHER_FILE && ! -f $state_dir/weather_created ]]; then
     cp -- "$DEMO_WEATHER_FILE" "$state_dir/weather.bak"
   fi
-  jq -n --arg n "$DEMO_LOCATION" '{location_name: $n}' >"$DEMO_WEATHER_FILE"
+  # Without coordinates the bar looks the real ones up by IP, and some styles print them. These are the shadow bar's.
+  jq -n --arg n "$DEMO_LOCATION" '{latitude: 40.7128, longitude: -74.006, location_name: $n}' >"$DEMO_WEATHER_FILE"
   : >"$state_dir/weather_created"
 }
 
