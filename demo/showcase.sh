@@ -34,6 +34,7 @@ DEMO_WALLPAPER=${DEMO_WALLPAPER:-}
 DEMO_MUSIC_PLAYER=${DEMO_MUSIC_PLAYER:-}
 DEMO_MUSIC_AT=${DEMO_MUSIC_AT:-374}
 DEMO_PROTECT_PID=${DEMO_PROTECT_PID:-${KITTY_PID:-}}
+DEMO_BARS_FILE=${DEMO_BARS_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/bars.json}
 DEMO_WEATHER_FILE=${DEMO_WEATHER_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/weather.local.json}
 
 T_LEAD=${T_LEAD:-0.15}
@@ -59,6 +60,8 @@ T_TURN_HOLD=${T_TURN_HOLD:-1.5}
 T_MOVE_HOLD=${T_MOVE_HOLD:-0.8}
 T_STYLE_HOLD=${T_STYLE_HOLD:-1.2}
 T_SURFACE_HOLD=${T_SURFACE_HOLD:-1.4}
+T_EDITOR_STEP=${T_EDITOR_STEP:-0.5}
+T_EDITOR_HOLD=${T_EDITOR_HOLD:-1.2}
 T_KICKOFF_HOLD=${T_KICKOFF_HOLD:-1.0}
 T_OVERVIEW_STEP=${T_OVERVIEW_STEP:-0.6}
 T_SEARCH_HOLD=${T_SEARCH_HOLD:-1.0}
@@ -74,7 +77,7 @@ T_KEEPTABS_HOLD=${T_KEEPTABS_HOLD:-1.2}
 T_ANSWER_HOLD=${T_ANSWER_HOLD:-3.0}
 T_OUTRO_HOLD=${T_OUTRO_HOLD:-4.5}
 
-beats=(unlock session resize palettes turn empty styles kickoff overview region prompt keeptabs outro)
+beats=(unlock session resize palettes turn empty styles bar_editor kickoff overview region prompt keeptabs outro)
 # The README hero is cut from these.
 hero_beats=(palettes turn styles)
 stage_classes=(kitty-tmux-dotfiles kitty-tmux-files kitty-tmux-agent kitty-tmux-monitor kitty-tmux-git firefox)
@@ -707,10 +710,31 @@ stage() {
   [[ ${1:-} == record ]] || restore_on_exit=0
 }
 
+# The bar editor saves every key press at once and monitors can share the layout, so a take that dies halfway would
+# leave the owner's bars rearranged.
+save_bars() {
+  if ((DRY)); then
+    emit bars "save $DEMO_BARS_FILE"
+    return 0
+  fi
+  mkdir -p "$state_dir"
+  [[ ! -f $DEMO_BARS_FILE ]] || cp -- "$DEMO_BARS_FILE" "$state_dir/bars.bak"
+}
+
+restore_bars() {
+  if ((DRY)); then
+    emit bars "put back $DEMO_BARS_FILE"
+    return 0
+  fi
+  [[ -f $state_dir/bars.bak ]] || return 0
+  cmp -s "$state_dir/bars.bak" "$DEMO_BARS_FILE" || cat -- "$state_dir/bars.bak" >"$DEMO_BARS_FILE"
+  rm -f "$state_dir/bars.bak"
+}
+
 restore_ui() {
   hyprctl eval 'hl.dispatch(hl.dsp.submap("reset"))' >/dev/null 2>&1 || true
   local call
-  for call in "popup close" "overview close" "picker close" "lock preview_close" "screenshot close"; do
+  for call in "popup close" "overview close" "picker close" "lock preview_close" "screenshot close" "bareditor close"; do
     # shellcheck disable=SC2086 # each entry is a target and a function, split on purpose
     "$qs_ipc_bin" call $call >/dev/null 2>&1 || true
   done
@@ -748,6 +772,7 @@ restore() {
   stop_recorder
   undo_volume
   restore_ui
+  restore_bars
   restore_weather
   if [[ -f $state_dir/saved.json ]]; then
     local style palette sync dnd
@@ -980,6 +1005,46 @@ pre_kickoff() {
 }
 
 # Starts the agent's task; it runs while the next beats play, and keeptabs reports it done at the end.
+pre_bar_editor() { save_bars; }
+post_bar_editor() { restore_bars; }
+
+# Moves one module along the bar and back, then the whole bar to the bottom edge and back.
+beat_bar_editor() {
+  local i
+  # The editor reads the typed letter, so its Shift keys go out as capitals rather than as a held Shift.
+  ipc "EDIT BAR" call bareditor open "$DEMO_OUTPUT"
+  wait_layer quickshell-bareditor
+  pause "$T_EDITOR_HOLD"
+  # The key hints explain the scene; `i` shows them for this one edit when the owner starts with them hidden.
+  if ((! DRY)) && jq -e '.show_hint_bars == false' "$(dirname -- "$DEMO_BARS_FILE")/typing.json" >/dev/null 2>&1; then
+    press "I" i
+    pause "$T_EDITOR_STEP"
+  fi
+  # The clock is easy to follow on camera; how many steps away it is depends on the owner's layout.
+  if ((DRY)); then
+    press "L" l
+  else
+    for ((i = 0; i < 20; i++)); do
+      [[ $(qs_query call bareditor state | jq -r .selected) != clock ]] || break
+      press "L" l
+    done
+    ((i < 20)) || die "the bar editor never reached the clock"
+  fi
+  pause "$T_EDITOR_STEP"
+  press "SHIFT + L" L L
+  pause "$T_EDITOR_HOLD"
+  press "U" u u
+  pause "$T_EDITOR_STEP"
+  press "SHIFT + V" V
+  pause "$T_EDITOR_STEP"
+  press "J" j
+  pause "$T_EDITOR_HOLD"
+  press "K" k
+  pause "$T_EDITOR_HOLD"
+  press "Q" q
+  wait_layer_gone quickshell-bareditor
+}
+
 beat_kickoff() {
   assert_active_class kitty-tmux-agent
   send -d 40 "$DEMO_AGENT_PROMPT"
