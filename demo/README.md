@@ -20,7 +20,7 @@ The groups are `bars`, `weather`, `volume`, `settings`, `calendar`, `notificatio
 
 A scripted take for the README video: `showcase.sh` drives the real desktop, and a standalone overlay (`overlay/`, run with `qs -p`) shows each keybind as key caps before it fires. It is separate from the live bar and never loaded by it. Run everything from a terminal on another output than `DEMO_OUTPUT` (default: the landscape 1920x1080 output, so nothing is scaled; set it to a connector name to choose); the script refuses to type into that terminal or to start while it sits on the output.
 
-Needs `hyprctl`, `jq`, `wtype`, `qs`, `tmux`, `grim`, `python3` with PIL, plus `wf-recorder`, `ffmpeg` and `pactl` to record. Plug in first: style transitions and the keeptabs pulse are skipped on battery, so the script aborts there.
+Needs `hyprctl`, `jq`, `wtype`, `qs`, `tmux`, `grim`, `wpctl`, `python3` with PIL, plus `wf-recorder`, `ffmpeg` and `pactl` to record. Plug in first: style transitions and the keeptabs pulse are skipped on battery, so the script aborts there.
 
 ### The stage
 
@@ -41,7 +41,7 @@ Sessions.add("🌵 Demo", {
 })
 ```
 
-`stage-tmux.sh` builds one-pane tmux sessions in this repo: `dotfiles` (Neovim's dashboard), `files` (yazi on `home/`), `agent` (Claude Code on Sonnet, `DEMO_AGENT_CMD`), `monitor` (btop) and `git` (lazygit). Their names are also the kitty titles, which the overview beat searches for.
+`stage-tmux.sh` builds one-pane tmux sessions in this repo: `dotfiles` (Neovim's dashboard), `files` (yazi on `home/`), `agent` (Claude Code on Sonnet, `DEMO_AGENT_CMD`), `monitor` (btop) and `git` (lazygit). On the default tmux server they are named `demo-dotfiles`, `demo-files` and so on, so they stay clear of your own sessions: the script refuses to attach a session of one of those names that it did not create, and `kill` leaves it running. The names also lead the kitty titles, which the overview beat searches.
 
 ### Usage
 
@@ -53,12 +53,12 @@ demo/showcase.sh all                # every beat, no recording
 demo/showcase.sh record             # stage, one continuous take into ~/Videos/Recordings/showcase-<time>/, restore, edit
 demo/showcase.sh edit <dir>         # loudness-normalise the take into showcase.mp4
 demo/showcase.sh hero <dir> [s-e ...] # the README hero as hero.webp: palettes through styles, or the given second ranges
-demo/showcase.sh restore            # put back style, palette, Sync Neovim, DND, sounds, weather and the wallpaper rotator
+demo/showcase.sh restore            # put back style, palette, Sync Neovim, DND, sounds, volume, weather and the wallpaper rotator
 demo/showcase.sh reset              # end the stage's tmux sessions and close its windows
 demo/showcase.sh --dry-run record   # print every step without running it
 ```
 
-Beats after `session` expect its windows, and `keeptabs` waits for the agent that `kickoff` started. Rehearse a beat on its own, then `restore` and `reset` to start the take from an empty output.
+Beats after `session` expect its windows, and `keeptabs` waits for the agent that `kickoff` started. Rehearse a beat on its own, then `restore` and `reset` to start the take from an empty output. A rehearsal that raises the volume puts it back when it exits.
 
 The region beat finds the dashboard logo in a screenshot of the output and steers the selector onto its exact edges (`DEMO_REGION_RECT="x y w h"` overrides the detection; the screenshot is kept in `$XDG_RUNTIME_DIR/oasis-demo/`).
 
