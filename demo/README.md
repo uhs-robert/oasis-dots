@@ -58,7 +58,7 @@ demo/showcase.sh reset              # end the stage's tmux sessions and close it
 demo/showcase.sh --dry-run record   # print every step without running it
 ```
 
-Beats after `session` expect its windows, and `keeptabs` waits for the agent that `kickoff` started. Rehearse a beat on its own, then `restore` and `reset` to start the take from an empty output. A rehearsal that raises the volume puts it back when it exits.
+Beats after `session` expect its windows, and `keeptabs` waits for the agent that `kickoff` started. Rehearse a beat on its own, then `restore` and `reset` to start the take from an empty output. The styles beat steps the volume to show its OSD (down when it starts above 70%), and a rehearsal puts it back when it exits.
 
 The region beat finds the dashboard logo in a screenshot of the output and steers the selector onto its exact edges (`DEMO_REGION_RECT="x y w h"` overrides the detection; the screenshot is kept in `$XDG_RUNTIME_DIR/oasis-demo/`).
 

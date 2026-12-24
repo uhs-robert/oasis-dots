@@ -1012,9 +1012,14 @@ restore_volume() {
 }
 
 # No key caption either, so the bar's volume OSD plays without the overlay over it.
+# A sink near 100% cannot be raised, and an unchanged volume shows no OSD, so a loud one steps down instead.
 show_volume() {
+  local step=volume_up
   save_volume
-  hypr_eval 'require("lib.desktop.media").volume_up()()'
+  if ((! DRY)) && awk -v v="$(<"$state_dir/volume")" 'BEGIN { exit !(v > 0.7) }'; then
+    step=volume_down
+  fi
+  hypr_eval "require(\"lib.desktop.media\").$step()()"
   pause "$T_SURFACE_HOLD"
 }
 
