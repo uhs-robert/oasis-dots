@@ -718,13 +718,21 @@ save_bars() {
     return 0
   fi
   mkdir -p "$state_dir"
-  [[ ! -f $DEMO_BARS_FILE ]] || cp -- "$DEMO_BARS_FILE" "$state_dir/bars.bak"
+  if [[ -f $DEMO_BARS_FILE ]]; then
+    cp -- "$DEMO_BARS_FILE" "$state_dir/bars.bak"
+  else
+    # The editor creates the file on its first edit; without one the bar uses the shipped layout.
+    : >"$state_dir/bars_absent"
+  fi
 }
 
 restore_bars() {
   if ((DRY)); then
     emit bars "put back $DEMO_BARS_FILE"
     return 0
+  fi
+  if [[ -f $state_dir/bars_absent ]]; then
+    rm -f -- "$DEMO_BARS_FILE" "$state_dir/bars_absent"
   fi
   [[ -f $state_dir/bars.bak ]] || return 0
   cmp -s "$state_dir/bars.bak" "$DEMO_BARS_FILE" || cat -- "$state_dir/bars.bak" >"$DEMO_BARS_FILE"

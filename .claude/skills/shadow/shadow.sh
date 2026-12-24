@@ -329,7 +329,10 @@ audio_label() {
 # here, since the bar's Pipewire service reads the default sink from it. libpipewire-module-access is needed: without
 # it every client connect hangs.
 write_pipewire_conf() {
-  sed "s/@SINK_LABEL@/$(audio_label "${SHADOW_SINK_LABEL:-Shadow Speakers}")/" >"$base/pipewire.conf" <<'CONF'
+  # On its own line: inside sed's argument a refused label would only end the subshell.
+  local sink_label
+  sink_label=$(audio_label "${SHADOW_SINK_LABEL:-Shadow Speakers}") || exit 1
+  sed "s/@SINK_LABEL@/$sink_label/" >"$base/pipewire.conf" <<'CONF'
 context.properties = {
     core.daemon = true
     core.name = pipewire-0
