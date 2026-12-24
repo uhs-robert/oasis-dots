@@ -805,6 +805,8 @@ cleanup() {
     else
       stop_recorder
       restore_ui
+      # A rehearsal keeps its stage up on exit, but never a half-edited bar layout.
+      restore_bars
     fi
   fi
   exit "$status"
