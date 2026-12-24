@@ -47,11 +47,15 @@ Item {
     ColumnLayout {
         id: body
         anchors.centerIn: box
-        width: Math.min(implicitWidth, box.width - 20)
+        // From the box, never from implicitWidth: that is measured after the children's maximumWidth, so a width fed by it
+        // shrinks while the popup opens narrow and never grows back.
+        width: box.width - 20
         spacing: 0
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
+            // A nested layout fills by default, which would leave the orb and title at the left edge.
+            Layout.fillWidth: false
             Layout.maximumWidth: body.width
             spacing: 6
 
@@ -64,7 +68,10 @@ Item {
             Text {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
                 text: root.alert ? root.alert.event : ""
                 color: Qt.tint(Theme.fg_strong, Qt.alpha(Theme.theme_label, 0.45))
                 font.family: Style.font_family

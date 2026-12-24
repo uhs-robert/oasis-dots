@@ -478,6 +478,7 @@ SHELL_GROUPS = {
         "home/quickshell/.config/quickshell/scripts/goldeneye-audio",
         "home/quickshell/.config/quickshell/scripts/mgs2-audio",
         "home/quickshell/.config/quickshell/scripts/ocarina-audio",
+        "home/quickshell/tests/battle_message/run.sh",
     ],
 }
 
