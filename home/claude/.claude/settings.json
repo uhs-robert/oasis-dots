@@ -105,7 +105,6 @@
     "artifact-capabilities": "user-invocable-only",
     "artifact-design": "user-invocable-only",
     "artifact-diagramming": "user-invocable-only",
-    "caveman:caveman-commit": "off",
     "claude-api": "user-invocable-only",
     "dataviz": "user-invocable-only",
     "simplify": "off"
@@ -330,17 +329,10 @@
   },
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": false,
-    "caveman@caveman": false,
     "cc-plugin-plugin-authoring@builtin": true,
     "images@claude-mod-images": true
   },
   "extraKnownMarketplaces": {
-    "caveman": {
-      "source": {
-        "source": "github",
-        "repo": "JuliusBrussee/caveman"
-      }
-    },
     "claude-mod-images": {
       "source": {
         "source": "github",
