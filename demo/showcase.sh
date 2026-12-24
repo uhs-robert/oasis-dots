@@ -378,6 +378,20 @@ leader_chord() {
   hypr_eval 'hl.dispatch(hl.dsp.submap("reset"))'
 }
 
+# Whether the owner's Settings > Input choices match a jq filter.
+typing_setting() {
+  ((! DRY)) && jq -e "$1" "$(dirname -- "$DEMO_BARS_FILE")/typing.json" >/dev/null 2>&1
+}
+
+# Picks a row of an open Settings list by name. A list that opens in NORMAL reads letters as commands until `/`.
+pick_by_name() {
+  if typing_setting '.start_mode == "normal"'; then
+    press "/" /
+  fi
+  type_text "$1"
+  press "ENTER" @Return
+}
+
 ### state queries ###
 
 out_id() { hyprctl monitors -j | jq -r --arg o "$DEMO_OUTPUT" '.[] | select(.name == $o) | .id'; }
@@ -922,8 +936,7 @@ beat_palettes() {
   pause "$T_SETTINGS_HOLD"
   for name in $DEMO_PALETTES; do
     press "ENTER" @Return
-    type_text "$name"
-    press "ENTER" @Return
+    pick_by_name "$name"
     wait_palette "oasis_$name"
     pause "$T_PALETTE_HOLD"
   done
@@ -944,8 +957,7 @@ beat_turn() {
   # The palettes beat leaves Style's cursor on Palette; gg brings it back to the Style row.
   press "gg" g g
   press "ENTER" @Return
-  type_text psx
-  press "ENTER" @Return
+  pick_by_name psx
   wait_style ps1
   pause "$T_TURN_HOLD"
 }
@@ -965,8 +977,7 @@ switch_style() {
   wait_layer quickshell-popup
   press "gg" g g
   press "ENTER" @Return
-  type_text "$query"
-  press "ENTER" @Return
+  pick_by_name "$query"
   wait_style "$id"
   pause "$T_STYLE_HOLD"
 }
@@ -1039,7 +1050,7 @@ beat_bar_editor() {
   wait_layer quickshell-bareditor
   pause "$T_EDITOR_HOLD"
   # The key hints explain the scene; `i` shows them for this one edit when the owner starts with them hidden.
-  if ((! DRY)) && jq -e '.show_hint_bars == false' "$(dirname -- "$DEMO_BARS_FILE")/typing.json" >/dev/null 2>&1; then
+  if typing_setting '.show_hint_bars == false'; then
     press "I" i
     pause "$T_EDITOR_STEP"
   fi
