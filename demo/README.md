@@ -1,10 +1,28 @@
-# Showcase video kit
+# README media kit
+
+Two scripts make the images and videos in the main README: `stills.sh` for the screenshots, `showcase.sh` for the video. Neither publishes anything.
+
+## Stills
+
+`stills.sh` takes the README screenshots in a [shadow bar](../.claude/skills/shadow/SKILL.md), an invisible copy of the desktop, so it is safe to run while you work. It fills that desktop with a fake location, calendar, notifications and audio, and writes WebP files plus `contact-sheet.png` into `~/Pictures/oasis-stills/<time>/`.
+
+```sh
+demo/stills.sh                      # everything
+demo/stills.sh weather bars         # only these groups
+STILLS_WALLPAPER=~/some.png demo/stills.sh bars   # a wallpaper behind the bar
+```
+
+The groups are `bars`, `weather`, `volume`, `settings`, `calendar`, `notifications`, `region`, `lock`, `whichkey`, `keybinds`, `prompt` and `overview`. Take all weather shots in one run, so their forecasts match. To save time, run groups side by side with a different `STILLS_SHADOW` name (8 characters at most) and `STILLS_OUT_DIR` each.
+
+`whichkey` replays the last menu HyprVim drew, so open the Leader menu once first. `keybinds` lists your live binds, and `prompt` builds its data from the HyprVim checkout through `prompt-spec.lua`. The animated lock screens and the wallpaper grid are not covered.
+
+## Showcase video
 
 A scripted take for the README video: `showcase.sh` drives the real desktop, and a standalone overlay (`overlay/`, run with `qs -p`) shows each keybind as key caps before it fires. It is separate from the live bar and never loaded by it. Run everything from a terminal on another output than `DEMO_OUTPUT` (default: the landscape 1920x1080 output, so nothing is scaled; set it to a connector name to choose); the script refuses to type into that terminal or to start while it sits on the output.
 
 Needs `hyprctl`, `jq`, `wtype`, `qs`, `tmux`, `grim`, `python3` with PIL, plus `wf-recorder`, `ffmpeg` and `pactl` to record. Plug in first: style transitions and the keeptabs pulse are skipped on battery, so the script aborts there.
 
-## The stage
+### The stage
 
 The video opens on an empty `DEMO_OUTPUT` and launches a session named "Demo" from the session picker. That session is personal config, not part of this repo: add it in your `custom/sessions.lua` with Neovim beside yazi on the output's first workspace, the agent on its second, btop and lazygit on its third, and the repo page on its fifth (the overview beat carries the two onto it for the `:layout` beat):
 
@@ -25,7 +43,7 @@ Sessions.add("🌵 Demo", {
 
 `stage-tmux.sh` builds one-pane tmux sessions in this repo: `dotfiles` (Neovim's dashboard), `files` (yazi on `home/`), `agent` (Claude Code on Sonnet, `DEMO_AGENT_CMD`), `monitor` (btop) and `git` (lazygit). Their names are also the kitty titles, which the overview beat searches for.
 
-## Usage
+### Usage
 
 ```sh
 demo/showcase.sh list               # beat names
@@ -46,7 +64,7 @@ The region beat finds the dashboard logo in a screenshot of the output and steer
 
 The take is one continuous recording with the default sink's monitor as audio (`DEMO_AUDIO=none` for silence): background music plays throughout, so nothing is cut or sped up and every step runs on camera. `record` notes when each beat starts in `marks.txt`, which `hero` uses to cut its loop.
 
-## Tuning
+### Tuning
 
 Everything is an environment variable with a default at the top of the script: `DEMO_OUTPUT`, `DEMO_PASSWORD` (letters only, no `q`), `DEMO_FPS`, `DEMO_OUT_DIR`, `DEMO_AUDIO`, `DEMO_LOCATION`, `DEMO_SESSION_QUERY`, `DEMO_SEARCH_TEXT`, `DEMO_AGENT_PROMPT`, `DEMO_START_STYLE`, `DEMO_PALETTES`, `DEMO_STYLES` (`id:filter` pairs), `DEMO_WALLPAPER` (one image for the whole take; empty pins whatever the output shows at `stage`), `DEMO_MUSIC_PLAYER` and `DEMO_MUSIC_AT` (background music started when the unlock ends, for the cava bar), and one `T_*` variable per delay, for example `T_SURFACE_HOLD=2 demo/showcase.sh beat styles`.
 

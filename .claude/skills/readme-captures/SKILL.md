@@ -5,6 +5,8 @@ description: Script screenshots and short videos of the desktop for the oasis-do
 
 # README captures
 
+Start with `demo/stills.sh`: it takes nearly every README still in a shadow bar and builds a contact sheet ([how](../../../demo/README.md#stills)). The notes below are for shots it does not cover and for recordings.
+
 README images live on the `assets` branch under `docs/`, and the README links their raw URLs. Bar, popup and lock-screen shots can come from the `shadow` skill, which never shows a private window: `.claude/skills/shadow/shadow.sh up <name> [--size WxH]`, then `ipc <name> ...` and `shot <name> [<layer>]`. For a lock skin, `.claude/skills/lock-preview/lock-preview.sh show <skin>` does the same in its own shadow and prints the screenshot path. Use the live desktop only for shots that need real windows or the wallpaper, and only when the owner says they've stepped away.
 
 - **Privacy:** never show real SSIDs or the real location. A shadow bar already shows a spoofed place (`shadow.sh` seeds its own `weather.local.json` with fixed public coordinates and the name "Kokiri Forest" and never copies the owner's). For a live-desktop shot, spoof it with latitude, longitude and `location_name` in `weather.local.json` in the Quickshell state dir (`~/.local/state/quickshell/`), and restore it afterwards.

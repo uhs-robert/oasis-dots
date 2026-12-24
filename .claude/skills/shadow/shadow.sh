@@ -317,13 +317,19 @@ machine_wide_commands=(
   'udisksctl:' 'checkupdates:' 'claude:' 'nm-connection-editor:' 'blueman-manager:'
 )
 
+# Names shown in the volume popup. They land in a config file and a property string, so quoting characters are refused.
+audio_label() {
+  [[ $1 =~ ^[A-Za-z0-9\ ._-]+$ ]] || die "audio label '$1' may hold only letters, digits, spaces, dots, dashes and underscores"
+  printf '%s' "$1"
+}
+
 # The shadow's own pipewire.conf: a null stereo sink as the default audio sink and nothing else that reaches hardware.
 # No libspa-alsa, bluez5, v4l2, libcamera or jack in the spa-libs, so the daemon cannot open the owner's sound card
 # or camera, and no WirePlumber is started. The `default` metadata object that WirePlumber would write is declared
 # here, since the bar's Pipewire service reads the default sink from it. libpipewire-module-access is needed: without
 # it every client connect hangs.
 write_pipewire_conf() {
-  cat >"$base/pipewire.conf" <<'CONF'
+  sed "s/@SINK_LABEL@/$(audio_label "${SHADOW_SINK_LABEL:-Shadow Speakers}")/" >"$base/pipewire.conf" <<'CONF'
 context.properties = {
     core.daemon = true
     core.name = pipewire-0
@@ -351,7 +357,7 @@ context.objects = [
         args = {
             factory.name = support.null-audio-sink
             node.name = shadow_sink
-            node.description = "Shadow Speakers"
+            node.description = "@SINK_LABEL@"
             media.class = Audio/Sink
             audio.position = [ FL FR ]
             monitor.channel-volumes = true
@@ -1070,7 +1076,7 @@ session_running() {
 # What the stream shows up as in the shadow's PipeWire graph: an app output stream, linked (running) to the sink.
 audio_listed() {
   timeout 1 "${shadow_env[@]}" PIPEWIRE_RUNTIME_DIR="$runtime" pw-dump 2>/dev/null |
-    jq -e '.[] | select(.info.props["application.name"] == "Shadow Fake App" and .info.state == "running")' >/dev/null
+    jq -e --arg app "${SHADOW_APP_LABEL:-Shadow Fake App}" '.[] | select(.info.props["application.name"] == $app and .info.state == "running")' >/dev/null
 }
 
 # A fake playing app on the shadow's private PipeWire, so the volume popup has an app row with live meters and cava
@@ -1099,17 +1105,19 @@ audio() {
   done
   [[ $freq =~ ^[1-9][0-9]{1,3}$ ]] || die "--freq must be 10 to 9999 Hz"
   require_pw_socket
+  local app_label
+  app_label=$(audio_label "${SHADOW_APP_LABEL:-Shadow Fake App}")
   kill_session audio
   if ! session_running wireplumber; then
     kill_session wireplumber
     launch "${shadow_env[@]}" PIPEWIRE_RUNTIME_DIR="$runtime" wireplumber -p policy >>"$logs/audio.log" 2>&1 </dev/null &
     echo "$!" >"$base/wireplumber.sid"
   fi
-  # shellcheck disable=SC2016 # the script is for the inner bash, which expands $1 and $2
+  # shellcheck disable=SC2016 # the script is for the inner bash, which expands $1 to $3
   launch "${shadow_env[@]}" PIPEWIRE_RUNTIME_DIR="$runtime" bash -c '
     python3 -c "$1" "$2" | pw-cat -p --raw --rate 48000 --channels 2 --format s16 --media-category Playback \
-      --target shadow_sink -P "{ application.name=\"Shadow Fake App\" node.name=shadow_fake_app }" -
-  ' _ "$fake_audio_pcm" "$freq" >>"$logs/audio.log" 2>&1 </dev/null &
+      --target shadow_sink -P "{ application.name=\"$3\" node.name=shadow_fake_app }" -
+  ' _ "$fake_audio_pcm" "$freq" "$app_label" >>"$logs/audio.log" 2>&1 </dev/null &
   echo "$!" >"$base/audio.sid"
   wait_for 100 audio_listed || die "the fake app stream never ran in the shadow's PipeWire within 5 s; see $logs/audio.log"
 }
