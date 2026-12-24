@@ -237,12 +237,19 @@ expect_failed_reload 'systemctl daemon-reload' systemd
 expect_failed_reload $'udevadm trigger --name-match=uinput\nsystemctl daemon-reload' 'udev systemd'
 
 reset_case 'a module that cannot be loaded warns and system-apply succeeds'
-# The real trigger also fails for a node whose module is not loaded.
+# The real trigger fails for a node whose module is not loaded.
 reloads_that_fail=$'modprobe uinput\nudevadm trigger --name-match=uinput'
 run apply_system_files
 finished
-expect_same 'reloads' "$(grep -vxF 'udevadm trigger --name-match=uinput' <<<"$all_reloads")" "$(grep -v 'install -Dm' "$log")"
+expect_reloads
 grep -q 'uinput module.*reboot' "$scratch/out" || fail 'no warning'
+
+reset_case 'a failed modprobe with a loaded module triggers it without a warning'
+reloads_that_fail='modprobe uinput'
+run apply_system_files
+finished
+expect_reloads
+if grep -q 'uinput module' "$scratch/out"; then fail 'it warns'; fi
 
 saved_rows=("${SYSTEM_FILES[@]}")
 for table in bad 'without refresh rows'; do

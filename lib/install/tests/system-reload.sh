@@ -32,7 +32,9 @@ fail() {
 # shellcheck disable=SC2329  # called by the code under test
 sudo() {
   printf '%s\n' "$*" >>"$log"
-  [[ $'\n'$sudo_fails_on$'\n' != *$'\n'"$*"$'\n'* ]]
+  [[ $'\n'$sudo_fails_on$'\n' == *$'\n'"$*"$'\n'* ]] || return 0
+  echo "raw error: $*" >&2
+  return 1
 }
 
 # Runs the command under install.sh's shell options. Not for use in `if` or `||`: that would switch off set -e. The caller sets
@@ -135,15 +137,22 @@ run install_system_files
 stopped
 expect_log <<<"$copies"$'\nudevadm control --reload'
 
-# The real trigger also fails for a node whose module is not loaded.
-no_module=$'modprobe uinput\nudevadm trigger --name-match=uinput'
-
-reset_case 'a module that cannot be loaded warns and the install goes on'
-sudo_fails_on=$no_module
+# modprobe also fails after a kernel upgrade removed the running kernel's modules, with uinput still loaded.
+reset_case 'a failed modprobe still triggers a loaded module without a warning'
+sudo_fails_on='modprobe uinput'
 run install_system_files
 finished
-expect_log <<<"${copies_and_reloads/$'\nudevadm trigger --name-match=uinput'/}"$'\n'"$is_active"$'\nkeyd check\nkeyd reload'
+expect_log <<<"$copies_and_reloads"$'\n'"$is_active"$'\nkeyd check\nkeyd reload'
+if grep -qE 'uinput module|raw error' "$scratch/out"; then fail "noise: $(cat "$scratch/out")"; fi
+
+# The real trigger fails for a node whose module is not loaded.
+reset_case 'a module that cannot be loaded warns and the install goes on'
+sudo_fails_on=$'modprobe uinput\nudevadm trigger --name-match=uinput'
+run install_system_files
+finished
+expect_log <<<"$copies_and_reloads"$'\n'"$is_active"$'\nkeyd check\nkeyd reload'
 grep -q 'uinput module.*reboot' "$scratch/out" || fail 'no warning'
+if grep -q 'raw error' "$scratch/out"; then fail 'the raw errors are printed'; fi
 
 reset_case 'a failed trigger with the module loaded stops the install'
 sudo_fails_on='udevadm trigger --name-match=uinput'
