@@ -2,7 +2,7 @@
 Operation = Install
 Operation = Upgrade
 Type = Package
-Target = voxtype
+Target = voxtype-bin
 
 [Action]
 Description = Restoring Voxtype Vulkan backend
