@@ -301,9 +301,10 @@ start_shadow() {
   SHADOW_SINK_LABEL="Speakers" shadow up "$name" --desktop >&2
   export SHADOW_APP_LABEL=Firefox
   trap 'shadow down "$name" >/dev/null 2>&1 || true' EXIT
-  # The command status module runs scripts the shadow does not have, so it would show a warning in every shot.
+  # The command status module runs scripts the shadow does not have, so it would show a warning in every shot. The
+  # crops expect a bar at the top, wherever the owner keeps theirs.
   if [[ -f $bars ]]; then
-    jq '(.. | objects | select(has("place")) | .place.cmdstatus) = "hidden"' "$bars" >"$bars.new" && mv "$bars.new" "$bars"
+    jq '(.. | objects | select(has("place")) | .place.cmdstatus) = "hidden" | .shared.position = "top" | .positions = {}' "$bars" >"$bars.new" && mv "$bars.new" "$bars"
     sleep 1
   fi
   if [[ -n $STILLS_WALLPAPER ]]; then
