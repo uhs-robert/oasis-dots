@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Restores the Vulkan GPU backend after voxtype is installed or upgraded.
-# AUR package upgrades reset voxtype to its CPU backend; invoked as root by
-# the voxtype-gpu-setup.hook pacman hook, so no sudo is needed here.
+# A fresh voxtype-bin install selects a CPU backend (an upgrade keeps the current
+# one); invoked as root by the voxtype-gpu-setup.hook pacman hook, so no sudo is
+# needed here.
 set -euo pipefail
 
-exec voxtype setup gpu --enable
+# An AUR helper can pass the user's XDG_RUNTIME_DIR through to this root hook,
+# and voxtype refuses a runtime directory owned by another user.
+exec env -u XDG_RUNTIME_DIR voxtype setup gpu --enable
