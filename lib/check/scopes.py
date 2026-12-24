@@ -469,6 +469,7 @@ SHELL_GROUPS = {
         "lib/check/*.sh",
         "lib/check/steps/*.sh",
         "lib/check/tests/*.sh",
+        "home/quickshell/tests/battle_message/run.sh",
     ],
     # Linted with -x, which follows `source`, so each is checked together with its libraries.
     "sourcing": [
@@ -478,7 +479,6 @@ SHELL_GROUPS = {
         "home/quickshell/.config/quickshell/scripts/goldeneye-audio",
         "home/quickshell/.config/quickshell/scripts/mgs2-audio",
         "home/quickshell/.config/quickshell/scripts/ocarina-audio",
-        "home/quickshell/tests/battle_message/run.sh",
     ],
 }
 
