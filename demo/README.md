@@ -58,7 +58,7 @@ demo/showcase.sh reset              # end the stage's tmux sessions and close it
 demo/showcase.sh --dry-run record   # print every step without running it
 ```
 
-`stage` hides the bar's mail and notification modules on every monitor, so neither the unread mail count nor the notification badge is filmed, and `restore` puts `bars.json` back. The MGS2 lock screen in the unlock beat still draws the unread notification count (`MSG 001`).
+`stage` hides the bar's mail and notification modules on every monitor, so neither the unread mail count nor the notification badge is filmed, and `restore` puts `bars.json` back. The copy it restores from is kept in `~/.local/state/oasis-demo/` (under `$XDG_STATE_HOME` if set), so `restore` still works after a logout or reboot. The MGS2 lock screen in the unlock beat still draws the unread notification count (`MSG 001`).
 
 Beats after `session` expect its windows, and `keeptabs` waits for the agent that `kickoff` started. Rehearse a beat on its own, then `restore` and `reset` to start the take from an empty output. The styles beat steps the volume to show its OSD (down when it starts above 70%), and a rehearsal puts it back when it exits.
 

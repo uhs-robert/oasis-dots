@@ -11,6 +11,8 @@ stage_tmux=$script_dir/stage-tmux.sh
 qs_ipc_bin=$HOME/.config/hypr/scripts/qs-ipc
 hypr_state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/hypr
 state_dir=${XDG_RUNTIME_DIR:-/tmp}/oasis-demo
+# The stage's copy of bars.json outlives a logout, which empties the runtime dir while the layout stays edited.
+backup_dir=${XDG_STATE_HOME:-$HOME/.local/state}/oasis-demo
 
 # Connector names change when a dock re-enumerates (DP-8 came back as DP-7), so by default pick the output by
 # shape: the landscape 1920x1080 one.
@@ -728,39 +730,43 @@ stage() {
 # The bar editor saves every key press at once and monitors can share the layout, so a take that dies halfway would
 # leave the owner's bars rearranged. The stage and the editor beat keep separate backups, named by $1.
 save_bars() {
-  local name=${1:-bars}
+  local name=${1:-bars} dir=$state_dir
+  [[ $name != staged_bars ]] || dir=$backup_dir
   if ((DRY)); then
     emit bars "save $DEMO_BARS_FILE as $name"
     return 0
   fi
-  mkdir -p "$state_dir"
+  mkdir -p "$dir"
   if [[ -f $DEMO_BARS_FILE ]]; then
-    cp -- "$DEMO_BARS_FILE" "$state_dir/$name.bak"
+    cp -- "$DEMO_BARS_FILE" "$dir/$name.bak"
   else
     # The editor creates the file on its first edit; without one the bar uses the shipped layout.
-    : >"$state_dir/${name}_absent"
+    : >"$dir/${name}_absent"
   fi
 }
 
 restore_bars() {
-  local name=${1:-bars}
+  local name=${1:-bars} dir=$state_dir
+  [[ $name != staged_bars ]] || dir=$backup_dir
   if ((DRY)); then
     emit bars "put back $DEMO_BARS_FILE from $name"
     return 0
   fi
-  if [[ -f $state_dir/${name}_absent ]]; then
-    rm -f -- "$DEMO_BARS_FILE" "$state_dir/${name}_absent"
+  if [[ -f $dir/${name}_absent ]]; then
+    rm -f -- "$DEMO_BARS_FILE" "$dir/${name}_absent"
   fi
-  [[ -f $state_dir/$name.bak ]] || return 0
-  cmp -s "$state_dir/$name.bak" "$DEMO_BARS_FILE" || cat -- "$state_dir/$name.bak" >"$DEMO_BARS_FILE"
-  rm -f "$state_dir/$name.bak"
+  [[ -f $dir/$name.bak ]] || return 0
+  cmp -s "$dir/$name.bak" "$DEMO_BARS_FILE" || cat -- "$dir/$name.bak" >"$DEMO_BARS_FILE"
+  rm -f "$dir/$name.bak"
 }
 
 # The unread mail count and the notification badge stay off camera. The bar has no setting for the badge alone, so
 # both modules go.
 hide_private_modules() {
+  # A killed bar editor beat leaves a half-edited layout; recover before anything reads or backs it up.
+  restore_bars
   # A second `stage` must not replace the owner's layout with the staged one.
-  [[ -f $state_dir/staged_bars.bak || -f $state_dir/staged_bars_absent ]] || save_bars staged_bars
+  [[ -f $backup_dir/staged_bars.bak || -f $backup_dir/staged_bars_absent ]] || save_bars staged_bars
   if ((DRY)); then
     emit bars "hide mail and notifications"
     return 0
