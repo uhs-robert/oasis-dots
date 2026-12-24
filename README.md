@@ -294,7 +294,7 @@ Run from `~/dotfiles`, it pulls `main` (fast-forward only, so local commits stop
 
 | Key             | Does                                                                              |
 | --------------- | --------------------------------------------------------------------------------- |
-| `SUPER + SPACE` | Leader: a which-key menu of everything; `SPACE` then opens Start, `S` Settings    |
+| `SUPER + SPACE` | Leader: a which-key menu of everything; `S` then opens Settings, `SHIFT + S` Start |
 | `SUPER + /`     | Search and run the keybinds of the mode you are in                                |
 | `SUPER + O`     | Apps picker                                                                       |
 | `ALT + TAB`     | Workspace overview, move around with `hjkl`. Press `?` for help.                  |
