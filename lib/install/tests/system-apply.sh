@@ -86,7 +86,7 @@ copied() { grep -F 'install -Dm' "$log" | sed "s#.* $tree/##"; }
 expect_same() { # what expected actual
   [[ $2 == "$3" ]] || fail "$1 (< expected, > got): $(diff <(printf '%s\n' "$2") <(printf '%s\n' "$3"))"
 }
-all_reloads=$'udevadm control --reload\nudevadm trigger --name-match=uinput\nsystemctl daemon-reload\nstub systemctl is-active --quiet keyd\nkeyd check\nkeyd reload'
+all_reloads=$'udevadm control --reload\nmodprobe uinput\nudevadm trigger --name-match=uinput\nsystemctl daemon-reload\nstub systemctl is-active --quiet keyd\nkeyd check\nkeyd reload'
 expect_reloads() { expect_same 'reloads' "$all_reloads" "$(grep -v 'install -Dm' "$log")"; }
 
 copy_rows='etc/vtrgb-oasis
@@ -231,10 +231,18 @@ expect_failed_reload() {
   for word in $2; do grep -q "The $word reload failed" "$scratch/out" || fail "no warning for $word"; done
   grep -q '^Skipped, installed by:' "$scratch/out" || fail 'no skip list'
 }
-expect_failed_reload 'udevadm control --reload' udev 'udevadm trigger --name-match=uinput'
+expect_failed_reload 'udevadm control --reload' udev $'modprobe uinput\nudevadm trigger --name-match=uinput'
 expect_failed_reload 'udevadm trigger --name-match=uinput' udev
 expect_failed_reload 'systemctl daemon-reload' systemd
 expect_failed_reload $'udevadm trigger --name-match=uinput\nsystemctl daemon-reload' 'udev systemd'
+
+reset_case 'a module that cannot be loaded warns and system-apply succeeds'
+# The real trigger also fails for a node whose module is not loaded.
+reloads_that_fail=$'modprobe uinput\nudevadm trigger --name-match=uinput'
+run apply_system_files
+finished
+expect_same 'reloads' "$(grep -vxF 'udevadm trigger --name-match=uinput' <<<"$all_reloads")" "$(grep -v 'install -Dm' "$log")"
+grep -q 'uinput module.*reboot' "$scratch/out" || fail 'no warning'
 
 saved_rows=("${SYSTEM_FILES[@]}")
 for table in bad 'without refresh rows'; do

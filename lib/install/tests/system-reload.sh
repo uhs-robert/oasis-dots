@@ -32,11 +32,11 @@ fail() {
 # shellcheck disable=SC2329  # called by the code under test
 sudo() {
   printf '%s\n' "$*" >>"$log"
-  [[ "$*" != "$sudo_fails_on" ]]
+  [[ $'\n'$sudo_fails_on$'\n' != *$'\n'"$*"$'\n'* ]]
 }
 
 # Runs the command under install.sh's shell options. Not for use in `if` or `||`: that would switch off set -e. The caller sets
-# conf_differs (0 = yes), keyd_dir, inactive and sudo_fails_on.
+# conf_differs (0 = yes), keyd_dir, inactive and sudo_fails_on (one command per line).
 run() {
   : >"$log"
   (
@@ -77,6 +77,7 @@ install -Dm644 system/etc/pacman.d/hooks/voxtype-gpu-setup.hook /etc/pacman.d/ho
 install -Dm755 system/usr/local/bin/voxtype-gpu-setup /usr/local/bin/voxtype-gpu-setup'
 copies_and_reloads="$copies
 udevadm control --reload
+modprobe uinput
 udevadm trigger --name-match=uinput
 systemctl daemon-reload"
 is_active='stub systemctl is-active --quiet keyd'
@@ -133,6 +134,22 @@ sudo_fails_on='udevadm control --reload'
 run install_system_files
 stopped
 expect_log <<<"$copies"$'\nudevadm control --reload'
+
+# The real trigger also fails for a node whose module is not loaded.
+no_module=$'modprobe uinput\nudevadm trigger --name-match=uinput'
+
+reset_case 'a module that cannot be loaded warns and the install goes on'
+sudo_fails_on=$no_module
+run install_system_files
+finished
+expect_log <<<"${copies_and_reloads/$'\nudevadm trigger --name-match=uinput'/}"$'\n'"$is_active"$'\nkeyd check\nkeyd reload'
+grep -q 'uinput module.*reboot' "$scratch/out" || fail 'no warning'
+
+reset_case 'a failed trigger with the module loaded stops the install'
+sudo_fails_on='udevadm trigger --name-match=uinput'
+run install_system_files
+stopped
+expect_log <<<"$copies"$'\nudevadm control --reload\nmodprobe uinput\nudevadm trigger --name-match=uinput'
 
 for table in bad empty; do
   reset_case "a table that is $table copies nothing"
@@ -197,6 +214,6 @@ uninstall_desertfox_browser_module() { :; }
 OPT_SYSTEM_FILES=1 run remove_system_files
 finished
 grep -qE '^(stub )?keyd|is-active' "$log" && fail 'keyd was called'
-[[ $(grep -E '^(udevadm|rmdir /etc|systemctl)' "$log") == $'udevadm control --reload\nudevadm trigger --name-match=uinput\nrmdir /etc/systemd/system/user@.service.d\nsystemctl daemon-reload' ]] || fail "wrong reloads: $(cat "$log")"
+[[ $(grep -E '^(udevadm|modprobe|rmdir /etc|systemctl)' "$log") == $'udevadm control --reload\nmodprobe uinput\nudevadm trigger --name-match=uinput\nrmdir /etc/systemd/system/user@.service.d\nsystemctl daemon-reload' ]] || fail "wrong reloads: $(cat "$log")"
 
 exit $((failures > 0))
