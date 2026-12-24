@@ -40,7 +40,10 @@ Singleton {
     readonly property bool indicator_shown: root.active && root.indicator_clear
     // Submaps whose HUD HyprVim does not open on entry: `which_key.auto_show.disabled` in hypr/hyprland.lua, which this list must follow. They need no hold.
     // The submaps with a hint bar are also in that list, and come from `hints`.
-    readonly property var no_auto_hud: ["NORMAL", "INSERT", "VISUAL", "V-LINE", "Screenshot"]
+    readonly property var no_auto_hud: ["NORMAL", "INSERT", "VISUAL", "V-LINE", "NAVIGATE", "NAV-VISUAL", "NAV-SELECT", "Screenshot"]
+    // HyprVim's waits for the second `g` in the modes above. submap_name keeps the mode they return to, so its indicator stays
+    // up; their which-key HUD still opens and hides it as for any submap.
+    readonly property var keeps_name: ["NAV-GOTO", "NAV-VISUAL-GOTO", "NAV-SELECT-GOTO"]
     // The hint bar of each submap that has one, by name, as `submap_hints set` last sent it ({ name, groups, footer }). Kept
     // across visits, so after the first the bar shows from the submap event without waiting for Hyprland's IPC call.
     property var hints: ({})
@@ -78,6 +81,7 @@ Singleton {
 
     // The one place submap_name is set. Entering starts the hold first and leaving drops it last, so no binding or handler that follows the name sees an entered submap with the indicator still clear.
     function enter(name) {
+        if (root.keeps_name.includes(name)) return;
         if (name === "") {
             root.submap_name = "";
             settle.stop();
