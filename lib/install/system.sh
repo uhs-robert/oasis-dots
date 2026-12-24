@@ -41,6 +41,12 @@ run_system_reload() {
     # on input devices: it can disturb the live keyboard.
     # A caller that tests the status turns off set -e in here, so a failure must leave on its own.
     sudo udevadm control --reload || return
+    # The trigger fails on the node of a module that is not loaded. Loading fails when a kernel upgrade removed the running
+    # kernel's modules, and the next boot applies the rule anyway.
+    if ! sudo modprobe uinput; then
+      warn "Could not load the uinput module, reboot to update access to /dev/uinput"
+      return 0
+    fi
     sudo udevadm trigger --name-match=uinput
     ;;
   # A running user@.service takes a changed CPUWeight on daemon-reload.
