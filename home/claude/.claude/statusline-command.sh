@@ -45,12 +45,6 @@ if [ -n "$repo_root" ]; then
   fi
 fi
 
-# Caveman's mode file outlives the plugin, so only ask it for a badge while the plugin is enabled.
-badge=""
-if jq -e '.enabledPlugins["caveman@caveman"] == true' "$HOME/.claude/settings.json" >/dev/null 2>&1; then
-  badge=$(printf '%s' "$input" | bash "$HOME/.claude/plugins/marketplaces/caveman/src/hooks/caveman-statusline.sh")
-fi
-
 # Context used against the model's window. The colour follows the owner's smaller working budget instead, turning at
 # the context-budget hook's wind-down and handoff points, since a 1M window's percentage barely moves before them.
 # Budget and points use the hook's formula and variables: keep them in step with hooks/context-budget.sh.
@@ -109,5 +103,4 @@ if [ -n "$model" ]; then
   printf '\033[0m'
 fi
 [ -n "$context" ] && printf "$sep"'%b' "$context"
-[ -n "$badge" ] && printf ' %s' "$badge"
 exit 0
