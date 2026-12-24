@@ -21,7 +21,7 @@ DEMO_OUT_DIR=${DEMO_OUT_DIR:-$HOME/Videos/Recordings}
 DEMO_AUDIO=${DEMO_AUDIO:-default}
 DEMO_LOCATION=${DEMO_LOCATION:-Kokiri Forest}
 DEMO_SESSION_QUERY=${DEMO_SESSION_QUERY:-demo}
-DEMO_SEARCH_TEXT=${DEMO_SEARCH_TEXT:-dotfiles}
+DEMO_SEARCH_TEXT=${DEMO_SEARCH_TEXT:-demo-dotfiles}
 DEMO_AGENT_PROMPT=${DEMO_AGENT_PROMPT:-summarize the dotfiles readme in three bullets}
 DEMO_START_STYLE=${DEMO_START_STYLE:-neovim}
 DEMO_PALETTES=${DEMO_PALETTES:-lagoon mirage sol moonlight}
@@ -331,7 +331,7 @@ type_text() {
   if [[ $expect_ns == *overview* && $1 == *[xX]* ]]; then
     die "refusing to type 'x' while an overview is open"
   fi
-  if ((${#1} <= 12)); then
+  if ((${#1} <= 16)); then
     overlay_keys "${1^^}"
     pause "$T_LEAD"
   fi
@@ -489,7 +489,7 @@ wait_clients() {
   done
 }
 
-agent_pane() { tmux list-panes -t =agent -F '#{pane_id}' 2>/dev/null | head -n 1 || true; }
+agent_pane() { tmux list-panes -t =demo-agent: -F '#{pane_id}' 2>/dev/null | head -n 1 || true; }
 
 agent_state() {
   local pane
@@ -535,7 +535,7 @@ audio_source() {
 }
 
 preflight() {
-  local t lock busy tools=(hyprctl jq wtype qs tmux awk grim python3)
+  local t lock busy tools=(hyprctl jq wtype qs tmux awk grim python3 wpctl)
   [[ ${1:-} == record ]] && tools+=(wf-recorder ffmpeg ffprobe)
   [[ ${1:-} == record && $DEMO_AUDIO == default ]] && tools+=(pactl)
   for t in "${tools[@]}"; do
@@ -774,11 +774,11 @@ stop_recorder() {
 # undoes the `:layout` beat.
 restore() {
   if ((DRY)); then
-    emit restore "close surfaces, saved style/palette/sync/DND, weather, reload Hyprland, stop overlay"
+    emit restore "close surfaces, saved volume/style/palette/sync/DND, weather, reload Hyprland, stop overlay"
     return 0
   fi
   stop_recorder
-  undo_volume
+  restore_volume
   restore_ui
   restore_bars
   restore_weather
@@ -813,7 +813,8 @@ cleanup() {
     else
       stop_recorder
       restore_ui
-      # A rehearsal keeps its stage up on exit, but never a half-edited bar layout.
+      # A rehearsal keeps its stage up on exit, but never a raised volume or a half-edited bar layout.
+      restore_volume
       restore_bars
     fi
   fi
@@ -957,8 +958,6 @@ beat_empty() {
   pause "$T_MOVE_HOLD"
 }
 
-volume_steps=0
-
 # Settings through the Leader which-key, then Style's list: Enter opens it, typing filters it, Enter applies.
 switch_style() {
   local id=$1 query=$2
@@ -978,10 +977,33 @@ show_popup() {
   pause "$T_SURFACE_HOLD"
 }
 
+# Kept on disk so a later `restore` can put it back; only the first call records, before anything has raised it.
+save_volume() {
+  if ((DRY)); then
+    emit volume "save the sink's volume"
+    return 0
+  fi
+  [[ -s $state_dir/volume ]] && return 0
+  mkdir -p "$state_dir"
+  local volume
+  volume=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{ print $2 }')
+  [[ -n $volume ]] || die "could not read the volume"
+  printf '%s\n' "$volume" >"$state_dir/volume"
+}
+
+restore_volume() {
+  [[ -s $state_dir/volume ]] || return 0
+  if wpctl set-volume @DEFAULT_AUDIO_SINK@ "$(<"$state_dir/volume")"; then
+    rm -f "$state_dir/volume"
+  else
+    log "showcase: could not restore the volume; run restore again"
+  fi
+}
+
 # No key caption either, so the bar's volume OSD plays without the overlay over it.
 show_volume() {
+  save_volume
   hypr_eval 'require("lib.desktop.media").volume_up()()'
-  volume_steps=$((volume_steps + 1))
   pause "$T_SURFACE_HOLD"
 }
 
@@ -1000,21 +1022,12 @@ beat_styles() {
   qs_ipc call popup close
 }
 
-# Back to the owner's volume once the recorder has stopped; `restore` calls it.
-undo_volume() {
-  while ((volume_steps > 0)); do
-    hypr_eval 'require("lib.desktop.media").volume_down()()'
-    volume_steps=$((volume_steps - 1))
-  done
-}
-
 pre_kickoff() {
   bind "SUPER + 2" 'require("lib.desktop.workspace").focus_local(2)()'
   pause "$T_MOVE_HOLD"
   focus_class kitty-tmux-agent
 }
 
-# Starts the agent's task; it runs while the next beats play, and keeptabs reports it done at the end.
 pre_bar_editor() { save_bars; }
 post_bar_editor() { restore_bars; }
 
@@ -1055,6 +1068,7 @@ beat_bar_editor() {
   wait_layer_gone quickshell-bareditor
 }
 
+# Starts the agent's task; it runs while the next beats play, and keeptabs reports it done at the end.
 beat_kickoff() {
   assert_active_class kitty-tmux-agent
   send -d 40 "$DEMO_AGENT_PROMPT"
@@ -1149,7 +1163,7 @@ logo_rect() {
     '[.[] | select(.class == "kitty-tmux-dotfiles" and .monitor == $m)][0] | "\(.at[0] - $mx) \(.at[1] - $my) \(.size[0]) \(.size[1])"')
   [[ $win != "null" && -n $win ]] || die "no kitty-tmux-dotfiles window on $DEMO_OUTPUT"
   # Neovim fills its session's only pane.
-  pane=$(tmux list-panes -t =dotfiles -F '#{pane_left} #{pane_width} #{window_width}' | head -n 1)
+  pane=$(tmux list-panes -t =demo-dotfiles: -F '#{pane_left} #{pane_width} #{window_width}' | head -n 1)
   python3 - "$shot" "$win" "$pane" <<'PY'
 import sys
 from PIL import Image
