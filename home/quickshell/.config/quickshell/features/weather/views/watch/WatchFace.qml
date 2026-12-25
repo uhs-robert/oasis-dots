@@ -20,7 +20,7 @@ Item {
     // Clock hour a page starts at; a notch sits half a slot before it. Below zero hides it.
     property real seam_hour: -1
     property bool numbered: false
-    // Radial depth of the bezel band, measured in from the rim. A narrow popup makes a small dial, where the numbered band gives up bar length so the readouts still fit the face.
+    // Radial depth of the bezel band, measured in from the rim. On a dial below full size the numbered band gives up bar length, so the readouts still fit the face.
     readonly property real band: root.numbered ? Math.max(56, Math.min(74, root.bezel_r - 139)) : 30
     // Clock hours labelled outside the rim in place of the quarter numerals and ticks; the hand's hour is lit.
     property var slot_hours: []
