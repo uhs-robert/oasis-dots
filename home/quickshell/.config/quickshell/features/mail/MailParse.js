@@ -5,7 +5,8 @@
 
 var MAX_TEXT = 80;
 var MAX_PREVIEW_FROM = 40;
-var MAX_PREVIEW_SUBJECT = 60;
+// Past any popup row's width, so the row elides a long subject where it ends.
+var MAX_PREVIEW_SUBJECT = 200;
 // A folder id goes on a command line as one argument. Inner spaces are real ("[Gmail]/Sent Mail"); it must not start with a
 // dash (an option), start or end with whitespace, or hold a control character.
 var SAFE_ID = /^[^\s\-](?:[^\u0000-\u001f\u007f-\u009f\u2028\u2029]{0,1022}[^\s\u0000-\u001f\u007f-\u009f])?$/;
@@ -103,6 +104,17 @@ function counted(folders, skip) {
     });
 }
 
+// Folders kept together by account: accounts in the order they first appear, folders in their own order within one.
+function by_account(folders) {
+    var accounts = [];
+    folders.forEach(function (f) {
+        if (accounts.indexOf(f.account) < 0) accounts.push(f.account);
+    });
+    return accounts.reduce(function (out, account) {
+        return out.concat(folders.filter(function (f) { return f.account === account; }));
+    }, []);
+}
+
 function total_unread(folders) {
     return folders.reduce(function (sum, f) { return sum + f.unread; }, 0);
 }
@@ -140,6 +152,16 @@ function short_date(iso, now, format_time) {
     if (isNaN(when.getTime())) return "";
     if (when.toDateString() === now.toDateString()) return format_time ? format_time(when) : ("0" + when.getHours()).slice(-2) + ":" + ("0" + when.getMinutes()).slice(-2);
     return MONTHS[when.getMonth()] + " " + when.getDate();
+}
+
+// How long ago, in whole minutes, hours or days ("8m", "2h", "1d"); empty for a bad date. A date ahead of `now` is "0m".
+function age(iso, now) {
+    var when = new Date(iso);
+    if (isNaN(when.getTime())) return "";
+    var minutes = Math.max(0, Math.floor((now.getTime() - when.getTime()) / 60000));
+    if (minutes < 60) return minutes + "m";
+    if (minutes < 1440) return Math.floor(minutes / 60) + "h";
+    return Math.floor(minutes / 1440) + "d";
 }
 
 // Headers are fetched and drawn only when the setting is on and nobody else can see the screen.

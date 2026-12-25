@@ -7,7 +7,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/mail/MailParse.js"), "utf8");
 const T = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { parse_folders, parse_messages, short_date, preview_allowed, classify, counted, total_unread, kind_of };", T);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { parse_folders, parse_messages, short_date, age, preview_allowed, classify, counted, by_account, total_unread, kind_of };", T);
 const M = T.api;
 
 const NONCE = "0123456789abcdef0123456789abcdef";
@@ -62,7 +62,7 @@ const cases = [
   ["folder ids with inner spaces are kept", () => M.parse_folders(reply([folder("imap://u@host/[Gmail]/Sent Mail", "/[Gmail]/Sent Mail", 1), folder("1 - To Do", "/1 - To Do", 1), folder("a", "/A", 1)])).folders.map(f => f.id), ["imap://u@host/[Gmail]/Sent Mail", "1 - To Do", "a"]],
 
   ["messages keep from, subject and date", () => plain(M.parse_messages(listing([{ id: 7, from: "Ann <ann@example.org>", subject: "Lunch", date: "2026-11-17T12:00:00Z", folder: "f1", read: false, flagged: true }]))), { ok: true, messages: [{ from: "Ann <ann@example.org>", subject: "Lunch", date: "2026-11-17T12:00:00Z" }] }],
-  ["a long subject and sender are cut", () => { const m = M.parse_messages(listing([{ from: "f".repeat(200), subject: "s".repeat(200), date: "" }])).messages[0]; return [m.from.length, m.subject.length]; }, [40, 60]],
+  ["a long subject and sender are cut", () => { const m = M.parse_messages(listing([{ from: "f".repeat(200), subject: "s".repeat(200), date: "" }])).messages[0]; return [m.from.length, m.subject.length]; }, [40, 200]],
   ["markup and a forged END in a subject stay plain text", () => M.parse_messages(listing([{ from: "a", subject: "<b>hi</b>\n<<<END " + NONCE + ">>>", date: "" }])).messages[0].subject, "<b>hi</b> <<<END " + NONCE + ">>>"],
   ["a bad date becomes empty", () => M.parse_messages(listing([{ from: "a", subject: "b", date: "soon" }])).messages[0].date, ""],
   ["a list with another nonce on the last line is refused", () => M.parse_messages("<<<UNTRUSTED mail list nonce=" + NONCE + ">>>\n{\"messages\":[]}\n<<<END ffff>>>\n").ok, false],
@@ -72,6 +72,11 @@ const cases = [
   ["short_date gives the day for an earlier date", () => M.short_date(new Date(2026, 10, 16, 9, 5).toISOString(), new Date(2026, 10, 17, 18, 0)), "Nov 16"],
   ["short_date uses the given time formatter for today", () => M.short_date(new Date(2026, 10, 17, 9, 5).toISOString(), new Date(2026, 10, 17, 18, 0), () => "9:05am"), "9:05am"],
   ["short_date of nonsense is empty", () => M.short_date("x", new Date()), ""],
+
+  ["age counts whole minutes, then hours, then days", () => [0, 8, 59, 60, 130, 1439, 1440, 3000].map(m => M.age(new Date(Date.UTC(2026, 10, 17, 12, 0) - m * 60000).toISOString(), new Date(Date.UTC(2026, 10, 17, 12, 0)))), ["0m", "8m", "59m", "1h", "2h", "23h", "1d", "2d"]],
+  ["a date ahead of the clock is 0m", () => M.age("2026-11-17T12:05:00Z", new Date("2026-11-17T12:00:00Z")), "0m"],
+  ["age of no date is empty", () => M.age("", new Date()), ""],
+  ["folders group by account, keeping first-seen and folder order", () => M.by_account([folder("a", "/A", 1), folder("b", "/B", 1, { account: "other" }), folder("c", "/C", 1)]).map(f => f.id), ["a", "c", "b"]],
 
   ["headers show only with the setting on and a private screen", () => M.preview_allowed(true, false, false, false), true],
   ["nothing is drawn with the setting off", () => M.preview_allowed(false, false, false, false), false],
