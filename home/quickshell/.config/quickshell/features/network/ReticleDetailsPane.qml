@@ -187,7 +187,7 @@ ColumnLayout {
 
         Text {
             id: dns_label
-            x: Style.px(10) + autoconnect.inset
+            x: Style.px(10) + autoconnect.pad + autoconnect.inset
             anchors.verticalCenter: parent.verticalCenter
             text: "DNS"
             color: parent.inverted ? Style.selection_fg : Style.text_strong
@@ -199,7 +199,7 @@ ColumnLayout {
             id: dns_value
             x: dns_label.x + dns_label.implicitWidth + Style.px(12)
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - x - Style.px(10))
+            width: Math.max(0, parent.width - x - Style.px(10) - autoconnect.pad)
             horizontalAlignment: Text.AlignRight
             wrapMode: Text.Wrap
             text: root.profile && root.profile.dns.length > 0 ? root.profile.dns.join(" ") : "Auto"
