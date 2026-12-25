@@ -379,8 +379,8 @@ Popup {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Style.px(10)
-                    anchors.rightMargin: Style.px(10)
+                    anchors.leftMargin: Style.px(10) - reticle_power.pad
+                    anchors.rightMargin: Style.px(10) - reticle_power.pad
                     label: root.has_adapter ? root.adapter.name : "No adapter"
                     checked: root.has_adapter && root.adapter.enabled
                     show_state: root.has_adapter
