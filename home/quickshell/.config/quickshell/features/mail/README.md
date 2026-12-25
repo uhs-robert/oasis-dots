@@ -18,7 +18,7 @@ Trash and junk folders are left out of the count by default. Settings > Mail cha
 
 ## Popup
 
-The folders with unread mail come first, grouped under their account, each with its path and count, at most twelve. `j`/`k` move, `r` checks again, `/` searches, `q` closes. The line at the foot lists the main keys.
+The folders with unread mail come first, grouped under their account, each with its path and count. The list holds at most twelve lines, account lines included, and says how many folders are left out. `j`/`k` move, `r` checks again, `/` searches, `q` closes. The line at the foot lists the main keys.
 
 Two keys change only what Thunderbird shows: `i` (Inbox) opens the Inbox and `u` (Next unread) steps to the next unread message, going on to another folder when this one has none left. It selects a message, so Thunderbird's own setting for marking a message read when it is selected can mark it read, as `]U` does in DesertBird. Each raises the Thunderbird or Betterbird window first and then runs the command through the bridge. Nothing marks, moves, deletes or replies to mail.
 
@@ -27,7 +27,7 @@ With Show headers on (it also needs `bridge_share_headers` in DesertBird), a sec
 ## Code
 
 - `MailState.qml`: the singleton that polls the command and holds the state (`ok`, `refused` or `unavailable`), the folders and the total.
-- `MailParse.js`: strips the `<<<UNTRUSTED ... nonce=...>>>` envelope the command wraps around its output (the last line must carry the first line's nonce), validates and cuts each folder, turns an exit code into a state, filters trash and junk, groups folders by account and words a message's age. Tested by `tests/mail_parse.js`.
+- `MailParse.js`: strips the `<<<UNTRUSTED ... nonce=...>>>` envelope the command wraps around its output (the last line must carry the first line's nonce), validates and cuts each folder, turns an exit code into a state, filters trash and junk, groups folders by account, cuts the list to fit and words a message's age. Tested by `tests/mail_parse.js`.
 - `MailSettings.qml`: `mail.json`, the interval and the skipped folders.
 - `MailPreviewState.qml`: the headers of the cursor folder, fetched on demand and gated by `MailParse.preview_allowed`. `MailActions.qml`: the Inbox and Next unread actions (focus the mail window, then `run folder.open --special=inbox` or `run step.unread --next --all-folders`).
 - `MailPopup.qml`: the folder list, the headers and the keys. `MailHeading.qml`: its two section headings.

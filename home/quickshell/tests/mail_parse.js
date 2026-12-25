@@ -7,7 +7,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/mail/MailParse.js"), "utf8");
 const T = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { parse_folders, parse_messages, short_date, age, preview_allowed, classify, counted, by_account, total_unread, kind_of };", T);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { parse_folders, parse_messages, short_date, age, preview_allowed, classify, counted, by_account, fit_lines, total_unread, kind_of };", T);
 const M = T.api;
 
 const NONCE = "0123456789abcdef0123456789abcdef";
@@ -16,6 +16,9 @@ const folder = (id, path_, unread, extra) => Object.assign({ id, name: path_.spl
 const reply = (folders, extra) => wrap(JSON.stringify(Object.assign({ folders }, extra), null, 2) + "\n");
 const listing = (messages, nonce = NONCE) => "<<<UNTRUSTED mail list nonce=" + nonce + ">>>\n" + JSON.stringify({ messages, truncated: false }, null, 2) + "\n<<<END " + nonce + ">>>\n";
 const plain = value => JSON.parse(JSON.stringify(value));
+
+// `accounts` accounts of `each` folders, grouped.
+const spread = (accounts, each) => Array.from({ length: accounts * each }, (_, i) => folder("f" + i, "/F" + i, 1, { account: "a" + Math.floor(i / each) }));
 
 const cases = [
   ["a reply parses", () => M.parse_folders(reply([folder("a", "/Inbox", 3)])).folders.map(f => f.unread), [3]],
@@ -77,6 +80,12 @@ const cases = [
   ["a date ahead of the clock is 0m", () => M.age("2026-11-17T12:05:00Z", new Date("2026-11-17T12:00:00Z")), "0m"],
   ["age of no date is empty", () => M.age("", new Date()), ""],
   ["folders group by account, keeping first-seen and folder order", () => M.by_account([folder("a", "/A", 1), folder("b", "/B", 1, { account: "other" }), folder("c", "/C", 1)]).map(f => f.id), ["a", "c", "b"]],
+
+  ["one account's line leaves eleven folders", () => M.fit_lines(spread(1, 16), 12).length, 11],
+  ["two accounts' lines leave ten folders", () => M.fit_lines(spread(2, 8), 12).length, 10],
+  ["twelve accounts leave six folders", () => M.fit_lines(spread(12, 1), 12).map(f => f.account), ["a0", "a1", "a2", "a3", "a4", "a5"]],
+  ["an account line is never left without a folder", () => M.fit_lines(spread(2, 10), 12).map(f => f.account), Array(10).fill("a0")],
+  ["a short list is kept whole", () => M.fit_lines(spread(2, 3), 12).length, 6],
 
   ["headers show only with the setting on and a private screen", () => M.preview_allowed(true, false, false, false), true],
   ["nothing is drawn with the setting off", () => M.preview_allowed(false, false, false, false), false],
