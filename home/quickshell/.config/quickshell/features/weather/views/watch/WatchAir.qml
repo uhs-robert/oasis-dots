@@ -134,8 +134,8 @@ Item {
         ColumnLayout {
             visible: root.ready
             anchors.centerIn: parent
-            // A small face is narrower than the date box, and a layout under its minimum width no longer centres.
-            width: Math.max(parent.width - 4, date_box.implicitWidth)
+            // A small face is narrower than the date box or the objectives header, and a layout under its minimum width no longer centres.
+            width: Math.max(parent.width - 4, date_box.implicitWidth, objectives_header.implicitWidth)
             spacing: 2
 
             Rectangle {
@@ -194,6 +194,7 @@ Item {
             }
 
             Text {
+                id: objectives_header
                 Layout.alignment: Qt.AlignHCenter
                 text: "OBJECTIVES · NOW AQI " + root.current.aqi
                 color: Style.wk.dim
