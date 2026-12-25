@@ -47,16 +47,18 @@ Sessions.add("🌵 Demo", {
 
 ```sh
 demo/showcase.sh list               # beat names
-demo/showcase.sh stage              # weather, DND, Moonlight with Sync Neovim, follow-style sounds, a pinned wallpaper, Neovim style, overlay
+demo/showcase.sh stage              # no mail or notification module, weather, DND, Moonlight with Sync Neovim, follow-style sounds, a pinned wallpaper, Neovim style, overlay
 demo/showcase.sh beat palettes      # rehearse one beat, with its off-camera setup
 demo/showcase.sh all                # every beat, no recording
 demo/showcase.sh record             # stage, one continuous take into ~/Videos/Recordings/showcase-<time>/, restore, edit
 demo/showcase.sh edit <dir>         # loudness-normalise the take into showcase.mp4
 demo/showcase.sh hero <dir> [s-e ...] # the README hero as hero.webp: palettes through styles, or the given second ranges
-demo/showcase.sh restore            # put back style, palette, Sync Neovim, DND, sounds, volume, weather and the wallpaper rotator
+demo/showcase.sh restore            # put back style, palette, Sync Neovim, DND, sounds, volume, weather, bar layout and the wallpaper rotator
 demo/showcase.sh reset              # end the stage's tmux sessions and close its windows
 demo/showcase.sh --dry-run record   # print every step without running it
 ```
+
+`stage` hides the bar's mail and notification modules on every monitor, so neither the unread mail count nor the notification badge is filmed, and `restore` puts `bars.json` back. The copy it restores from is kept in `~/.local/state/oasis-demo/` (under `$XDG_STATE_HOME` if set), so `restore` still works after a logout or reboot. The MGS2 lock screen in the unlock beat still draws the unread notification count (`MSG 001`).
 
 Beats after `session` expect its windows, and `keeptabs` waits for the agent that `kickoff` started. Rehearse a beat on its own, then `restore` and `reset` to start the take from an empty output. The styles beat steps the volume to show its OSD (down when it starts above 70%), and a rehearsal puts it back when it exits.
 
