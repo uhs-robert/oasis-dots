@@ -96,6 +96,8 @@ function overrides(t, ctx) {
         chip_active_bg: "transparent",
         chip_active_fg: t.fg_strong,
         chip_pick: Qt.alpha(t.fg_strong, 0.2),
+        // chip_pick is too faint to fill a focused button: its dark label would read as disabled.
+        chip_outline: true,
         chip_border: Qt.alpha(rim, 0.45),
         toggle_brackets: false,
         toggle_on: t.ok,
