@@ -8,7 +8,7 @@ import qs.styles.gameboy.widgets
 import qs.features.popups
 import "PixelArt.js" as PixelArt
 
-// One day as a framed Game Boy Camera photo with its hi/lo dot bar, temperatures and rain chance.
+// One day as a framed Game Boy Camera photo with its temperature range and rain chance as bars.
 Item {
     id: root
 
@@ -31,16 +31,19 @@ Item {
     // Silkscreen sits on an 8px grid, so step up by whole grid units while the widest label and temp pair still fit.
     readonly property int text_size: {
         for (const size of [32, 24]) {
-            if (Math.max(root.label_w(size), root.temp_w(size)) <= root.avail_w - 2 && root.avail_h >= 6 * size + 110) return size;
+            if (Math.max(root.label_w(size), root.temp_w(size)) <= root.avail_w - 2 && root.avail_h >= 6 * size + 158) return size;
         }
         return Style.font_size;
     }
     // The high reads one grid step larger when a single stacked temperature has the width for it.
     readonly property int hi_size: root.text_size < 32 && root.temp_w(root.text_size + 8) <= root.avail_w - 2 ? root.text_size + 8 : root.text_size
-    // Rough label/temp/pop row height, used only to budget the sprite scale; the real gap is filled below.
-    readonly property real text_row_h: root.text_size + 6
+    readonly property int temp_cells: 16
+    // What the temperature view stacks besides the photo and the range bar, with its tightest gaps.
+    readonly property real rows_h: label_row.height + hi_temp.height + lo_temp.height + pop_text.height + rain_bar.height + 21
+    // The range bar gives up height first, so that a short column keeps its 2x photo (54px framed).
+    readonly property int temp_pitch: Math.max(3, Math.min(8, Math.floor((root.avail_h - root.rows_h - 54) / root.temp_cells)))
     readonly property int width_pixel: Math.max(1, Math.floor((root.avail_w - 18) / 24))
-    readonly property int height_pixel: Math.max(1, Math.floor((root.avail_h - 4 * root.text_row_h - 46) / 20))
+    readonly property int height_pixel: Math.max(1, Math.floor((root.avail_h - root.rows_h - root.temp_cells * root.temp_pitch - 18) / 18))
     // Largest integer scale of the 24x18 photo that fits both the column width and the available height.
     readonly property int pixel: Math.max(1, Math.min(6, Math.min(root.width_pixel, root.height_pixel)))
 
@@ -67,8 +70,8 @@ Item {
         PropertyAction { target: root; property: "hop_offset"; value: 0 }
     }
 
-    // Space left over after the photo, dot bar and labels take their natural size, spread across the gaps between them.
-    readonly property real content_h: label_row.height + photo_box.height + (root.sub === 0 ? dot_bar.height + temp_row.height + pop_text.height : stat_col.height + (foot_text.visible ? foot_text.height : 0))
+    // Space left over after the photo, bars and labels take their natural size, spread across the gaps between them.
+    readonly property real content_h: label_row.height + photo_box.height + (root.sub === 0 ? temp_col.height + rain_col.height : stat_col.height + (foot_text.visible ? foot_text.height : 0))
     readonly property real fill_spacing: Math.max(3, (root.avail_h - root.content_h) / (root.sub === 0 ? 4 : foot_text.visible ? 3 : 2))
     readonly property int value_size: Math.min(root.text_size, 24)
 
@@ -188,31 +191,35 @@ Item {
             }
         }
 
-        DotBar {
-            id: dot_bar
-            visible: root.sub === 0
-            anchors.horizontalCenter: parent.horizontalCenter
-            low: root.day ? root.day.min : 0
-            high: root.day ? root.day.max : 0
-            scale_min: root.scale_min
-            scale_max: root.scale_max
-            dot: root.pixel * 2
-        }
-
         Column {
-            id: temp_row
+            id: temp_col
             visible: root.sub === 0
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 2
+            spacing: 4
 
             PixelTemp {
+                id: hi_temp
                 anchors.horizontalCenter: parent.horizontalCenter
                 value: root.day ? root.day.max : 0
                 color: Style.pixel_shades[3]
                 font_size: root.hi_size
             }
 
+            RailBar {
+                // Whole degrees, so the bar agrees with the printed figures; one more than the range fits the cells, so the week's high gets a cell.
+                readonly property int start: Math.round(root.scale_min)
+                readonly property int step: Math.floor((Math.round(root.scale_max) - start) / root.temp_cells) + 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                vertical: true
+                count: root.temp_cells
+                pitch: root.temp_pitch
+                thickness: 14
+                first: root.day ? Math.floor((Math.round(root.day.min) - start) / step) : 0
+                last: root.day ? Math.floor((Math.round(root.day.max) - start) / step) : -1
+            }
+
             PixelTemp {
+                id: lo_temp
                 anchors.horizontalCenter: parent.horizontalCenter
                 value: root.day ? root.day.min : 0
                 color: Style.pixel_shades[2]
@@ -220,15 +227,29 @@ Item {
             }
         }
 
-        Text {
-            id: pop_text
+        Column {
+            id: rain_col
             visible: root.sub === 0
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.day ? root.day.pop + "%" : ""
-            color: Style.pixel_shades[2]
-            font.family: Style.font_family
-            font.pixelSize: root.text_size
+            spacing: 4
+
+            Text {
+                id: pop_text
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.day ? root.day.pop + "%" : ""
+                color: Style.pixel_shades[2]
+                font.family: Style.font_family
+                font.pixelSize: root.text_size
+            }
+
+            RailBar {
+                id: rain_bar
+                anchors.horizontalCenter: parent.horizontalCenter
+                pitch: 7
+                last: root.day ? Math.round(root.day.pop / 10) - 1 : -1
+            }
         }
+
         Column {
             id: stat_col
             visible: root.sub !== 0
