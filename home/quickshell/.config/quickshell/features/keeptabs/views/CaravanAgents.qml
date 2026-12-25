@@ -4,6 +4,8 @@ import QtQuick.Shapes
 import qs.styles.oasis.widgets as Oasis
 import qs.theme
 import qs.ui.gauges
+import qs.ui.scroll
+import "../../../ui/scroll/ScrollCue.js" as Cue
 import "KeeptabsFormat.js" as Fmt
 
 // The Agents tab as caravan cards: one oasis card per session, a sky glyph for its state and the context
@@ -23,6 +25,9 @@ Item {
 
     function ensure_visible(i) {
         session_list.positionViewAtIndex(i, ListView.Contain);
+        // Contain alone leaves the card under the cue's fade.
+        const card = session_list.currentItem;
+        if (card) session_list.contentY = Cue.reveal_target(card.y, card.height, session_list.contentY, session_list.height, session_list.contentHeight, 0, session_cue.fade_height);
     }
 
     // Done is a sparkle, running a crescent, waiting a sand sun and idle a dim star, all drawn in a 12-unit box.
@@ -88,11 +93,12 @@ Item {
             readonly property bool hot: card.level >= 0.85
 
             width: session_list.width
-            height: Style.px(54)
+            height: Math.max(Style.px(54), card_column.implicitHeight + Style.px(12))
             selected: card.index === root.selected
             critical: card.modelData.state === "waiting"
 
             ColumnLayout {
+                id: card_column
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -196,5 +202,11 @@ Item {
                 }
             }
         }
+    }
+
+    ScrollCue {
+        id: session_cue
+        target: session_list
+        visible: session_list.visible
     }
 }
