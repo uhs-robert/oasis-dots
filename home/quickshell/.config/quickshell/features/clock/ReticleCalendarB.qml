@@ -17,7 +17,7 @@ Item {
     readonly property bool day_level: root.popup.day_level
     readonly property int agenda_rows: 5
     readonly property int day_count: root.popup.day_events.length
-        readonly property real row_height: Math.round(Style.px(30))
+    readonly property real row_height: Math.round(Style.px(30))
 
     // Taller only where the day level's left column needs it, as at a large text size.
     implicitHeight: Math.max(Math.round(Style.px(450)), root.day_level ? Math.ceil(left_column.implicitHeight + detail.spare_height) : 0)
@@ -126,9 +126,12 @@ Item {
                 label: root.day_count > 0 ? "Event " + (root.popup.event_index + 1) + " of " + root.day_count : CalendarState.is_synced(root.popup.selected) ? "No events" : "Not synced"
             }
 
+            // Laid out on an empty day too, unseen, so the popup's height does not change from day to day.
             ReticleDayDetail {
                 id: detail
-                visible: root.day_level && root.popup.chosen_event !== null
+                visible: root.day_level
+                opacity: root.popup.chosen_event !== null ? 1 : 0
+                enabled: root.popup.chosen_event !== null
                 Layout.fillWidth: true
                 popup: root.popup
             }

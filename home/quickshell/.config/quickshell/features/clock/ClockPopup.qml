@@ -53,6 +53,8 @@ Popup {
         enabled: (root.nes || root.card) && root.is_open
         precision: root.card && PowerSource.on_ac ? SystemClock.Seconds : SystemClock.Minutes
     }
+    // The time now on the local calendar, with or without a cache; the clock above runs only while the popup is open.
+    readonly property date now_date: title_clock.date
     onIs_openChanged: if (is_open) {
         go_today();
         take_requested_day();

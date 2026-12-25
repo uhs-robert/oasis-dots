@@ -15,13 +15,12 @@ ColumnLayout {
     // Four lines always, so the box keeps one height from one event to the next.
     readonly property var lines: {
         const e = root.event;
-        if (!e) return [];
-        const when = (e.all_day ? "All day" : TimeFormat.format(Timezones.shift(new Date(e.start_ms))) + " - " + TimeFormat.format(Timezones.shift(new Date(e.end_ms))) + " " + (Timezones.abbrevs[Timezones.index] || "")) + (e.status === "tentative" ? " / tentative" : "");
+        const when = !e ? "" : (e.all_day ? "All day" : TimeFormat.format(Timezones.shift(new Date(e.start_ms))) + " - " + TimeFormat.format(Timezones.shift(new Date(e.end_ms))) + " " + (Timezones.abbrevs[Timezones.index] || "")) + (e.status === "tentative" ? " / tentative" : "");
         return [
             { label: "When", text: when },
-            { label: "Join", text: root.popup.join_label(e) },
-            { label: "Where", text: e.location },
-            { label: "Guests", text: [e.organizer, e.guests > 0 ? e.guests + (e.guests === 1 ? " guest" : " guests") : ""].filter(t => t !== "").join(" / ") }
+            { label: "Join", text: e ? root.popup.join_label(e) : "" },
+            { label: "Where", text: e ? e.location : "" },
+            { label: "Guests", text: e ? [e.organizer, e.guests > 0 ? e.guests + (e.guests === 1 ? " guest" : " guests") : ""].filter(t => t !== "").join(" / ") : "" }
         ];
     }
 

@@ -17,8 +17,8 @@ Item {
     property real fit_width: root.width
 
     readonly property bool chosen: root.popup.is_same_day(root.date, root.popup.selected)
-    // From the ticking clock, not popup.today, so an open popup follows midnight.
-    readonly property bool is_today: root.popup.is_same_day(root.date, new Date(CalendarState.now_ms))
+    // Not popup.today, which stands still while the popup is open over a midnight.
+    readonly property bool is_today: root.popup.is_same_day(root.date, root.popup.now_date)
     readonly property bool inverted: root.chosen && Style.selection_inverse
     readonly property int event_count: root.popup.agenda_on ? CalendarState.events_on(root.date).length : 0
     readonly property real text_left: Math.round(Style.px(6))
@@ -45,6 +45,7 @@ Item {
         anchors.fill: parent
         picked: root.chosen
         kind: "day"
+        week_strip: root.in_strip
         line_color: root.chosen || root.in_month ? tile.base_line : Qt.alpha(Style.text_fg, 0.18)
     }
 
