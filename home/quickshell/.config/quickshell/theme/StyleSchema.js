@@ -266,7 +266,7 @@ var tokens = [
     tok("title_strip", "color", "transparent", "A full-width title strip in this color with a hairline under it and a close box at the right."),
     tok("caps_tracking", "real", 0, "Sections, tabs, chips and header buttons in caps tracked this far; footers keep label_caps."),
     tok("tab_outline", "color", "transparent", "A 1px outline around every tab and header button; the active tab takes selection_border."),
-    tok("shade_0", "color", "transparent", "A four-shade screen palette, darkest first, for pixel-art parts (sprites, photos, dot bars)."),
+    tok("shade_0", "color", "transparent", "A four-shade screen palette, darkest first, for pixel-art parts (sprites, photos, bars)."),
     tok("shade_1", "color", "transparent", ""),
     tok("shade_2", "color", "transparent", ""),
     tok("shade_3", "color", "transparent", ""),
