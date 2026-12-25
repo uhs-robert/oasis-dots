@@ -11,7 +11,7 @@ Popup {
     title_value: root.reticle_layout ? "CONFIRM" : root.tiles ? Style.grid_cased("Confirm") : ""
     title_status: root.wide || root.st.title_status
     footer_override: root.wide ? root.footer_hint : ""
-    footer_hint: root.tiles ? "y/Enter confirm · n/Esc back" : "y/Enter confirm · n/Esc cancel"
+    footer_hint: "y/Enter confirm · n/Esc cancel"
     body_height: content.implicitHeight + 24
 
     readonly property bool reticle_layout: Style.popup_layout === "reticle"

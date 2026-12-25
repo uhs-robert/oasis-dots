@@ -38,7 +38,7 @@ One folder per feature (`features/<name>/`); a linked folder has its own README,
 - `osd/` holds the on-screen display for brightness, volume, power and voice state.
 - `screenshot/` holds `Screenshot` (capture and recording state), its IPC handler, `ScreenShare`, the screenshot popup and its Reticle three-column view (`ReticleScreenshot`).
 - [`notifications/`](features/notifications/README.md): Notification history and Do Not Disturb
-- `start/` holds the Start popup, its NES menu and its grid view (`ReticleStart`: launch rows and session tiles; the Start, Calendar, Volume, Battery, System and Bluetooth popups and the tray draw tiles wherever `Style.grid` is on, the `grid_layout` token or Reticle's `popup_layout`, and then replace a console style's own views).
+- `start/` holds the Start popup, its NES menu and its grid view (`ReticleStart`: launch rows and session tiles; the Start, Calendar, Volume, Battery, System and Bluetooth popups, the power prompt and the tray draw tiles wherever `Style.grid` is on, the `grid_layout` token or Reticle's `popup_layout`, and then replace a console style's own views).
 - [`tray/`](features/tray/README.md): The system tray popup, its app menus and Reticle's icon grid
 - `system/` holds the system popup, its Reticle view (`ReticleSystem`) and the `SysStats` and `SystemStat` singletons.
 - `bluetooth/` holds the Bluetooth popup and its Reticle card-slot view (`ReticleBluetoothSlots`, `ReticleBluetooth.js`).
