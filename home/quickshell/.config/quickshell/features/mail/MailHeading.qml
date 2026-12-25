@@ -20,6 +20,8 @@ Item {
         id: section
         visible: !root.plain
         width: parent.width
+        // A rule style draws its rule as part of the text, so eliding would end every heading in an ellipsis.
+        elide: root.st.section_rule ? Text.ElideNone : Text.ElideRight
         label: root.label
     }
 

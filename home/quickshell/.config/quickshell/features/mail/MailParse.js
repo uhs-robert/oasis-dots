@@ -115,6 +115,18 @@ function by_account(folders) {
     }, []);
 }
 
+// The leading folders of a by_account list that fit in `max_lines`, where each account's own line takes one too.
+function fit_lines(folders, max_lines) {
+    var lines = 0;
+    var count = 0;
+    while (count < folders.length) {
+        lines += count === 0 || folders[count].account !== folders[count - 1].account ? 2 : 1;
+        if (lines > max_lines) break;
+        count++;
+    }
+    return folders.slice(0, count);
+}
+
 function total_unread(folders) {
     return folders.reduce(function (sum, f) { return sum + f.unread; }, 0);
 }

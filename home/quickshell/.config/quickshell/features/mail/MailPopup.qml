@@ -26,18 +26,19 @@ Popup {
 
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
 
-    // The most rows drawn, so a mailbox with many unread folders cannot outgrow the popup.
+    // The most lines of folders drawn, so a mailbox with many unread folders or accounts cannot outgrow the popup.
     readonly property int max_rows: 12
-    // Reticle's tiles carry their own account line, so only the list view regroups.
-    readonly property var rows: (root.reticle_layout ? MailState.counted_folders : Parse.by_account(MailState.counted_folders)).slice(0, root.max_rows)
+    // Reticle's tiles carry their own account line, so only the list view regroups and counts account lines.
+    readonly property var rows: root.reticle_layout ? MailState.counted_folders.slice(0, root.max_rows) : Parse.fit_lines(Parse.by_account(MailState.counted_folders), root.max_rows)
     readonly property int hidden_rows: MailState.counted_folders.length - root.rows.length
 
     property int selected: 0
     onRowsChanged: if (selected >= rows.length) selected = Math.max(0, rows.length - 1)
 
     readonly property bool is_open: Popups.open_name === "mail"
-    // The folder the headers are for: the one under the cursor.
-    readonly property string preview_id: root.is_open && root.rows.length > 0 ? root.rows[Math.min(root.selected, root.rows.length - 1)].id : ""
+    // The folder the headers are for: the one under the cursor. Empty while headers are not allowed, so that they are
+    // asked for again once a recording or share ends.
+    readonly property string preview_id: MailPreviewState.allowed && root.is_open && root.rows.length > 0 ? root.rows[Math.min(root.selected, root.rows.length - 1)].id : ""
     onPreview_idChanged: MailPreviewState.show(root.preview_id)
     onIs_openChanged: if (is_open) {
         root.selected = 0;
