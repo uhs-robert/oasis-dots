@@ -55,7 +55,7 @@ RowsSection {
             overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, MGS1 Scope's reticle, or Reticle's memory-card slots.",
             osd_layout: "Volume and brightness OSD. Watch Dial also adds dials to Volume and Battery.",
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
-            grid_layout: "Start, calendar, volume, battery, system and Bluetooth popups, and the tray, as boxed tiles in the style's own frame, fonts and palette. Style default keeps what the style draws; Lists keeps the plain lists. The calendar draws its card clock with the tiles. Console styles show the tiles instead of their own views while it is on.",
+            grid_layout: "Start, calendar, volume, battery, system and Bluetooth popups, the power prompt and the tray, as boxed tiles in the style's own frame, fonts and palette. Style default keeps what the style draws; Lists keeps the plain lists. The calendar draws its card clock with the tiles. Console styles show the tiles instead of their own views while it is on.",
             tray_layout: "The tray popup as a list or as a grid of boxed icons, in the style's own frame look. Follow popup grid draws it wherever the Popup grid is on.",
             open_effect: "What plays over module popups and the which-key as they open. Lock-on contracts bracket marks, so it draws brackets only on styles with bracket ticks and is a content fade elsewhere. In a frame drawer the brackets sit on the two corners away from the bar and follow its cut.",
             keeptabs_layout: "KeepTabs Agents and Usage screens, from any style, drawn in your palette.",
