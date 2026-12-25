@@ -22,6 +22,12 @@ const lay = (...events) => {
   return plain(api.place(list, api.rail_hours(list), 0.25, 0.75)).map((p) => [p.lane, p.lanes, p.wide, p.s, p.en]);
 };
 
+// Each placed block as [lane, span, lanes].
+const widths = (...events) => {
+  const list = spans(...events);
+  return plain(api.place(list, api.rail_hours(list), 0.25, 0.75)).map((p) => [p.lane, p.span, p.lanes]);
+};
+
 const cases = [
   ["an empty day keeps working hours", () => rail(), { first: 8, last: 18 }],
   ["an early flight and a late dinner stretch the rail", () => rail([at(5, 40), at(7)], [at(20, 30), at(22, 15)]), { first: 5, last: 23 }],
@@ -52,6 +58,10 @@ const cases = [
   }, [[1, 11.25], [1, 11.25 + 0.8]]],
   ["a cut event is drawn to the rail's edges", () => lay([at(9, 0, 23), at(12)], [at(17), at(9, 0, 27)]),
     [[0, 1, false, 8, 12], [0, 1, false, 17, 18]]],
+  ["a block spans the lanes freed to its right", () => widths([at(9), at(12)], [at(9), at(10)], [at(9), at(10)], [at(10), at(11)]),
+    [[0, 1, 3], [1, 1, 3], [2, 1, 3], [1, 2, 3]]],
+  ["a block stops at the first lane taken during any of its time", () => widths([at(9), at(10)], [at(9), at(9, 30)], [at(9), at(10, 30)], [at(9, 45), at(10, 15)]),
+    [[0, 1, 3], [1, 1, 3], [2, 1, 3], [1, 1, 3]]],
   ["wait text", () => [api.wait_text(59), api.wait_text(61), api.wait_text(327)], ["59m", "1h 01m", "5h 27m"]],
 ];
 

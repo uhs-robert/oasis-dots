@@ -186,7 +186,7 @@ ColumnLayout {
                 readonly property real slot: rail.lane_width / modelData.lanes
                 x: Math.round(root.gutter + modelData.lane * slot)
                 y: Math.round(rail.y_of(modelData.s)) + 1
-                width: modelData.wide ? rail.lane_width : Math.round(slot) - (modelData.lane < modelData.lanes - 1 ? Math.round(Style.px(4)) : 0)
+                width: modelData.wide ? rail.lane_width : Math.round(slot * modelData.span) - (modelData.lane + modelData.span < modelData.lanes ? Math.round(Style.px(4)) : 0)
                 height: Math.round((modelData.en - modelData.s) * rail.hour_px) - 2
                 clear_height: modelData.wide ? Math.round(modelData.clear * rail.hour_px) - 2 : height
                 z: modelData.lane
