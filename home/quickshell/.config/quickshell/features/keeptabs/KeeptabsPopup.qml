@@ -7,12 +7,15 @@ import qs.theme
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
+import "views/KeeptabsFormat.js" as Fmt
 
 Popup {
     id: root
 
     popup_name: "keeptabs"
-    preferred_width: root.reticle_layout ? 440 : 340
+    // A view may ask for its own width (`wanted_width`, design px) and, per tab, content height (`wanted_height`).
+    // The width comes from the Agents view alone, so switching tabs never changes it.
+    preferred_width: agents_loader.item && agents_loader.item.wanted_width > 0 ? agents_loader.item.wanted_width : root.reticle_layout ? 440 : 340
     body_height: content.implicitHeight + 24
     key_help: root.current_tab === 0
         ? "Tab tabs · 1-2 select · " + (root.view_moves_across ? "h/j/k/l move" : "j/k move") + " · gg/G first/last · Enter/click focus"
@@ -20,6 +23,8 @@ Popup {
 
     property var sessions: []
     property int selected: 0
+    // The session under the cursor, so a refresh that reorders the list does not move the cursor to another one.
+    property string selected_id: ""
     property bool stale: false
     property int pick_exit: 0
     readonly property bool reticle_layout: Style.keeptabs_layout === "reticle"
@@ -33,10 +38,21 @@ Popup {
     readonly property bool is_open: Popups.open_name === "keeptabs"
     onIs_openChanged: if (is_open) {
         root.selected = 0;
+        root.selected_id = "";
         root.refresh();
         if (root.current_tab === 1) ClaudeUsageState.refresh(false);
     }
-    onSessionsChanged: selected = Math.max(0, Math.min(selected, sessions.length - 1));
+    onSelectedChanged: root.remember_selected()
+    onSessionsChanged: {
+        root.selected = Fmt.follow_selection(root.sessions, root.selected_id, root.selected);
+        root.remember_selected();
+        // Once the view holds the new list too.
+        Qt.callLater(() => root.ensure_visible(root.selected));
+    }
+
+    function remember_selected() {
+        root.selected_id = root.sessions[root.selected] ? root.sessions[root.selected].id : "";
+    }
     onCurrent_tabChanged: if (root.current_tab === 1) ClaudeUsageState.refresh(false);
     search_enabled: root.current_tab === 0
     search_rows: root.sessions.map(x => (x.title || "Untitled") + " " + (x.project || "") + " " + (x.agent || "claude"))
@@ -92,10 +108,10 @@ Popup {
     }
 
     // The shared MenuFooter is hidden only while the visible tab's view draws its own key help.
-    readonly property bool view_draws_footer: {
-        const loader = root.current_tab === 0 ? agents_loader : usage_loader;
-        return loader.item ? loader.item.draws_footer === true : false;
-    }
+    readonly property bool view_draws_footer: root.shown_view ? root.shown_view.draws_footer === true : false
+
+    readonly property var shown_view: root.current_tab === 0 ? agents_loader.item : usage_loader.item
+    readonly property real shown_content_height: root.shown_view && root.shown_view.wanted_height > 0 ? root.shown_view.wanted_height : root.content_height
 
     function refresh() {
         if (!root.is_open) return;
@@ -216,10 +232,10 @@ Popup {
                 }
             }
 
-            // --- Content: fixed height so the popup never resizes between tabs ---
+            // --- Content: a fixed height, so the popup never resizes between tabs, unless the view asks for its own ---
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.content_height
+                Layout.preferredHeight: root.shown_content_height
 
                 Loader {
                     id: agents_loader

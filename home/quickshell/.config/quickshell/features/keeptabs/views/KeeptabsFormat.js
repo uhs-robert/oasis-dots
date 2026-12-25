@@ -28,3 +28,11 @@ function age(since) {
     if (s < 3600) return Math.floor(s / 60) + "m";
     return Math.floor(s / 3600) + "h";
 }
+
+// Where the cursor goes when a refresh reorders the list: it stays on its session, and when that one is gone it
+// keeps its place in the list.
+function follow_selection(sessions, selected_id, index) {
+    const found = sessions.findIndex(x => x.id === selected_id);
+    if (found >= 0) return found;
+    return Math.max(0, Math.min(index, sessions.length - 1));
+}
