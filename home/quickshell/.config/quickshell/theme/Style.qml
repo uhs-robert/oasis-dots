@@ -97,7 +97,7 @@ Singleton {
     readonly property var open_effects: ["", "lockon", "dither", "static", "sweep", "wipe", "rows", "motes", "mosaic", "band", "sync", "settle", "float", "vector", "scan", "shimmer", "print"]
     // Grid choices any style can borrow (Theme options): "" follows the style's popup_layout (the Reticle tiles), "list" keeps the lists, "grid" draws the tiles in the style's own frame look.
     readonly property var grid_layouts: ["", "list", "grid"]
-    // Whether the six tiled popups draw their tiles (FrameTokens.grid_on), and whether the tray draws its icon grid (FrameTokens.tray_grid_on, which follows it).
+    // Whether the tiled popups draw their tiles (FrameTokens.grid_on), and whether the tray draws its icon grid (FrameTokens.tray_grid_on, which follows it).
     readonly property bool grid: FrameTokens.grid_on(root.active.grid_layout, root.active.popup_layout)
     readonly property bool tray_grid: FrameTokens.tray_grid_on(root.active.tray_layout, root.grid)
     // Grid tile labels: tracked caps where the style sets label_caps (Reticle), the plain text where it does not.

@@ -20,8 +20,8 @@ Item {
     // Off for a hint line inside a pane, which has its own rule and keeps showing while the popup searches.
     property bool ruled: true
     property bool follows_search: true
-    // The six grid popups may set their own hint size (grid_footer_size); every other popup keeps footer_size.
-    readonly property bool in_grid: Style.grid && !!root.popup && ["start", "clock", "volume", "battery", "system", "bluetooth"].indexOf(root.popup.popup_name) >= 0
+    // The grid popups may set their own hint size (grid_footer_size); every other popup keeps footer_size.
+    readonly property bool in_grid: Style.grid && !!root.popup && ["start", "clock", "volume", "battery", "system", "bluetooth", "power"].indexOf(root.popup.popup_name) >= 0
     readonly property real footer_px: root.in_grid && Style.grid_footer_size > 0 ? Style.grid_footer_size : root.st.footer_size
     readonly property int text_px: root.footer_px > 0 ? root.footer_px : root.st.fs(-4)
     readonly property int small_px: root.footer_px > 0 ? root.footer_px : root.st.fs(-5)
