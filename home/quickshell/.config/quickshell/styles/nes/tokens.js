@@ -18,6 +18,7 @@ function overrides(t, ctx) {
         // Press Start 2P draws on an 8px grid and runs 1em wide; 14 sits between its 1.5x and 2x sizes, with a wider frame.
         font_family: "Press Start 2P",
         font_size: 14,
+        wrap_leading: 1.4,
         // fs(-3) text (calendar event times) drops to the font's native 8px so a seven character time fits its column.
         type_scale: ({ "-3": -6 }),
         // Press Start 2P is wide and has no leading, so fs(-5) and fs(-4) shrink keys past legible.

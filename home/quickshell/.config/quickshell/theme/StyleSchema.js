@@ -18,6 +18,7 @@ var tokens = [
     tok("text_accent", "color", t => t.theme_secondary, ""),
     tok("font_family", "string", "JetBrainsMono Nerd Font", ""),
     tok("font_size", "int", t => t.popup_font_size + 2, ""),
+    tok("wrap_leading", "real", 1, "Line height, as a multiple, of a value that wraps in Wi-Fi details; above 1 for a font with no leading of its own."),
     tok("number_font", "string", "", "Big readouts (weather temperature, OSD percentage); empty uses font_family.", {expr: 'root.active.number_font !== "" ? root.active.number_font : root.font_family'}),
     tok("title_font_family", "string", "", "", {expr: "root.active.title_font_family || root.font_family"}),
     tok("rounded", "bool", false, ""),
