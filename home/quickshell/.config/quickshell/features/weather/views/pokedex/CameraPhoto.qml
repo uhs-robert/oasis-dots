@@ -72,7 +72,7 @@ Item {
 
     // Space left over after the photo, bars and labels take their natural size, spread across the gaps between them.
     readonly property real content_h: label_row.height + photo_box.height + (root.sub === 0 ? temp_col.height + rain_col.height : stat_col.height + (foot_text.visible ? foot_text.height : 0))
-    readonly property real fill_spacing: Math.max(3, (root.avail_h - root.content_h) / (root.sub === 0 ? 4 : foot_text.visible ? 3 : 2))
+    readonly property real fill_spacing: Math.max(3, (root.avail_h - root.content_h) / (root.sub === 0 || foot_text.visible ? 3 : 2))
     readonly property int value_size: Math.min(root.text_size, 24)
 
     // Each stat is a name, a value with its unit and a bar on its own scale; the foot line carries direction, band or daylight share.
@@ -206,16 +206,20 @@ Item {
             }
 
             RailBar {
-                // Whole degrees, so the bar agrees with the printed figures; one more than the range fits the cells, so the week's high gets a cell.
+                // Whole degrees, so the bar agrees with the printed figures.
                 readonly property int start: Math.round(root.scale_min)
-                readonly property int step: Math.floor((Math.round(root.scale_max) - start) / root.temp_cells) + 1
+                // The week's range fills the track, at no finer than a degree a cell.
+                readonly property int span: Math.max(root.temp_cells - 1, Math.round(root.scale_max) - start)
+                function cell_of(temp: real): int {
+                    return Math.round((Math.round(temp) - start) * (root.temp_cells - 1) / span);
+                }
                 anchors.horizontalCenter: parent.horizontalCenter
                 vertical: true
                 count: root.temp_cells
                 pitch: root.temp_pitch
                 thickness: 14
-                first: root.day ? Math.floor((Math.round(root.day.min) - start) / step) : 0
-                last: root.day ? Math.floor((Math.round(root.day.max) - start) / step) : -1
+                first: root.day ? cell_of(root.day.min) : 0
+                last: root.day ? cell_of(root.day.max) : -1
             }
 
             PixelTemp {
