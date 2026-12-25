@@ -45,6 +45,7 @@ One folder per feature (`features/<name>/`); a linked folder has its own README,
 - `network/` holds the network popup with its Wi-Fi rows, header, details and password panes and `Network.js`, plus the Reticle versions of the header, row and details pane (`ReticleWifiHeader`, `ReticleWifiRow`, `ReticleDetailsPane`, `ReticleNetwork.js`).
 - `keeptabs/` holds `KeeptabsState`, `ClaudeUsageState`, `UsageProjection.js` (where each weekly limit is heading at the week's pace so far), the keeptabs popup and its per-style Agents and Usage layouts in `views/`.
 - `keeptabs/` also holds `UsageLines.js`, the `/usage` line parser.
+- Half-Life's views are `views/Weapon*`; `WeaponFormat.js` holds their rows, height and readout texts, and `WeaponWarning.qml` the warning strip both use. A view may set `wanted_width` (Agents) and `wanted_height` on the popup; the others keep its fixed size.
 - `updates/` holds `UpdatesState` (pending package counts and the saved reminders-off flag, `updates.json` in the state dir), the updates popup (`t` turns reminders off or on), its NES inventory, its PS1 item box and its Reticle view (`ReticleUpdates`).
 - [`mail/`](features/mail/README.md): Unread counts from Thunderbird
 - [`overview/`](features/overview/README.md): Workspace overview and its voice contract
