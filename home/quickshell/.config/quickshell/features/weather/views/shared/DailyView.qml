@@ -50,7 +50,7 @@ Item {
     readonly property int tower_labels_h: Math.round(Style.font_size * 3.4)
     // Metroid: scan brackets lock onto the selected day.
     readonly property bool scan: Style.weather_header === "scan"
-    // Game Boy: days as a Game Boy Camera photo strip on the week's hi/lo dot scale.
+    // Game Boy: days as a Game Boy Camera photo strip with hi/lo range bars on the week's scale.
     readonly property bool camera: Style.weather_header === "pokedex"
     // Oasis: range pills over a horizon of weekday names, the selected day rising in sand.
     readonly property bool dunes: Style.weather_header === "oasis"
