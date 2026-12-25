@@ -27,7 +27,7 @@ The popup has two levels, both fully keyboard driven. At the grid level the curs
 
 | Day level | |
 | --- | --- |
-| `j` / `k`, `Down` / `Up` | Move between the day's events; the highlighted one is detailed below the list (time or "All day", title, location, organizer, guest count, "Tentative", and what Enter does) |
+| `j` / `k`, `Down` / `Up` | Move between the day's events, all-day ones first; the highlighted one is detailed (title, time or "All day", location, organizer, guest count, "Tentative", and what Enter does) |
 | `Enter` | Join the event's `join_url` (Google Meet or Teams), else open its Calendar page, else that day in Calendar |
 | `Esc`, `h`, `Left` | Back to the grid, same day |
 | `n` / `N` | Next / previous day with events; stays at day level and highlights that day's first open meeting |
@@ -35,7 +35,11 @@ The popup has two levels, both fully keyboard driven. At the grid level the curs
 | `c` | Create an event on that day: Google's form, in UTC, 9:00 to 10:00, or for today the next whole hour (9:00 tomorrow after 22:00) |
 | `q` | Close |
 
-Moving the cursor works without a calendar cache; the dots, the agenda and day level need one. Clicking a day equals moving to it and pressing Enter, and clicking an event highlights it, but nothing needs the mouse. `calendar open_day <date>` opens the popup at grid level on that date. The agenda area keeps one height across both levels and every day (the list shows eight rows at grid level and three beside the details at day level), so the popup never resizes.
+Moving the cursor works without a calendar cache; the dots, the agenda and day level need one. Clicking a day equals moving to it and pressing Enter, and clicking an event highlights it, but nothing needs the mouse. `calendar open_day <date>` opens the popup at grid level on that date.
+
+In the popups with the grid layout (Theme options > Popup grid), day level is a timeline. The left column details the highlighted event, and the right one holds a strip of the day's week (click a day to open it), the all-day events, and an hour rail with each event at its time, sized by its length. The rail runs from 8am to 6pm and stretches to hold the day's first and last event; events that overlap share its width. An event that runs over midnight stops at the day's edge, and a timed one that covers the whole day joins the all-day strip. On today a line marks the current time, with the wait for the next meeting. The hour labels follow the zone the popup is cycled to.
+
+In the list layout the agenda area keeps one height across both levels and every day (the list shows eight rows at grid level and three beside the details at day level), so the popup never resizes. The grid layout keeps one height too, except that a large text size can make day level taller.
 
 When `events.json` carries `window_start` and `window_end` (the span calendar-sync fetched, end exclusive), days outside it are drawn faded and show "Not synced" instead of "No events", and `n`/`N` stay inside it; older caches without them dim nothing.
 
@@ -48,5 +52,6 @@ The calendar clock cycles through the local zone plus any listed in `quickshell/
 ## Code
 
 - `ClockPopup.qml`: the popup. Style tokens switch its look: `console_views` picks a console clock, `clock_layout: "card"` (Reticle) draws the seconds time row and the countdown card (`CountdownCard.qml`, drawn on Reticle's `Gauge`) in that slot, with chip zones, a month heading and outlined agenda rows. The card always shows: the live meeting as NOW, else the one inside the 15-minute lead-in, else today's next, else "NO MEETING TODAY" (or "NO CALENDAR" with no cache), so the popup keeps one height. Seconds tick only on AC.
-- `ReticleClockHead.qml`, `ReticleCalendarB.qml`, `ReticleDayDetail.qml` and `ReticleCalendar.js`: the Reticle popup (wherever `Style.grid` is on; that also turns the card clock on), a head, the wide calendar (time and agenda left, boxed month grid right, the day detail and its buttons swapping in at day level), and the agenda window sum.
+- `ReticleClockHead.qml`, `ReticleCalendarB.qml`, `ReticleDayDetail.qml`: the grid popup (wherever `Style.grid` is on; that also turns the card clock on), a head and the wide calendar (time and agenda left, month grid right; at day level the event's details left and `DayTimeline.qml` right). `DayCell.qml` is a day of the month grid and of the timeline's week strip.
+- `ReticleCalendar.js`: the timeline's sums (lanes, the rail's hours, events cut at midnight), tested by `home/quickshell/tests/reticle_calendar.js`. An event's block is drawn by `GridTile` kind `block`: a style's `grid_tile_art.block`, else `ui/grid/PlainBlock.qml`.
 - `markers/MeetingMarker.qml`: maps the `bar_meeting_marker` token to one file per token in `markers/`. `BlockCountMarker.qml` (token `block_count`, Reticle) is the minutes and a 5-block gauge, one block per 3 minutes. Labels for Settings are in `theme/MarkerTokens.js`.

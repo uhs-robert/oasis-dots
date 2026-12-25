@@ -7,7 +7,7 @@ function overrides(t, ctx) {
         grid_layout: "grid",
         grid_label_font: Watch.mono_font,
         grid_select_art: "goldeneye/GridSelectArt.qml",
-        grid_tile_art: ({ tile: "goldeneye/GridOctagon.qml", bt_device: "goldeneye/GridDossier.qml", bt_nearby: "goldeneye/GridScope.qml" }),
+        grid_tile_art: ({ tile: "goldeneye/GridOctagon.qml", bt_device: "goldeneye/GridDossier.qml", bt_nearby: "goldeneye/GridScope.qml", block: "goldeneye/GridBlockArt.qml" }),
         meter_art: ({
             grid_gauge_charge: "goldeneye/GridPlates.qml",
             grid_gauge_countdown: "goldeneye/GridDimBar.qml"

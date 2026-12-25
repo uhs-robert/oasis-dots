@@ -12,6 +12,7 @@ function overrides(t, ctx) {
         grid_layout: "grid",
         grid_text_weight: QtQuick.Font.Bold,
         grid_select_art: "ff7/GridSelectArt.qml",
+        grid_tile_art: ({ block: "ff7/GridBlockArt.qml" }),
         meter_art: ({ grid_gauge: "ff7/GridGaugeArt.qml" }),
         workspace_art: "materia",
         wait_anim: "atb",

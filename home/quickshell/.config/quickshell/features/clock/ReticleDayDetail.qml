@@ -4,7 +4,8 @@ import qs.ui.keys
 import qs.theme
 import qs.ui.grid
 
-// The chosen event at day level: a boxed WHEN, JOIN, WHERE and GUESTS list, then the Join, View and Edit buttons.
+// The chosen event at day level: a box with its title and a WHEN, JOIN, WHERE and GUESTS list, then the Join, View and
+// Edit buttons.
 // A view over ClockPopup's state (`popup`): the keys stay the popup's, a click calls the same functions.
 ColumnLayout {
     id: root
@@ -24,11 +25,20 @@ ColumnLayout {
         ];
     }
 
+    // How much taller the box would be with a three line title, so the popup can be sized for the longest one and
+    // hold its height from one event to the next.
+    readonly property real spare_height: Math.max(0, 3 * Math.ceil(title_line.height) - title.implicitHeight)
+
     spacing: Math.round(Style.px(8))
+
+    FontMetrics {
+        id: title_line
+        font: title.font
+    }
 
     Item {
         Layout.fillWidth: true
-        implicitHeight: rows.implicitHeight + Math.round(Style.px(20)) + 2 * box.ring
+        implicitHeight: body.implicitHeight + Math.round(Style.px(20)) + 2 * box.ring
 
         GridTile {
             id: box
@@ -37,41 +47,64 @@ ColumnLayout {
         }
 
         ColumnLayout {
-            id: rows
+            id: body
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: Math.round(Style.px(10)) + box.ring
-            spacing: Math.round(Style.px(3))
+            spacing: Math.round(Style.px(6))
 
-            Repeater {
-                model: root.lines
+            Text {
+                id: title
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                text: Style.grid_all_cased(root.event ? root.event.title : "")
+                color: Style.text_fg
+                font.family: Style.font_family
+                font.pixelSize: Style.fs(0)
+            }
 
-                RowLayout {
-                    id: line
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: Math.round(Style.px(12))
+            // A grid, so the label column is as wide as the widest label in the style's own face and tracking.
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                flow: GridLayout.TopToBottom
+                rows: root.lines.length
+                columnSpacing: Math.round(Style.px(12))
+                rowSpacing: Math.round(Style.px(3))
+
+                Repeater {
+                    model: root.lines
 
                     Text {
-                        Layout.preferredWidth: Math.round(Style.px(54))
-                        text: Style.grid_cased(line.modelData.label)
+                        required property var modelData
+                        Layout.minimumWidth: Math.round(Style.px(54))
+                        text: Style.grid_cased(modelData.label)
                         color: Style.text_muted
                         font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_tracking
                     }
+                }
+
+                Repeater {
+                    model: root.lines
 
                     Text {
+                        required property var modelData
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         textFormat: Text.PlainText
                         maximumLineCount: 1
                         elide: Text.ElideRight
                         // An empty line keeps its row, so the box does not change height.
-                        text: Style.grid_all_cased(line.modelData.text || " ")
+                        text: Style.grid_all_cased(modelData.text || " ")
                         color: Style.text_fg
-                        font.family: Style.number_font
+                        // Not number_font: a style's digit face may have no usable letters.
+                        font.family: Style.font_family
                         font.pixelSize: Style.fs(-3)
                     }
                 }

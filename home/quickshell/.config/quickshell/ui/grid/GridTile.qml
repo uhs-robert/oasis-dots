@@ -11,6 +11,8 @@ import "../frames/Corners.js" as Corners
 // its `cursor_room` property is the room it takes at the left (a cursor), which callers add to their content margin.
 // The tile art may likewise declare a `lead_room` (a mark at the left that the text must clear); `art_room` is that room, 0 without it.
 // A style may also name tile art by `kind` (grid_tile_art) that draws the box in place of the border and fill.
+// Kind "block" (an event on the calendar's timeline) never takes the "tile" art: a style without a `block` entry gets
+// PlainBlock. Its art also gets the block's inputs below, and may declare a `trail_room` beside `lead_room`.
 // The caller hands the tile its `label` and `key`; the tile draws them only when the style sets them into the top border
 // (grid_label_place "border", see label_in_border), and the caller then leaves its own label and key out.
 // `small` is a box inside a tile (a glyph box, a key cap): a one pixel line, no ring, and the corner radius capped to the box.
@@ -26,6 +28,13 @@ Item {
     // detail, countdown, tray, or a popup's own kind (charge, bt_device, bt_nearby...). `index` is its place in its row or grid.
     property string kind: ""
     property int index: -1
+    // A block's length in quarter hours (0 for all day), where its start falls down the rail (0-1) and the height of
+    // the band at its top that holds the first line of text, for marks to centre on. `now_mark` asks the same art for the dot at the head of the now line instead.
+    property int quarters: 0
+    property real day_fraction: 0
+    property real line_band: root.height
+    property bool now_mark: false
+    readonly property bool block: root.kind === "block"
     // An empty slot: the caller draws its dashed edge, so the tile draws nothing unless the style's tile art draws it.
     property bool dashed: false
     property string label: ""
@@ -38,7 +47,7 @@ Item {
     property color line_color: root.base_line
 
     // A style's inner ring (NES, SNES, FF7) eats into a small tile on both sides; the content margin adds it.
-    readonly property real ring: !root.small && !root.plain && Style.frame_inset_width > 0 ? Style.inset_pad : 0
+    readonly property real ring: !root.small && !root.plain && !root.block && Style.frame_inset_width > 0 ? Style.inset_pad : 0
     // The style's border, or a faint line where it has none and no inner ring either (ps2, gameboy).
     readonly property real edge: root.small || root.plain ? 1 : Style.frame_border_width > 0 ? Style.frame_border_width : root.ring > 0 ? 0 : 1
     // The cursor needs a line of its own only where the style draws no border (NES keeps just its inner ring).
@@ -56,23 +65,25 @@ Item {
     // A square box is a Rectangle, as the popups' boxes always were; the stroked polyline below would anti-alias its line a shade differently.
     readonly property bool as_rectangle: root.plain || root.keep_square
 
-    readonly property string art: root.small || root.plain ? "" : Style.grid_tile_art[root.kind] || Style.grid_tile_art.tile || ""
+    readonly property string art: root.small || root.plain ? "" : Style.grid_tile_art[root.kind] || (root.block ? "" : Style.grid_tile_art.tile || "")
     readonly property bool label_in_border: Style.grid_label_place === "border" && !root.small && !root.plain
     // The select art's left room while it is drawn; 0 when the style's art declares none.
-    readonly property real cursor_room: select_art.status === Loader.Ready && select_art.item.cursor_room > 0 ? select_art.item.cursor_room : 0
+    readonly property real cursor_room: select_art.item && select_art.item.cursor_room > 0 ? select_art.item.cursor_room : 0
 
-    readonly property real art_room: art_loader.status === Loader.Ready && art_loader.item.lead_room > 0 ? art_loader.item.lead_room : 0
+    readonly property real art_room: art_loader.item && art_loader.item.lead_room > 0 ? art_loader.item.lead_room : 0
+
+    readonly property real trail_room: art_loader.item && art_loader.item.trail_room > 0 ? art_loader.item.trail_room : 0
 
     Loader {
         id: art_loader
         anchors.fill: parent
-        active: root.art !== "" && root.visible
-        source: StyleArt.widget_url(root.art)
+        active: (root.art !== "" || root.block) && root.visible
+        source: root.art !== "" ? StyleArt.widget_url(root.art) : Qt.resolvedUrl("PlainBlock.qml")
         onLoaded: item.tile = root
     }
 
     Rectangle {
-        visible: root.as_rectangle && root.art === "" && !root.dashed
+        visible: root.as_rectangle && root.art === "" && !root.dashed && !root.block
         anchors.fill: parent
         color: root.picked ? Style.selection_bg : "transparent"
         border.width: root.line
@@ -81,7 +92,7 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: !root.as_rectangle && root.art === "" && !root.dashed
+        active: !root.as_rectangle && root.art === "" && !root.dashed && !root.block
 
         sourceComponent: Shape {
             preferredRendererType: Shape.CurveRenderer
@@ -106,7 +117,7 @@ Item {
     }
 
     FrameInset {
-        visible: !root.small && !root.plain && Style.frame_inset_width > 0 && root.art === "" && !root.dashed
+        visible: !root.small && !root.plain && Style.frame_inset_width > 0 && root.art === "" && !root.dashed && !root.block
         edge: root.edge
         top_radius: root.corner === "round" ? root.radius : 0
         bottom_radius: root.corner === "round" ? root.radius : 0

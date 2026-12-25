@@ -5,7 +5,7 @@ function overrides(t, ctx) {
     return {
         toggle_form: "pill",
         grid_layout: "grid",
-        grid_tile_art: ({ tile: "ps1/GridTileArt.qml" }),
+        grid_tile_art: ({ tile: "ps1/GridTileArt.qml", block: "ps1/GridBlockArt.qml" }),
         grid_caps_scope: "labels",
         grid_caps: true,
         grid_select_art: "ps1/GridSelectArt.qml",
