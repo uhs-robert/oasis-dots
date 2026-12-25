@@ -136,6 +136,7 @@ Item {
                 }
                 required property var modelData
                 required property int index
+                readonly property bool splits_separator: root.wrap || root.wrap_centered
                 rightPadding: root.wrap_centered ? root.hint_gap : 0
                 bottomPadding: root.line_gap
                 spacing: root.footer_px > 0 && !root.arrows ? Math.round(root.text_px * 0.75) : 4
@@ -163,7 +164,7 @@ Item {
                 Text {
                     id: desc_text
                     anchors.verticalCenter: parent.verticalCenter
-                    text: KeyHints.with_glyphs(parent.modelData.desc) + (!root.wrap_centered && parent.index < root.groups.length - 1 ? root.st.footer_separator : "")
+                    text: KeyHints.with_glyphs(parent.modelData.desc) + (!group.splits_separator && parent.index < root.groups.length - 1 ? root.st.footer_separator : "")
                     color: root.st.footer_fg
                     font.family: root.st.font_family
                     font.pixelSize: root.text_px
@@ -175,10 +176,12 @@ Item {
                 // A wrapping line's separator is its own item so a line's last one can be hidden.
                 Text {
                     id: separator_text
-                    visible: root.wrap_centered && root.st.footer_separator !== "" && group.index < root.groups.length - 1
+                    visible: group.splits_separator && root.st.footer_separator !== "" && group.index < root.groups.length - 1
                     opacity: group.line && group.line.ends ? 0 : 1
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.st.footer_separator.replace(/^\s+/, "")
+                    // Uncentered, it sits flush against the text with its own leading spaces, as one string would.
+                    leftPadding: root.wrap_centered ? 0 : -group.spacing
+                    text: root.wrap_centered ? root.st.footer_separator.replace(/^\s+/, "") : root.st.footer_separator
                     color: root.st.footer_fg
                     font.family: root.st.font_family
                     font.pixelSize: root.text_px
