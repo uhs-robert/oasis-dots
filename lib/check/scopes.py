@@ -470,6 +470,7 @@ SHELL_GROUPS = {
         "lib/check/steps/*.sh",
         "lib/check/tests/*.sh",
         "home/quickshell/tests/battle_message/run.sh",
+        "home/quickshell/tests/tab_rows/run.sh",
     ],
     # Linted with -x, which follows `source`, so each is checked together with its libraries.
     "sourcing": [

@@ -28,6 +28,9 @@ ColumnLayout {
     readonly property real row_height: root.tab_height + root.well_pad * 2
 
     spacing: 4
+    // A pill row does not fill, so the layout would cap this at its widest row: one chip per row at the zero width a
+    // popup opens with, which then never widens.
+    Layout.maximumWidth: Number.POSITIVE_INFINITY
     Layout.preferredHeight: root.row_count > 0 ? root.row_count * root.row_height + (root.row_count - 1) * root.spacing : 0
 
     FontMetrics {
