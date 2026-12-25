@@ -20,6 +20,15 @@ ColumnLayout {
     property string setting_error: ""
     property var metered_labels: ({})
 
+    // A pixel font with no leading of its own would stack wrapped lines with their glyphs touching.
+    readonly property real wrap_leading: value_metrics.height > value_metrics.font.pixelSize ? 1 : 1.4
+
+    FontMetrics {
+        id: value_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-2)
+    }
+
     signal activate(int i)
     signal dns_edited(string t)
     signal dns_finished(bool apply)
@@ -66,6 +75,7 @@ ColumnLayout {
                 wrapMode: detail_row.modelData.wrap ? Text.Wrap : Text.NoWrap
                 elide: detail_row.modelData.wrap ? Text.ElideNone : Text.ElideRight
                 text: detail_row.modelData.value
+                lineHeight: detail_row.modelData.wrap ? root.wrap_leading : 1
                 color: root.st.text_fg
                 font.family: root.st.font_family
                 font.pixelSize: root.st.fs(-2)
@@ -135,6 +145,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             wrapMode: Text.Wrap
             text: root.profile && root.profile.dns.length > 0 ? root.profile.dns.join("\n") : "Auto"
+            lineHeight: root.profile && root.profile.dns.length > 1 ? root.wrap_leading : 1
             color: dns_row.fg(root.profile && root.profile.dns.length > 0 ? root.st.text_fg : root.st.toggle_off)
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-2)
