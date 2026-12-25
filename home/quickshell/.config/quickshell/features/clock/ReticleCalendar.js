@@ -41,7 +41,8 @@ function rail_hours(spans) {
 // height down to `floor_hours` rather than share the width with it. Overlapping events share the width: each takes the first lane free at
 // its start, and a run of them is as many lanes wide as its busiest moment. A first-lane event keeps the full width
 // (`wide`) when everything over it starts at least `title_hours` later; those then sit on its right part. `clear`
-// is how many hours from its top no later block covers.
+// is how many hours from its top no later block covers, `span` how many lanes it fills: its own and those to its
+// right that nothing takes while it lasts.
 function place(spans, rail, min_hours, title_hours, floor_hours = min_hours) {
     const out = [];
     let run = [], lanes = [], run_end = -1;
@@ -52,6 +53,8 @@ function place(spans, rail, min_hours, title_hours, floor_hours = min_hours) {
             const gap = over.length ? Math.min(...over.map(q => q.s)) - p.s : 0;
             p.wide = p.lane === 0 && over.length > 0 && gap >= title_hours;
             p.clear = p.wide ? gap : p.en - p.s;
+            p.span = 1;
+            while (p.lane + p.span < p.lanes && !run.some(q => q.lane === p.lane + p.span && q.s < p.en && q.en > p.s)) p.span++;
         }
         out.push(...run);
         run = [];
@@ -67,7 +70,7 @@ function place(spans, rail, min_hours, title_hours, floor_hours = min_hours) {
         let lane = lanes.findIndex(end => end <= s);
         if (lane < 0) lane = lanes.length;
         lanes[lane] = en;
-        run.push({ i: span.i, s: s, en: en, lane: lane, lanes: 1, wide: false, clear: 0 });
+        run.push({ i: span.i, s: s, en: en, lane: lane, lanes: 1, span: 1, wide: false, clear: 0 });
         run_end = Math.max(run_end, en);
     }
     flush();
