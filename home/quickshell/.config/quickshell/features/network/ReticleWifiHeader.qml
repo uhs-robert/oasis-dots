@@ -39,8 +39,8 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.px(10)
-            anchors.rightMargin: Style.px(10)
+            anchors.leftMargin: Style.px(10) - toggle.pad
+            anchors.rightMargin: Style.px(10) - toggle.pad
             toggle_key: ""
             selected: root.toggle_selected
             label: root.no_wifi_reason !== "" ? root.no_wifi_reason : "Wi-Fi"
