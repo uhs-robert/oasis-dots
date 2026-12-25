@@ -105,7 +105,7 @@ Item {
 
         Line {
             text: ClaudeUsageState.loading ? "Loading…" : ClaudeUsageState.error ? ClaudeUsageState.error
-                : ["Claude usage", ClaudeUsageState.updated > 0 ? "updated " + TimeFormat.format(new Date(ClaudeUsageState.updated)) : "", root.zone ? "times " + root.zone : ""].filter(part => part).join(" · ")
+                : ["Claude usage", ClaudeUsageState.updated > 0 ? "updated " + TimeFormat.format(new Date(ClaudeUsageState.updated)) : "", root.zone ? "resets " + root.zone : ""].filter(part => part).join(" · ")
             color: ClaudeUsageState.error && !ClaudeUsageState.loading ? Style.pal.warning : root.st.text_muted
             font.pixelSize: root.st.fs(-2)
             font.bold: true
