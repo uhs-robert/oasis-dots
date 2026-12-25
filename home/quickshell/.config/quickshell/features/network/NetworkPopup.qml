@@ -146,8 +146,9 @@ Popup {
     onCurrent_subChanged: {
         root.forget_confirm = false;
         root.dns_edit_mode = false;
-        if (root.on_details) root.open_details();
     }
+    // Not from onCurrent_subChanged: on_details has not caught up with current_sub there.
+    onOn_detailsChanged: if (root.on_details) root.open_details()
     // A field taking focus leaves `content` without it once the field hides.
     onDns_edit_modeChanged: if (!root.dns_edit_mode) content.forceActiveFocus()
     onPassword_modeChanged: if (!root.password_mode) content.forceActiveFocus()
