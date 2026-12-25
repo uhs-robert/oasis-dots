@@ -5,9 +5,9 @@ import qs.features.clock
 import "../../../../styles/goldeneye/Watch.js" as W
 
 // The pause watch as a dial of `hours_per_turn` hours (12 like a wall clock, or 24) with `top_hour` at the top, numerals at the four
-// quarters and a tick for each other hour, around a bezel
-// band that views fill, a pale hand inside the band, and the face for readouts. `bezel` children sit at the dial centre
-// and point up, so a view rotates each one to angle_of(hour).
+// quarters and a tick for each other hour, around a bezel band that views fill, a pale hand inside the band, and the face for
+// readouts. `bezel` children sit at the dial centre and point up, so a view rotates each one to angle_of(hour). A paged view is
+// `numbered`: a deeper band with an outer ring for each hour's value, and the hours it shows (`slot_hours`) labelled outside the rim.
 Item {
     id: root
 
@@ -19,8 +19,16 @@ Item {
     property real top_hour: 0
     // Clock hour a page starts at; a notch sits half a slot before it. Below zero hides it.
     property real seam_hour: -1
-    // Radial depth of the bezel band, measured in from the rim.
-    property real band: 30
+    property bool numbered: false
+    // Radial depth of the bezel band, measured in from the rim. A narrow popup makes a small dial, where the numbered band gives up bar length so the readouts still fit the face.
+    readonly property real band: root.numbered ? Math.max(56, Math.min(74, root.bezel_r - 139)) : 30
+    // Clock hours labelled outside the rim in place of the quarter numerals and ticks; the hand's hour is lit.
+    property var slot_hours: []
+    // Depth of the number ring at the band's outer edge.
+    readonly property real value_ring: root.numbered ? 23 : 0
+    // Shorter on a small numbered face, to stay clear of the readouts.
+    readonly property real hand_length: root.numbered ? Math.max(14, Math.min(23, root.face_r - 92)) : 28
+    readonly property real bar_base: root.bezel_r - root.band + 2
     readonly property real label_pad: 16
     readonly property real bezel_r: Math.min(root.width, root.height) / 2 - root.label_pad
     readonly property real face_r: root.bezel_r - root.band - 6
@@ -32,6 +40,12 @@ Item {
     function angle_of(hour) {
         const n = root.hours_per_turn;
         return (((hour - root.top_hour) % n + n) % n) / n * 360;
+    }
+
+    // Radius a bar ends at for `fraction` of the band's scale; zero still shows a stub.
+    function bar_reach(fraction) {
+        const stub = 5;
+        return root.bar_base + stub + Math.max(0, Math.min(1, fraction)) * (root.bezel_r - root.value_ring - 2 - root.bar_base - stub);
     }
 
     Rectangle {
@@ -59,6 +73,18 @@ Item {
         border.color: Style.wk.edge
     }
 
+    Rectangle {
+        visible: root.value_ring > 0
+        x: root.cx - width / 2
+        y: root.cy - height / 2
+        width: (root.bezel_r - root.value_ring) * 2
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.alpha(Style.wk.edge, 0.8)
+    }
+
     function day_name(row, format) {
         return Qt.formatDate(new Date(row.date + "T00:00:00"), format).toUpperCase();
     }
@@ -75,28 +101,41 @@ Item {
         return TimeFormat.hour(new Date(2000, 0, 1, hour));
     }
 
-    Repeater {
-        model: 4
+    component RimLabel: Text {
+        property real hour: 0
+        readonly property real theta: root.angle_of(hour) * Math.PI / 180
+        // Side labels reach out by half their width so "6pm" clears the rim like the top and bottom ones.
+        readonly property real reach: root.bezel_r + 8 + Math.abs(Math.sin(theta)) * implicitWidth / 2
+        x: root.cx + reach * Math.sin(theta) - width / 2
+        y: root.cy - reach * Math.cos(theta) - height / 2
+        color: Style.wk.dim
+        font.family: W.mono_font
+        font.pixelSize: Style.fs(-6)
+    }
 
-        Text {
+    Repeater {
+        model: root.slot_hours.length ? 0 : 4
+
+        RimLabel {
             required property int index
-            readonly property real hour: (root.top_hour + index * root.hours_per_turn / 4) % 24
-            readonly property real theta: root.angle_of(hour) * Math.PI / 180
-            // Side numerals reach out by half their width so "6pm" clears the rim like the top and bottom ones.
-            readonly property real reach: root.bezel_r + 8 + Math.abs(Math.sin(theta)) * implicitWidth / 2
-            x: root.cx + reach * Math.sin(theta) - width / 2
-            y: root.cy - reach * Math.cos(theta) - height / 2
-            width: implicitWidth
-            horizontalAlignment: Text.AlignHCenter
+            hour: (root.top_hour + index * root.hours_per_turn / 4) % 24
             text: root.numeral_text(hour)
-            color: Style.wk.dim
-            font.family: W.mono_font
-            font.pixelSize: Style.fs(-6)
         }
     }
 
     Repeater {
-        model: root.hours_per_turn
+        model: root.slot_hours
+
+        RimLabel {
+            required property int modelData
+            hour: modelData
+            text: TimeFormat.hour_of(modelData)
+            color: modelData === root.hand_hour ? Style.wk.lit : Style.wk.dim
+        }
+    }
+
+    Repeater {
+        model: root.slot_hours.length ? 0 : root.hours_per_turn
 
         Rectangle {
             required property int index
@@ -148,8 +187,8 @@ Item {
                 startX: 0
                 startY: -root.face_r
                 PathLine { x: 8; y: -root.face_r + 14 }
-                PathLine { x: 8; y: -root.face_r + 28 }
-                PathLine { x: -8; y: -root.face_r + 28 }
+                PathLine { x: 8; y: -root.face_r + root.hand_length }
+                PathLine { x: -8; y: -root.face_r + root.hand_length }
                 PathLine { x: -8; y: -root.face_r + 14 }
                 PathLine { x: 0; y: -root.face_r }
             }
