@@ -18,19 +18,19 @@ Trash and junk folders are left out of the count by default. Settings > Mail cha
 
 ## Popup
 
-One row per folder with unread mail: its path, its account and its count, at most twelve. `j`/`k` move, `r` checks again, `/` searches, `q` closes.
+The folders with unread mail come first, grouped under their account, each with its path and count, at most twelve. `j`/`k` move, `r` checks again, `/` searches, `q` closes. The line at the foot lists the main keys.
 
-Two buttons change only what Thunderbird shows: `i` (Inbox) opens the Inbox and `u` (Next unread) steps to the next unread message, going on to another folder when this one has none left. It selects a message, so Thunderbird's own setting for marking a message read when it is selected can mark it read, as `]U` does in DesertBird. Each raises the Thunderbird or Betterbird window first and then runs the command through the bridge. Nothing marks, moves, deletes or replies to mail.
+Two keys change only what Thunderbird shows: `i` (Inbox) opens the Inbox and `u` (Next unread) steps to the next unread message, going on to another folder when this one has none left. It selects a message, so Thunderbird's own setting for marking a message read when it is selected can mark it read, as `]U` does in DesertBird. Each raises the Thunderbird or Betterbird window first and then runs the command through the bridge. Nothing marks, moves, deletes or replies to mail.
 
-With Show headers on (it also needs `bridge_share_headers` in DesertBird), the popup lists the newest five unread messages of the folder under the cursor: subject, sender and date, as plain text cut short. They are fetched when the popup opens or the cursor moves to another folder, never on a timer. They are not fetched, and any already shown are dropped, while a recording or screen share runs or the screen is locked.
+With Show headers on (it also needs `bridge_share_headers` in DesertBird), a second section lists the newest five unread messages of the folder under the cursor: sender, age and subject, as plain text cut to the row. They are fetched when the popup opens or the cursor moves to another folder, never on a timer. They are not fetched, and any already shown are dropped, while a recording or screen share runs or the screen is locked.
 
 ## Code
 
 - `MailState.qml`: the singleton that polls the command and holds the state (`ok`, `refused` or `unavailable`), the folders and the total.
-- `MailParse.js`: strips the `<<<UNTRUSTED ... nonce=...>>>` envelope the command wraps around its output (the last line must carry the first line's nonce), validates and cuts each folder, turns an exit code into a state, and filters trash and junk. Tested by `tests/mail_parse.js`.
+- `MailParse.js`: strips the `<<<UNTRUSTED ... nonce=...>>>` envelope the command wraps around its output (the last line must carry the first line's nonce), validates and cuts each folder, turns an exit code into a state, filters trash and junk, groups folders by account and words a message's age. Tested by `tests/mail_parse.js`.
 - `MailSettings.qml`: `mail.json`, the interval and the skipped folders.
-- `MailPreviewState.qml`: the headers of the cursor folder, fetched on demand and gated by `MailParse.preview_allowed`. `MailActions.qml`: the two buttons (focus the mail window, then `run folder.open --special=inbox` or `run step.unread --next --all-folders`).
-- `MailPopup.qml`: the folder list, the headers and the buttons.
+- `MailPreviewState.qml`: the headers of the cursor folder, fetched on demand and gated by `MailParse.preview_allowed`. `MailActions.qml`: the Inbox and Next unread actions (focus the mail window, then `run folder.open --special=inbox` or `run step.unread --next --all-folders`).
+- `MailPopup.qml`: the folder list, the headers and the keys. `MailHeading.qml`: its two section headings.
 - `ReticleMail.qml`: Reticle's view of the same state, one reading tile per unread folder in a grid.
 - `../bar/modules/Mail.qml`: the bar pill. `../settings/sections/MailSection.qml`: the settings page.
 - There is no unread event on the bridge, so this polls; a shorter interval makes Thunderbird read every folder's counts more often.
