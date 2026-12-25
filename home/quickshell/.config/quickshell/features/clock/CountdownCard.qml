@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.ui.grid
+import "ReticleCalendar.js" as Pc
 
 // The clock popup's countdown card, drawn with the grid calendar: a GridTile box with the meeting's time, title and a status word, a 15-block
 // gauge (one block per minute of the lead-in) and a scale line. Every input is a plain property so a shot with fake
@@ -29,11 +30,8 @@ Item {
 
     implicitHeight: column.implicitHeight + root.pad * 2 - 4 + 2 * tile.ring
 
-    // "59m" under an hour, then hours and padded minutes ("1h 01m", "5h 27m").
     function minutes_text(total) {
-        if (total < 60) return total + "m";
-        const m = total % 60;
-        return Math.floor(total / 60) + "h " + (m < 10 ? "0" : "") + m + "m";
+        return Pc.wait_text(total);
     }
 
     GridTile {
@@ -59,7 +57,7 @@ Item {
                 visible: root.time_text !== ""
                 text: root.time_text
                 color: Style.text_dim
-                font.family: Style.number_font
+                font.family: Style.grid_label_font
                 font.pixelSize: Style.fs(-2)
             }
 
