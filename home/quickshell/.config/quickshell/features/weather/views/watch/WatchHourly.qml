@@ -176,10 +176,12 @@ Item {
 
         ColumnLayout {
             anchors.centerIn: parent
-            width: parent.width - 8
+            // A small face is narrower than the date box, and a layout under its minimum width no longer centres.
+            width: Math.max(parent.width - 8, date_box.implicitWidth)
             spacing: 2
 
             Rectangle {
+                id: date_box
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: date_label.implicitWidth + 14
                 implicitHeight: date_label.implicitHeight + 4
