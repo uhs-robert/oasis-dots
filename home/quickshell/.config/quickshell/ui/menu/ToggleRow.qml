@@ -12,8 +12,8 @@ MenuRow {
     property string toggle_key: "t"
     // Replaces On/Off for rows with more than two states.
     property string state_label: ""
-    // Bracketed styles pad the row like a list row; the default stays flush.
-    readonly property real pad: root.st.toggle_brackets ? 6 : 0
+    // Keeps the text off the selection fill and clear of the row cursor.
+    readonly property real pad: 6
 
     signal toggled()
 

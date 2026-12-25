@@ -111,7 +111,7 @@ ColumnLayout {
 
     MenuRow {
         id: dns_row
-        readonly property real pad: dns_row.st.toggle_brackets ? 6 : 0
+        readonly property real pad: 6
         visible: !!root.profile && !root.dns_edit_mode
         Layout.fillWidth: true
         implicitHeight: Math.max(dns_row.st.toggle_brackets ? Style.px(22) : 0, Math.max(dns_label.implicitHeight, dns_value.implicitHeight) + dns_row.pad)
