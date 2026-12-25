@@ -1,8 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
+import Quickshell
 import qs.theme
+import qs.ui
 import qs.features.clock
+import qs.features.popups
 import qs.features.popups.frames
 import qs.styles.halflife.widgets
 import "KeeptabsFormat.js" as Fmt
@@ -38,7 +41,7 @@ Item {
         gap: 6,
         slots: 30,
         row: root.title_line + root.sub_line + 11,
-        selected_row: 2 * root.title_line + 2 * root.sub_line + 11,
+        selected_row: 2 * root.title_line + 2 * root.sub_line + 12,
         row_gap: 3,
         more: Style.px(13),
         warning: Style.px(21),
@@ -66,8 +69,23 @@ Item {
         root.first_row = Hev.window_top(root.first_row, items.findIndex(item => item.index === i), items.length);
     }
 
+    // Reading the clock makes a binding run again each minute; the time itself is exact, as `date` may lag.
+    function now_ms() {
+        return Math.max(clock.date.getTime(), Date.now());
+    }
+
     function context_color(session) {
         return Hev.has_context(session) ? Fmt.context_bar_color(session.context_pct, root.colors) : root.hl_t;
+    }
+
+    SystemClock {
+        id: clock
+        enabled: Popups.open_name === "keeptabs"
+        precision: SystemClock.Minutes
+    }
+
+    WheelStepper {
+        id: wheel_stepper
     }
 
     FontMetrics {
@@ -250,9 +268,10 @@ Item {
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
-                    if (event.angleDelta.y === 0) return;
+                    const notches = wheel_stepper.consume_event(event);
+                    if (notches === 0) return;
                     const count = root.all_slots[root.plan.open].items.length;
-                    root.first_row = Hev.window_top(root.first_row + (event.angleDelta.y < 0 ? 1 : -1), -1, count);
+                    root.first_row = Hev.window_top(root.first_row - notches, -1, count);
                 }
             }
 
@@ -358,7 +377,7 @@ Item {
                                 y: root.title_line + 1
                                 height: root.sub_line
                                 verticalAlignment: Text.AlignVCenter
-                                text: Fmt.age(bar.session.since)
+                                text: root.now_ms() && Fmt.age(bar.session.since)
                                 color: root.hl_t
                                 font.pixelSize: root.st.fs(-5)
                                 font.bold: false
@@ -406,7 +425,7 @@ Item {
 
             readonly property bool has_context: Hev.has_context(root.current)
             readonly property color tone: root.context_color(root.current)
-            readonly property var held: root.current ? Hev.duration(Date.now() / 1000 - root.current.since) : ({ value: "", unit: "" })
+            readonly property var held: root.current ? Hev.duration(root.now_ms() / 1000 - root.current.since) : ({ value: "", unit: "" })
             // The context cell is a quarter wider than the other two.
             readonly property real unit_width: (hud.width - 2 * 29) / 3.25
 
@@ -556,7 +575,7 @@ Item {
                     y: 35
                     width: parent.width
                     elide: Text.ElideRight
-                    text: root.current ? Hev.since_text(root.current.since * 1000, Date.now(), date => TimeFormat.format(date)) : ""
+                    text: root.current ? Hev.since_text(root.current.since * 1000, root.now_ms(), date => TimeFormat.format(date)) : ""
                     color: root.hl
                     font.letterSpacing: 1
                 }
