@@ -115,7 +115,8 @@ ColumnLayout {
         readonly property real pad: 6
         visible: !!root.profile && !root.dns_edit_mode
         Layout.fillWidth: true
-        implicitHeight: Math.max(dns_row.st.toggle_brackets ? Style.px(22) : 0, Math.max(dns_label.implicitHeight, dns_value.implicitHeight) + dns_row.pad)
+        // Vertical room only where ToggleRow has it, so this row stands as tall as the switches above.
+        implicitHeight: Math.max(dns_row.st.toggle_brackets ? Style.px(22) : 0, Math.max(dns_label.implicitHeight, dns_value.implicitHeight) + (dns_row.st.toggle_brackets ? dns_row.pad : 0))
         selected: root.setting_selected === 2
 
         Text {
