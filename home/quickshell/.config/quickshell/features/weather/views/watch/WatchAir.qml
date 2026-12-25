@@ -28,8 +28,8 @@ Item {
     // Clock hour of slice[0]; empty slots past the forecast's end continue counting from it.
     readonly property int first_clock_hour: root.slice.length ? root.slice[0].hour : 0
 
-    // One scale for all 24 hours so the pages compare.
-    readonly property real aqi_top: Math.max(100, ...root.slice.map(r => r.aqi))
+    // One scale for all 24 hours so the pages compare. It tops out above 100 so the dashed limit ring stays clear of the number ring on a good day.
+    readonly property real aqi_top: Math.max(115, ...root.slice.map(r => r.aqi))
 
     function clock_hour(slot_index) {
         const row = root.ready ? root.slice[root.page_start + slot_index] : undefined;
@@ -134,10 +134,12 @@ Item {
         ColumnLayout {
             visible: root.ready
             anchors.centerIn: parent
-            width: parent.width - 4
+            // A small face is narrower than the date box, and a layout under its minimum width no longer centres.
+            width: Math.max(parent.width - 4, date_box.implicitWidth)
             spacing: 2
 
             Rectangle {
+                id: date_box
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: date_label.implicitWidth + 14
                 implicitHeight: date_label.implicitHeight + 4
@@ -208,8 +210,8 @@ Item {
                     required property var modelData
                     readonly property real value: root.current[objective.modelData.key]
                     readonly property int category: root.category_of(objective.value, objective.modelData.limits)
-                    // Narrower than the face, so the hand clears the table at 4 and 8 o'clock.
-                    Layout.maximumWidth: 152
+                    // Narrows with the face, so the hand clears the table at 4 and 8 o'clock on a small dial too.
+                    Layout.maximumWidth: Math.min(152, face.face_r * 1.25)
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 4
 
