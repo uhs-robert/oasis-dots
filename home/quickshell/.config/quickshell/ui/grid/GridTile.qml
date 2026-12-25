@@ -34,6 +34,8 @@ Item {
     property real day_fraction: 0
     property real line_band: root.height
     property bool now_mark: false
+    // A "day" tile of the timeline's week strip: it looks like any day, but has no corner free for a select art's cursor.
+    property bool week_strip: false
     readonly property bool block: root.kind === "block"
     // An empty slot: the caller draws its dashed edge, so the tile draws nothing unless the style's tile art draws it.
     property bool dashed: false
