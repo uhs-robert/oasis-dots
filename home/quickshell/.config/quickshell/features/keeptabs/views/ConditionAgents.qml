@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import qs.core
 import qs.theme
 import qs.features.popups
+import qs.ui.scroll
+import "../../../ui/scroll/ScrollCue.js" as Cue
 import "KeeptabsFormat.js" as Fmt
 import "Condition.js" as Condition
 
@@ -32,6 +34,9 @@ Item {
 
     function ensure_visible(i) {
         party_list.positionViewAtIndex(i, ListView.Contain);
+        // Contain alone leaves the row under the cue's fade.
+        const row = party_list.currentItem;
+        if (row) party_list.contentY = Cue.reveal_target(row.y, row.height, party_list.contentY, party_list.height, party_list.contentHeight, 0, party_cue.fade_height);
     }
 
     ColumnLayout {
@@ -200,109 +205,119 @@ Item {
             font.letterSpacing: 3
         }
 
-        ListView {
-            id: party_list
+        // Holds the cue beside the list, since a layout would not let it lay itself over the list.
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.sessions.length > 0
-            clip: true
-            spacing: 4
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.sessions
-            currentIndex: root.selected
 
-            delegate: Rectangle {
-                id: member
-                required property var modelData
-                required property int index
-                readonly property bool is_selected: member.index === root.selected
-                readonly property var cond: root.condition(member.modelData.state)
+            ListView {
+                id: party_list
+                anchors.fill: parent
+                clip: true
+                spacing: 4
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.sessions
+                currentIndex: root.selected
 
-                width: party_list.width
-                height: Style.px(40)
-                radius: 4
-                color: member.is_selected ? Qt.alpha(member.cond.color, 0.12) : Qt.alpha(Theme.bg_shadow, 0.35)
-                border.width: member.is_selected ? 2 : 1
-                border.color: member.is_selected ? member.cond.color : Qt.alpha(Style.frame_border_color, 0.6)
+                delegate: Rectangle {
+                    id: member
+                    required property var modelData
+                    required property int index
+                    readonly property bool is_selected: member.index === root.selected
+                    readonly property var cond: root.condition(member.modelData.state)
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    spacing: 8
+                    width: party_list.width
+                    height: Style.px(40)
+                    radius: 4
+                    color: member.is_selected ? Qt.alpha(member.cond.color, 0.12) : Qt.alpha(Theme.bg_shadow, 0.35)
+                    border.width: member.is_selected ? 2 : 1
+                    border.color: member.is_selected ? member.cond.color : Qt.alpha(Style.frame_border_color, 0.6)
 
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 0
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: 0
+
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: member.modelData.title || "Untitled"
+                                color: member.is_selected ? Style.text_strong : root.st.text_fg
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-3)
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: (member.modelData.project || "") + " · " + Fmt.age(member.modelData.since)
+                                color: root.st.text_muted
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-5)
+                            }
+                        }
+
+                        // Context fill, so every row shows it without selecting the session; blank without context data.
+                        Text {
+                            readonly property var pct: member.modelData.context_pct
+                            readonly property bool known: pct !== null && pct !== undefined
+                            Layout.preferredWidth: Style.px(40)
+                            horizontalAlignment: Text.AlignRight
+                            text: known ? pct + "%" : ""
+                            color: known ? Fmt.context_bar_color(pct, root.colors) : root.st.text_dim
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.fs(-4)
+                            font.bold: true
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: Style.px(84)
+                            Layout.preferredHeight: Style.px(24)
+                            color: Qt.alpha(Theme.bg_shadow, 0.8)
+
+                            EcgTrace {
+                                anchors.fill: parent
+                                anchors.margins: 3
+                                beat: member.cond.beat
+                                line_color: member.cond.color
+                                line_width: Style.px(1.5)
+                                beat_ms: member.cond.ms
+                                running: root.animating
+                            }
+                        }
 
                         Text {
-                            Layout.fillWidth: true
+                            Layout.preferredWidth: Style.px(58)
+                            horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
-                            text: member.modelData.title || "Untitled"
-                            color: member.is_selected ? Style.text_strong : root.st.text_fg
+                            text: member.cond.word
+                            color: member.cond.color
                             font.family: root.st.font_family
-                            font.pixelSize: root.st.fs(-3)
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            text: (member.modelData.project || "") + " · " + Fmt.age(member.modelData.since)
-                            color: root.st.text_muted
-                            font.family: root.st.font_family
-                            font.pixelSize: root.st.fs(-5)
+                            font.pixelSize: root.st.fs(-4)
+                            font.bold: true
                         }
                     }
 
-                    // Context fill, so every row shows it without selecting the session; blank without context data.
-                    Text {
-                        readonly property var pct: member.modelData.context_pct
-                        readonly property bool known: pct !== null && pct !== undefined
-                        Layout.preferredWidth: Style.px(40)
-                        horizontalAlignment: Text.AlignRight
-                        text: known ? pct + "%" : ""
-                        color: known ? Fmt.context_bar_color(pct, root.colors) : root.st.text_dim
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-4)
-                        font.bold: true
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: Style.px(84)
-                        Layout.preferredHeight: Style.px(24)
-                        color: Qt.alpha(Theme.bg_shadow, 0.8)
-
-                        EcgTrace {
-                            anchors.fill: parent
-                            anchors.margins: 3
-                            beat: member.cond.beat
-                            line_color: member.cond.color
-                            line_width: Style.px(1.5)
-                            beat_ms: member.cond.ms
-                            running: root.animating
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            root.on_select(member.index);
+                            root.on_activate(member.modelData.id);
                         }
-                    }
-
-                    Text {
-                        Layout.preferredWidth: Style.px(58)
-                        horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        text: member.cond.word
-                        color: member.cond.color
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-4)
-                        font.bold: true
                     }
                 }
+            }
 
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.on_select(member.index);
-                        root.on_activate(member.modelData.id);
-                    }
-                }
+            ScrollCue {
+                id: party_cue
+                target: party_list
             }
         }
 
