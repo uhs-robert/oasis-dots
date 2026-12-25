@@ -330,6 +330,7 @@ Singleton {
     readonly property color text_accent: root.active.text_accent
     readonly property string font_family: root.active.font_family
     readonly property int font_size: root.active.font_size
+    readonly property real wrap_leading: root.active.wrap_leading
     readonly property string number_font: root.active.number_font !== "" ? root.active.number_font : root.font_family
     readonly property string title_font_family: root.active.title_font_family || root.font_family
     readonly property bool rounded: root.active.rounded
