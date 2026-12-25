@@ -7,7 +7,8 @@ import qs.features.weather.views.shared
 import "../../../../styles/goldeneye/Watch.js" as W
 
 // Hourly as the pause watch's dial: 12-hour pages counted from the forecast's first hour, so the bezel is always full and a page may start at any clock hour. Each hour is a bar at its
-// real clock position growing outward from the band's inner edge, its length and brightness carrying the sub's value; the hand sits on the cursor hour and its readings on the face.
+// real clock position growing outward from the band's inner edge, its length and brightness carrying the sub's value, with the value above it and the clock hour outside the rim;
+// the hand sits on the cursor hour and its readings on the face.
 // A seam notch marks the page's start, which tells 8 a.m. from 8 p.m. The page follows the cursor, so crossing its edge flips pages.
 // sub: 0 temp, 1 precip (chance + amount), 2 wind, 3 UV, 4 humidity. h/l move the hour cursor, H/L a day; the popup owns the cursor.
 Item {
@@ -27,12 +28,10 @@ Item {
     readonly property int page_start: Math.floor(root.hour_cursor / 12) * 12
     // Clock hour of hours[0]; empty slots past the forecast's end continue counting from it.
     readonly property int first_clock_hour: root.hours.length ? root.hours[0].hour : 0
-    readonly property real tick_min: 3
-    readonly property real tick_w: 26
-    // Room left above the tallest bar for the peak hour's printed value.
-    readonly property real label_room: 20
-    readonly property real bar_base: face.bezel_r - face.band + 2
-    readonly property real bar_span: face.band - 4 - root.label_room - root.tick_min
+    function clock_hour(slot_index) {
+        const row = root.hours[root.page_start + slot_index];
+        return row ? row.hour : (root.first_clock_hour + root.page_start + slot_index) % 24;
+    }
 
     function scroll_to_cursor() {}
     function request_scroll() {}
@@ -110,6 +109,11 @@ Item {
         }
     }
 
+    // The bezel number carries no unit, so three digits fit at every clock position.
+    function bezel_value(row) {
+        return root.big_value(row).replace(/[°%]/, "");
+    }
+
     function extra_line(row) {
         switch (root.sub) {
         case 0: return "FEELS " + Math.round(row.feels) + "°";
@@ -125,100 +129,47 @@ Item {
         anchors.fill: parent
         hand_hour: root.cursor_row ? root.cursor_row.hour : -1
         seam_hour: root.window_rows.length ? root.window_rows[0].hour : -1
-        band: 60
+        numbered: true
+        slot_hours: root.window_rows.length ? Array.from({ length: 12 }, (_, i) => root.clock_hour(i)) : []
 
         bezel: Repeater {
             model: 12
 
-            Item {
+            WatchSlot {
                 id: slot
                 required property int index
                 readonly property var row: root.hours[root.page_start + slot.index]
-                readonly property bool at_cursor: root.page_start + slot.index === root.hour_cursor
-                readonly property bool is_peak: slot.index === root.peak_index
-                readonly property real hour: slot.row ? slot.row.hour : (root.first_clock_hour + root.page_start + slot.index) % 24
-                readonly property real norm: slot.row ? Math.max(0, Math.min(1, root.norm_of(slot.row))) : 0
-                readonly property real len: root.tick_min + slot.norm * root.bar_span
-                rotation: face.angle_of(slot.hour)
+                readonly property real amount_reach: slot.row ? face.bar_reach(slot.row.precip / root.precip_max) : 0
 
-                Rectangle {
-                    visible: slot.at_cursor
-                    x: -30
-                    y: -face.bezel_r + 2
-                    width: 60
-                    height: face.band
-                    radius: 3
-                    color: Qt.alpha(Style.wk.lit, 0.18)
-                }
+                dial: face
+                hour: root.clock_hour(slot.index)
+                filled: !!slot.row
+                norm: slot.row ? Math.max(0, Math.min(1, root.norm_of(slot.row))) : 0
+                at_cursor: root.page_start + slot.index === root.hour_cursor
+                is_peak: slot.index === root.peak_index
+                bar_color: slot.row ? root.bar_color(slot.row, slot.norm) : "transparent"
+                value: slot.row ? root.bezel_value(slot.row) : ""
+                bar_sweep: root.sub === 1 ? 12 : 17
+                bar_angle: root.sub === 1 ? -2.5 : 0
+                onClicked: root.on_select(root.page_start + slot.index)
 
-                Rectangle {
-                    visible: !slot.row
-                    x: -root.tick_w / 2
-                    y: -root.bar_base - root.tick_min
-                    width: root.tick_w
-                    height: root.tick_min
-                    color: Style.wk.bar_off
-                }
-
-                Rectangle {
-                    visible: !!slot.row
-                    x: root.sub === 1 ? -root.tick_w / 2 - 3 : -root.tick_w / 2
-                    y: -root.bar_base - slot.len
-                    width: root.tick_w
-                    height: slot.len
-                    color: slot.at_cursor ? W.white : root.bar_color(slot.row, slot.norm)
-                    opacity: slot.at_cursor ? 1 : 0.3 + 0.7 * slot.norm
-                }
-
-                Rectangle {
-                    visible: !!slot.row && slot.is_peak
-                    x: root.sub === 1 ? -root.tick_w / 2 - 3 : -root.tick_w / 2
-                    y: -root.bar_base - slot.len - 2
-                    width: root.tick_w
-                    height: 2
-                    color: W.white
-                }
-
-                Rectangle {
-                    visible: !!slot.row && root.sub === 1
-                    x: root.tick_w / 2 - 1
-                    y: -root.bar_base - (slot.row ? root.tick_min + Math.min(1, slot.row.precip / root.precip_max) * root.bar_span : 0)
-                    width: 5
-                    height: slot.row ? root.tick_min + Math.min(1, slot.row.precip / root.precip_max) * root.bar_span : 0
+                WatchWedge {
+                    visible: slot.filled && root.sub === 1
+                    r0: face.bar_base
+                    r1: slot.amount_reach
+                    sweep: 3
+                    angle: 7
                     color: Style.wk.lit
-                    opacity: slot.at_cursor ? 1 : 0.7
+                    opacity: slot.at_cursor ? 1 : 0.75
                 }
 
-                Rectangle {
-                    visible: !!slot.row && root.sub === 2
-                    x: -root.tick_w / 2
-                    y: -root.bar_base - (slot.row ? root.tick_min + root.unit_span(slot.row.wind_gusts, root.wind_range) * root.bar_span : 0)
-                    width: root.tick_w
-                    height: 2
+                WatchWedge {
+                    readonly property real gust_reach: slot.row ? face.bar_reach(root.unit_span(slot.row.wind_gusts, root.wind_range)) : 0
+                    visible: slot.filled && root.sub === 2
+                    r0: gust_reach
+                    r1: gust_reach + 2
+                    sweep: 17
                     color: Style.wk.lit
-                    opacity: 0.9
-                }
-
-                Text {
-                    visible: !!slot.row && slot.is_peak
-                    x: -width / 2
-                    y: -root.bar_base - slot.len - 8 - height / 2
-                    text: slot.row ? root.big_value(slot.row) : ""
-                    color: W.white
-                    font.family: W.mono_font
-                    font.pixelSize: Style.fs(-6)
-                    font.bold: true
-                    rotation: -slot.rotation
-                    transformOrigin: Item.Center
-                }
-
-                MouseArea {
-                    x: -28
-                    y: -face.bezel_r
-                    width: 56
-                    height: face.band
-                    enabled: !!slot.row
-                    onClicked: root.on_select(root.page_start + slot.index)
                 }
             }
         }

@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import qs.theme
 import qs.features.clock
 import qs.features.weather
 import "../../../../styles/goldeneye/Watch.js" as W
 
 // Hourly's Air sub-view as the pause watch's objectives screen: US AQI in 12-hour pages of the 24 hours, each hour a bar in its AQI category colour at its real clock position,
-// the cursor hour's index on the LCD digits and the live pollutants below it as objectives, completed or failed by their category. h/l move the hour cursor, and crossing a page edge flips pages.
+// its index above it and its clock hour outside the rim, the cursor hour's index on the LCD digits and the live pollutants below it as objectives, completed or failed by their category. h/l move the hour cursor, and crossing a page edge flips pages.
 // A seam notch marks the page's start, which tells 8 a.m. from 8 p.m.
 Item {
     id: root
@@ -27,15 +28,13 @@ Item {
     // Clock hour of slice[0]; empty slots past the forecast's end continue counting from it.
     readonly property int first_clock_hour: root.slice.length ? root.slice[0].hour : 0
 
-    readonly property real tick_min: 3
-    readonly property real tick_w: 26
-    // Room left above the tallest bar for the peak hour's printed value.
-    readonly property real label_room: 22
-    readonly property real bar_base: face.bezel_r - face.band + 2
-    readonly property real bar_span: face.band - 4 - root.label_room - root.tick_min
     // One scale for all 24 hours so the pages compare.
     readonly property real aqi_top: Math.max(100, ...root.slice.map(r => r.aqi))
-    readonly property real sensitive_radius: root.bar_base + root.tick_min + Math.min(1, 100 / root.aqi_top) * root.bar_span
+
+    function clock_hour(slot_index) {
+        const row = root.ready ? root.slice[root.page_start + slot_index] : undefined;
+        return row ? row.hour : (root.first_clock_hour + root.page_start + slot_index) % 24;
+    }
 
     readonly property var peak_index: {
         let best = -1;
@@ -74,96 +73,47 @@ Item {
         anchors.fill: parent
         hand_hour: root.ready ? root.cursor_row.hour : -1
         seam_hour: root.ready ? root.window_rows[0].hour : -1
-        band: 58
+        numbered: true
+        slot_hours: root.ready ? Array.from({ length: 12 }, (_, i) => root.clock_hour(i)) : []
 
         bezel: [
-            Rectangle {
-                x: -root.sensitive_radius
-                y: -root.sensitive_radius
-                width: root.sensitive_radius * 2
-                height: width
-                radius: width / 2
-                color: "transparent"
-                border.width: 1
-                border.color: Qt.alpha(W.red, 0.4)
+            // The AQI 100 limit, dashed so it does not read as another border.
+            Shape {
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeWidth: 1
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [3, 4]
+                    strokeColor: Qt.alpha(W.red, 0.55)
+                    fillColor: "transparent"
+
+                    PathAngleArc {
+                        radiusX: face.bar_reach(100 / root.aqi_top)
+                        radiusY: radiusX
+                        startAngle: 0
+                        sweepAngle: 360
+                    }
+                }
             },
             Repeater {
                 model: 12
 
-                Item {
+                WatchSlot {
                     id: slot
                     required property int index
                     readonly property int slice_index: root.page_start + slot.index
                     readonly property var row: root.ready ? root.slice[slot.slice_index] : undefined
-                    readonly property bool at_cursor: root.ready && slot.slice_index === root.cursor_index
-                    readonly property bool is_peak: slot.index === root.peak_index
-                    readonly property real norm: slot.row ? Math.min(1, slot.row.aqi / root.aqi_top) : 0
-                    readonly property real len: root.tick_min + slot.norm * root.bar_span
-                    readonly property real hour: slot.row ? slot.row.hour : (root.first_clock_hour + slot.slice_index) % 24
-                    rotation: face.angle_of(slot.hour)
 
-                    Rectangle {
-                        visible: slot.at_cursor
-                        x: -30
-                        y: -face.bezel_r + 2
-                        width: 60
-                        height: face.band
-                        radius: 3
-                        color: Qt.alpha(Style.wk.lit, 0.18)
-                    }
-
-                    Rectangle {
-                        visible: !slot.row
-                        x: -root.tick_w / 2
-                        y: -root.bar_base - root.tick_min
-                        width: root.tick_w
-                        height: root.tick_min
-                        color: Style.wk.bar_off
-                    }
-
-                    Rectangle {
-                        visible: !!slot.row
-                        x: -root.tick_w / 2
-                        y: -root.bar_base - slot.len
-                        width: root.tick_w
-                        height: slot.len
-                        color: slot.row ? WeatherState.aqi_color(slot.row.aqi) : "transparent"
-                        opacity: slot.at_cursor ? 1 : 0.55 + 0.35 * slot.norm
-                    }
-
-                    Rectangle {
-                        visible: !!slot.row && slot.at_cursor
-                        x: -root.tick_w / 2
-                        y: -root.bar_base - slot.len - 2
-                        width: root.tick_w
-                        height: 2
-                        color: W.white
-                    }
-
-                    Text {
-                        id: peak_label
-                        // Beyond the bar tip by half the label's extent along the radius, so a side bar's wide label clears it.
-                        readonly property real reach: root.bar_base + slot.len + 3 + (Math.abs(Math.sin(slot.rotation * Math.PI / 180)) * width + Math.abs(Math.cos(slot.rotation * Math.PI / 180)) * height) / 2
-                        visible: !!slot.row && slot.is_peak
-                        x: -width / 2
-                        y: -peak_label.reach - height / 2
-                        text: slot.row ? slot.row.aqi : ""
-                        color: W.white
-                        font.family: W.mono_font
-                        font.pixelSize: Style.fs(-6)
-                        font.bold: true
-                        rotation: -slot.rotation
-                        transformOrigin: Item.Center
-                    }
-
-                    MouseArea {
-                        x: -28
-                        y: -face.bezel_r
-                        width: 56
-                        height: face.band
-                        enabled: !!slot.row
-                        onClicked: root.on_select(slot.slice_index)
-                    }
+                    dial: face
+                    hour: root.clock_hour(slot.index)
+                    filled: !!slot.row
+                    norm: slot.row ? Math.min(1, slot.row.aqi / root.aqi_top) : 0
+                    at_cursor: root.ready && slot.slice_index === root.cursor_index
+                    is_peak: slot.index === root.peak_index
+                    bar_color: slot.row ? WeatherState.aqi_color(slot.row.aqi) : "transparent"
+                    value: slot.row ? slot.row.aqi : ""
+                    onClicked: root.on_select(slot.slice_index)
                 }
             }
         ]
@@ -258,9 +208,9 @@ Item {
                     required property var modelData
                     readonly property real value: root.current[objective.modelData.key]
                     readonly property int category: root.category_of(objective.value, objective.modelData.limits)
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 6
-                    Layout.rightMargin: 6
+                    // Narrower than the face, so the hand clears the table at 4 and 8 o'clock.
+                    Layout.maximumWidth: 152
+                    Layout.alignment: Qt.AlignHCenter
                     spacing: 4
 
                     Text {
