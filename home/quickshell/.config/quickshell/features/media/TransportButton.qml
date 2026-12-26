@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import qs.core
 import qs.theme
 import qs.ui.effects
 import qs.ui.frames
@@ -55,7 +56,10 @@ Item {
     implicitHeight: body.item ? body.item.implicitHeight : 0
     opacity: root.button_enabled ? 1 : 0.35
     scale: root.pressed ? 0.94 : 1
-    Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+    Behavior on scale {
+        enabled: PowerSource.on_ac
+        NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+    }
 
     Loader {
         id: body
@@ -137,8 +141,11 @@ Item {
 
         Rectangle {
             id: text_key
-            // Capped so five keys stay inside the column beside the art at the larger text sizes.
-            readonly property int text_px: Math.min(root.st.font_size, 16) - (root.toggles ? 2 : 0)
+            // Capped by character width, not size, so five keys stay inside the column beside the art and a narrow
+            // font is drawn larger.
+            readonly property real max_advance: 9.6
+            readonly property int fitting_px: Math.floor(text_key.max_advance * glyph.font.pixelSize / glyph.advanceWidth + 0.01)
+            readonly property int text_px: Math.min(root.st.font_size, text_key.fitting_px) - (root.toggles ? 2 : 0)
             readonly property color bracket_color: root.primary ? Style.pal.bg_core : root.on ? Style.pal.primary : root.st.text_dim
             readonly property string mark: root.role === "previous" ? "|<" : root.role === "next" ? ">|" : root.playing ? "|| pause" : "|> play"
 
@@ -147,6 +154,13 @@ Item {
             color: root.primary
                 ? (root.pressed || root.hovered ? root.st.text_strong : Style.pal.primary)
                 : (root.hovered ? Style.pal.bg_surface : "transparent")
+
+            TextMetrics {
+                id: glyph
+                text: "0"
+                font.family: root.st.mono_font
+                font.pixelSize: 100
+            }
 
             Row {
                 id: line
