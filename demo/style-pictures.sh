@@ -85,15 +85,17 @@ trap cleanup EXIT
 clean=1
 ((! own)) || clean=""
 # A signal waits for `up` to finish, so there is never a half-started shadow that nobody owns. `up` gets its own
-# session so that a signal to the whole process group does not reach it.
+# session so that a signal to the whole process group does not reach it, and writes to a file: the same signal can kill
+# the reader of a piped output, and `up` would then fail on its own last message.
 interrupted=0
 trap 'interrupted=130' INT
 trap 'interrupted=143' TERM HUP
 # shellcheck disable=SC2016 # expanded by the child shell
-SHADOW_CLEAN=$clean setsid sh -c '"$@" && : >"$0"' "$owned" "$shadow_sh" up "$name" --from "$repo" >&2 &
+SHADOW_CLEAN=$clean setsid sh -c '"$@" >"$0.log" 2>&1 && : >"$0"' "$owned" "$shadow_sh" up "$name" --from "$repo" &
 up_pid=$!
 # A trapped signal ends `wait` early.
 while kill -0 "$up_pid" 2>/dev/null; do wait "$up_pid" || true; done
+cat "$owned.log" >&2 || true
 ((! interrupted)) || exit "$interrupted"
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP

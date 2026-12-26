@@ -35,6 +35,8 @@ status)
 up)
   : >"$CALLS.up"
   sleep "${UP_SECONDS:-0}"
+  # The real `up` ends by saying where the bar came from.
+  echo "shadow: up" >&2
   exit "${UP_STATUS:-0}"
   ;;
 ipc) exit 1 ;;
@@ -42,7 +44,8 @@ esac
 STUB
 chmod +x "$skill/shadow.sh"
 
-export CALLS=$work/calls
+# The copied script reaches the shadow's HOME under the cache, and the data folder without --out.
+export CALLS=$work/calls XDG_CACHE_HOME=$work/cache XDG_DATA_HOME=$work/data
 pictures() {
   : >"$CALLS"
   rm -f "$CALLS.up"
@@ -76,6 +79,18 @@ signalled() {
 signalled TERM "" 143
 signalled INT - 130
 signalled HUP - 143
+
+# The signal also kills whatever reads the script's output, so nothing written after it can arrive.
+: >"$CALLS"
+rm -f "$CALLS.up"
+UP_SECONDS=1 "$fake/demo/style-pictures.sh" --out "$work/out" 2>&1 | cat >"$work/log" &
+for _ in $(seq 100); do
+  [[ -e $CALLS.up ]] && break
+  sleep 0.05
+done
+kill -INT -- "-$(jobs -p %%)"
+wait
+[[ $(calls) == "status up down " ]] || fail "INT during up with piped output left: $(calls)"
 
 ((failures == 0)) || exit 1
 echo "ok: style-pictures takes down only the shadow it brought up"
