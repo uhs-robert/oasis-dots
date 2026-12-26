@@ -22,7 +22,7 @@ The folders with unread mail come first, grouped under their account, each with 
 
 Two keys change only what Thunderbird shows: `i` (Inbox) opens the Inbox and `u` (Next unread) steps to the next unread message, going on to another folder when this one has none left. It selects a message, so Thunderbird's own setting for marking a message read when it is selected can mark it read, as `]U` does in DesertBird. Each raises the Thunderbird or Betterbird window first and then runs the command through the bridge. Nothing marks, moves, deletes or replies to mail.
 
-With Show headers on (it also needs `bridge_share_headers` in DesertBird), a second section lists the newest five unread messages of the folder under the cursor: sender, age and subject, as plain text cut to the row. They are fetched when the popup opens or the cursor moves to another folder, never on a timer. They are not fetched, and any already shown are dropped, while a recording or screen share runs or the screen is locked.
+With Show headers on (it also needs `bridge_share_headers` in DesertBird), a second section lists the newest five unread messages of the folder under the cursor: sender, age and subject, as plain text cut to the row. They are fetched when the popup opens or the cursor moves to another folder, never on a timer. They are not fetched, and any already shown are dropped, while a recording or screen share runs or the screen is locked; their space stays, so the popup keeps its height.
 
 ## Code
 
