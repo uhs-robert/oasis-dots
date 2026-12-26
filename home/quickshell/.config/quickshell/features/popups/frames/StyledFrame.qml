@@ -128,11 +128,14 @@ Item {
         visible: !root.drawer
         anchors.fill: parent
 
-        BrowGlass {
-            visible: root.brow !== null
+        // Built only for a visor view: every other frame of every style would carry it hidden.
+        Loader {
             anchors.fill: parent
-            st: root.st
-            shape: root.brow
+            active: root.brow !== null
+            sourceComponent: BrowGlass {
+                st: root.st
+                shape: root.brow
+            }
         }
 
         VisorGlass {
