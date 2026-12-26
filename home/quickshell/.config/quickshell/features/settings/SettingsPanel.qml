@@ -15,6 +15,13 @@ Item {
     property real right_room: 0
     readonly property Item help_host: help_slot
     readonly property Item preview_host: preview_slot
+    readonly property Item gallery_host: gallery_slot
+    // Above 0 the pane docks a gallery: the help card and the preview share a band this tall over it, side by side, so
+    // the gallery never moves as the preview comes and goes.
+    property real band_height: 0
+    readonly property bool banded: root.band_height > 0
+    // A short panel gives the gallery the larger part; the band's text scrolls.
+    readonly property real band_room: Math.min(root.band_height, Math.round(root.height * 0.4))
     readonly property real gap: Style.px(12)
     // childrenRect counts hidden children, and the help card hides while a list is open.
     function shown_height(host) {
@@ -30,7 +37,7 @@ Item {
 
     // A preview is pinned to the panel's top (or its right half when stacked) and the help card takes the rest, so
     // neither the focused row's text nor an open list hiding the card moves the preview.
-    readonly property bool help_beside: root.stacked && root.has_preview
+    readonly property bool help_beside: (root.stacked || root.banded) && root.has_preview
 
     function reset_help_scroll() {
         help_flick.contentY = 0;
@@ -40,9 +47,9 @@ Item {
         id: help_flick
         objectName: "help"
         x: 0
-        y: root.stacked || !root.has_preview ? 0 : root.preview_height + root.gap
+        y: root.stacked || root.banded || !root.has_preview ? 0 : root.preview_height + root.gap
         width: root.help_beside ? Math.round((root.width - root.gap) / 2) : root.width
-        height: Math.max(0, root.height - help_flick.y)
+        height: root.banded ? root.band_room : Math.max(0, root.height - help_flick.y)
         clip: true
         contentWidth: width
         contentHeight: root.help_content
@@ -67,7 +74,15 @@ Item {
         y: 0
         width: root.width - x
         // An oversized preview is cut at the panel's edge rather than drawn past the drawer.
-        height: Math.min(root.preview_height, root.height - y)
+        height: Math.min(root.preview_height, root.banded ? root.band_room : root.height - y)
         clip: true
+    }
+
+    Item {
+        id: gallery_slot
+        visible: root.banded
+        y: root.band_room + root.gap
+        width: root.width
+        height: Math.max(0, root.height - gallery_slot.y)
     }
 }
