@@ -121,6 +121,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: root.name
                     color: root.st.text_strong
                     font.family: root.st.title_font_family

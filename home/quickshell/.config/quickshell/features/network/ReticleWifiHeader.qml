@@ -75,6 +75,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: root.name
                     color: Style.text_fg
                     font.family: Style.title_font_family

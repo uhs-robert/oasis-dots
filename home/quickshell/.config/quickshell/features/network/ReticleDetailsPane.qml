@@ -101,6 +101,7 @@ ColumnLayout {
                             y: Style.px(5)
                             width: Math.max(0, detail_row.width - x)
                             wrapMode: Text.WrapAnywhere
+                            textFormat: Text.PlainText
                             text: detail_row.modelData.value
                             color: Style.text_fg
                             font.family: Style.font_family
@@ -222,6 +223,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: "DNS for " + root.ssid
             color: Style.text_strong
             font.family: Style.font_family
@@ -288,6 +290,7 @@ ColumnLayout {
         visible: root.setting_error !== ""
         Layout.fillWidth: true
         wrapMode: Text.Wrap
+        textFormat: Text.PlainText
         text: root.setting_error
         color: Style.pal.warning
         font.family: Style.font_family
