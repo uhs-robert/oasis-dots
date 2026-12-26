@@ -56,6 +56,8 @@ BarModule {
 
     readonly property bool net_connected: root.wired_connected || root.wifi_connected
 
+    // Carries the network's name.
+    tooltip_plain: true
     tooltip_text: {
         if (root.wired_connected) return "Wired: " + root.wired_device.name;
         if (root.wifi_connected && root.active_wifi_network) {

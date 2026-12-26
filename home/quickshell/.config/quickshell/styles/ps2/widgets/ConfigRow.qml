@@ -32,6 +32,7 @@ Item {
         anchors.leftMargin: 10
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
+        textFormat: Text.PlainText
         text: root.value
         color: root.value_color
         font.family: Style.font_family

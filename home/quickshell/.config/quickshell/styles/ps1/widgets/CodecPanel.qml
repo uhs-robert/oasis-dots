@@ -48,6 +48,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: root.ssid
                 color: Theme.bright_green
                 font.family: Style.font_family
