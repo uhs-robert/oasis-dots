@@ -580,6 +580,7 @@ Singleton {
     readonly property bool device_shell: root.active.device_shell
     readonly property string device_model: root.active.device_model
     readonly property var window_gradient: root.active.window_gradient
+    readonly property string transport_shape: root.active.transport_shape
     readonly property var materia: root.active.materia
     readonly property bool hand_cursor: root.active.hand_cursor
     readonly property bool meter_solid: root.active.meter_solid

@@ -25,6 +25,7 @@ function overrides(t, ctx) {
             keeptabs_layout: "pokedex",
             card_layout: "pixel",
             picker_skin: "pokemon",
+            transport_shape: "pad",
             shade_0: g0,
             shade_1: g1,
             shade_2: g2,

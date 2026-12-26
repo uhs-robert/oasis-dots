@@ -23,6 +23,7 @@ function overrides(t, ctx) {
         accent_color: t.theme_primary,
         open_effect: "sync",
         picker_skin: "tvosd",
+        transport_shape: "bracket",
         picker_hint_keys: "123456789",
         selection_bg: Qt.alpha(t.theme_primary, 0.14),
         selection_outline: "transparent",

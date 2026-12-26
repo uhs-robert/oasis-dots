@@ -3,6 +3,7 @@
 function overrides(t, ctx) {
     return {
         toggle_form: "brackets",
+        transport_shape: "bracket",
         grid_layout: "grid",
         grid_footer_size: 15,
         grid_widths: ({ start: 521 }),

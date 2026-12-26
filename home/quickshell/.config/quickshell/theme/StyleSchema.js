@@ -275,6 +275,7 @@ var tokens = [
     tok("device_shell", "bool", false, "Popups sit inside a handheld's shell (DeviceShell); hover shelves never do."),
     tok("device_model", "string", "", "Which handheld the shell draws: dmg or color."),
     tok("window_gradient", "var", () => [], "Diagonal [position, color] stops filling window frames inside their border (WindowGradient); empty keeps frame_color."),
+    tok("transport_shape", "string", "round", "The media popup's transport controls, shaped like the style's key caps (TransportButton): round, bracket, pad, hud, corners, plate or orb."),
     tok("materia", "var", () => ({}), "Orb colors (MateriaOrb) by role (key, section, workspace, alert), weather kind and daily slot color; a role left out draws no orb."),
     tok("hand_cursor", "bool", false, "A pointing hand (HandCursor) on the selected row, active tab, picked chip and selected day."),
     tok("meter_solid", "bool", false, "Meters as one continuous gauge (AtbBar) instead of segments."),

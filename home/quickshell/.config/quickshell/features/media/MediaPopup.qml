@@ -20,6 +20,8 @@ Popup {
     body_height: content.implicitHeight + 24
     key_help: "Tab player · space play · h/l seek · H/L track · s shuffle · r loop · n tab · q close"
     footer_hint: root.reticle_layout ? root.key_help : ""
+    // The panel's own keys; player switching (Tab) and the tab jump (n) stay behind ?.
+    readonly property string transport_keys: "space play · h/l seek · H/L track · s shuffle · r loop · ? help · q close"
     footer_override: root.reticle_layout ? root.key_help : ""
     title: root.reticle_layout && root.player ? (root.player.identity || "Player").toUpperCase() : root.popup_name.toUpperCase()
     title_value: root.reticle_layout && root.player ? (root.player.isPlaying ? "PLAYING" : "PAUSED") : ""
@@ -312,44 +314,40 @@ Popup {
                         visible: !root.cd
                         Layout.alignment: Qt.AlignHCenter
                         Layout.topMargin: 2
-                        spacing: 10
+                        // The wordy keys sit closer so all five fit the column.
+                        spacing: root.st.transport_shape === "bracket" || root.st.transport_shape === "plate" ? 7 : 10
 
-                        RoundButton {
+                        TransportButton {
                             visible: !!root.player && root.player.shuffleSupported
-                            diameter: 32
-                            icon: "\u{f04b3}"
+                            role: "shuffle"
                             active: !!root.player && root.player.shuffle
                             onActivated: MediaState.toggle_shuffle()
                         }
 
-                        RoundButton {
-                            diameter: 32
-                            icon: "\u{f048}"
+                        TransportButton {
+                            role: "previous"
                             button_enabled: !!root.player && root.player.canGoPrevious
                             onActivated: MediaState.previous()
                         }
 
-                        RoundButton {
-                            diameter: 44
-                            primary: true
-                            icon: root.player && root.player.isPlaying ? "\u{f04c}" : "\u{f04b}"
+                        TransportButton {
+                            role: "toggle"
+                            playing: !!root.player && root.player.isPlaying
                             button_enabled: !!root.player && root.player.canTogglePlaying
                             onActivated: MediaState.toggle()
                         }
 
-                        RoundButton {
-                            diameter: 32
-                            icon: "\u{f051}"
+                        TransportButton {
+                            role: "next"
                             button_enabled: !!root.player && root.player.canGoNext
                             onActivated: MediaState.next()
                         }
 
-                        RoundButton {
+                        TransportButton {
                             visible: !!root.player && root.player.loopSupported
-                            diameter: 32
-                            icon: (!!root.player && root.player.loopState !== MprisLoopState.None) ? "\u{f0456}" : "\u{f0457}"
+                            role: "loop"
                             active: !!root.player && root.player.loopState !== MprisLoopState.None
-                            badge: (!!root.player && root.player.loopState === MprisLoopState.Track) ? "1" : ""
+                            one: !!root.player && root.player.loopState === MprisLoopState.Track
                             onActivated: MediaState.cycle_loop()
                         }
                     }
@@ -393,7 +391,7 @@ Popup {
             MenuFooter {
                 Layout.fillWidth: true
                 z: 1
-                text: root.help_hint
+                text: root.transport_keys
             }
         }
     }
