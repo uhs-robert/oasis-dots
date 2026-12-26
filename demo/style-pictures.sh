@@ -226,6 +226,21 @@ snap() {
 
 load_forecast
 
+# The OSD only shows on a change and hides itself soon after, so a shot it did not stay fully drawn through is taken
+# again.
+snap_osd() {
+  for _ in 1 2 3; do
+    shadow volume "$name" 40
+    sleep 0.3
+    shadow volume "$name" 55
+    shadow wait "$name" osd volume --timeout 10
+    sleep 0.2
+    snap osd
+    [[ $(shadow ipc "$name" osd state) != "open volume" ]] || return 0
+  done
+  die "$1: the volume OSD kept going away during the shot"
+}
+
 # Saves one style's picture, leaving the old one in place unless the new shot is good.
 shoot() {
   local style=$1
@@ -233,13 +248,8 @@ shoot() {
   set_style "$style"
   # Reticle draws itself in over a few seconds.
   [[ $style != reticle ]] || sleep 4
-  # The OSD first, so the bar already reads its 55 % in the shots after it. It only shows on a change.
-  shadow volume "$name" 40
-  sleep 0.3
-  shadow volume "$name" 55
-  shadow wait "$name" osd volume --timeout 10
-  sleep 0.2
-  snap osd
+  # The OSD first, so the bar already reads its 55 % in the shots after it.
+  snap_osd "$style"
   shadow wait "$name" osd closed --timeout 10
   sleep 0.5
   snap closed

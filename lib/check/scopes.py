@@ -106,6 +106,7 @@ PATH_SCOPES = [
     # The pictures script appends to the fixture, and its test runs the result.
     ("home/quickshell/.config/quickshell/features/weather/WeatherFixture.js", "hypr quickshell"),
     ("demo/shadow-lib.sh", "hypr"),
+    (".claude/skills/shadow/is-blank.sh", "hypr"),
     (".claude/skills/shadow/fake_player.py", "hypr"),
     (".claude/skills/shadow/fake_voxtype.py", "hypr"),
     ("system/etc/greetd/hyprland.lua", "hypr quickshell install"),
