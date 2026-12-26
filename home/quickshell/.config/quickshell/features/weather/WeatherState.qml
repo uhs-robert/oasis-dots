@@ -44,7 +44,8 @@ Singleton {
     property double last_success_ms: 0
     property bool warned_once: false
     property double last_attempt_ms: 0
-    property int utc_offset: 0
+    // This machine's own offset until a forecast brings the location's, so times shown before then are not in UTC.
+    property int utc_offset: -60 * new Date().getTimezoneOffset()
     property string fetch_key: ""
     property real lat: 0
     property real lon: 0
