@@ -18,6 +18,9 @@ VisorDial {
     readonly property bool can_seek: root.has_length && root.player.canSeek && root.player.positionSupported
     readonly property bool art_shown: !!root.player && art.status === Image.Ready
 
+    // The knob's orbit, midway across the ring.
+    readonly property real orbit: 53 * root.u
+
     value: root.ratio
     inner: 48 * root.u
     outer: 58 * root.u
@@ -89,8 +92,8 @@ VisorDial {
         width: (seek_area.over_ring || seek_area.dragging ? 15 : 12) * root.u
         height: width
         radius: width / 2
-        x: root.width / 2 + 53 * root.u * Math.sin(turn) - width / 2
-        y: root.height / 2 - 53 * root.u * Math.cos(turn) - height / 2
+        x: root.width / 2 + root.orbit * Math.sin(turn) - width / 2
+        y: root.height / 2 - root.orbit * Math.cos(turn) - height / 2
         color: root.colors.text
         border.width: 2
         border.color: root.colors.ink
@@ -114,12 +117,15 @@ VisorDial {
             const dx = mouse.x - width / 2, dy = mouse.y - height / 2;
             seek_area.dragging = root.on_ring(dx, dy);
             if (!seek_area.dragging) return;
-            seek_area.last = seek_area.turned = Ring.ratio_at(dx, dy);
-            MediaState.seek_ratio(seek_area.turned);
+            const start = Ring.press(dx, dy, root.ratio, root.orbit, 9 * root.u);
+            seek_area.last = Ring.ratio_at(dx, dy);
+            seek_area.turned = start.position;
+            if (start.seek) MediaState.seek_ratio(start.position);
         }
         onPositionChanged: mouse => {
             if (!seek_area.dragging) return;
             const now = Ring.ratio_at(mouse.x - width / 2, mouse.y - height / 2);
+            if (now === seek_area.last) return;
             seek_area.turned = Ring.drag(seek_area.turned, seek_area.last, now);
             seek_area.last = now;
             MediaState.seek_ratio(Math.max(0, Math.min(1, seek_area.turned)));
