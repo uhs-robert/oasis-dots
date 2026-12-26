@@ -32,6 +32,11 @@ function page(index, rows, columns, count) {
     return at;
 }
 
+// The rows in half of a view `height` tall, never under one. Cards sit `gap` apart, with none after the last.
+function half_page_rows(height, card_height, gap) {
+    return Math.max(1, Math.floor((height + gap) / (card_height + gap) / 2));
+}
+
 // The most columns up to `wanted` whose cards are at least `min_card` wide in `width`, never under one.
 function columns_for(width, min_card, gap, wanted) {
     return Math.max(1, Math.min(wanted, Math.floor((width + gap) / (min_card + gap))));

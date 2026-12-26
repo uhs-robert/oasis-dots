@@ -10,8 +10,8 @@ const qs = path.join(__dirname, "../.config/quickshell");
 const read = file => fs.readFileSync(path.join(qs, file), "utf8");
 
 const M = vm.createContext({});
-vm.runInContext(read("features/settings/GalleryMoves.js").replace(/^\.pragma.*$/m, "") + "\nthis.api = { step, page, columns_for };", M);
-const { step, page, columns_for } = M.api;
+vm.runInContext(read("features/settings/GalleryMoves.js").replace(/^\.pragma.*$/m, "") + "\nthis.api = { step, page, columns_for, half_page_rows };", M);
+const { step, page, columns_for, half_page_rows } = M.api;
 
 const order = JSON.parse(/property var order: (\[[^\]]*\])/.exec(read("theme/Style.qml"))[1]);
 // The names Styles.build returns.
@@ -39,6 +39,8 @@ const cases = [
   ["j on a short last row stays", () => step(8, "j", 4, 10), 8],
   ["l stops at the last card", () => step(9, "l", 4, 10), 9],
   ["a page stays in its column", () => [page(1, 2, 4, 16), page(13, -2, 4, 16), page(1, 9, 4, 16)], [9, 5, 13]],
+  ["half a page follows the visible rows", () => [4, 3, 6, 8].map(n => half_page_rows(n * 150 - 8, 142, 8)), [2, 1, 3, 4]],
+  ["half a page is at least one row", () => [half_page_rows(142, 142, 8), half_page_rows(0, 142, 8)], [1, 1]],
   ["columns follow the width", () => [columns_for(900, 150, 8, 4), columns_for(400, 150, 8, 4), columns_for(100, 150, 8, 4)], [4, 2, 1]],
 ];
 
