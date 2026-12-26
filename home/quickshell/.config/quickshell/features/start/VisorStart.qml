@@ -22,6 +22,22 @@ Item {
     // The popup's search line takes the status line's place.
     property bool searching: false
 
+    // False for the system's double-click interval after a question opens. It takes the list's place under the pointer
+    // and the keys, so the second half of a double-click or double Enter on an entry would otherwise answer it.
+    property bool armed: false
+
+    onConfirmChanged: {
+        root.armed = false;
+        if (root.confirm) arm.restart();
+        else arm.stop();
+    }
+
+    Timer {
+        id: arm
+        interval: Qt.styleHints.mouseDoubleClickInterval
+        onTriggered: root.armed = true
+    }
+
     signal picked(int index)
     signal confirmed()
     signal cancelled()
@@ -197,6 +213,8 @@ Item {
             label: root.yes_labels[root.action] || ""
             danger: root.destructive
             strong: !root.destructive
+            // Disabled rather than ignored in the handler: a press that lands early never turns into a click.
+            enabled: root.armed
             onActivated: root.confirmed()
         }
 

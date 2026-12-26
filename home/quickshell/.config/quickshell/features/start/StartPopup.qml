@@ -101,7 +101,10 @@ Popup {
         Keys.onPressed: event => {
             const before = root.cursor_key();
             if (root.confirm) {
-                confirm_row.handle_key(event);
+                // Held or doubled, the Enter that opened the visor's question must not answer it (VisorStart.armed).
+                const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                if (enter && visor_view.item && (event.isAutoRepeat || !visor_view.item.armed)) event.accepted = true;
+                else confirm_row.handle_key(event);
                 return;
             }
             if (event.key === Qt.Key_J) {
