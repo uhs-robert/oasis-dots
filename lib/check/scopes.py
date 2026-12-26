@@ -102,6 +102,8 @@ PATH_SCOPES = [
     ("home/hypr/.config/hypr/scripts/lock-screen.sh", "hypr quickshell docsgen"),
     ("home/hypr/*", "hypr docsgen"),
     (".claude/skills/shadow/shadow.sh", "hypr"),
+    ("demo/style-pictures.sh", "hypr"),
+    ("demo/shadow-lib.sh", "hypr"),
     (".claude/skills/shadow/fake_player.py", "hypr"),
     (".claude/skills/shadow/fake_voxtype.py", "hypr"),
     ("system/etc/greetd/hyprland.lua", "hypr quickshell install"),

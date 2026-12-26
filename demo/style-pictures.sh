@@ -66,23 +66,38 @@ if [[ -z $out ]]; then
 fi
 mkdir -p "$out"
 
-[[ $(shadow status "$name") == "$name: down" ]] || die "shadow '$name' is already up; take it down or set STYLE_PICTURES_SHADOW"
+# `status` also reaps abandoned runs and says so, so only its own line counts.
+grep -qxF "$name: down" < <(shadow status "$name") || die "shadow '$name' is already up; take it down or set STYLE_PICTURES_SHADOW"
 work=$(mktemp -d)
 # Beside the pictures, so the final rename cannot leave half a file.
 partial=$out/.partial-$$.webp
+# Written only when this run's `up` succeeds: a shadow that another run holds the name of is not ours to take down, and
+# a failed `up` has already stopped what it launched and keeps its logs, which `down` would delete.
+owned=$work/owned
 cleanup() {
-  shadow down "$name" >/dev/null 2>&1 || log "style-pictures: could not take shadow '$name' down"
+  if [[ -e $owned ]]; then
+    shadow down "$name" >/dev/null 2>&1 || log "style-pictures: could not take shadow '$name' down"
+  fi
   rm -rf "$work" "$partial"
 }
 trap cleanup EXIT
+
+clean=1
+((! own)) || clean=""
+# A signal waits for `up` to finish, so there is never a half-started shadow that nobody owns. `up` gets its own
+# session so that a signal to the whole process group does not reach it.
+interrupted=0
+trap 'interrupted=130' INT
+trap 'interrupted=143' TERM HUP
+# shellcheck disable=SC2016 # expanded by the child shell
+SHADOW_CLEAN=$clean setsid sh -c '"$@" && : >"$0"' "$owned" "$shadow_sh" up "$name" --from "$repo" >&2 &
+up_pid=$!
+# A trapped signal ends `wait` early.
+while kill -0 "$up_pid" 2>/dev/null; do wait "$up_pid" || true; done
+((! interrupted)) || exit "$interrupted"
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-
-if ((own)); then
-  shadow up "$name" --from "$repo" >&2
-else
-  SHADOW_CLEAN=1 shadow up "$name" --from "$repo" >&2
-fi
+[[ -e $owned ]] || die "shadow '$name' did not come up"
 pin_top_bar
 
 # Saves one style's picture, leaving the old one in place unless the new shot is good.
