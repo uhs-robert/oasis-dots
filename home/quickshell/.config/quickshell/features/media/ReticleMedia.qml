@@ -139,7 +139,7 @@ ColumnLayout {
 
         Reticle.SquareKey {
             visible: !!root.player && root.player.shuffleSupported
-            icon: "\u{f04b3}"
+            icon: "\u{f049d}"
             active: !!root.player && root.player.shuffle
             onActivated: MediaState.toggle_shuffle()
         }
