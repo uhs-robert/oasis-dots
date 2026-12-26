@@ -62,6 +62,11 @@ ipc)
   "popup close") rm "$base/popup" ;;
   "weather preview") echo ok ;;
   "weather previewing") echo "${PREVIEWING-base}" ;;
+  # The first OSD_FADES answers find the OSD on its way out.
+  "osd state")
+    echo . >>"$base/asked"
+    if (($(wc -l <"$base/asked") <= ${OSD_FADES:-0})); then echo "closing volume"; else echo "open volume"; fi
+    ;;
   esac
   ;;
 wait)
@@ -186,6 +191,9 @@ process.exit(ok ? 0 : 1);
 JS
   fi
 
+  OSD_FADES=1 pictures oasis || fail "one OSD that was going away was not shot again: $(<"$work/log")"
+  [[ $(wc -l <"$shadow_base/asked") == 2 ]] || fail "the OSD shot was not checked and taken again"
+
   # kept WHAT: a run under the given environment fails and leaves the old picture, with nothing beside it.
   kept() {
     echo old >"$work/out/oasis.webp"
@@ -196,6 +204,7 @@ JS
   }
   NO_MENU=1 kept "a Weather menu that did not show"
   NO_OSD=1 kept "an OSD that did not show"
+  OSD_FADES=99 kept "an OSD that was always going away"
   FAIL_WAIT="popup weather" kept "a Weather menu that never opened"
   FAIL_WAIT="osd volume" kept "an OSD that never opened"
   PREVIEWING="" kept "a forecast that was gone"
