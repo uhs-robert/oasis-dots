@@ -203,6 +203,7 @@ Popup {
             const editing = pane.editing === true || (typeof pane.edit_key === "string" && pane.edit_key !== "");
             if (pane.picking) pane.hide_picker();
             else if (editing && typeof pane.end_edit === "function") pane.end_edit();
+            else if (typeof pane.step_back === "function" && pane.step_back()) return;
             else root.leave_pane();
             return;
         }
