@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        blurb: "8-bit windows with double borders, hearts for volume and black pad buttons.",
         grid_layout: "grid",
         grid_tile_art: ({ tile: "nes/GridTileArt.qml" }),
         grid_caps: true,

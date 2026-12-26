@@ -153,6 +153,7 @@ function overrides(t, ctx) {
         bar_workspace_ring: t.theme_secondary
     };
     return Object.assign(build("color", full, colors), {
+        blurb: "A Game Boy screen in pixel type, with popups sitting in the handheld's shell.",
         models: { dmg: build("dmg", mono) },
         model_labels: { dmg: "Original", color: "Color" }
     });

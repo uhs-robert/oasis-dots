@@ -4,6 +4,7 @@
 function overrides(t, ctx) {
     const float_border = Qt.tint(t.bg_mantle, Qt.alpha(t.theme_primary, 0.6));
     return {
+        blurb: "A lualine bar, floating windows with border titles and notify cards.",
         grid_layout: "grid",
         grid_label_place: "border",
         grid_select_art: "neovim/GridSelectArt.qml",

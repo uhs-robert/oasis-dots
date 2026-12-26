@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        blurb: "16-bit RPG windows: inset frames, a pointing glove and coloured pad buttons.",
         grid_layout: "grid",
         grid_tile_art: ({ tile: "snes/GridTileArt.qml" }),
         grid_select_art: "snes/GridSelectArt.qml",

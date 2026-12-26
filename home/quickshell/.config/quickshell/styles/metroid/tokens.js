@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        blurb: "Metroid Prime's combat visor: notched glass panes and scan readouts.",
         grid_layout: "grid",
         grid_select_art: "metroid/GridSelectArt.qml",
         workspace_art: "doors",
