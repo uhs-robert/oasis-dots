@@ -41,7 +41,8 @@ MenuRow {
     signal stepped(int delta)
 
     Layout.fillWidth: true
-    Layout.preferredHeight: Style.px(28) + SScale.pitch_extra(root.bump)
+    // Taller only where a toggle's note wraps.
+    Layout.preferredHeight: Math.max(Style.px(28) + SScale.pitch_extra(root.bump), row_layout.implicitHeight + Style.px(4))
     base_radius: 6
 
     RowLayout {
