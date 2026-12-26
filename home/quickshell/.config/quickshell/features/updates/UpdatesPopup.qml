@@ -267,8 +267,10 @@ Popup {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     visible: root.current_list.length === 0
-                    text: UpdatesState.error ? UpdatesState.error : root.nes && UpdatesState.checking ? "Checking…" : "Up to date"
-                    color: UpdatesState.error ? Style.pal.warning : root.st.text_dim
+                    // A retry keeps the last error until both commands finish, so NES puts the running check first.
+                    readonly property bool retrying: root.nes && UpdatesState.checking
+                    text: empty_text.retrying ? "Checking…" : UpdatesState.error ? UpdatesState.error : "Up to date"
+                    color: UpdatesState.error && !empty_text.retrying ? Style.pal.warning : root.st.text_dim
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-1)
                 }
