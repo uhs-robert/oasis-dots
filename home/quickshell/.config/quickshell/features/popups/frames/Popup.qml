@@ -109,13 +109,11 @@ PanelWindow {
     }
 
     function take_wheel(wheel) {
-        // Touchpads may send pixelDelta alone, so it decides the axis when present. Pixels count double, as in
-        // WheelStepper.consume_event.
-        const has_pixels = wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0;
-        const axis_delta = has_pixels ? wheel.pixelDelta : wheel.angleDelta;
+        // Touchpads may send pixelDelta alone, so it decides the axis when present.
+        const swipe = wheel_stepper.swipe_pixels(wheel);
+        const axis_delta = swipe.x !== 0 || swipe.y !== 0 ? swipe : wheel.angleDelta;
         const horizontal = Math.abs(axis_delta.x) > Math.abs(axis_delta.y);
-        const pixels = horizontal ? wheel.pixelDelta.x : wheel.pixelDelta.y;
-        const notches = wheel_stepper.consume(pixels !== 0 ? pixels * 2 : (horizontal ? wheel.angleDelta.x : wheel.angleDelta.y));
+        const notches = wheel_stepper.consume(wheel_stepper.travel(wheel, horizontal));
         if (notches === 0) return;
         const before = root.cursor_key();
         // Wheel down and a rightward tilt both report negative deltas, and both mean later.

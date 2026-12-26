@@ -19,9 +19,22 @@ QtObject {
         return notches;
     }
 
-    // Touchpads send pixel deltas; about 60px of swipe makes one notch.
+    // The pixel delta of a touchpad swipe, zero for a wheel. Qt's Wayland backend fills pixelDelta for wheels too (15 a
+    // notch), so only the phase tells them apart: a finger scroll has one, a wheel has none.
+    function swipe_pixels(wheel) {
+        return wheel.phase === Qt.NoScrollPhase ? Qt.point(0, 0) : wheel.pixelDelta;
+    }
+
+    // The event's travel on one axis, 120 to a notch. About 60px of swipe makes one.
+    function travel(wheel, horizontal) {
+        const swipe = root.swipe_pixels(wheel);
+        const pixels = horizontal ? swipe.x : swipe.y;
+        if (pixels !== 0) return pixels * 2;
+        return horizontal ? wheel.angleDelta.x : wheel.angleDelta.y;
+    }
+
     function consume_event(wheel) {
-        return root.consume(wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y * 2 : wheel.angleDelta.y);
+        return root.consume(root.travel(wheel, false));
     }
 
     // Steps a level under the pointer by one snap step per notch and returns the new level (`current` until a notch
