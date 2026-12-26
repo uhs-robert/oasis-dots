@@ -57,3 +57,26 @@ function list_window(first, shown, total) {
     const to = 1 - Math.max(0, Math.min(total - shown, first)) / total;
     return { from: to - shown / total, to: to };
 }
+
+// The caps of one key-help entry: "j/k" and "Ctrl+h/l" are several keys, "/", "[ ]" and "1-9" are one cap.
+function help_caps(key) {
+    if (key === "[ ]") return ["[", "]"];
+    const parts = key.split(/[+\/]/);
+    return parts.every(p => p !== "") ? parts : [key];
+}
+
+// What a list cut to `room` px shows from line `first`. A line is { top, bottom, row }, `row` false for a section
+// heading; each cut end takes `slot` px for its "N above" or "N more" cue.
+function help_window(lines, first, room, slot) {
+    if (lines.length === 0) return { first: 0, last: -1, max_first: 0, above: 0, more: 0 };
+    const end = lines[lines.length - 1].bottom;
+    let max_first = 0;
+    while (max_first < lines.length - 1 && end - lines[max_first].top > room - (max_first > 0 ? slot : 0)) max_first++;
+    const from = Math.max(0, Math.min(max_first, first));
+    let space = room - (from > 0 ? slot : 0);
+    if (end - lines[from].top > space) space -= slot;
+    let last = from;
+    while (last + 1 < lines.length && lines[last + 1].bottom - lines[from].top <= space) last++;
+    const rows = list => list.filter(l => l.row).length;
+    return { first: from, last: last, max_first: max_first, above: rows(lines.slice(0, from)), more: rows(lines.slice(last + 1)) };
+}

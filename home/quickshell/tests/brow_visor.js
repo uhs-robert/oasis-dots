@@ -133,6 +133,30 @@ t("a popup takes the visor only when it has a view and the style asks for it", (
   assert.match(popup, /readonly property bool visor: root\.has_visor_view && root\.st\.popup_views === "visor"\n/);
 });
 
+t("a key-help entry naming several keys gets a cap each, and one that only holds a slash stays whole", () => {
+  assert.deepStrictEqual(plain(visor.help_caps("b/Enter")), ["b", "Enter"]);
+  assert.deepStrictEqual(plain(visor.help_caps("Ctrl+h/l")), ["Ctrl", "h", "l"]);
+  for (const key of ["/", "1-9", "+", "?"]) assert.deepStrictEqual(plain(visor.help_caps(key)), [key]);
+});
+
+t("key help steps by whole rows, with a cue at each cut end and nothing left out at either", () => {
+  // Two sections of five rows, laid out as the view does: 16 px headings, 22 px rows.
+  const lines = [];
+  let y = 0;
+  for (const row of [false, true, true, true, true, true, false, true, true, true, true, true]) {
+    lines.push({ top: y, bottom: y + (row ? 22 : 16), row: row });
+    y += row ? 24 : 20;
+  }
+  const end = lines[lines.length - 1].bottom;
+  const whole = visor.help_window(lines, 0, end, 18);
+  assert.deepStrictEqual(plain([whole.first, whole.last, whole.max_first, whole.above, whole.more]), [0, 11, 0, 0, 0]);
+  const start = visor.help_window(lines, 0, 150, 18);
+  assert.ok(start.more > 0 && start.above === 0 && lines[start.last].bottom <= 150 - 18);
+  const bottom = visor.help_window(lines, 99, 150, 18);
+  assert.strictEqual(bottom.first, start.max_first, "a first line past the end clamps");
+  assert.ok(bottom.last === 11 && bottom.more === 0 && bottom.above > 0 && end - lines[bottom.first].top <= 150 - 18);
+});
+
 let failed = 0;
 for (const [name, fn] of cases) {
   try { fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n  " + e.message); }

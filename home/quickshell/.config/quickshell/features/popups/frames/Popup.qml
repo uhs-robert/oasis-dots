@@ -1001,8 +1001,9 @@ PanelWindow {
                 active: root.visor
                 sourceComponent: Metroid.VisorChrome {
                     title: root.title.toUpperCase() + (root.help_open ? " · KEYS" : "")
-                    left_meter: root.visor_left
-                    right_meter: root.visor_right
+                    // Key help takes over the body, so the ticks show its window instead of the menu's readings.
+                    left_meter: root.help_open ? key_help_view.visor_meter : root.visor_left
+                    right_meter: root.help_open ? null : root.visor_right
                     variant: root.visor_variant
                     side: root.beside ? root.edge : ""
                     flip: root.frame_rises
@@ -1011,7 +1012,7 @@ PanelWindow {
             }
 
             Loader {
-                active: root.visor && root.search_shown
+                active: root.visor && root.search_shown && !root.help_open
                 z: 2
                 x: root.content_side_margin
                 y: parent.height - root.footer_height - height
@@ -1124,6 +1125,7 @@ PanelWindow {
 
             KeyHelp {
                 id: key_help_view
+                visor: root.visor
                 anchors.fill: content_scope
                 visible: root.help_open
                 text: root.key_help
