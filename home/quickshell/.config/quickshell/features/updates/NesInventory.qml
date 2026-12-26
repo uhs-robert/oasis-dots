@@ -1,10 +1,12 @@
 import QtQuick
 import qs.ui.effects
 import qs.ui.menu
+import qs.ui.scroll
 import qs.theme
 import qs.features.audio
 import qs.styles.nes.widgets as Nes
 import "PackageNote.js" as PackageNote
+import "../../ui/scroll/ScrollCue.js" as Cue
 
 // A Zelda inventory: one item tile per package, the selected one boxed and described in a window right under them.
 Item {
@@ -47,6 +49,9 @@ Item {
 
     function reveal_selected() {
         grid.positionViewAtIndex(root.popup.selected, GridView.Contain);
+        // Contain alone leaves the tile under the cue's fade.
+        const tile = grid.itemAtIndex(root.popup.selected);
+        if (tile) grid.contentY = Cue.reveal_target(tile.y, tile.height, grid.contentY, grid.height, grid.contentHeight, 0, cue.fade_height);
     }
 
     Connections {
@@ -61,7 +66,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Math.min(root.max_rows, Math.ceil(root.list.length / root.columns)) * cellHeight
+        // A longer list adds a slice of the next row, so the cue fades that and not the names in the last full row.
+        readonly property int rows: Math.ceil(root.list.length / root.columns)
+        height: rows > root.max_rows ? root.max_rows * cellHeight + cue.fade_height : rows * cellHeight
         clip: true
         cellWidth: Math.floor(root.width / root.columns)
         cellHeight: Style.px(52)
@@ -119,6 +126,12 @@ Item {
                 }
             }
         }
+    }
+
+    ScrollCue {
+        id: cue
+        target: grid
+        st: root.st
     }
 
     // Its height holds the longest description, so moving the selection never resizes the popup.
