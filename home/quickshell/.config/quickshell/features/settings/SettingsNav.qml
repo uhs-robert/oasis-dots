@@ -10,6 +10,8 @@ Singleton {
     property string requested: ""
     // A saved session the Sessions section opens on, set before Settings opens.
     property string requested_session: ""
+    // Each section's last gallery_band and wanted_width by id, kept here since the popup is made anew on every open.
+    readonly property var splits: ({})
 
     // A command for the open popup's pane: "cursor", "step", "activate" or "back"; `value` is the row index (headings
     // included) or step delta.
