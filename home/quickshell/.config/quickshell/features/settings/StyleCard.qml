@@ -17,10 +17,31 @@ Item {
     readonly property real zoom: Math.max(1, Math.floor(Math.min(root.width / 200, root.height / 124) * 4) / 4)
 
     readonly property bool narrow: root.width / root.zoom < 170
-    readonly property var tokens: Style.chosen_tokens(root.style_name)
+    // Read once a turn, not bound: a palette change assigns Theme's colors one by one and rebuilds Style.styles at
+    // each, which would redraw every card dozens of times.
+    property var tokens: Style.chosen_tokens(root.style_name)
     readonly property var bar_set: root.card_set(root.tokens)
-    // The Volume popup is a small one, so a style's `small` block applies to it.
-    readonly property var popup_set: root.card_set(Object.assign({}, root.tokens, root.tokens.small))
+    // The Volume popup is a small one, so a style's `small` block applies to it, squared again as Style.small is.
+    readonly property var popup_set: root.card_set(Style.squared(Object.assign({}, root.tokens, root.tokens.small)))
+
+    // The assignment also drops the first binding.
+    Component.onCompleted: root.tokens = root.tokens
+
+    function reread() {
+        root.tokens = Style.chosen_tokens(root.style_name);
+    }
+
+    Connections {
+        target: Style
+
+        function onStylesChanged() {
+            Qt.callLater(root.reread);
+        }
+
+        function onTheme_valuesChanged() {
+            Qt.callLater(root.reread);
+        }
+    }
 
     // The resolved set with type and ornament brought down to card size.
     function card_set(raw) {
@@ -37,8 +58,8 @@ Item {
         s.label_spacing = s.label_spacing / 2;
         s.frame_radius = Math.round(s.frame_radius / 2);
         s.frame_octagon = Math.min(s.frame_octagon, 8);
-        // A bezel's corner marks need room around the text at card size.
-        if (s.lcd_top.a > 0) s.lcd_margin = 5;
+        // A bezel's corner marks sit 5 px inside it; the text starts past them.
+        if (s.lcd_top.a > 0) s.lcd_margin = 9;
         // A shell takes height of its own, and a bezel's screen is too narrow for a two-word readout.
         if (s.device_shell) s.inset_pad = Math.min(s.inset_pad, 2);
         const words = s.title_readout.split(" ");
@@ -185,10 +206,11 @@ Item {
                     Item {
                         id: body
                         anchors.fill: parent
-                        anchors.leftMargin: 5 + content.pad
-                        anchors.rightMargin: 5 + content.pad
+                        readonly property real side: (popup.st.lcd_top.a > 0 ? 9 : 5) + content.pad
+                        anchors.leftMargin: body.side
+                        anchors.rightMargin: body.side
                         anchors.topMargin: content.pad + popup.st.lcd_margin + title.tab_height + (popup.st.title_strip.a > 0 ? 6 : popup.shell ? 1 : 3)
-                        anchors.bottomMargin: 2 + content.pad + (popup.st.slant_frame || popup.st.lcd_top.a > 0 ? 3 : 0)
+                        anchors.bottomMargin: content.pad + (popup.st.lcd_top.a > 0 ? 8 : popup.st.slant_frame ? 5 : 2)
                         // A short card drops the key row so the tile keeps its reading and meter.
                         readonly property bool tight: screen.height < 112
 
@@ -212,7 +234,29 @@ Item {
                                 font.pixelSize: popup.st.fs(-1)
                             }
 
+                            // A short card shrinks the reading, then drops what still does not fit whole.
+                            readonly property real room: tile.height - 2
+                            readonly property real boxed: popup.st.pixel_border.a > 0 ? 4 : 0
+                            readonly property real meter_need: meter.height + column.spacing + tile.boxed
+                            readonly property int big_size: popup.st.pixel_type ? 16 : popup.st.font_size + 6
+                            readonly property int small_size: popup.st.pixel_type ? 8 : popup.st.font_size + 1
+                            readonly property bool big: !body.tight && big_metrics.height + tile.meter_need <= tile.room
+                            readonly property real reading_height: tile.big ? big_metrics.height : small_metrics.height
+
+                            FontMetrics {
+                                id: big_metrics
+                                font.family: popup.st.number_font
+                                font.pixelSize: tile.big_size
+                            }
+
+                            FontMetrics {
+                                id: small_metrics
+                                font.family: popup.st.number_font
+                                font.pixelSize: tile.small_size
+                            }
+
                             Column {
+                                id: column
                                 anchors.left: parent.left
                                 anchors.leftMargin: tile.lead
                                 anchors.right: parent.right
@@ -222,7 +266,8 @@ Item {
                                 spacing: popup.st.pixel_border.a > 0 ? 5 : 2
 
                                 Text {
-                                    visible: tile.height >= popup.st.font_size * 2 + reading.height + 10
+                                    id: tile_label
+                                    visible: tile_label.implicitHeight + column.spacing + tile.reading_height + tile.meter_need <= tile.room
                                     text: popup.st.label_caps ? "OUTPUT" : "Output"
                                     color: tile.fg(popup.st.text_dim)
                                     font.family: popup.st.font_family
@@ -231,6 +276,7 @@ Item {
                                 }
 
                                 Row {
+                                    visible: tile.reading_height <= tile.room
                                     spacing: 2
 
                                     Text {
@@ -238,7 +284,7 @@ Item {
                                         text: "55"
                                         color: tile.fg(popup.st.text_strong)
                                         font.family: popup.st.number_font
-                                        font.pixelSize: popup.st.pixel_type ? (body.tight ? 8 : 16) : popup.st.font_size + (body.tight ? 3 : 6)
+                                        font.pixelSize: tile.big ? tile.big_size : tile.small_size
                                     }
 
                                     Text {
@@ -251,6 +297,8 @@ Item {
                                 }
 
                                 Meter {
+                                    id: meter
+                                    visible: tile.reading_height + tile.meter_need <= tile.room
                                     width: parent.width
                                     implicitHeight: popup.st.meter_art.volume ? 8 : Math.max(3, Math.min(6, popup.st.meter_height || 5))
                                     height: implicitHeight
