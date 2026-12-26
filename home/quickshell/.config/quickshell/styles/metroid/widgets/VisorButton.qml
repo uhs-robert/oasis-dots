@@ -22,10 +22,12 @@ VisorPlate {
     implicitHeight: Math.round(26 * root.u)
 
     Row {
+        id: content
         anchors.centerIn: parent
         spacing: Math.round(4 * root.u)
 
         Row {
+            id: caps
             anchors.verticalCenter: parent.verticalCenter
             visible: root.keys.length > 0
             spacing: Math.round(3 * root.u)
@@ -42,6 +44,7 @@ VisorPlate {
         }
 
         VisorPip {
+            id: pip
             anchors.verticalCenter: parent.verticalCenter
             visible: root.toggle !== ""
             on: root.toggle === "on"
@@ -53,6 +56,10 @@ VisorPlate {
             size: 12
             tone: root.danger ? "red" : root.look === "on" ? "text" : "mid"
             text: root.label
+            // What the caps and pip leave inside the plate's cut corners; a longer name is elided, not run over the next plate.
+            readonly property real room: root.width - 2 * root.cut - (caps.visible ? caps.width + content.spacing : 0) - (pip.visible ? pip.width + content.spacing : 0)
+            width: Math.max(0, Math.min(implicitWidth, room))
+            elide: Text.ElideRight
         }
     }
 }
