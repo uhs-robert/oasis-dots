@@ -18,6 +18,7 @@ function overrides(t, ctx) {
         done_anim: "hev_pickup",
         weather_header: "hev",
         keeptabs_layout: "hev",
+        transport_shape: "hud",
         osd_layout: "hud",
         text_muted: hl_t,
         text_dim: Qt.alpha(hl, 0.85),

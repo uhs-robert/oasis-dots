@@ -22,7 +22,7 @@ Two helpers can share a popup name (the lualine cava slot and `media`, `system:c
 
 A popup in a screen-frame drawer maps its window 30 to 220 ms after `visible = true`. So 90 ms into the open delay (`warm_delay`, so a pointer sweeping across the bar builds nothing) the helper asks `Popups.warm` (name, anchor, screen) to map the drawer early. The popup is built by its `LazyPopup` and `PopupWarm` (in `frames/`) maps its window empty: `no_input` mask, no keyboard, no fillets and no published cutout (`Popup.warmed`), so the open that follows finds it mapped. Leaving the module before the delay ends, any other open, `close()` and mains power lost clear the warm and unmap the window. An open of the same popup keeps it, and a second warm of the popup from another module or screen re-latches its placement (another screen unmaps and maps the window again, since a mapped layer cannot change monitor). No warm starts while an `after_close` queue waits, because a warm window's unmap sends the same `closelayer` the queue waits for. A screen with no frame and battery never warm. The static burst and the slide need no change of their own: `LockOn` already waits for the window to be shown, and Qt does not advance the slide before the window is exposed.
 
-The popup reports the pointer over it from two `HoverHandler`s, one on the panel and one on the content (`reveal`), because hover stops at the first control that accepts it (the seek bar, a `RoundButton`) and the panel's handler then reads false.
+The popup reports the pointer over it from two `HoverHandler`s, one on the panel and one on the content (`reveal`), because hover stops at the first control that accepts it (the seek bar, a `TransportButton`) and the panel's handler then reads false.
 
 ## Keys
 

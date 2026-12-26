@@ -16,6 +16,7 @@ function overrides(t, ctx) {
         screen_frame_corners: "chamfer",
         done_anim: "lock",
         picker_skin: "tiecomp",
+        transport_shape: "corners",
         text_muted: Qt.alpha(vec, 0.55),
         text_dim: Qt.alpha(vec, 0.7),
         text_fg: Qt.tint(t.fg_core, Qt.alpha(vec, 0.72)),

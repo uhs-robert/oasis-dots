@@ -33,6 +33,7 @@ function overrides(t, ctx) {
         confirm_layout: "watch",
         lcd_margin: 8,
         picker_skin: "goldeneye",
+        transport_shape: "plate",
         accent_height: 2,
         frame_top_rule: false,
         selection_outline: "transparent",

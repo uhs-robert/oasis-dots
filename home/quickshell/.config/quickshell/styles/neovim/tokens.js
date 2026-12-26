@@ -27,6 +27,7 @@ function overrides(t, ctx) {
         title_case: true,
         title_status: true,
         picker_skin: "nvimfloat",
+        transport_shape: "bracket",
         picker_hint_keys: "asfgzxcvbnwertyuiop",
         picker_hud: t.theme_primary,
         frame_color: t.bg_mantle,
