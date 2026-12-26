@@ -174,7 +174,7 @@ Item {
         id: wheel_stepper
     }
 
-    // A MouseArea rather than a WheelHandler for the scroll phase, which tells a touchpad's pixels from a wheel's.
+    // A MouseArea rather than a WheelHandler, which by default takes a mouse's wheel only and not a touchpad's.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
