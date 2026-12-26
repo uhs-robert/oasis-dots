@@ -28,4 +28,4 @@ demo/style-pictures.sh --own            # your palette and options, into ~/.loca
 
 **At each release**, run `demo/style-pictures.sh`, look at every picture that changed and commit them. The run shoots the checkout the script is in, from tracked files only, so it needs no tidying of your own config first; a picture is replaced only after a good shot.
 
-The blank check cannot tell whether a menu fits the 960x540 crop, or whether something private is on screen, so look for both: a cut-off menu, a host or user name, a path, a place.
+The blank check cannot tell whether a menu fits the 1024x576 crop, or whether something private is on screen, so look for both: a cut-off menu, a host or user name, a path, a place.
