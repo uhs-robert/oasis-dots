@@ -28,8 +28,11 @@ ColumnLayout {
     // Compact also closes up the entry's lines, for the clearance under the popup's frame on a 1000px-high screen.
     readonly property int entry_spacing: 4
     readonly property int compact_trim: 1
-    // What compact takes off the header's height; it reads the same whether compact or not. The entry has three gaps.
-    readonly property real optional_height: extras.implicitHeight + root.spacing + 3 * root.compact_trim
+    // The gaps in the entry: No., name and rule always, then the readouts and the stale line when they show.
+    readonly property int entry_gaps: 2 + (WeatherState.has_vitals ? 1 : 0) + (WeatherState.stale ? 1 : 0)
+    // What compact takes off the header's height; it reads the same whether compact or not. Counting a gap too few
+    // here would let the popup's fit flip for ever at one exact height.
+    readonly property real optional_height: extras.implicitHeight + root.spacing + root.entry_gaps * root.compact_trim
 
     readonly property var flavour: ({
         clear: "The sky is clear over ",
