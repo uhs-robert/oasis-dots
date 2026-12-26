@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.core
 import qs.theme
 import "WallpaperStrip.js" as Strip
 
@@ -86,28 +85,14 @@ ColumnLayout {
         }
     }
 
-    ListView {
+    Filmstrip {
         id: filmstrip
         visible: root.images.length > 0
         Layout.fillWidth: true
         Layout.preferredHeight: root.cell_height + 4
-        orientation: ListView.Horizontal
-        clip: true
-        interactive: false
-        // The margins give the first and last cell room to reach the middle.
-        leftMargin: Math.max(0, (filmstrip.width - root.cell_width) / 2)
-        rightMargin: filmstrip.leftMargin
+        cursor: root.cursor
+        cell_width: root.cell_width
         model: root.images
-        contentX: Strip.centre_x(root.cursor, root.cell_width, filmstrip.width)
-
-        // Animates only on AC power and while shown (README: nothing animates on battery or hidden).
-        Behavior on contentX {
-            enabled: PowerSource.on_ac && root.visible
-            NumberAnimation {
-                duration: 120
-                easing.type: Easing.OutCubic
-            }
-        }
 
         delegate: Item {
             id: cell
