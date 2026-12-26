@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.theme
 
-// The HEV suit's warning strip, shared by the Agents and Usage tabs.
+// The HEV suit's warning strip, shared by KeepTabs' Agents and Usage tabs and the System popup.
 Rectangle {
     id: root
 

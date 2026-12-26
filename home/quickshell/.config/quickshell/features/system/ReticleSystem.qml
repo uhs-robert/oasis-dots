@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import qs.ui.keys
 import qs.features.bar
 import qs.theme
-import qs.features.keeptabs.views
 import qs.features.popups.frames
+import qs.styles.halflife.widgets
 import qs.styles.reticle.widgets as Reticle
 
 // Reticle's system view: CPU, RAM and Temp as reading tiles with block gauges, then the Open btop button. A view over
