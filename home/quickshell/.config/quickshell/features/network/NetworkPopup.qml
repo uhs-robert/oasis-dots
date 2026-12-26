@@ -579,6 +579,7 @@ Popup {
                     Text {
                         id: reticle_forget
                         anchors.centerIn: parent
+                        textFormat: Text.PlainText
                         text: ("Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n").toUpperCase()
                         color: Style.pal.error
                         font.family: Style.font_family
@@ -589,6 +590,7 @@ Popup {
 
                 Text {
                     visible: root.forget_confirm && !root.reticle_layout
+                    textFormat: Text.PlainText
                     text: "Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n"
                     color: Style.pal.error
                     font.family: root.st.font_family

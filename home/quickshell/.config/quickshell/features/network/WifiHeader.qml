@@ -116,6 +116,7 @@ ColumnLayout {
 
     Text {
         visible: !root.codec && !!root.wifi && !root.ps2 && !root.link_watch
+        textFormat: Text.PlainText
         text: root.wifi
             ? root.wifi.name + "  " + Math.round(root.wifi.signalStrength * 100) + "%"
                 + (root.wifi_ipv4 ? "  " + root.wifi_ipv4 : "")
@@ -127,6 +128,7 @@ ColumnLayout {
 
     Text {
         visible: root.link_wired && !root.ps2 && !root.link_watch
+        textFormat: Text.PlainText
         text: root.wired_device ? "Wired: " + root.wired_device.name + (root.wired_ipv4 ? "  " + root.wired_ipv4 : "") : ""
         color: root.st.text_accent
         font.family: root.st.font_family

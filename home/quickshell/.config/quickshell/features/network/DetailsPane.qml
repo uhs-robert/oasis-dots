@@ -136,6 +136,7 @@ ColumnLayout {
                             x: root.label_width
                             width: Math.max(0, fact.width - x)
                             wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
                             text: fact.modelData.label === "IPv6" ? Net.breakable_address(fact.modelData.value) : fact.modelData.value
                             lineHeight: lineCount > 1 ? root.st.wrap_leading : 1
                             color: root.st.text_fg
@@ -239,6 +240,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: "DNS for " + root.ssid
             color: root.st.text_strong
             font.family: root.st.font_family
@@ -304,6 +306,7 @@ ColumnLayout {
         visible: root.setting_error !== ""
         Layout.fillWidth: true
         wrapMode: Text.Wrap
+        textFormat: Text.PlainText
         text: root.setting_error
         color: Style.pal.warning
         font.family: root.st.font_family
