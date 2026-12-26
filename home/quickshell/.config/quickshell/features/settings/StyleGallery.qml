@@ -18,14 +18,35 @@ Item {
     property string active_name: ""
     signal picked(int index)
 
-    // Cards are built one a frame once the popup has opened: all sixteen at once held the open for half a second.
+    // A card's drawing is built only once the cards are wanted, one a frame: all sixteen held Settings' open for half a
+    // second. Until then its slot holds the name and the applied mark at the card's final size.
+    property bool wanted: false
     property int built: 0
+    // False for the turn the gallery is made in, so that a Settings request entering the pane on the Style row, as
+    // the popup opens, does not count as the cursor moving there.
+    property bool settled: false
+
+    Component.onCompleted: Qt.callLater(() => root.settled = true)
 
     Timer {
-        interval: root.built === 0 ? 250 : 16
+        interval: 16
         repeat: true
-        running: root.built < root.names.length
+        running: root.wanted && root.built < root.names.length
         onTriggered: root.built++
+    }
+
+    // A popup opening under a resting pointer hovers it without moving it.
+    HoverHandler {
+        id: hover
+        property var rest: null
+        enabled: !root.wanted
+        onHoveredChanged: if (!hover.hovered) hover.rest = null
+        onPointChanged: {
+            if (!hover.hovered) return;
+            const at = hover.point.scenePosition;
+            if (hover.rest === null) hover.rest = Qt.point(at.x, at.y);
+            else if (Math.abs(at.x - hover.rest.x) + Math.abs(at.y - hover.rest.y) > 1) root.wanted = true;
+        }
     }
 
     readonly property real gap: Style.px(8)
@@ -68,45 +89,106 @@ Item {
                 id: cards
                 model: root.names
 
-                // The slot holds the grid's shape before its card is built.
-                Loader {
+                // A slot is a handful of items, so that sixteen of them cost the open little. The card's row and
+                // drawing are loaded into it.
+                Item {
                     id: slot
                     required property int index
                     required property string modelData
+                    readonly property bool is_active: slot.modelData === root.active_name
+                    readonly property bool selected: root.focused && slot.index === root.cursor
+                    // MenuRow's inverse text colour, once the selected slot has its row.
+                    function fg(c) {
+                        return card.item ? card.item.fg(c) : c;
+                    }
+
+                    objectName: "style_card"
                     width: root.card_width
                     height: root.screen_height + root.chrome_height
-                    active: slot.index < root.built
 
-                    sourceComponent: Component {
-                        MenuRow {
-                            id: card
-                            readonly property int index: slot.index
-                            readonly property string modelData: slot.modelData
-                            readonly property bool is_active: card.modelData === root.active_name
-
-                            objectName: "style_card"
-                            selected: root.focused && card.index === root.cursor
+                    Loader {
+                        id: card
+                        anchors.fill: parent
+                        active: slot.index < root.built || slot.selected
+                        sourceComponent: MenuRow {
+                            selected: slot.selected
                             base_radius: 6
+                        }
+                    }
 
-                            StyleCard {
-                                x: root.pad
-                                y: root.pad
-                                width: card.width - root.pad * 2
-                                height: root.screen_height
-                                style_name: card.modelData
-                            }
+                    Loader {
+                        id: drawing
+                        x: root.pad
+                        y: root.pad
+                        width: slot.width - root.pad * 2
+                        height: root.screen_height
+                        active: slot.index < root.built
 
-                            // The row's own hand is under the drawing, and it is all the mark a hand_cursor style has.
-                            HandCursor {
-                                visible: card.selected && root.st.hand_cursor
-                                x: 3
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 19
-                                height: 12
-                            }
+                        sourceComponent: StyleCard {
+                            style_name: slot.modelData
+                        }
+                    }
 
-                            // On a narrow card the applied mark keeps its shape and drops the word.
-                            readonly property bool cramped: card.is_active && name_text.implicitWidth + word_metrics.advanceWidth + root.pad * 2 + 20 > card.width
+                    Rectangle {
+                        visible: !drawing.active
+                        anchors.fill: drawing
+                        color: "transparent"
+                        border.width: 1
+                        border.color: slot.fg(Qt.alpha(root.st.text_muted, 0.45))
+                        radius: Style.radius(4)
+                    }
+
+                    // The row's own hand is under the drawing, and it is all the mark a hand_cursor style has.
+                    Loader {
+                        x: 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: slot.selected && root.st.hand_cursor
+                        sourceComponent: HandCursor {
+                            width: 19
+                            height: 12
+                        }
+                    }
+
+                    Text {
+                        id: name_text
+                        anchors.left: parent.left
+                        anchors.leftMargin: root.pad + 1
+                        anchors.right: tag.active ? tag.left : parent.right
+                        anchors.rightMargin: 4
+                        anchors.bottom: parent.bottom
+                        height: root.name_height + root.pad
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        text: (slot.selected && root.st.row_cursor !== "" && !root.st.hand_cursor ? root.st.row_cursor + " " : "") + Style.label(slot.modelData)
+                        color: slot.fg(slot.is_active || slot.selected ? root.st.text_strong : root.st.text_dim)
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-3)
+                        font.bold: slot.is_active
+                    }
+
+                    // The style's ON toggle form, so the applied style never shares a mark with the cursor.
+                    Loader {
+                        id: tag
+                        active: slot.is_active
+                        anchors.right: parent.right
+                        anchors.rightMargin: root.pad + 1
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: tag.item ? (root.name_height + root.pad - tag.item.height) / 2 : 0
+
+                        sourceComponent: Rectangle {
+                            id: mark
+                            readonly property string form: root.st.toggle_form
+                            readonly property bool outlined: mark.form === "box" || mark.form === "pill"
+                            readonly property color ink: slot.fg(root.st.toggle_on)
+                            // On a narrow card the mark keeps its shape and drops the word.
+                            readonly property bool cramped: name_text.implicitWidth + word_metrics.advanceWidth + root.pad * 2 + 20 > slot.width
+
+                            implicitWidth: tag_row.implicitWidth + (mark.outlined ? 12 : 0)
+                            implicitHeight: tag_row.implicitHeight + (mark.outlined ? 4 : 0)
+                            radius: mark.form === "pill" ? height / 2 : 0
+                            color: mark.outlined ? Qt.alpha(mark.ink, mark.form === "pill" ? 0.28 : 0.14) : "transparent"
+                            border.width: mark.outlined ? 1 : 0
+                            border.color: mark.ink
 
                             TextMetrics {
                                 id: word_metrics
@@ -114,71 +196,35 @@ Item {
                                 text: tag_text.text
                             }
 
-                            Text {
-                                id: name_text
-                                anchors.left: parent.left
-                                anchors.leftMargin: root.pad + 1
-                                anchors.right: tag.visible ? tag.left : parent.right
-                                anchors.rightMargin: 4
-                                anchors.bottom: parent.bottom
-                                height: root.name_height + root.pad
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                text: (card.selected && root.st.row_cursor !== "" && !root.st.hand_cursor ? root.st.row_cursor + " " : "") + Style.label(card.modelData)
-                                color: card.fg(card.is_active || card.selected ? root.st.text_strong : root.st.text_dim)
-                                font.family: root.st.font_family
-                                font.pixelSize: root.st.fs(-3)
-                                font.bold: card.is_active
-                            }
+                            Row {
+                                id: tag_row
+                                anchors.centerIn: parent
+                                spacing: 4
 
-                            // The style's ON toggle form, so the applied style never shares a mark with the cursor.
-                            Rectangle {
-                                id: tag
-                                readonly property string form: root.st.toggle_form
-                                readonly property bool outlined: tag.form === "box" || tag.form === "pill"
-                                readonly property color ink: card.fg(root.st.toggle_on)
-                                visible: card.is_active
-                                anchors.right: parent.right
-                                anchors.rightMargin: root.pad + 1
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: (root.name_height + root.pad - tag.height) / 2
-                                width: tag_row.implicitWidth + (tag.outlined ? 12 : 0)
-                                height: tag_row.implicitHeight + (tag.outlined ? 4 : 0)
-                                radius: tag.form === "pill" ? height / 2 : 0
-                                color: tag.outlined ? Qt.alpha(tag.ink, tag.form === "pill" ? 0.28 : 0.14) : "transparent"
-                                border.width: tag.outlined ? 1 : 0
-                                border.color: tag.ink
+                                Rectangle {
+                                    visible: mark.form === "glyph" || mark.cramped
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.round(tag_text.font.pixelSize * 0.7)
+                                    height: width
+                                    color: mark.ink
+                                }
 
-                                Row {
-                                    id: tag_row
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Rectangle {
-                                        visible: tag.form === "glyph" || card.cramped
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.round(tag_text.font.pixelSize * 0.7)
-                                        height: width
-                                        color: tag.ink
-                                    }
-
-                                    Text {
-                                        id: tag_text
-                                        visible: !card.cramped
-                                        text: tag.form === "brackets" ? "[ACTIVE]" : "ACTIVE"
-                                        color: tag.ink
-                                        font.family: root.st.font_family
-                                        font.pixelSize: root.st.fs(-5)
-                                        font.letterSpacing: 1
-                                    }
+                                Text {
+                                    id: tag_text
+                                    visible: !mark.cramped
+                                    text: mark.form === "brackets" ? "[ACTIVE]" : "ACTIVE"
+                                    color: mark.ink
+                                    font.family: root.st.font_family
+                                    font.pixelSize: root.st.fs(-5)
+                                    font.letterSpacing: 1
                                 }
                             }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: root.picked(card.index)
-                            }
                         }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.picked(slot.index)
                     }
                 }
             }
