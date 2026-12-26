@@ -103,6 +103,8 @@ PATH_SCOPES = [
     ("home/hypr/*", "hypr docsgen"),
     (".claude/skills/shadow/shadow.sh", "hypr"),
     ("demo/style-pictures.sh", "hypr"),
+    # The pictures script appends to the fixture, and its test runs the result.
+    ("home/quickshell/.config/quickshell/features/weather/WeatherFixture.js", "hypr quickshell"),
     ("demo/shadow-lib.sh", "hypr"),
     (".claude/skills/shadow/fake_player.py", "hypr"),
     (".claude/skills/shadow/fake_voxtype.py", "hypr"),
