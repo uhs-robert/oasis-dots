@@ -1,6 +1,6 @@
 ---
 name: readme-captures
-description: Script screenshots and short videos of the desktop for the oasis-dots README (the assets branch). Use when making or redoing README images or recordings.
+description: Script screenshots and short videos of the desktop for the oasis-dots README (the assets branch), and re-shoot the style gallery's pictures. Use when making or redoing README images or recordings, when releasing, or when a style's bar or Start menu has changed.
 ---
 
 # README captures
@@ -15,3 +15,17 @@ README images live on the `assets` branch under `docs/`, and the README links th
 - **Region selector:** wait for the `quickshell-region` layer, then about 1 s more, before `wtype`, or keys leak into the window below. Its zoom persists between opens, so reset it with `o` four times. The loupe follows the moving end, so end a selection on text.
 - **Recording:** `wf-recorder -o <output> -r 30`, then convert to animated WebP with ffmpeg `libwebp` (fps 12, width 1000-1200, quality 40-55). Paired videos must match exactly; check frame counts with PIL.
 - **Hero background:** nvim on README.md at `35G$` (topline 1), in a separate `tmux -L demo` session "Config" (windows yazi and zsh, automatic-rename off), inside `kitty --class kitty-tmux-config` on an empty workspace. The separate tmux server leaves the owner's sessions alone. `:e!` changes the view, so redo `gg35G$`.
+
+## Style gallery pictures
+
+Settings shows one picture per style, the top left of the bar with the Start menu open. The shipped ones are tracked in `home/quickshell/.config/quickshell/assets/style-previews/<style>.webp`.
+
+```sh
+demo/style-pictures.sh                  # every style, into the repo
+demo/style-pictures.sh metroid ps1      # only these
+demo/style-pictures.sh --own            # your palette and options, into ~/.local/share/quickshell/style-previews/
+```
+
+**At each release**, run `demo/style-pictures.sh`, look at every picture that changed and commit them. The run shoots the checkout the script is in, from tracked files only, so it needs no tidying of your own config first; a picture is replaced only after a good shot.
+
+The blank check cannot tell whether a menu fits the 960x540 crop, or whether something private is on screen, so look for both: a cut-off menu, a host or user name, a path, a place.

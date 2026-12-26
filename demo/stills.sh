@@ -5,7 +5,6 @@
 set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-shadow_sh=$repo/.claude/skills/shadow/shadow.sh
 # Two runs with different names and groups can work side by side; at most 8 characters.
 name=${STILLS_SHADOW:-stills}
 shadow_base=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow/$name
@@ -33,31 +32,22 @@ die() {
   exit 1
 }
 
-shadow() { "$shadow_sh" "$@"; }
-ipc() { shadow ipc "$name" "$@" >/dev/null; }
-
-set_style() {
-  ipc style set "$1"
-  sleep 1.5
-  [[ $(shadow ipc "$name" style get) == "$1" ]] || die "style $1 did not apply"
-}
+# shellcheck source=shadow-lib.sh
+source "$repo/demo/shadow-lib.sh"
 
 # Crops a whole-output shot to a layer; `bar` also keeps the strip of bar above it, as the README's popup shots show it.
 save_layer() {
-  local out=$1 namespace=$2 keep=${3:-} full=$STILLS_OUT_DIR/.full.png rect
+  local out=$1 namespace=$2 keep=${3:-} full=$STILLS_OUT_DIR/.full.png rect x y w h margin=0
   shadow shot "$name" --out "$full" >/dev/null
   rect=$(shadow hyprctl "$name" layers -j | jq -r --arg ns "$namespace" '[.[].levels[][] | select(.namespace == $ns)][0] // empty | "\(.x) \(.y) \(.w) \(.h)"')
   [[ -n $rect ]] || die "no $namespace layer for $out"
-  python3 - "$full" "$STILLS_OUT_DIR/$out.webp" "$STILLS_QUALITY" "$keep" "$rect" <<'PY'
-import sys
-from PIL import Image
-source, target, quality, keep, rect = sys.argv[1:]
-x, y, w, h = map(int, rect.split())
-image = Image.open(source).convert("RGB")
-margin = 10 if keep == "bar" else 0
-box = (max(0, x - margin), 0 if keep == "bar" else y, min(image.width, x + w + margin), min(image.height, y + h + margin))
-image.crop(box).save(target, quality=int(quality), method=6)
-PY
+  read -r x y w h <<<"$rect"
+  local top=$y
+  if [[ $keep == bar ]]; then
+    margin=10
+    top=0
+  fi
+  crop_webp "$full" "$STILLS_OUT_DIR/$out.webp" "$STILLS_QUALITY" "$((x > margin ? x - margin : 0)) $top $((x + w + margin)) $((y + h + margin))"
   rm -f "$full"
   log "stills: $out"
 }
@@ -65,13 +55,9 @@ PY
 popup_still() {
   local style=$1 popup=$2 out=$3
   set_style "$style"
-  ipc popup open "$popup"
-  shadow wait "$name" popup "$popup" --timeout 10
-  # The state IPC reports the frame drawn; charts and meters still ease in after it.
-  sleep 1.2
+  open_popup "$popup"
   save_layer "$out" quickshell-popup bar
-  ipc popup close
-  shadow wait "$name" popup closed
+  close_popup
 }
 
 ### sample data ###
@@ -297,16 +283,10 @@ PY
 }
 
 start_shadow() {
-  local bars=$shadow_home/.local/state/quickshell/bars.json
   SHADOW_SINK_LABEL="Speakers" shadow up "$name" --desktop >&2
   export SHADOW_APP_LABEL=Firefox
   trap 'shadow down "$name" >/dev/null 2>&1 || true' EXIT
-  # The command status module runs scripts the shadow does not have, so it would show a warning in every shot. The
-  # crops expect a bar at the top, wherever the owner keeps theirs.
-  if [[ -f $bars ]]; then
-    jq '(.. | objects | select(has("place")) | .place.cmdstatus) = "hidden" | .shared.position = "top" | .positions = {}' "$bars" >"$bars.new" && mv "$bars.new" "$bars"
-    sleep 1
-  fi
+  pin_top_bar
   if [[ -n $STILLS_WALLPAPER ]]; then
     [[ -f $STILLS_WALLPAPER ]] || die "no wallpaper at $STILLS_WALLPAPER"
     mkdir -p "$shadow_home/.config/hypr"

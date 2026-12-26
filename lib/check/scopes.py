@@ -436,7 +436,6 @@ SHELL_GROUPS = {
         "lib/git-hooks/pre-commit",
         "lib/install/artcraft-update",
         "lib/install/tests/*.sh",
-        "demo/*.sh",
         "lib/install/agent-host-seed",
         # Named or by *.sh, never scripts/*: keybind-help.lua lives in the same folder.
         "home/hypr/.config/hypr/scripts/*.sh",
@@ -474,6 +473,7 @@ SHELL_GROUPS = {
     ],
     # Linted with -x, which follows `source`, so each is checked together with its libraries.
     "sourcing": [
+        "demo/*.sh",
         "lib/update/*.sh",
         "home/quickshell/.config/quickshell/scripts/lib/*.sh",
         "home/quickshell/.config/quickshell/scripts/ff7-audio",
