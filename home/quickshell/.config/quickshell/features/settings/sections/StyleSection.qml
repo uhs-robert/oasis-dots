@@ -57,9 +57,22 @@ RowsSection {
     }
     description_keys: root.in_gallery ? "h/j/k/l move · Enter " + (root.gallery_name === Style.saved_name ? "applied" : "apply") + " · / filter · gg/G first, last · Esc rows" : root.keys_of(root.described_row)
 
-    onLiveChanged: if (!root.live) root.in_gallery = false
+    // The gallery draws its cards once the keys reach the Style row or the gallery, not as Settings opens.
+    function want_cards() {
+        if (root.gallery_view && root.live && (root.in_gallery || root.cursor === root.style_row)) root.gallery_view.wanted = true;
+    }
+
+    onIn_galleryChanged: root.want_cards()
+    onLiveChanged: {
+        if (!root.live) root.in_gallery = false;
+        // Deferred: a click or an old section id moves the cursor on after entering the pane.
+        else if (root.gallery_view && root.gallery_view.settled) Qt.callLater(root.want_cards);
+    }
     // A click on another row takes the keys back from the gallery.
-    onCursorChanged: if (root.cursor !== root.style_row) root.in_gallery = false
+    onCursorChanged: {
+        if (root.cursor !== root.style_row) root.in_gallery = false;
+        else root.want_cards();
+    }
     onGallery_cursorChanged: if (root.in_gallery) ThemeAudio.play("cursor")
 
     function enter_gallery() {
