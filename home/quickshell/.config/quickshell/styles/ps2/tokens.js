@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        blurb: "The PlayStation 2 browser: borderless glass, glowing selection and glossy buttons.",
         grid_layout: "grid",
         grid_tile_art: ({ tile: "ps2/GridTileArt.qml" }),
         grid_caps_scope: "labels",

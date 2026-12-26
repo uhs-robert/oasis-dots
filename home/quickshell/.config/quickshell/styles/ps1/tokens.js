@@ -3,6 +3,7 @@
 function overrides(t, ctx) {
     const bar_fg_dim = Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.3));
     return {
+        blurb: "Memory card menus: rounded grey windows, domed pad buttons and block meters.",
         toggle_form: "pill",
         grid_layout: "grid",
         grid_tile_art: ({ tile: "ps1/GridTileArt.qml", block: "ps1/GridBlockArt.qml" }),

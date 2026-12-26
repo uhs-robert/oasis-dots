@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        blurb: "A plain terminal UI: monospace text, boxed panels and bracketed keys.",
         toggle_form: "brackets",
         transport_shape: "bracket",
         grid_layout: "grid",

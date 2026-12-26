@@ -6,6 +6,7 @@ function overrides(t, ctx) {
     const vec_d = Qt.alpha(vec, 0.4);
     const lock = t.theme_label;
     return {
+        blurb: "TIE Fighter cockpit: octagonal viewports and targeting-computer readouts.",
         grid_layout: "grid",
         grid_width_scale: 1.12,
         grid_select_art: "tie/GridSelectArt.qml",

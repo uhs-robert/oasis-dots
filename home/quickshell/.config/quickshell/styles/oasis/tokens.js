@@ -11,6 +11,7 @@ function overrides(t, ctx) {
     const well = Qt.alpha(t.bg_crust, 0.55);
     const t2 = Qt.tint(t.fg_core, Qt.alpha(t.theme_primary_light, 0.28));
     return {
+        blurb: "A desert oasis at night: night-blue panels, sand for focus, slanted frames and a crescent moon.",
         grid_layout: "grid",
         grid_select_art: "oasis/GridSelectArt.qml",
         meter_art: ({ grid_gauge: "oasis/GridGaugeArt.qml" }),
