@@ -14,12 +14,14 @@ MenuRow {
     property string state_label: ""
     // Keeps the text off the selection fill and clear of the row cursor.
     readonly property real pad: 6
+    // A caller whose rows should stand taller than their text asks for it.
+    property real min_height: 0
 
     signal toggled()
 
     key: root.show_state ? root.toggle_key : ""
     Layout.fillWidth: true
-    implicitHeight: root.st.toggle_brackets ? Style.px(22) : content_row.implicitHeight
+    implicitHeight: Math.max(root.min_height, root.st.toggle_brackets ? Style.px(22) : content_row.implicitHeight)
 
     RowLayout {
         id: content_row

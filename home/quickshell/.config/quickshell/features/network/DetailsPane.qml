@@ -1,9 +1,12 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
 import qs.features.popups.frames
+import "Network.js" as Net
 
+// The header card, the network's facts in a Link and an Addresses column, then its settings.
 ColumnLayout {
     id: root
 
@@ -13,6 +16,10 @@ ColumnLayout {
     property bool loaded: false
     property var profile: null
     property var rows: []
+    // 0 to 1.
+    property real strength: 0
+    property string security: ""
+    property string band: ""
     property int setting_selected: 0
     property bool dns_edit_mode: false
     property string dns_text: ""
@@ -28,7 +35,39 @@ ColumnLayout {
         dns_input.forceActiveFocus();
     }
 
-    spacing: 6
+    function pick(labels) {
+        return labels.map(l => root.rows.find(r => r.label === l)).filter(r => !!r);
+    }
+
+    // The header card already shows the SSID, security, signal and band.
+    readonly property var link_rows: root.pick(["Channel", "Speed", "BSSID", "MAC", "Profile"])
+    readonly property var address_rows: root.pick(["IPv4", "Gateway", "DNS", "IPv6"])
+    readonly property var fact_columns: [{ title: "Link", rows: root.link_rows }, { title: "Addresses", rows: root.address_rows }].filter(c => c.rows.length > 0)
+
+    readonly property bool caps: root.st.label_caps || root.st.caps_tracking > 0
+    readonly property real row_height: Style.px(24)
+    readonly property int column_gap: Math.round(Style.px(20))
+    readonly property real label_width: Math.ceil(root.link_rows.concat(root.address_rows).reduce((w, r) => Math.max(w, label_metrics.advanceWidth(r.label)), 0)) + 10
+    // Wide fonts cannot hold an address in half the popup, so the columns stack instead. An IPv6 wraps at its colons either way.
+    readonly property real widest_value: root.link_rows.concat(root.address_rows).filter(r => r.label !== "IPv6" && r.label !== "Profile")
+        .reduce((w, r) => Math.max(w, ...r.value.split("\n").map(v => value_metrics.advanceWidth(v))), 0)
+    readonly property bool side_by_side: (root.width - root.column_gap) / 2 >= root.label_width + root.widest_value
+
+    FontMetrics {
+        id: label_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-3)
+        font.capitalization: root.caps ? Font.AllUppercase : Font.MixedCase
+        font.letterSpacing: root.caps ? 1 : 0
+    }
+
+    FontMetrics {
+        id: value_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-2)
+    }
+
+    spacing: Math.round(Style.px(10))
 
     Text {
         visible: !root.target
@@ -40,112 +79,151 @@ ColumnLayout {
         font.pixelSize: root.st.fs(-2)
     }
 
-    Repeater {
-        model: root.rows
-
-        Item {
-            id: detail_row
-            required property var modelData
-
-            Layout.fillWidth: true
-            implicitHeight: Math.max(detail_label.implicitHeight, detail_value.implicitHeight)
-
-            Text {
-                id: detail_label
-                text: detail_row.modelData.label
-                color: root.st.text_muted
-                font.family: root.st.font_family
-                font.pixelSize: root.st.fs(-2)
-            }
-
-            Text {
-                id: detail_value
-                x: detail_label.implicitWidth + 12
-                width: Math.max(0, detail_row.width - x)
-                horizontalAlignment: Text.AlignRight
-                wrapMode: detail_row.modelData.wrap ? Text.Wrap : Text.NoWrap
-                elide: detail_row.modelData.wrap ? Text.ElideNone : Text.ElideRight
-                text: detail_row.modelData.value
-                lineHeight: lineCount > 1 ? root.st.wrap_leading : 1
-                color: root.st.text_fg
-                font.family: root.st.font_family
-                font.pixelSize: root.st.fs(-2)
-            }
-        }
-    }
-
-    MenuSection {
+    NetHeaderCard {
         visible: !!root.target
         Layout.fillWidth: true
-        topPadding: 4
-        label: "Settings"
+        st: root.st
+        state_word: !root.target ? "" : root.target.connected ? "Connected" : root.target.known ? "Saved" : "In range"
+        name: root.ssid
+        strength: root.strength
+        security: root.security
+        band: root.band
     }
 
-    Text {
-        visible: !!root.target && !root.profile
+    GridLayout {
+        visible: !!root.target
         Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        text: !root.target || !root.target.known ? "Connect to edit settings" : root.loaded ? "No saved profile found" : "Loading…"
-        color: root.st.text_muted
-        font.family: root.st.font_family
-        font.pixelSize: root.st.fs(-2)
+        columns: root.side_by_side ? 2 : 1
+        columnSpacing: root.column_gap
+        rowSpacing: root.spacing
+
+        Repeater {
+            model: root.fact_columns
+
+            ColumnLayout {
+                id: fact_column
+                required property var modelData
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+                spacing: Math.round(Style.px(5))
+
+                MenuSection {
+                    Layout.fillWidth: true
+                    label: fact_column.modelData.title
+                }
+
+                Repeater {
+                    model: fact_column.modelData.rows
+
+                    Item {
+                        id: fact
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(fact_label.implicitHeight, fact_value.implicitHeight)
+
+                        Text {
+                            id: fact_label
+                            // On the value's first baseline, whatever the two fonts are.
+                            y: fact_value.baselineOffset - baselineOffset
+                            text: fact.modelData.label
+                            color: root.st.text_muted
+                            font: label_metrics.font
+                        }
+
+                        Text {
+                            id: fact_value
+                            x: root.label_width
+                            width: Math.max(0, fact.width - x)
+                            wrapMode: Text.Wrap
+                            text: fact.modelData.label === "IPv6" ? Net.breakable_address(fact.modelData.value) : fact.modelData.value
+                            lineHeight: lineCount > 1 ? root.st.wrap_leading : 1
+                            color: root.st.text_fg
+                            font: value_metrics.font
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    ToggleRow {
-        visible: !!root.profile
-        label: "Autoconnect"
-        toggle_key: ""
-        checked: !!root.profile && root.profile.autoconnect
-        selected: root.setting_selected === 0
-        onToggled: root.activate(0)
-    }
-
-    ToggleRow {
-        visible: !!root.profile
-        label: "Metered"
-        toggle_key: ""
-        checked: !!root.profile && root.profile.metered === "yes"
-        state_label: root.profile ? root.metered_labels[root.profile.metered] || "Auto" : ""
-        selected: root.setting_selected === 1
-        onToggled: root.activate(1)
-    }
-
-    MenuRow {
-        id: dns_row
-        readonly property real pad: 6
-        visible: !!root.profile && !root.dns_edit_mode
+    ColumnLayout {
+        visible: !!root.target
         Layout.fillWidth: true
-        // Vertical room only where ToggleRow has it, so this row stands as tall as the switches above.
-        implicitHeight: Math.max(dns_row.st.toggle_brackets ? Style.px(22) : 0, Math.max(dns_label.implicitHeight, dns_value.implicitHeight) + (dns_row.st.toggle_brackets ? dns_row.pad : 0))
-        selected: root.setting_selected === 2
+        spacing: Math.round(Style.px(4))
 
-        Text {
-            id: dns_label
-            x: dns_row.pad + dns_row.inset
-            y: dns_value.y
-            text: "DNS"
-            color: dns_row.fg(root.st.text_strong)
-            font.family: root.st.font_family
-            font.pixelSize: root.st.fs(-1)
+        MenuSection {
+            Layout.fillWidth: true
+            label: "Settings"
         }
 
         Text {
-            id: dns_value
-            x: dns_label.x + dns_label.implicitWidth + 12
-            y: (dns_row.height - height) / 2
-            width: Math.max(0, dns_row.width - x - dns_row.pad - dns_row.key_space)
-            horizontalAlignment: Text.AlignRight
+            visible: !root.profile
+            Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: root.profile && root.profile.dns.length > 0 ? root.profile.dns.join("\n") : "Auto"
-            lineHeight: lineCount > 1 ? root.st.wrap_leading : 1
-            color: dns_row.fg(root.profile && root.profile.dns.length > 0 ? root.st.text_fg : root.st.toggle_off)
+            text: !root.target || !root.target.known ? "Connect to edit settings" : root.loaded ? "No saved profile found" : "Loading…"
+            color: root.st.text_muted
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-2)
         }
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.activate(2)
+        ToggleRow {
+            visible: !!root.profile
+            min_height: root.row_height
+            label: "Autoconnect"
+            toggle_key: ""
+            checked: !!root.profile && root.profile.autoconnect
+            selected: root.setting_selected === 0
+            onToggled: root.activate(0)
+        }
+
+        ToggleRow {
+            visible: !!root.profile
+            min_height: root.row_height
+            label: "Metered"
+            toggle_key: ""
+            checked: !!root.profile && root.profile.metered === "yes"
+            state_label: root.profile ? root.metered_labels[root.profile.metered] || "Auto" : ""
+            selected: root.setting_selected === 1
+            onToggled: root.activate(1)
+        }
+
+        MenuRow {
+            id: dns_row
+            readonly property real pad: 6
+            visible: !!root.profile && !root.dns_edit_mode
+            Layout.fillWidth: true
+            implicitHeight: Math.max(root.row_height, dns_value.implicitHeight + 6)
+            selected: root.setting_selected === 2
+
+            Text {
+                id: dns_label
+                x: dns_row.pad + dns_row.inset
+                anchors.verticalCenter: parent.verticalCenter
+                text: "DNS"
+                color: dns_row.fg(root.st.text_strong)
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-1)
+            }
+
+            // One line, so the three rows stand alike; the Addresses column lists every server.
+            Text {
+                id: dns_value
+                x: dns_label.x + dns_label.implicitWidth + 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, dns_row.width - x - dns_row.pad - dns_row.key_space)
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
+                text: root.profile && root.profile.dns.length > 0 ? root.profile.dns.join("  ") : "Auto"
+                color: dns_row.fg(root.profile && root.profile.dns.length > 0 ? root.st.text_fg : root.st.toggle_off)
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-2)
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.activate(2)
+            }
         }
     }
 

@@ -17,6 +17,11 @@ function signal_steps(strength) {
     return Math.max(1, Math.min(signal_step_count, Math.ceil(strength * signal_step_count - 0.2)));
 }
 
+// A zero-width space after each colon, so a long IPv6 address wraps between groups and not inside one.
+function breakable_address(value) {
+    return value.replace(/:/g, ":\u200b");
+}
+
 // Dedupe scan results by SSID, keeping the strongest signal, sorted best-first.
 function build_network_list(networks) {
     const by_name = {};
