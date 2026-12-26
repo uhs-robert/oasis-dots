@@ -21,6 +21,7 @@ RowsSection {
     // The cursor is in the gallery beside the rows, entered from the Style row and left by Esc or h.
     property bool in_gallery: false
     property int gallery_cursor: 0
+    readonly property int style_row: root.rows.findIndex(r => r.label === "Style")
     readonly property var style_names: Style.names
     readonly property string gallery_name: root.style_names[root.gallery_cursor] || ""
     readonly property var gallery_view: gallery_loader.item
@@ -57,6 +58,8 @@ RowsSection {
     description_keys: root.in_gallery ? "h/j/k/l move · Enter " + (root.gallery_name === Style.saved_name ? "applied" : "apply") + " · / filter · gg/G first, last · Esc rows" : root.keys_of(root.described_row)
 
     onLiveChanged: if (!root.live) root.in_gallery = false
+    // A click on another row takes the keys back from the gallery.
+    onCursorChanged: if (root.cursor !== root.style_row) root.in_gallery = false
     onGallery_cursorChanged: if (root.in_gallery) ThemeAudio.play("cursor")
 
     function enter_gallery() {
@@ -122,6 +125,8 @@ RowsSection {
         parent: root.popup && root.popup.gallery_host ? root.popup.gallery_host : null
         anchors.fill: parent
         active: !!root.popup && root.popup.is_open === true
+        // Past the popup's first frames, which it would otherwise hold back.
+        asynchronous: true
 
         sourceComponent: StyleGallery {
             st: root.st
@@ -130,8 +135,10 @@ RowsSection {
             focused: root.in_gallery && root.live
             active_name: Style.saved_name
             onPicked: index => {
+                // An open palette list would keep the keys.
+                root.hide_picker();
                 root.focus_pane();
-                root.cursor = 1;
+                root.cursor = root.style_row;
                 root.gallery_cursor = index;
                 root.in_gallery = true;
                 root.apply_style(index);
