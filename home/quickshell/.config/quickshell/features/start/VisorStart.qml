@@ -17,6 +17,8 @@ Item {
     property var glyphs: []
     property int selected: 0
     property bool confirm: false
+    // The Power action the question is about, "" on a launch row.
+    property string action: ""
     // The popup's search line takes the status line's place.
     property bool searching: false
 
@@ -24,9 +26,8 @@ Item {
     signal confirmed()
     signal cancelled()
 
-    readonly property var session: root.selected >= 2 ? ["lock", "logout", "reboot", "poweroff"][root.selected - 2] : ""
     // Lock ends nothing, so its question is not drawn as destructive.
-    readonly property bool destructive: root.session !== "" && root.session !== "lock"
+    readonly property bool destructive: root.action !== "" && root.action !== "lock"
     readonly property var yes_labels: ({ lock: "YES, LOCK", logout: "YES, LOG OUT", reboot: "YES, RESTART", poweroff: "YES, SHUT DOWN" })
 
     implicitHeight: root.confirm ? question.height : list.height
@@ -193,7 +194,7 @@ Item {
             y: 84 * root.u
             width: parent.width
             keys: ["y", "Enter"]
-            label: root.yes_labels[root.session] || ""
+            label: root.yes_labels[root.action] || ""
             danger: root.destructive
             strong: !root.destructive
             onActivated: root.confirmed()

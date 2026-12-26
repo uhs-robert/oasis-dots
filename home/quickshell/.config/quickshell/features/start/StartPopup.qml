@@ -50,6 +50,7 @@ Popup {
 
     property int selected: 0
     property bool confirm: false
+    readonly property string selected_action: root.selected >= 2 ? Power.actions[root.selected - 2] : ""
 
     readonly property bool is_open: Popups.open_name === "start"
     onIs_openChanged: if (is_open) {
@@ -136,6 +137,7 @@ Popup {
                 glyphs: root.glyphs
                 selected: root.selected
                 confirm: root.confirm
+                action: root.selected_action
                 searching: root.search_shown
                 onPicked: index => root.choose(index)
                 onConfirmed: confirm_row.confirm()
@@ -259,7 +261,7 @@ Popup {
             visible: root.confirm && !root.visor
             st: root.st
             grid: root.grid_active
-            action: root.selected >= 2 ? Power.actions[root.selected - 2] : ""
+            action: root.selected_action
             onConfirmed: root.run(root.selected)
             onCancelled: root.confirm = false
         }
