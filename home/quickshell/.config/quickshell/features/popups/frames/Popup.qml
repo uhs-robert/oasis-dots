@@ -9,10 +9,12 @@ import "fuzzy_rows.js" as FuzzyRows
 import "../../../ui/frames/DrawerGeometry.js" as Drawer
 import "../../../ui/frames/FrameGeometry.js" as FrameGeometry
 import "../../../ui/frames/PanelCuts.js" as Cuts
+import "../../../styles/metroid/widgets/Visor.js" as Visor
 import qs.ui
 import qs.ui.frames
 import qs.ui.menu
 import qs.ui.keys
+import qs.styles.metroid.widgets as Metroid
 import qs.features.launcher
 import qs.features.popups
 import qs.features.audio
@@ -80,6 +82,22 @@ PanelWindow {
     // Set while a native menu from this popup is open; focus returns to the popup when it closes.
     property bool suspend_grab: false
 
+    // A menu with a visor view sets has_visor_view and draws that view while `visor` is true: under a style whose
+    // popup_views is "visor" the popup then takes the brow outline and a fixed width, and draws its own heading in
+    // place of the title and footer. See features/popups/README.md, "Visor views".
+    property bool has_visor_view: false
+    readonly property bool visor: root.has_visor_view && root.st.popup_views === "visor"
+    // The side meters of a visor view: { label, from, to, hot }, or null.
+    property var visor_left: null
+    property var visor_right: null
+    readonly property real visor_unit: Visor.unit(root.st.font_size)
+    readonly property string visor_variant: root.drawer ? "drawer" : root.beside ? "side" : "visor"
+    readonly property var visor_pads: Visor.pads(root.visor_variant, root.frame_rises)
+    readonly property real visor_width: Math.min(Math.round(Visor.width * root.visor_unit), root.screen ? root.screen.width : Infinity)
+    // The view's width: the column, narrowed only on a screen too narrow for the popup.
+    readonly property real visor_column: Math.max(0, root.frame_width - (Visor.width - Visor.column) * root.visor_unit)
+    readonly property real content_side_margin: root.visor ? Math.round((root.frame_width - root.visor_column) / 2) : root.st.lcd_margin + root.device_side
+
     property var tabs: []
     property int current_tab: 0
     // The current tab's sub-view names; each tab keeps its own current_sub across tab switches.
@@ -143,7 +161,7 @@ PanelWindow {
     readonly property var search_matches: root.search_shown ? (root.search_starts_open ? FuzzyRows.fuzzy_matches(root.search_rows, root.search_query) : Search.matches(root.search_rows, root.search_query)) : []
 
     // The base footer is hidden in some styles; it then overlays the content's bottom edge while searching.
-    readonly property bool search_overlay: root.search_shown && !root.has_footer && root.footer_hint !== ""
+    readonly property bool search_overlay: root.search_shown && !root.visor && !root.has_footer && root.footer_hint !== ""
 
     property var sub_memory: ({})
 
@@ -381,13 +399,13 @@ PanelWindow {
     // fit_width; beside an island that grows its device shell lines up with the island, elsewhere it adds the shell's
     // side room on top so the content keeps the island's width.
     implicitWidth: root.drawer ? root.drawer_full.surface.width : root.base_width + root.beside_line_room
-    readonly property real base_width: root.passive && !root.beside ? root.island_width : root.fits ? (root.island_grows ? Math.max(root.island_width, root.fit_width) : Math.max(root.island_width + root.fit_side * 2, root.fit_width)) : Math.max(root.own_width, island_floor_width)
+    readonly property real base_width: root.visor ? root.visor_width : root.passive && !root.beside ? root.island_width : root.fits ? (root.island_grows ? Math.max(root.island_width, root.fit_width) : Math.max(root.island_width + root.fit_side * 2, root.fit_width)) : Math.max(root.own_width, island_floor_width)
     readonly property bool fits: root.fit_island && !root.beside && root.island_width > 0 && root.side !== "center"
     // The right island's style floor (design px, like preferred_width). Both own_width and fit_width read it, because a
     // fit_island popup never reaches own_width. A tooltip stays at its island's width.
     readonly property real right_floor: !root.passive && root.side === "right" ? Style.px(root.st.popup_min_width_right) : 0
     // The width the popup asks for by itself, before any island floor.
-    readonly property real own_width: Math.max(Style.px(preferred_width) + root.st.lcd_margin * 2 + root.device_side * 2, root.st.popup_min_width, root.right_floor)
+    readonly property real own_width: root.visor ? root.visor_width : Math.max(Style.px(preferred_width) + root.st.lcd_margin * 2 + root.device_side * 2, root.st.popup_min_width, root.right_floor)
     // A fit popup's floor, the device shell's sides included. Beside an island that grows, the shell lines up with
     // the grown island instead of hanging past both its ends.
     readonly property real fit_width: Math.max(Style.px(root.min_width) + root.fit_side * 2, root.right_floor)
@@ -421,7 +439,7 @@ PanelWindow {
     // island_width, which this feeds. A drawer is already cut to the popup's width from a band with no island outline,
     // and a tooltip takes the island's width, so neither grows it.
     readonly property bool island_grows: !root.passive && !root.beside && !root.drawer && !!root.island && root.island.can_grow === true
-    readonly property real island_grow_wanted: (root.fit_island && root.side !== "center" ? root.fit_width : root.own_width) - root.drawn_island_width
+    readonly property real island_grow_wanted: (root.fit_island && !root.visor && root.side !== "center" ? root.fit_width : root.own_width) - root.drawn_island_width
     readonly property real island_grow: root.island_grows ? Math.max(0, Math.min(root.island_grow_wanted, root.island.grow_room)) : 0
     function report_grow() {
         Popups.report_island_grow(root.popup_name, root.island, root.island_grow);
@@ -533,17 +551,17 @@ PanelWindow {
     readonly property int line_height: root.drawer ? 0 : root.st.accent_height
     // What the accent line takes out of the frame's height: none beside a side bar, where it takes width.
     readonly property real frame_line_room: root.beside ? 0 : root.line_height
-    readonly property bool has_title: root.st.show_title && title !== ""
-    readonly property bool has_footer: root.st.show_footer && footer_hint !== ""
+    readonly property bool has_title: !root.visor && root.st.show_title && title !== ""
+    readonly property bool has_footer: !root.visor && root.st.show_footer && footer_hint !== ""
     readonly property bool lcd: root.st.lcd_top.a > 0
     readonly property real title_gap: root.st.title_rule.a > 0 ? 6 : 0
     readonly property bool stripped: root.st.title_strip.a > 0
     readonly property bool banded: root.stripped
     readonly property real band_height: Math.max(26, title_block.tab_height + 4)
     readonly property real engraving_height: decor.engraving_height
-    readonly property real header_height: (has_title ? (root.banded ? root.band_height + 8 : title_block.tab_height + title_gap) + root.st.inset_pad : 0) + root.st.lcd_margin * 2 + root.device_top
+    readonly property real header_height: root.visor ? Math.round(root.visor_pads.head * root.visor_unit) : (has_title ? (root.banded ? root.band_height + 8 : title_block.tab_height + title_gap) + root.st.inset_pad : 0) + root.st.lcd_margin * 2 + root.device_top
     // Console inset rings also clear a content-drawn footer.
-    readonly property real footer_height: (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
+    readonly property real footer_height: root.visor ? Math.round(root.visor_pads.foot * root.visor_unit) : (has_footer ? base_footer.implicitHeight + 10 + root.st.inset_pad : root.st.console_views !== "" && root.st.frame_inset_width > 0 ? root.st.inset_pad : 0) + root.st.lcd_margin * 2 + engraving_height + root.device_bottom + Style.slant_room
     property real line_progress: 0
     property real drop_progress: 0
     // Not for a tooltip. A drawer plays only the kinds that draw inside one (OpenEffects).
@@ -933,6 +951,7 @@ PanelWindow {
             sheen_on: root.floating
             tint_color: Theme.theme_primary_light
             device: root.device
+            brow: root.visor ? { unit: root.visor_unit, side: root.beside ? root.edge : "", flip: root.frame_rises } : null
 
             decor: [
                 PopupDecor {
@@ -944,7 +963,7 @@ PanelWindow {
                     title_status: root.title_status
                     chip_height: root.has_title ? title_block.tab_height : 0
                     frame_radius: root.frame_radius
-                    island_capsule: root.island_capsule
+                    island_capsule: root.island_capsule && !root.visor
                     island_width: root.island_width
                     capsule_x: root.edge_x(root.island_width)
                     dock_bottom: root.dock_bottom
@@ -974,6 +993,34 @@ PanelWindow {
                 device_top: root.device_top
                 wanted: root.wanted
                 layer_item: frame.layer_item
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.visor
+                sourceComponent: Metroid.VisorChrome {
+                    title: root.title.toUpperCase() + (root.help_open ? " · KEYS" : "")
+                    left_meter: root.visor_left
+                    right_meter: root.visor_right
+                    variant: root.visor_variant
+                    side: root.beside ? root.edge : ""
+                    flip: root.frame_rises
+                    column_width: root.visor_column
+                }
+            }
+
+            Loader {
+                active: root.visor && root.search_shown
+                z: 2
+                x: root.content_side_margin
+                y: parent.height - root.footer_height - height
+                width: root.visor_column
+                sourceComponent: Metroid.VisorSearch {
+                    query: root.search_query
+                    typing: root.search_typing
+                    match_count: root.search_matches.length
+                    match_position: root.search_matches.indexOf(root.search_cursor)
+                }
             }
 
             Rectangle {
@@ -1047,8 +1094,8 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.topMargin: root.header_height
                 anchors.bottomMargin: root.footer_height
-                anchors.leftMargin: root.st.lcd_margin + root.device_side
-                anchors.rightMargin: root.st.lcd_margin + root.device_side
+                anchors.leftMargin: root.content_side_margin
+                anchors.rightMargin: root.content_side_margin
                 focus: true
                 opacity: root.help_open ? 0 : 1
 
