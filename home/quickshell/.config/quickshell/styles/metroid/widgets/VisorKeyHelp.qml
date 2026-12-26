@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.ui
 import "Visor.js" as Visor
 
 // The `?` key list of a visor view: this menu's keys, then the general ones, over BACK, SCROLL and CLOSE plates. It
@@ -169,7 +170,21 @@ Item {
         }
     }
 
-    WheelHandler {
-        onWheel: event => root.move(event.angleDelta.y < 0 ? 1 : -1)
+    WheelStepper {
+        id: wheel_stepper
+    }
+
+    // A MouseArea rather than a WheelHandler for the scroll phase, which tells a touchpad's pixels from a wheel's.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        onWheel: wheel => {
+            const swipe = wheel_stepper.swipe_pixels(wheel);
+            const delta = swipe.x !== 0 || swipe.y !== 0 ? swipe : wheel.angleDelta;
+            if (Math.abs(delta.x) > Math.abs(delta.y)) return;
+            // Wheel down reports a negative delta and moves down the list.
+            const notches = wheel_stepper.consume_event(wheel);
+            if (notches !== 0) root.move(-notches);
+        }
     }
 }
