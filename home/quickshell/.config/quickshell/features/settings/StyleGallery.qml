@@ -36,7 +36,7 @@ Item {
     readonly property real card_width: Math.min(Style.px(270), Math.floor((root.width - (root.columns - 1) * root.gap) / root.columns))
     readonly property real chrome_height: root.pad * 2 + root.name_height
     // Shorter drawings so every row shows, down to the least that still reads; past that the grid scrolls.
-    readonly property real screen_height: Math.min(Math.round((root.card_width - root.pad * 2) * 0.62), Math.max(84, Math.floor((root.height + root.gap) / Math.max(1, root.row_count) - root.gap - root.chrome_height)))
+    readonly property real screen_height: Math.min(Math.round((root.card_width - root.pad * 2) * 0.62), Math.max(96, Math.floor((root.height + root.gap) / Math.max(1, root.row_count) - root.gap - root.chrome_height)))
 
     function reveal() {
         const card = cards.itemAt(root.cursor);
@@ -92,6 +92,15 @@ Item {
                                 width: card.width - root.pad * 2
                                 height: root.screen_height
                                 style_name: card.modelData
+                            }
+
+                            // The row's own hand is under the drawing, and it is all the mark a hand_cursor style has.
+                            HandCursor {
+                                visible: card.selected && root.st.hand_cursor
+                                x: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 19
+                                height: 12
                             }
 
                             // On a narrow card the applied mark keeps its shape and drops the word.
