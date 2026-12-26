@@ -22,12 +22,6 @@ Item {
     // second. Until then its slot holds the name and the applied mark at the card's final size.
     property bool wanted: false
     property int built: 0
-    // False for the turn the gallery is made in, so that a Settings request entering the pane on the Style row, as
-    // the popup opens, does not count as the cursor moving there.
-    property bool settled: false
-
-    Component.onCompleted: Qt.callLater(() => root.settled = true)
-
     Timer {
         interval: 16
         repeat: true
