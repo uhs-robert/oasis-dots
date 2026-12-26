@@ -75,8 +75,11 @@ Singleton {
         root.screen_name = root.screen_of(item);
         root.island = body;
         root.title = root.pending_title;
-        root.text = root.pending_text;
+        // TooltipShelf reparses on each of these, so text is emptied before plain changes: a stranger's text beside
+        // plain = false, arriving or leaving, would be read as rich text and load its images.
+        root.text = "";
         root.plain = root.pending_plain;
+        root.text = root.pending_text;
         root.visible = true;
     }
 
