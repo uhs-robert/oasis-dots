@@ -1,7 +1,7 @@
 .pragma library
 
-// The cut-corner outlines of popup panels (oasis's slant foot, tie's octagon, metroid's visor, a chamfered frame) as
-// point lists, so a corner against the bar can be left square. `sq` names the square corners:
+// The cut-corner outlines of popup panels (oasis's slant foot, tie's octagon, metroid's visor and brow visor, a
+// chamfered frame) as point lists, so a corner against the bar can be left square. `sq` names the square corners:
 // { top_left, top_right, bottom_right, bottom_left }, each true for a corner that touches the bar.
 
 const none = { top_left: false, top_right: false, bottom_right: false, bottom_left: false };
@@ -78,4 +78,53 @@ function bar_square(round, flush, rises) {
     if (round) return { top_left: !round.top_left, top_right: !round.top_right, bottom_left: !round.bottom_left, bottom_right: !round.bottom_right };
     const up = flush && rises;
     return { top_left: flush && !up, top_right: flush && !up, bottom_left: up, bottom_right: up };
+}
+
+// The brow visor, the outline of a Metroid popup menu: an arched brow by the bar, sides leaning in away from it and a
+// notched chin. Its sizes are fixed px times `u`, which follows the text size (brow_unit).
+function brow_unit(font_size) {
+    return Math.max(1, font_size / 16);
+}
+
+// `side` is "left" or "right" for a popup beside a side bar, whose edge against the bar is square, and "" otherwise.
+// `t` is the y of the top corners, which the arch rises above, and `lean` how far each side comes in at the chin.
+function brow_metrics(h, u, side) {
+    const lean = side ? 0 : Math.max(6, Math.min(15, Math.round(0.045 * (h / u - 20)))) * u;
+    return { t: (side ? 5 : 6) * u, cut: 7 * u, arch: 10 * u, chin: 14 * u, notch: 6 * u, notch_half: 46 * u, notch_top: 38 * u, lean: lean };
+}
+
+// How far in from the box's side the brow's own side stands at y.
+function brow_lean_at(h, y, u, side, flip) {
+    const m = brow_metrics(h, u, side);
+    const from = m.t + m.cut, to = h - m.chin;
+    const down = flip ? h - y : y;
+    return to > from ? m.lean * Math.max(0, Math.min(1, (down - from) / (to - from))) : 0;
+}
+
+// The brow's quadratic, control point above the middle, as points: the fill, the rim and the effects' mask share them.
+function brow_arch(x0, x1, y, rise) {
+    const n = 24, points = [];
+    for (let k = 0; k <= n; k++) {
+        const a = k / n;
+        points.push([x0 + (x1 - x0) * a, y - 2 * a * (1 - a) * rise]);
+    }
+    return points;
+}
+
+// The closed outline in a w x h box, moved in by i, clockwise. `flip` mirrors it for a popup over a bottom bar.
+function brow(w, h, i, u, side, flip) {
+    const m = brow_metrics(h, u, side);
+    const t = m.t + i, b = h - i, side_end = h - m.chin;
+    const cut = Math.max(0, m.cut - i * 0.41), chin = Math.max(0, m.chin - i * 0.41);
+    const square_left = side === "left", square_right = side === "right";
+    const l = i, r = w - i;
+    let points = brow_arch(square_left ? l : l + cut, square_right ? r : r - cut, t, m.arch);
+    if (square_right) points.push([r, b]);
+    else points.push([r, t + cut], [r - m.lean, side_end], [r - m.lean - chin, b]);
+    points.push([w / 2 + m.notch_half, b], [w / 2 + m.notch_top, b - m.notch], [w / 2 - m.notch_top, b - m.notch], [w / 2 - m.notch_half, b]);
+    if (square_left) points.push([l, b]);
+    else points.push([l + m.lean + chin, b], [l + m.lean, side_end], [l, t + cut]);
+    points.push(points[0]);
+    // Mirroring turns the loop round, so it is reversed to stay clockwise.
+    return flip ? points.map(p => [p[0], h - p[1]]).reverse() : points;
 }
