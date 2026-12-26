@@ -464,10 +464,12 @@ function Act.row_action(spec)
 end
 
 --- Submap rows `{ key, run }` for every global key these actions have now, so a submap can keep a shortcut without
---- writing its key again. The rows have no description, which leaves them out of which-key.
+--- writing its key again. The rows have no description, which leaves them out of which-key. An empty leader gives no
+--- rows: the shortcuts are then bare keys, which would fire on top of the submap's own.
 --- @param ids string[]
 --- @return table[]
 function Act.global_key_rows(ids)
+  if Bind.leader == "" then return {} end
   local rows = {}
   for _, id in ipairs(ids) do
     local handle = registry[id]
