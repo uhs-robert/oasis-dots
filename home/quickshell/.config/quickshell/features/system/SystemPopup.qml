@@ -19,7 +19,10 @@ Popup {
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? "Enter or b open btop · q close" : ""
     footer_hint: "b/Enter btop · q close"
-    body_height: content.implicitHeight + 24
+    has_visor_view: true
+    // The visor view fills the popup's column by itself; the other layouts keep a margin round them.
+    readonly property real content_margin: root.visor ? 0 : 12
+    body_height: content.implicitHeight + 2 * root.content_margin
 
     readonly property bool grid_active: Style.grid
     readonly property bool readouts: Style.reading_art !== ""
@@ -85,9 +88,11 @@ Popup {
         return 0;
     }
 
+    readonly property int temp_limit: 80
+
     function meter_hot(kind) {
         if (kind === "cpu" || kind === "memory") return kind === "cpu" ? SysStats.cpu_live && SysStats.cpu_percent >= 90 : SysStats.mem_percent >= 90;
-        if (kind === "temperature") return SysStats.temp_c >= 80;
+        if (kind === "temperature") return SysStats.temp_c >= root.temp_limit;
         return false;
     }
 
@@ -109,8 +114,8 @@ Popup {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 12
-        implicitHeight: root.grid_active ? reticle_view.implicitHeight : main_column.implicitHeight
+        anchors.margins: root.content_margin
+        implicitHeight: visor_view.item ? visor_view.item.implicitHeight : root.grid_active ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -121,9 +126,29 @@ Popup {
             }
         }
 
+        Loader {
+            id: visor_view
+            active: root.visor
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: VisorSystem {
+                cpu: SysStats.cpu_live ? SysStats.cpu_percent : null
+                ram: SysStats.has_mem_sample ? SysStats.mem_percent : null
+                temp: SysStats.has_temp_sample ? SysStats.temp_c : null
+                ram_sub: SysStats.has_mem_sample ? SysStats.mem_used_gb.toFixed(1) + "/" + Math.round(SysStats.mem_total_gb) + " G" : ""
+                has_temp: SysStats.has_temp
+                cpu_hot: root.meter_hot("cpu")
+                ram_hot: root.meter_hot("memory")
+                temp_hot: root.meter_hot("temperature")
+                temp_limit: root.temp_limit
+                onBtop_requested: root.open_btop()
+            }
+        }
+
         ReticleSystem {
             id: reticle_view
-            visible: root.grid_active
+            visible: root.grid_active && !root.visor
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -134,7 +159,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.grid_active
+            visible: !root.grid_active && !root.visor
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
