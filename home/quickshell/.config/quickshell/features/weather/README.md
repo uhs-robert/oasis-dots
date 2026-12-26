@@ -8,7 +8,7 @@ Weather alerts come from the US National Weather Service (api.weather.gov), so t
 
 ## Weather views
 
-Each style draws its own popup layout in `features/weather/views/<token>/`; `views/README.md` maps tokens to styles.
+Each style draws its own popup layout in `features/weather/views/<token>/`; `views/README.md` maps tokens to styles. Where Game Boy's popup is taller than the screen, its header leaves out the stat bars and the sky description.
 
 Test data lives in `features/weather/WeatherFixture.js` (`base`, `alerts1`, `alerts3`, `aqi-good`, `aqi-gap`, `aqi-bad`, `rain`, `night`), shaped like the data `WeatherState` builds.
 

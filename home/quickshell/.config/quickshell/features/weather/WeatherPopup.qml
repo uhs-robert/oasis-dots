@@ -19,6 +19,7 @@ import qs.features.weather.views.towers
 import qs.features.weather.views.watch
 import qs.features.weather.views.weatherstar
 import qs.features.weather.views.wttr
+import qs.features.bar
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
@@ -148,6 +149,27 @@ Popup {
         const own = root.layout_views[Style.weather_header];
         const is_own = own && own.views.includes(view);
         return Qt.resolvedUrl("views/" + (is_own ? Style.weather_header + "/" + own.prefix + view : "shared/" + shared) + ".qml");
+    }
+
+    // Screen height the popup has under the bars; in the screen frame it is a drawer and has the hole.
+    readonly property real screen_room: {
+        if (root.drawer && root.drawer_hole) return root.drawer_hole.h;
+        if (!root.screen) return Infinity;
+        const bars = ScreenFrames.bar_edges_for(root.screen);
+        const taken = [bars.top, bars.bottom].reduce((sum, bar) => bar > 0 ? sum + bar + (Style.strip_floats ? Style.bar_strip_inset : 0) : sum, 0);
+        return root.screen.height - taken - (root.floating ? root.st.frame_float : 0);
+    }
+    // The height with nothing left out, so that leaving something out does not then bring it back. The key help is not
+    // counted: it opens over the body and must not change what the header shows.
+    readonly property real full_height: root.body_height + root.header_height + root.footer_height + root.drop_room + (root.compact ? root.optional_height : 0)
+    readonly property real optional_height: header_loader.item && header_loader.item.optional_height !== undefined ? header_loader.item.optional_height : 0
+    // Only the Pokedex header has anything it can leave out. 8px keeps the frame clear of the screen's edge.
+    readonly property bool too_tall: root.dex && root.full_height + 8 > root.screen_room
+    // Assigned a turn later: a binding would loop, since compact changes the body_height that full_height reads.
+    property bool compact: false
+    onToo_tallChanged: Qt.callLater(root.fit_header)
+    function fit_header() {
+        root.compact = root.too_tall;
     }
 
     readonly property bool is_open: Popups.open_name === "weather"
@@ -295,6 +317,7 @@ Popup {
 
             // --- Current conditions header, shown above every tab ---
             Loader {
+                id: header_loader
                 Layout.fillWidth: true
                 active: Style.weather_header !== ""
                 visible: active
@@ -347,7 +370,9 @@ Popup {
 
                 Component {
                     id: dex_header
-                    DexHeader {}
+                    DexHeader {
+                        compact: root.compact
+                    }
                 }
 
                 Component {

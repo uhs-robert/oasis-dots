@@ -23,6 +23,13 @@ ColumnLayout {
     readonly property string place: WeatherState.location_name.split(",")[0].trim()
     readonly property string name: root.has ? root.cur.cond.toUpperCase() : WeatherState.loading ? "LOADING" : "NO DATA"
     readonly property bool open: Popups.open_name === "weather"
+    // Set where the popup would not fit the screen: the stat bars and the description give up their room.
+    property bool compact: false
+    // Compact also closes up the entry's lines, for the clearance under the popup's frame on a 1000px-high screen.
+    readonly property int entry_spacing: 4
+    readonly property int compact_trim: 1
+    // What compact takes off the header's height; it reads the same whether compact or not. The entry has three gaps.
+    readonly property real optional_height: extras.implicitHeight + root.spacing + 3 * root.compact_trim
 
     readonly property var flavour: ({
         clear: "The sky is clear over ",
@@ -93,7 +100,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.alignment: Qt.AlignTop
-            spacing: 4
+            spacing: root.entry_spacing - (root.compact ? root.compact_trim : 0)
 
             Text {
                 text: "No." + (root.has ? String(root.cur.code).padStart(3, "0") : "---")
@@ -192,93 +199,109 @@ ColumnLayout {
         }
     }
 
-    // Base stats: TEMP spans today's low to high with now as the bright segment; HUM and RAIN fill from empty.
-    GridLayout {
-        visible: WeatherState.has_vitals
+    // Clipped to nothing rather than hidden when compact: a hidden layout stops measuring itself, and the popup needs
+    // its height to decide whether there is room to bring it back.
+    Item {
         Layout.fillWidth: true
-        columns: 5
-        columnSpacing: 8
-        rowSpacing: 4
+        Layout.preferredHeight: root.compact ? 0 : extras.implicitHeight
+        // Takes back the spacing an empty item would still get.
+        Layout.topMargin: root.compact ? -root.spacing : 0
+        clip: true
 
-        Text {
-            text: "TEMP"
-            color: Style.pixel_shades[2]
-            font.family: Style.font_family
-            font.pixelSize: root.stat_px
+        ColumnLayout {
+            id: extras
+            width: parent.width
+            spacing: root.spacing
+
+            // Base stats: TEMP spans today's low to high with now as the bright segment; HUM and RAIN fill from empty.
+            GridLayout {
+                visible: WeatherState.has_vitals
+                Layout.fillWidth: true
+                columns: 5
+                columnSpacing: 8
+                rowSpacing: 4
+
+                Text {
+                    text: "TEMP"
+                    color: Style.pixel_shades[2]
+                    font.family: Style.font_family
+                    font.pixelSize: root.stat_px
+                }
+
+                PixelTemp {
+                    value: WeatherState.has_vitals ? WeatherState.current.temp : 0
+                    unit: WeatherState.unit_symbol()
+                    color: Style.pixel_shades[3]
+                    font_size: root.stat_px
+                }
+
+                PixelTemp {
+                    value: WeatherState.today_low
+                    color: Style.pixel_shades[2]
+                    font_size: root.stat_px
+                }
+
+                DexStatBar {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    range: true
+                    value: WeatherState.temp_range_pos
+                }
+
+                PixelTemp {
+                    value: WeatherState.today_high
+                    color: Style.pixel_shades[2]
+                    font_size: root.stat_px
+                }
+
+                Text {
+                    text: "HUM"
+                    color: Style.pixel_shades[2]
+                    font.family: Style.font_family
+                    font.pixelSize: root.stat_px
+                }
+
+                Text {
+                    text: WeatherState.has_vitals ? WeatherState.current.humidity + "%" : ""
+                    color: Style.pixel_shades[3]
+                    font.family: Style.font_family
+                    font.pixelSize: root.stat_px
+                }
+
+                DexStatBar {
+                    Layout.columnSpan: 3
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    value: WeatherState.has_vitals ? WeatherState.current.humidity / 100 : 0
+                }
+
+                Text {
+                    text: "RAIN"
+                    color: Style.pixel_shades[2]
+                    font.family: Style.font_family
+                    font.pixelSize: root.stat_px
+                }
+
+                Text {
+                    text: WeatherState.today_pop + "%"
+                    color: Style.pixel_shades[3]
+                    font.family: Style.font_family
+                    font.pixelSize: root.stat_px
+                }
+
+                DexStatBar {
+                    Layout.columnSpan: 3
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    value: WeatherState.today_pop / 100
+                }
+            }
+
+            TextBox {
+                id: description
+                Layout.fillWidth: true
+                text: root.entry
+            }
         }
-
-        PixelTemp {
-            value: WeatherState.has_vitals ? WeatherState.current.temp : 0
-            unit: WeatherState.unit_symbol()
-            color: Style.pixel_shades[3]
-            font_size: root.stat_px
-        }
-
-        PixelTemp {
-            value: WeatherState.today_low
-            color: Style.pixel_shades[2]
-            font_size: root.stat_px
-        }
-
-        DexStatBar {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            range: true
-            value: WeatherState.temp_range_pos
-        }
-
-        PixelTemp {
-            value: WeatherState.today_high
-            color: Style.pixel_shades[2]
-            font_size: root.stat_px
-        }
-
-        Text {
-            text: "HUM"
-            color: Style.pixel_shades[2]
-            font.family: Style.font_family
-            font.pixelSize: root.stat_px
-        }
-
-        Text {
-            text: WeatherState.has_vitals ? WeatherState.current.humidity + "%" : ""
-            color: Style.pixel_shades[3]
-            font.family: Style.font_family
-            font.pixelSize: root.stat_px
-        }
-
-        DexStatBar {
-            Layout.columnSpan: 3
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            value: WeatherState.has_vitals ? WeatherState.current.humidity / 100 : 0
-        }
-
-        Text {
-            text: "RAIN"
-            color: Style.pixel_shades[2]
-            font.family: Style.font_family
-            font.pixelSize: root.stat_px
-        }
-
-        Text {
-            text: WeatherState.today_pop + "%"
-            color: Style.pixel_shades[3]
-            font.family: Style.font_family
-            font.pixelSize: root.stat_px
-        }
-
-        DexStatBar {
-            Layout.columnSpan: 3
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            value: WeatherState.today_pop / 100
-        }
-    }
-
-    TextBox {
-        id: description
-        Layout.fillWidth: true
-        text: root.entry
     }
 }
