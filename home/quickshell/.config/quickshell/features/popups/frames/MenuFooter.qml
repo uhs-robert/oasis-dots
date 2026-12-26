@@ -28,7 +28,13 @@ Item {
     // Between hints: the Flow's own spacing, except in a wrapping centered line, where each hint carries its right gap
     // so the Flow's spacing can't also push the wrapped lines apart.
     readonly property int hint_gap: root.st.footer_separator === "" ? (root.footer_px > 0 ? Math.round(root.text_px * 1.8) : 10) : 0
-    readonly property int line_gap: root.wrap_centered ? Math.max(2, Math.round(root.text_px * 0.3)) : 0
+    readonly property int wrapped_gap: Math.max(2, Math.round(root.text_px * 0.3))
+    readonly property int line_gap: root.wrap_centered ? root.wrapped_gap : 0
+    // A Flow spaces its lines as far apart as its items, so a wide hint_gap is taken back from between the lines.
+    readonly property int line_excess: Math.max(0, hint.spacing - root.wrapped_gap)
+    readonly property int line_count: hint.line_info.length > 0 ? hint.line_info[hint.line_info.length - 1].row + 1 : 1
+    // A second line reaches down into the bottom corners, which an octagon frame cuts away.
+    readonly property int corner_room: root.line_count > 1 ? Math.round(root.st.frame_octagon / 2) : 0
     readonly property bool arrows: root.st.footer_arrow !== ""
     // Tabs that show their number already teach "1-N select".
     readonly property string filtered_text: root.st.tab_keys ? root.text.split(" · ").filter(g => !/^1-\d select$/.test(g)).join(" · ") : root.text
@@ -50,7 +56,7 @@ Item {
 
     Layout.minimumWidth: 0
     implicitWidth: hint.childrenRect.width
-    implicitHeight: hint.childrenRect.height + root.rule_gap
+    implicitHeight: hint.childrenRect.height - (root.line_count - 1) * root.line_excess + root.rule_gap + root.corner_room
     clip: !root.wrap
 
     Loader {
@@ -101,8 +107,8 @@ Item {
         width: root.wrap && (!root.centered || root.wrap_centered) ? parent.width : 100000
         spacing: root.wrap_centered ? 0 : root.hint_gap
 
-        // Per hint, in order: how far to slide it so its wrapped line is centered, and whether it ends its line (then
-        // its separator is hidden, kept in the layout so hiding it never lets the next hint pull back up a line).
+        // Per hint, in order: its line, how far to slide it so its wrapped line is centered, and whether it ends its line
+        // (then its separator is hidden, kept in the layout so hiding it never lets the next hint pull back up a line).
         readonly property var line_info: {
             const out = [];
             const items = [];
@@ -112,13 +118,15 @@ Item {
                 items.push(it);
             }
             let start = 0;
+            let row = 0;
             for (let i = 0; i < items.length; i++) {
                 const last = i === items.length - 1 || items[i + 1].y !== items[i].y;
                 if (!last) continue;
                 const left = items[start].x;
                 const right = items[i].x + items[i].width - items[i].rightPadding - items[i].separator_room;
-                for (let k = start; k <= i; k++) out[k] = { shift: Math.max(-left, (root.width - (right - left)) / 2 - left), ends: k === i };
+                for (let k = start; k <= i; k++) out[k] = { shift: Math.max(-left, (root.width - (right - left)) / 2 - left), ends: k === i, row: row };
                 start = i + 1;
+                row++;
             }
             return out;
         }
@@ -133,6 +141,7 @@ Item {
                 readonly property real separator_room: separator_text.visible ? separator_text.implicitWidth + group.spacing : 0
                 transform: Translate {
                     x: root.wrap_centered && group.line ? group.line.shift : 0
+                    y: group.line ? -group.line.row * root.line_excess : 0
                 }
                 required property var modelData
                 required property int index
