@@ -13,3 +13,6 @@ const note = context.api.note;
 assert.strictEqual(note("linux", true), "Kernel and modules. Restart to use.", "a kernel warns whatever its source");
 assert.strictEqual(note("linux-headers", false), "From the official repos.", "only the kernel packages themselves warn");
 assert.strictEqual(note("notes-bin", true, { official: "a", aur: "b" }), "b", "a style's own wording");
+
+// The NES description window reserves the kernel note's height for every package.
+assert.ok(note("linux", false).length >= Math.max(note("x", false).length, note("x", true).length), "the kernel note is the longest");
