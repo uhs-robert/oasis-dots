@@ -205,6 +205,14 @@ check("key rows: the row runs the action with the key's args", moved[1] == 2)
 Act.global_key_rows({ "nope.missing" })
 check("key rows: an id without a global key warns", has(Act.warnings[1], "nope.missing"))
 
+-- With no leader the shortcuts are bare keys, and `X` as a mode row would fire on top of HyprVim's own `x`.
+package.loaded["config"] = { leader = "" }
+fresh()
+Act.define("window.close", { label = "Close", run = function() end })
+Act.bind("window.close", { key = { key = "X", leader = true } })
+check("key rows: none without a leader", #Act.global_key_rows({ "window.close" }) == 0 and #Act.warnings == 0)
+package.loaded["config"] = { leader = "SUPER" }
+
 ---------------------------------------------------------------------------------------------------
 -- warn-and-skip
 ---------------------------------------------------------------------------------------------------
