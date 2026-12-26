@@ -7,6 +7,8 @@ import qs.features.bar
 import qs.features.settings
 import qs.features.osd
 import qs.features.windows
+import qs.features.audio
+import "../GalleryMoves.js" as Moves
 
 RowsSection {
     id: root
@@ -16,17 +18,139 @@ RowsSection {
     readonly property bool on_colors: root.cursor_heading === "Colors"
     readonly property string card_name: root.on_colors && root.highlighted_value !== undefined ? root.highlighted_value : Palettes.current
 
-    footer_hint: "j/k move · " + root.layout_hint + "Enter list · h/Esc sections · q close"
+    // The cursor is in the gallery beside the rows, entered from the Style row and left by Esc or h.
+    property bool in_gallery: false
+    property int gallery_cursor: 0
+    readonly property var style_names: Style.names
+    readonly property string gallery_name: root.style_names[root.gallery_cursor] || ""
+    readonly property var gallery_view: gallery_loader.item
+    // Read by the popup: the help band over the gallery, tall enough for the palette card that shares it, and the
+    // width the rows need, past which the docked panel takes the rest.
+    readonly property real gallery_band: Math.max(Style.px(112), Math.ceil(card_col.implicitHeight) + 16)
+    readonly property real wanted_width: {
+        const font = wide_metrics.font;
+        let label = 0, value = 0;
+        for (const r of root.rows) {
+            if (root.is_heading(r)) continue;
+            const text = String(r.text(r.value()));
+            label = Math.max(label, wide_metrics.advanceWidth(r.label));
+            // As ChoiceRow dresses a value, the widest way it does.
+            value = Math.max(value, wide_metrics.advanceWidth(root.st.toggle_brackets ? "[" + text.toUpperCase() + "]" : "‹ " + text + " ›"));
+        }
+        // Past the text: the gap between the columns, a toggle's chip and the row's own margins.
+        return Math.ceil(label + value) + Style.px(100);
+    }
+
+    footer_hint: root.in_gallery ? "h/j/k/l move · Enter apply · h/Esc rows · q close" : "j/k move · " + root.layout_hint + "Enter list · h/Esc sections · q close"
+    quiet_cursor: root.in_gallery
+    search_rows: root.in_gallery ? root.style_names.map(n => Style.label(n)) : root.rows.map(r => root.is_heading(r) ? "" : r.label)
+    search_cursor: root.in_gallery ? root.gallery_cursor : root.cursor
+    description: {
+        if (root.in_gallery) {
+            const style = Style.styles[root.gallery_name];
+            return "<b>" + Style.label(root.gallery_name) + "</b>&nbsp; " + (style ? style.blurb : "");
+        }
+        const row = root.described_row;
+        if (!row || !row.desc) return "";
+        return row.help ? row.desc + "\n\n" + row.help : row.desc;
+    }
+    description_keys: root.in_gallery ? "h/j/k/l move · Enter " + (root.gallery_name === Style.saved_name ? "applied" : "apply") + " · / filter · gg/G first, last · Esc rows" : root.keys_of(root.described_row)
+
+    onLiveChanged: if (!root.live) root.in_gallery = false
+    onGallery_cursorChanged: if (root.in_gallery) ThemeAudio.play("cursor")
+
+    function enter_gallery() {
+        root.gallery_cursor = Math.max(0, root.style_names.indexOf(Style.saved_name));
+        root.in_gallery = true;
+    }
+
+    function apply_style(index) {
+        const name = root.style_names[index];
+        if (name === undefined) return;
+        Transitions.commit(name);
+        ThemeAudio.play("confirm");
+    }
+
+    function page_override(delta) {
+        if (root.in_gallery) root.gallery_cursor = Moves.page(root.gallery_cursor, delta * 2, root.gallery_view ? root.gallery_view.columns : 4, root.style_names.length);
+        return root.in_gallery;
+    }
+
+    function search_select(index) {
+        if (root.in_gallery) root.gallery_cursor = index;
+        else root.cursor = index;
+    }
+
+    function jump(delta) {
+        if (root.in_gallery) root.gallery_cursor = delta < 0 ? 0 : root.style_names.length - 1;
+        else root.cursor = root.next_row(delta < 0 ? -1 : root.rows.length, delta < 0 ? 1 : -1);
+    }
+
+    onFirst_key: event => {
+        if (!root.in_gallery) return;
+        const shift = !!(event.modifiers & Qt.ShiftModifier);
+        const moves = { [Qt.Key_H]: "h", [Qt.Key_J]: "j", [Qt.Key_K]: "k", [Qt.Key_L]: "l" };
+        const move = moves[event.key];
+        if (move !== undefined) {
+            if (!shift) {
+                const to = Moves.step(root.gallery_cursor, move, root.gallery_view ? root.gallery_view.columns : 4, root.style_names.length);
+                if (to < 0) root.in_gallery = false;
+                else root.gallery_cursor = to;
+            }
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.apply_style(root.gallery_cursor);
+        } else if (event.key === Qt.Key_Escape) {
+            // A search query is cleared first, by the popup.
+            if (root.popup && root.popup.search_query !== "") return;
+            root.in_gallery = false;
+        } else if (event.key !== Qt.Key_Space && event.key !== Qt.Key_BraceLeft && event.key !== Qt.Key_BraceRight) {
+            return;
+        }
+        event.accepted = true;
+    }
+
+    FontMetrics {
+        id: wide_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.font_size
+    }
+
+    // In the popup's panel, built only while Settings is open on this section. Held by a property, since a plain child
+    // would join the rows' header.
+    property Item gallery_loader_item: Loader {
+        id: gallery_loader
+        parent: root.popup && root.popup.gallery_host ? root.popup.gallery_host : null
+        anchors.fill: parent
+        active: !!root.popup && root.popup.is_open === true
+
+        sourceComponent: StyleGallery {
+            st: root.st
+            names: root.style_names
+            cursor: root.gallery_cursor
+            focused: root.in_gallery && root.live
+            active_name: Style.saved_name
+            onPicked: index => {
+                root.focus_pane();
+                root.cursor = 1;
+                root.gallery_cursor = index;
+                root.in_gallery = true;
+                root.apply_style(index);
+            }
+        }
+    }
     rows: [
         { heading: "Style" },
         {
             label: "Style",
             desc: "The shell's look: fonts, frames, meters and sounds. Colors come from the palette.",
+            keys: "l/Enter gallery",
             values: () => Style.names,
-            text: v => Style.label(v) + (v === Style.saved_name ? " (active)" : ""),
+            text: v => Style.label(v),
             value: () => Style.saved_name,
-            set: v => Transitions.commit(v),
-            cycle: false
+            activate: () => root.enter_gallery(),
+            chevron: true,
+            cycle: false,
+            pick: false
         },
         { heading: "Colors" },
         {
