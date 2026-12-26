@@ -16,7 +16,7 @@ name=${STYLE_PICTURES_SHADOW:-stylepic}
 shadow_base=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow/$name
 shadow_home=$shadow_base/home
 # x0 y0 x1 y1 of the top left corner of a 1920x1080 output: the bar's left part and the Start menu.
-crop="0 0 960 540"
+crop="0 0 1024 576"
 usage="usage: demo/style-pictures.sh [--own] [--out DIR] [style...]"
 
 log() { printf '%s\n' "$*" >&2; }
@@ -99,7 +99,8 @@ shoot() {
   crop_webp "$work/open.png" "$partial" lossless "$crop"
   # The strip the bar sits in against a flat fill of its own corner pixel, then the crop with and without the menu.
   python3 -c 'import sys; from PIL import Image
-im = Image.open(sys.argv[1]).convert("RGB").crop((0, 0, 960, 40))
+im = Image.open(sys.argv[1]).convert("RGB")
+im = im.crop((0, 0, im.width, 40))
 im.save(sys.argv[2])
 Image.new("RGB", im.size, im.getpixel((0, 0))).save(sys.argv[3])' "$work/closed.webp" "$work/strip.png" "$work/flat.png"
   ! is_blank "$work/strip.png" "$work/flat.png" || die "$style: the bar is blank"
