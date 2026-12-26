@@ -3,14 +3,17 @@ import QtQuick
 import QtQuick.Layouts
 import qs.ui.frames
 import qs.ui.gauges
+import qs.ui.scroll
 import qs.styles.metroid.widgets
 import qs.theme
 import qs.features.popups
 import "KeeptabsFormat.js" as Fmt
+import "../../../ui/scroll/ScrollCue.js" as Cue
 
-// The Agents tab as a Scan Visor logbook: sessions are entries in a list with a scan marker each, and the selected
-// one opens in the entry panel beside it. Waiting entries are critical (red, pulsing), running ones scan (orange),
-// done ones are scanned (blue) and idle ones stay dim. The contract is AgentsView's.
+// The Agents tab as a Scan Visor logbook: sessions are entries in a list with a scan marker each, under a count per
+// state, and the selected one opens in the entry panel beside it as a scan result. Waiting entries are critical (red,
+// pulsing), running ones scan (orange), done ones are scanned (blue) and idle ones stay dim. The contract is
+// AgentsView's.
 Item {
     id: root
 
@@ -21,16 +24,45 @@ Item {
     property var on_select: function (i) {}
     property var on_activate: function (id) {}
     property bool draws_footer: false
+    // Full names need the room; without this the popup is only as wide as the bar island it hangs from.
+    readonly property real wanted_width: 500
+
+    // --- What the entries say, apart from how they are laid out ---
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
     readonly property color visor: Style.pal.primary
     readonly property color visor_light: Style.pal.primary_light
     readonly property bool animating: Popups.open_name === "keeptabs" && root.visible
     readonly property var entry: root.sessions.length > 0 ? root.sessions[Math.max(0, Math.min(root.selected, root.sessions.length - 1))] : null
-    readonly property bool entry_has_context: !!root.entry && root.entry.context_pct !== null && root.entry.context_pct !== undefined
+    readonly property bool entry_has_context: !!root.entry && root.has_context(root.entry)
+    readonly property string entry_state: root.entry ? root.state_of(root.entry) : "idle"
 
-    function ensure_visible(i) {
-        entry_list.positionViewAtIndex(i, ListView.Contain);
+    readonly property var state_notes: ({ waiting: "Awaiting operator input.", running: "Unit active. Scan in progress.", done: "Task complete. Awaiting review.", idle: "Unit dormant." })
+
+    // The states that have entries, most urgent first.
+    readonly property var tallies: Object.keys(root.state_notes).map(kind => ({ kind: kind, count: root.sessions.filter(s => root.state_of(s) === kind).length })).filter(t => t.count > 0)
+
+    readonly property var entry_fields: root.entry ? [
+        { label: "UNIT", value: root.capitalized(root.entry.agent || "claude") },
+        { label: "PROJECT", value: root.entry.project || "--" },
+        { label: "PLACE", value: root.entry.where || "--" },
+        { label: "STATE", value: root.capitalized(root.entry_state), tone: root.marker_color(root.entry_state), detail: Fmt.age(root.entry.since) }
+    ] : []
+
+    function state_of(s) {
+        return s.state in root.state_notes ? s.state : "idle";
+    }
+
+    function has_context(s) {
+        return s.context_pct !== null && s.context_pct !== undefined;
+    }
+
+    function capitalized(word) {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+    }
+
+    function two_digits(n) {
+        return String(n).padStart(2, "0");
     }
 
     function marker_color(state) {
@@ -40,12 +72,76 @@ Item {
         return root.st.text_dim;
     }
 
-    // Names the unit the way a scan log would, skipping whichever parts the session lacks.
-    function analysis(s) {
-        const agent = s.agent || "claude";
-        const where = [s.project, s.where].filter(x => !!x);
-        const place = where.length > 0 ? " operating in " + where.join(" · ") : " operating";
-        return agent.charAt(0).toUpperCase() + agent.slice(1) + " unit" + place + " · " + Fmt.age(s.since) + " in current state";
+    // --- Layout ---
+
+    function ensure_visible(i) {
+        entry_column.forceLayout();
+        const row = entries.itemAt(i);
+        if (row) entry_list.contentY = Cue.reveal_target(row.y, row.height, entry_list.contentY, entry_list.height, entry_column.height, 0, entry_cue.fade_height);
+    }
+
+    FontMetrics {
+        id: pct_metrics
+        font.family: Style.number_font
+        font.pixelSize: root.st.fs(-7)
+    }
+
+    FontMetrics {
+        id: label_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-3)
+        font.letterSpacing: 2
+    }
+
+    component Caps: Text {
+        color: root.visor
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-3)
+        font.letterSpacing: 2
+    }
+
+    component Marker: Item {
+        id: marker
+        property string kind: "idle"
+        property bool live: false
+        readonly property color tone: root.marker_color(marker.kind)
+
+        width: 9
+        height: 9
+        clip: true
+
+        Rectangle {
+            anchors.fill: parent
+            color: marker.kind === "idle" ? "transparent" : Qt.alpha(marker.tone, marker.kind === "done" ? 0.55 : 0.85)
+            border.width: 1
+            border.color: marker.tone
+        }
+
+        // The scan line crossing a running entry's marker.
+        Rectangle {
+            visible: marker.kind === "running"
+            y: 3
+            width: parent.width
+            height: 2
+            color: Style.pal.fg_strong
+
+            NumberAnimation on y {
+                running: marker.live && marker.kind === "running"
+                loops: Animation.Infinite
+                from: -2
+                to: marker.height
+                duration: 900
+            }
+        }
+
+        SequentialAnimation on opacity {
+            running: marker.live && marker.kind === "waiting"
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) marker.opacity = 1
+
+            NumberAnimation { to: 0.25; duration: 420 }
+            NumberAnimation { to: 1; duration: 420 }
+        }
     }
 
     Text {
@@ -62,97 +158,140 @@ Item {
         visible: root.sessions.length > 0
         spacing: 8
 
-        ListView {
-            id: entry_list
-            Layout.preferredWidth: 120
+        Item {
+            id: log
+            Layout.preferredWidth: Math.round(root.width * 0.49)
             Layout.fillHeight: true
-            clip: true
-            spacing: 2
-            model: root.sessions
-            currentIndex: root.selected
 
-            delegate: Item {
-                id: entry_row
-                required property var modelData
-                required property int index
-                readonly property bool is_selected: entry_row.index === root.selected
-                readonly property color tone: root.marker_color(entry_row.modelData.state)
+            Row {
+                id: count_line
+                x: 8
+                height: Style.px(18)
+                spacing: 12
 
-                width: entry_list.width
-                height: Style.px(28)
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.alpha(root.visor, entry_row.is_selected ? 0.1 : 0.03)
-                }
-
-                ScanLock {
-                    shown: entry_row.is_selected && root.animating
-                    visible: entry_row.is_selected
-                }
-
-                Item {
-                    id: marker
-                    x: 8
+                Caps {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 9
-                    height: 9
-                    clip: true
-                    opacity: 1
+                    text: "LOG " + root.two_digits(root.sessions.length)
+                    rightPadding: 6
+                }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        color: entry_row.modelData.state === "idle" ? "transparent" : Qt.alpha(entry_row.tone, entry_row.modelData.state === "done" ? 0.55 : 0.85)
-                        border.width: 1
-                        border.color: entry_row.tone
-                    }
+                Repeater {
+                    model: root.tallies
 
-                    // The scan line crossing a running entry's marker.
-                    Rectangle {
-                        visible: entry_row.modelData.state === "running"
-                        width: parent.width
-                        height: 2
-                        color: Style.pal.fg_strong
+                    Row {
+                        id: tally
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 5
 
-                        NumberAnimation on y {
-                            running: entry_row.modelData.state === "running" && root.animating
-                            loops: Animation.Infinite
-                            from: -2
-                            to: marker.height
-                            duration: 900
+                        Marker {
+                            anchors.verticalCenter: parent.verticalCenter
+                            kind: tally.modelData.kind
+                        }
+
+                        Text {
+                            text: root.two_digits(tally.modelData.count)
+                            color: root.marker_color(tally.modelData.kind)
+                            font.family: Style.number_font
+                            font.pixelSize: root.st.fs(-7)
                         }
                     }
+                }
+            }
 
-                    SequentialAnimation on opacity {
-                        running: entry_row.modelData.state === "waiting" && root.animating
-                        loops: Animation.Infinite
-                        onRunningChanged: if (!running) marker.opacity = 1
+            // A Flickable over a Column, not a ListView: rows are one or two lines, and a ListView only estimates the
+            // content height and origin of uneven rows, which leaves the cursor's row cut off at an end.
+            Flickable {
+                id: entry_list
+                y: count_line.height + 4
+                width: parent.width
+                height: parent.height - y
+                clip: true
+                contentHeight: entry_column.height
+                boundsBehavior: Flickable.StopAtBounds
 
-                        NumberAnimation { to: 0.25; duration: 420 }
-                        NumberAnimation { to: 1; duration: 420 }
+                Column {
+                    id: entry_column
+                    width: parent.width
+                    spacing: 2
+
+                    Repeater {
+                        id: entries
+                        model: root.sessions
+
+                        Item {
+                            id: entry_row
+                            required property var modelData
+                            required property int index
+                            readonly property bool is_selected: entry_row.index === root.selected
+
+                            width: entry_list.width
+                            height: name.height + Style.px(10)
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Qt.alpha(root.visor, entry_row.is_selected ? 0.1 : 0.03)
+                            }
+
+                            ScanLock {
+                                shown: entry_row.is_selected && root.animating
+                                visible: entry_row.is_selected
+                            }
+
+                            Marker {
+                                x: 8
+                                y: name.y + Math.round((name.height / name.lineCount - height) / 2)
+                                kind: root.state_of(entry_row.modelData)
+                                live: root.animating
+                            }
+
+                            Text {
+                                id: name
+                                x: 25
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: pct.x - x - 6
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                                text: entry_row.modelData.title || "Untitled"
+                                color: entry_row.is_selected ? Style.pal.fg_strong : root.st.text_muted
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-2)
+                            }
+
+                            // Level with the name's first line.
+                            Text {
+                                id: pct
+                                x: parent.width - width - 8
+                                y: name.y
+                                width: Math.ceil(pct_metrics.advanceWidth("100%"))
+                                height: name.height / name.lineCount
+                                horizontalAlignment: Text.AlignRight
+                                verticalAlignment: Text.AlignVCenter
+                                text: root.has_context(entry_row.modelData) ? entry_row.modelData.context_pct + "%" : "--"
+                                color: root.has_context(entry_row.modelData) ? Fmt.context_bar_color(entry_row.modelData.context_pct, root.colors) : root.st.text_dim
+                                opacity: entry_row.is_selected ? 1 : 0.8
+                                font: pct_metrics.font
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    root.on_select(entry_row.index);
+                                    root.on_activate(entry_row.modelData.id);
+                                }
+                            }
+                        }
                     }
                 }
+            }
 
-                Text {
-                    anchors.left: marker.right
-                    anchors.leftMargin: 8
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideRight
-                    text: entry_row.modelData.title || "Untitled"
-                    color: entry_row.is_selected ? Style.pal.fg_strong : root.st.text_muted
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-2)
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.on_select(entry_row.index);
-                        root.on_activate(entry_row.modelData.id);
-                    }
-                }
+            ScrollCue {
+                id: entry_cue
+                target: entry_list
+                st: root.st
+                gutter: 8
             }
         }
 
@@ -178,24 +317,18 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Text {
+                    Caps {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
-                        text: "ENTRY " + String(root.selected + 1).padStart(2, "0") + "/" + String(root.sessions.length).padStart(2, "0")
-                        color: root.entry ? root.marker_color(root.entry.state) : root.visor
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-3)
-                        font.letterSpacing: 2
+                        text: "ENTRY " + root.two_digits(root.selected + 1) + "/" + root.two_digits(root.sessions.length)
+                        color: root.marker_color(root.entry_state)
                     }
 
                     // Never elided: the state word keeps its full width and the index gives way.
-                    Text {
-                        text: root.entry ? (root.entry.state || "idle").toUpperCase() : ""
-                        color: root.entry ? root.marker_color(root.entry.state) : root.visor
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-3)
-                        font.letterSpacing: 2
+                    Caps {
+                        text: root.entry_state.toUpperCase()
+                        color: root.marker_color(root.entry_state)
                     }
                 }
 
@@ -203,8 +336,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     wrapMode: Text.Wrap
-                    maximumLineCount: 2
+                    maximumLineCount: 3
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: root.entry ? (root.entry.title || "Untitled") : ""
                     color: Style.pal.fg_strong
                     font.family: root.st.font_family
@@ -221,52 +355,122 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     wrapMode: Text.Wrap
-                    maximumLineCount: 4
-                    elide: Text.ElideRight
-                    lineHeight: 1.1
-                    text: root.entry ? root.analysis(root.entry) : ""
+                    text: root.state_notes[root.entry_state]
                     color: root.st.text_fg
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-3)
+                }
+
+                Column {
+                    Layout.fillWidth: true
+
+                    Repeater {
+                        model: root.entry_fields
+
+                        Item {
+                            id: field
+                            required property var modelData
+                            required property int index
+
+                            width: parent.width
+                            height: Style.px(20)
+
+                            Caps {
+                                id: field_label
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.ceil(label_metrics.advanceWidth("PROJECT")) + 10
+                                text: field.modelData.label
+                            }
+
+                            Text {
+                                id: field_value
+                                x: field_label.width
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, parent.width - x)
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                                text: field.modelData.value
+                                color: field.modelData.tone || root.st.text_fg
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-3)
+                            }
+
+                            Text {
+                                visible: !!field.modelData.detail
+                                x: field_value.x + field_value.width
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: " · " + field.modelData.detail
+                                color: root.st.text_fg
+                                font: field_value.font
+                            }
+
+                            Rectangle {
+                                visible: field.index < root.entry_fields.length - 1
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: 1
+                                color: Qt.alpha(root.visor, 0.12)
+                            }
+                        }
+                    }
                 }
 
                 Item {
                     Layout.fillHeight: true
                 }
 
+                // The context window as an energy count: the number, a tank per tenth, then a finer bar.
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 2
 
-                    Text {
-                        text: "CONTEXT"
-                        color: root.visor
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-4)
-                        font.letterSpacing: 2
-                    }
-
-                    Item {
+                    Caps {
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        text: "CONTEXT"
                     }
 
                     Text {
-                        text: root.entry_has_context ? root.entry.context_pct + "%" : "--"
+                        id: energy
+                        Layout.alignment: Qt.AlignBaseline
+                        text: root.entry_has_context ? root.entry.context_pct : "--"
                         color: root.entry_has_context ? Fmt.context_bar_color(root.entry.context_pct, root.colors) : root.st.text_dim
                         font.family: Style.number_font
-                        font.pixelSize: root.st.fs(-2)
+                        font.pixelSize: root.st.fs(-2) + 10
+                    }
+
+                    Text {
+                        visible: root.entry_has_context
+                        Layout.alignment: Qt.AlignBaseline
+                        text: "%"
+                        color: energy.color
+                        font.family: Style.number_font
+                        font.pixelSize: root.st.fs(-3)
                     }
                 }
 
-                // One tank per tenth of the window used, like the energy tanks above Samus's count.
-                SegBar {
+                Row {
+                    id: tanks
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 7
-                    count: 10
-                    gap: 3
-                    last_lit: root.entry_has_context ? Math.round(root.entry.context_pct / 10) - 1 : -1
-                    on_color: root.entry_has_context ? Fmt.context_bar_color(root.entry.context_pct, root.colors) : root.visor
-                    off_color: Qt.alpha(root.visor, 0.14)
+                    Layout.preferredHeight: Style.px(10)
+                    spacing: 3
+                    readonly property int lit: root.entry_has_context ? Math.round(root.entry.context_pct / 10) : 0
+
+                    Repeater {
+                        model: 10
+
+                        Rectangle {
+                            required property int index
+                            readonly property bool full: index < tanks.lit
+
+                            width: (tanks.width - 9 * tanks.spacing) / 10
+                            height: tanks.height
+                            radius: 2
+                            color: full ? energy.color : Qt.alpha(root.visor, 0.06)
+                            border.width: 1
+                            border.color: full ? energy.color : Qt.alpha(root.visor, 0.55)
+                        }
+                    }
                 }
 
                 SegBar {
@@ -275,18 +479,31 @@ Item {
                     count: 30
                     gap: 1
                     last_lit: root.entry_has_context ? Math.round(root.entry.context_pct * 0.3) - 1 : -1
-                    on_color: root.entry_has_context ? Fmt.context_bar_color(root.entry.context_pct, root.colors) : root.visor
+                    on_color: energy.color
                     off_color: Qt.alpha(root.visor, 0.14)
                 }
 
-                Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    elide: Text.ElideRight
-                    text: root.entry_has_context ? Fmt.fmt_tokens(root.entry.context_used) + " / " + Fmt.fmt_tokens(root.entry.context_window) + " tokens" : "No context reading"
-                    color: root.st.text_dim
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-4)
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        text: root.entry_has_context ? Fmt.fmt_tokens(root.entry.context_used) + " / " + Fmt.fmt_tokens(root.entry.context_window) + " tokens" : "No context reading"
+                        color: root.st.text_dim
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-3)
+                    }
+
+                    Text {
+                        visible: root.entry_has_context
+                        text: root.entry_has_context ? Fmt.fmt_tokens(Math.max(0, root.entry.context_window - root.entry.context_used)) + " left" : ""
+                        color: root.st.text_dim
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-3)
+                    }
                 }
             }
         }
