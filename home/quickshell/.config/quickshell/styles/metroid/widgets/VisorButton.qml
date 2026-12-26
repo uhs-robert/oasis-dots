@@ -17,6 +17,8 @@ VisorPlate {
     look: root.danger ? "danger" : root.strong || root.toggle === "on" ? "on" : ""
     cut: 5 * root.u
     opacity: root.dim ? 0.38 : 1
+    // A dimmed control's key does nothing, so a click must not either.
+    enabled: !root.dim
     implicitHeight: Math.round(26 * root.u)
 
     Row {

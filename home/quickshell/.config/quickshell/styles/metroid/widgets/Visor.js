@@ -36,7 +36,6 @@ function colors(pal) {
         soft: over(pal.primary, pal.primary_light, 0.33),
         hair: over(crust, pal.primary, 0.55),
         unlit: over(pal.visual_bg, pal.primary, 0.15),
-        rim: pal.primary_strong,
         cursor: pal.secondary,
         cursor_soft: over(pal.secondary, crust, 0.78),
         on: over(crust, pal.primary_strong, 0.55),
