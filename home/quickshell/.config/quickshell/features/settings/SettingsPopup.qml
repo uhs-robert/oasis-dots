@@ -61,8 +61,18 @@ Popup {
     readonly property Item pinned_host: pinned_host
     readonly property real help_room: panel.help_room
     readonly property Item gallery_host: panel.gallery_host
-    // Above 0 the pane docks a gallery in the panel, which then takes the width its rows leave (`wanted_width`).
-    readonly property real gallery_band: root.pane && root.pane.gallery_band !== undefined ? root.pane.gallery_band : 0
+    // Above 0 the pane docks a gallery in the panel, which then takes the width its rows leave (`wanted_width`). While
+    // the section is still being made these are what it asked for last: laying it out without the split and then again
+    // with it added some 90 ms to the open.
+    readonly property var last_split: SettingsNav.splits[root.loaded_id]
+    readonly property real gallery_band: root.pane ? root.pane.gallery_band || 0 : root.last_split ? root.last_split.band : 0
+    readonly property real wanted_width: root.pane ? root.pane.wanted_width || 0 : root.last_split ? root.last_split.wanted : 0
+    onGallery_bandChanged: root.keep_split()
+    onWanted_widthChanged: root.keep_split()
+
+    function keep_split() {
+        if (root.pane) SettingsNav.splits[root.loaded_id] = { band: root.gallery_band, wanted: root.wanted_width };
+    }
     // The pane's visible height, which a section's own height (it grows with its content) is not.
     readonly property real pane_view_height: pane_flick.height
     // Screen height left for the panel's body once the bar and the popup's own chrome are taken out; no cap before the screen is known.
@@ -444,7 +454,7 @@ Popup {
         // keep each value near its label themselves (RowsSection.value_column).
         readonly property bool gallery: root.gallery_band > 0
         // What the rows leave, between four small cards (a long row note wraps to give them that) and four wide ones.
-        readonly property real gallery_width: body.gallery ? Math.min(Style.px(1100), body.side_room - Style.px(48 + 460), Math.max(640, body.side_room - Style.px(48) - root.pane.wanted_width)) : 0
+        readonly property real gallery_width: body.gallery ? Math.min(Style.px(1100), body.side_room - Style.px(48 + 460), Math.max(640, body.side_room - Style.px(48) - root.wanted_width)) : 0
         readonly property real help_width: body.help_below ? body.side_room : Math.max(body.side_help_width, body.gallery_width)
         // Under the rows a gallery takes over half, and on a short screen nearly all but the rows' first few.
         readonly property real gallery_share: body.height * 0.55 < Style.px(360) ? 0.72 : 0.55
