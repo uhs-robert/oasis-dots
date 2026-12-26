@@ -440,7 +440,8 @@ PanelWindow {
     // and a tooltip takes the island's width, so neither grows it.
     readonly property bool island_grows: !root.passive && !root.beside && !root.drawer && !!root.island && root.island.can_grow === true
     readonly property real island_grow_wanted: (root.fit_island && !root.visor && root.side !== "center" ? root.fit_width : root.own_width) - root.drawn_island_width
-    readonly property real island_grow: root.island_grows ? Math.max(0, Math.min(root.island_grow_wanted, root.island.grow_room)) : 0
+    // `island_grows` can still hold true while `island` has just gone null, on a close after the bar changed edge.
+    readonly property real island_grow: root.island_grows && root.island ? Math.max(0, Math.min(root.island_grow_wanted, root.island.grow_room)) : 0
     function report_grow() {
         Popups.report_island_grow(root.popup_name, root.island, root.island_grow);
     }
