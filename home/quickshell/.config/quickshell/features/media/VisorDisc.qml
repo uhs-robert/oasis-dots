@@ -108,6 +108,8 @@ VisorDial {
         enabled: root.can_seek
 
         property bool dragging: false
+        // seek_ratio writes to whichever player is active now, so a drag ends once that is no longer this one.
+        property var drag_player: null
         property real last: 0
         // Not `position`: its change signal would take the place of MouseArea's positionChanged.
         property real turned: 0
@@ -117,6 +119,7 @@ VisorDial {
             const dx = mouse.x - width / 2, dy = mouse.y - height / 2;
             seek_area.dragging = root.on_ring(dx, dy);
             if (!seek_area.dragging) return;
+            seek_area.drag_player = MediaState.active;
             const start = Ring.press(dx, dy, root.ratio, root.orbit, 9 * root.u);
             seek_area.last = Ring.ratio_at(dx, dy);
             seek_area.turned = start.position;
@@ -124,6 +127,10 @@ VisorDial {
         }
         onPositionChanged: mouse => {
             if (!seek_area.dragging) return;
+            if (MediaState.active !== seek_area.drag_player) {
+                seek_area.dragging = false;
+                return;
+            }
             const now = Ring.ratio_at(mouse.x - width / 2, mouse.y - height / 2);
             if (now === seek_area.last) return;
             seek_area.turned = Ring.drag(seek_area.turned, seek_area.last, now);
