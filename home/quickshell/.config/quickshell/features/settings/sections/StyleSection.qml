@@ -125,8 +125,6 @@ RowsSection {
         parent: root.popup && root.popup.gallery_host ? root.popup.gallery_host : null
         anchors.fill: parent
         active: !!root.popup && root.popup.is_open === true
-        // Past the popup's first frames, which it would otherwise hold back.
-        asynchronous: true
 
         sourceComponent: StyleGallery {
             st: root.st
