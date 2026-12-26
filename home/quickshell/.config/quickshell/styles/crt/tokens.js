@@ -2,6 +2,7 @@
 
 function overrides(t, ctx) {
     return {
+        blurb: "A phosphor tube: VT323 text, scanlines and a glow around every glyph.",
         toggle_form: "brackets",
         toggle_off_selected: t.fg_core,
         grid_layout: "grid",

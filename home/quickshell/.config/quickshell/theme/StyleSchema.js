@@ -7,6 +7,7 @@ function tok(name, type, value, doc, opts) {
 }
 
 var tokens = [
+    tok("blurb", "string", "", "One line about the style, shown in the Settings style gallery. Every style sets one.", {export: false}),
     tok("pal", "var", (t, c) => c.pal, ""),
     tok("wk", "var", (t, c) => c.theme_tokens.wk, "The watch's colour ramp and panel gradient for the current mode: tinted from the palette, or the classic green when goldeneye's Watch colours is Classic."),
     tok("watch_mode", "string", null, "The saved Watch colours choice, whatever the current style is (the lock skin reads it).", {expr: '(root.theme_values.goldeneye || {}).watch_colors || "Theme"'}),

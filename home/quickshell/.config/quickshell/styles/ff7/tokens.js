@@ -9,6 +9,7 @@ function overrides(t, ctx) {
     const win_end = Qt.tint(t.bg_crust, Qt.alpha(t.ui_visual_bg, 0.14));
     const label = Qt.tint(t.fg_strong, Qt.alpha(t.theme_primary_light, 0.15));
     return {
+        blurb: "Final Fantasy VII materia menus: blue gradient windows in a light rim, orbs and a pointing hand.",
         grid_layout: "grid",
         grid_text_weight: QtQuick.Font.Bold,
         grid_select_art: "ff7/GridSelectArt.qml",

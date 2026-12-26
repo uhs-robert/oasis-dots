@@ -9,6 +9,7 @@ function overrides(t, ctx) {
     const hl_d = Qt.alpha(hl, 0.3);
     const hl_f = Qt.alpha(hl, 0.13);
     return {
+        blurb: "Half-Life's VGUI windows and HEV HUD: dark panels on a hairline with amber readouts.",
         grid_layout: "grid",
         meter_art: ({ grid_gauge: "halflife/GridGaugeArt.qml" }),
         reading_art: "halflife/HevReading.qml",

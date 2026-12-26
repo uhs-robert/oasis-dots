@@ -7,19 +7,20 @@ import "PanelCuts.js" as Cuts
 Shape {
     id: root
 
+    property var st: Style.for_item(root)
     // 0 keeps the top corners square, for frames hung flush from an island.
     property real top_cut: 6
     // The corners that touch the bar stay square.
     property var square: Cuts.none
-    property color border_color: Style.frame_border_color
-    property real border_width: Math.max(1, Style.frame_border_width)
+    property color border_color: root.st.frame_border_color
+    property real border_width: Math.max(1, root.st.frame_border_width)
 
     readonly property var metrics: Cuts.visor_metrics(root.width, root.height, root.top_cut)
     readonly property real k: root.metrics.k
     readonly property real t: root.metrics.t
     readonly property real step_y: root.metrics.y
 
-    visible: Style.frame_visor
+    visible: root.st.frame_visor
     preferredRendererType: Shape.CurveRenderer
 
     function outline(i) {

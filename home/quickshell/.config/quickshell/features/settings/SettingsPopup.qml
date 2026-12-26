@@ -60,6 +60,19 @@ Popup {
     // Where a section pins what must stay in view over its rows (RowsSection.pinned); the rows scroll under it.
     readonly property Item pinned_host: pinned_host
     readonly property real help_room: panel.help_room
+    readonly property Item gallery_host: panel.gallery_host
+    // Above 0 the pane docks a gallery in the panel, which then takes the width its rows leave (`wanted_width`). While
+    // the section is still being made these are what it asked for last: laying it out without the split and then again
+    // with it added some 90 ms to the open.
+    readonly property var last_split: SettingsNav.splits[root.loaded_id]
+    readonly property real gallery_band: root.pane ? root.pane.gallery_band || 0 : root.last_split ? root.last_split.band : 0
+    readonly property real wanted_width: root.pane ? root.pane.wanted_width || 0 : root.last_split ? root.last_split.wanted : 0
+    onGallery_bandChanged: root.keep_split()
+    onWanted_widthChanged: root.keep_split()
+
+    function keep_split() {
+        if (root.pane) SettingsNav.splits[root.loaded_id] = { band: root.gallery_band, wanted: root.wanted_width };
+    }
     // The pane's visible height, which a section's own height (it grows with its content) is not.
     readonly property real pane_view_height: pane_flick.height
     // Screen height left for the panel's body once the bar and the popup's own chrome are taken out; no cap before the screen is known.
@@ -190,6 +203,7 @@ Popup {
             const editing = pane.editing === true || (typeof pane.edit_key === "string" && pane.edit_key !== "");
             if (pane.picking) pane.hide_picker();
             else if (editing && typeof pane.end_edit === "function") pane.end_edit();
+            else if (typeof pane.step_back === "function" && pane.step_back()) return;
             else root.leave_pane();
             return;
         }
@@ -439,8 +453,13 @@ Popup {
         readonly property bool help_below: body.side_room < Style.px(480 + 48) + body.side_help_width
         // Beside the rows the help column is a little wider than the section list and the pane takes the rest; the rows
         // keep each value near its label themselves (RowsSection.value_column).
-        readonly property real help_width: body.help_below ? body.side_room : body.side_help_width
-        readonly property real help_height: body.help_below ? Math.round(body.height * 0.3) : body.height
+        readonly property bool gallery: root.gallery_band > 0
+        // What the rows leave, between four small cards (a long row note wraps to give them that) and four wide ones.
+        readonly property real gallery_width: body.gallery ? Math.min(Style.px(1100), body.side_room - Style.px(48 + 460), Math.max(640, body.side_room - Style.px(48) - root.wanted_width)) : 0
+        readonly property real help_width: body.help_below ? body.side_room : Math.max(body.side_help_width, body.gallery_width)
+        // Under the rows a gallery takes over half, and on a short screen nearly all but the rows' first few.
+        readonly property real gallery_share: body.height * 0.55 < Style.px(360) ? 0.72 : 0.55
+        readonly property real help_height: body.help_below ? Math.round(body.height * (body.gallery ? body.gallery_share : 0.3)) : body.height
         readonly property real pane_width: body.help_below ? body.side_room : body.side_room - body.help_width - Style.px(48)
         readonly property real pane_height: body.help_below ? body.height - body.help_height - Style.px(24) : body.height
 
@@ -496,6 +515,7 @@ Popup {
             st: root.st
             stacked: body.help_below
             right_room: body.anchors.rightMargin
+            band_height: root.gallery_band
             x: body.width - body.help_width
             y: body.height - body.help_height
             width: body.help_width
