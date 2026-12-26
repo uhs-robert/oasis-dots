@@ -30,6 +30,7 @@ Item {
 
     // 0 while the brackets stand wide of the CMD window, 1 once they are locked on.
     property real lock_close: 1
+    property string locked_id: ""
 
     // TIE paints the primary text green, the same as done, so running contacts take the info blue to stay distinct.
     function iff_color(state) {
@@ -40,7 +41,14 @@ Item {
         contact_list.positionViewAtIndex(i, ListView.Contain);
     }
 
-    onSelectedChanged: if (root.is_open) lock_anim.restart()
+    // Deferred: a refresh moves `sessions` and `selected` one at a time, and in between the target is another agent.
+    function relock() {
+        const id = root.target ? root.target.id : "";
+        if (id !== root.locked_id && root.is_open) lock_anim.restart();
+        root.locked_id = id;
+    }
+
+    onTargetChanged: Qt.callLater(root.relock)
     onIs_openChanged: if (!root.is_open) lock_anim.stop()
 
     NumberAnimation {
