@@ -15,13 +15,26 @@ Popup {
 
     popup_name: "system"
     preferred_width: root.grid_active ? Style.grid_width("system", 440) : 340
-    title_value: root.grid_active ? Style.grid_cased(root.any_hot ? "Hot" : "Nominal") : ""
+    // The title strip has no color input for its value, so the readout style's red word is markup.
+    title_value: {
+        if (!root.grid_active) return "";
+        if (!root.readouts) return Style.grid_cased(root.any_hot ? "Hot" : "Nominal");
+        return root.any_hot ? "<font color='" + Style.pal.error + "'>" + Style.grid_cased("Critical") + "</font>" : Style.grid_cased("Nominal");
+    }
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? "Enter or b open btop · q close" : ""
     footer_hint: "b/Enter btop · q close"
     body_height: content.implicitHeight + 24
 
     readonly property bool grid_active: Style.grid
+    readonly property bool readouts: Style.reading_art !== ""
+    // One line, for the reading most likely to do harm.
+    readonly property string warning: {
+        if (!root.readouts) return "";
+        if (root.meter_hot("temperature")) return "WARNING: CORE TEMPERATURE CRITICAL";
+        if (root.meter_hot("memory")) return "WARNING: MEMORY CRITICAL";
+        return root.meter_hot("cpu") ? "WARNING: PROCESSOR LOAD CRITICAL" : "";
+    }
     readonly property bool any_hot: root.stat_rows.some(r => r.kind !== "btop" && root.meter_hot(r.kind))
     // The Reticle tiles read the same text and meters as the rows; the number and unit split at the first non-digit.
     readonly property var reticle_stats: root.stat_rows.filter(r => r.kind !== "btop").map(r => {
@@ -31,10 +44,12 @@ Popup {
             kind: r.kind,
             label: r.label,
             value: split ? split[1] : text,
-            unit: split ? split[2].replace("°", "") : "",
+            unit: !split ? "" : root.readouts ? split[2] : split[2].replace("°", ""),
             sub: r.kind === "memory" && SysStats.has_mem_sample ? SysStats.mem_used_gb.toFixed(1) + " / " + SysStats.mem_total_gb.toFixed(1) + " G" : "",
             gauge: root.meter_value(r.kind),
-            hot: root.meter_hot(r.kind)
+            hot: root.meter_hot(r.kind),
+            warn: root.meter_value(r.kind) >= 0.85,
+            icon: ({ cpu: "cpu", memory: "mem", temperature: "temp" })[r.kind]
         };
     })
 
@@ -113,6 +128,7 @@ Popup {
             anchors.right: parent.right
             anchors.top: parent.top
             stats: root.reticle_stats
+            warning: root.warning
             onBtop_requested: root.open_btop()
         }
 

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import qs.theme
 import qs.ui.menu
+import qs.features.bar
 import qs.features.popups.frames
 import qs.ui.grid
 import qs.styles.reticle.widgets as Reticle
@@ -80,6 +81,9 @@ ReticleSystemBody {
                 readonly property bool is_out: index === 0
                 readonly property bool present: modelData >= 0
                 readonly property bool muted: root.muted_of(modelData)
+                // A readout draws its own MUTED tag and keeps the level's number.
+                readonly property bool readout: Style.reading_art !== ""
+                readonly property bool mute_marks: muted && !readout
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -91,14 +95,24 @@ ReticleSystemBody {
                     in_grid: true
                     anchors.fill: parent
                     // A muted tile dims as a whole; the red edge and chip below stay at full strength.
-                    opacity: tile_cell.muted ? 0.65 : 1
+                    opacity: tile_cell.mute_marks ? 0.65 : 1
                     clickable: tile_cell.present
                     adjustable: tile_cell.present
                     kind: tile_cell.is_out ? "output" : "input"
                     label: tile_cell.is_out ? "Output" : "Input"
-                    value: !tile_cell.present ? "--" : tile_cell.muted ? Style.grid_cased("Mute") : String(Math.round(root.level_of(tile_cell.modelData) * 100))
-                    unit: tile_cell.present && !tile_cell.muted ? "%" : ""
+                    value: !tile_cell.present ? "--" : tile_cell.mute_marks ? Style.grid_cased("Mute") : String(Math.round(root.level_of(tile_cell.modelData) * 100))
+                    unit: tile_cell.present && !tile_cell.mute_marks ? "%" : ""
                     sub: !tile_cell.present ? "None" : root.row_label(root.rows[tile_cell.modelData])
+                    detail: sub
+                    selectable: true
+                    silenced: tile_cell.muted
+                    icon_art: Component {
+                        BarIcon {
+                            name: tile_cell.is_out ? "volume" : "voxtype"
+                            variant: !tile_cell.is_out ? "idle" : tile_cell.muted ? "muted" : root.level_of(tile_cell.modelData) <= 0.33 ? "low" : root.level_of(tile_cell.modelData) <= 0.66 ? "mid" : "high"
+                            glyph_size: Math.round(Style.px(27))
+                        }
+                    }
                     gauge: tile_cell.present ? root.level_of(tile_cell.modelData) : -1
                     selected: root.selected === tile_cell.modelData
                     onClicked: root.picked(tile_cell.modelData)
@@ -108,13 +122,13 @@ ReticleSystemBody {
 
                 GridTile {
                     anchors.fill: parent
-                    visible: tile_cell.muted
+                    visible: tile_cell.mute_marks
                     plain: true
                     line_color: Style.pal.error
                 }
 
                 GridTile {
-                    visible: tile_cell.muted
+                    visible: tile_cell.mute_marks
                     small: true
                     anchors.top: parent.top
                     anchors.right: parent.right

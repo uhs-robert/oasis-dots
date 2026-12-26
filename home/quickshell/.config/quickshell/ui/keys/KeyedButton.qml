@@ -10,7 +10,8 @@ import qs.ui.grid
 // a glyph over the label and a hint line, the key cap in the corner, a selection fill when focused or active, and an
 // `edge` color for a danger action (power confirm, the start sessions). The thin form takes an `edge` too: it colors
 // the resting border and the label, while a lit button still shows the accent border or the solid fill. A tall button's
-// `glyph_art` draws the glyph in place of its font glyph (a style's own icon).
+// `glyph_art` draws the glyph in place of its font glyph (a style's own icon). With `mark_active` an active tall button
+// says ACTIVE over its fill and leaves the accent edge to focus, so the two cannot be mistaken.
 Item {
     id: root
 
@@ -20,6 +21,7 @@ Item {
     property bool focused: false
     // A latched state, such as Do Not Disturb on or the current tab.
     property bool active: false
+    property bool mark_active: false
     property bool key_enabled: true
     // The most width the button may take; a longer label is elided. 0 means no limit.
     property real max_width: 0
@@ -39,7 +41,8 @@ Item {
     // The tall tile fills in the selection color for focus as well as for active, so both take the inverse ink.
     readonly property bool tall_lit: root.focused || root.active
     readonly property bool tall_inverted: root.tall_lit && Style.selection_inverse
-    readonly property color tall_ink: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active ? Style.text_accent : Style.text_fg
+    readonly property bool marked: root.tall && root.mark_active && root.active
+    readonly property color tall_ink: root.marked ? Theme.fg_strong : root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active ? Style.text_accent : Style.text_fg
     readonly property color tall_muted: root.tall_inverted ? Style.selection_fg : Style.text_muted
 
     signal activated()
@@ -84,15 +87,21 @@ Item {
         }
     }
 
+    Rectangle {
+        visible: root.marked && !root.focused
+        anchors.fill: parent
+        color: Style.selection_bg
+    }
+
     // Outside the grid popups the tile stays the square Reticle box (plain); inside them it takes the style's frame look.
     GridTile {
         id: tall_tile
         visible: root.tall
         anchors.fill: parent
         plain: !root.in_grid
-        picked: root.tall_lit
+        picked: root.mark_active ? root.focused : root.tall_lit
         hovered: root.hovered
-        line_color: root.has_edge ? root.edge : tall_tile.base_line
+        line_color: root.has_edge ? root.edge : root.marked && !root.focused ? Style.hairline : tall_tile.base_line
         kind: "button"
         key: root.in_grid ? root.key : ""
     }
@@ -166,6 +175,18 @@ Item {
             font.pixelSize: Style.fs(-5)
             font.bold: Style.grid_key_bold
         }
+    }
+
+    Text {
+        visible: root.marked
+        x: Math.round(Style.px(9))
+        y: Math.round(Style.px(7))
+        text: "ACTIVE"
+        color: Style.text_fg
+        font.family: Style.grid_label_font
+        font.pixelSize: Style.fs(-5)
+        font.bold: true
+        font.letterSpacing: 2
     }
 
     MouseArea {

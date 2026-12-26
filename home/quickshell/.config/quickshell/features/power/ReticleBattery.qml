@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.ui.keys
+import qs.features.bar
 import qs.theme
+import qs.features.clock
 import qs.features.popups.frames
 import qs.styles.reticle.widgets as Reticle
 
@@ -15,6 +17,7 @@ ReticleSystemBody {
     property real percent: 0
     property string state_label: ""
     property string time_text: ""
+    property real time_seconds: 0
     property real rate: 0
     property bool charging: false
 
@@ -27,6 +30,24 @@ ReticleSystemBody {
     property int active_profile: -1
     property string selected_kind: ""
     property int selected_profile: -1
+
+    // A style that draws readouts also gets the time as H:MM and the clock time it lands on.
+    readonly property bool readouts: Style.reading_art !== ""
+    readonly property int minutes_left: Math.round(root.time_seconds / 60)
+    readonly property string time_digits: root.minutes_left > 0 ? Math.floor(root.minutes_left / 60) + ":" + String(root.minutes_left % 60).padStart(2, "0") : ""
+    readonly property string time_detail: {
+        if (!root.has_battery) return "";
+        if (root.state_label !== "Full" && root.time_seconds > 0) {
+            const at = TimeFormat.format(new Date(Date.now() + root.time_seconds * 1000)).toUpperCase();
+            return (root.charging ? "Full by " : "Empty by ") + at;
+        }
+        return root.charging || root.state_label === "Full" ? "On AC power" : "";
+    }
+    readonly property string level_variant: {
+        if (root.state_label === "Full") return "full";
+        if (root.charging) return "charging";
+        return "level_" + Math.max(0, Math.min(4, Math.ceil(root.percent / 20) - 1));
+    }
 
     signal picked(string kind)
     signal moved(string kind, int pct)
@@ -41,7 +62,16 @@ ReticleSystemBody {
             in_grid: true
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredWidth: 1
+            Layout.preferredWidth: root.readouts ? 1.35 : 1
+            number_size: 46
+            icon_art: Component {
+                BarIcon {
+                    name: "battery"
+                    variant: root.level_variant
+                    glyph_size: Math.round(Style.px(27))
+                }
+            }
+            detail: root.has_battery ? "" : "No battery"
             kind: "charge"
             label: "Charge"
             value: root.has_battery ? String(Math.round(root.percent)) : "--"
@@ -59,7 +89,11 @@ ReticleSystemBody {
             Layout.preferredWidth: 1
             kind: "time"
             label: root.charging ? "Until full" : "Time left"
-            value: root.time_text !== "" ? root.time_text : "--"
+            value: (root.readouts ? root.time_digits : root.time_text) || "--"
+            unit: root.readouts && root.time_digits !== "" ? "H" : ""
+            detail: root.time_detail
+            divided: true
+            number_size: 34
         }
 
         Reticle.ReadingTile {
@@ -70,8 +104,11 @@ ReticleSystemBody {
             kind: "rate"
             label: "Rate"
             value: root.rate > 0 ? root.rate.toFixed(1) : "--"
-            unit: root.rate > 0 ? "W" : ""
+            unit: root.rate > 0 || root.readouts ? "W" : ""
             sub: root.state_label
+            detail: root.state_label
+            divided: true
+            number_size: 34
         }
     }
 
@@ -87,6 +124,17 @@ ReticleSystemBody {
             adjustable: true
             floor_pct: 1
             kind: "brightness"
+            selectable: true
+            // Half a row is too narrow for the meter beside the number.
+            inline_gauge: !root.has_kbd
+            number_size: 34
+            icon_art: Component {
+                BarIcon {
+                    name: "brightness"
+                    variant: "on"
+                    glyph_size: Math.round(Style.px(27))
+                }
+            }
             label: "Brightness"
             value: String(root.brightness)
             unit: "%"
@@ -105,6 +153,8 @@ ReticleSystemBody {
             clickable: true
             adjustable: true
             kind: "keyboard"
+            selectable: true
+            number_size: 34
             label: "Keyboard"
             value: String(root.kbd)
             unit: "%"
@@ -143,6 +193,7 @@ ReticleSystemBody {
                 label: button.modelData.label
                 focused: root.selected_profile === button.index
                 active: root.active_profile === button.modelData.value
+                mark_active: root.readouts
                 onActivated: root.profile_picked(button.index)
             }
         }

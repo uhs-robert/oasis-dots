@@ -587,6 +587,7 @@ Singleton {
     readonly property bool meter_solid: root.active.meter_solid
     readonly property string controller: root.active.controller
     readonly property bool controller_glyphs: root.active.controller_glyphs
+    readonly property string reading_art: root.active.reading_art
     readonly property var meter_art: root.active.meter_art
     readonly property string dir_anim: root.active.dir_anim || "fade"
     readonly property string toast_enter: root.active.toast_enter
