@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.theme
 import "../../styles/IconSets.js" as IconSets
+import "PackageNote.js" as PackageNote
 
 // Updates as the Resident Evil item box: an examine panel for the selected package over item slots, official packages as crates and AUR packages as herbs.
 // Both sections stay on screen. The Official/AUR switch decides which one holds the cursor, and the other is dimmed.
@@ -23,15 +24,6 @@ Item {
     readonly property int gap: 6
     readonly property real slot_width: Math.floor((root.width - root.gap * (root.columns - 1)) / root.columns)
     readonly property real slot_height: Style.px(54)
-
-    // The examine note warns only for kernels, the common update that does nothing until a reboot.
-    readonly property var kernels: ["linux", "linux-lts", "linux-zen", "linux-hardened", "linux-rt"]
-
-    function note(pkg) {
-        if (!pkg) return "";
-        if (root.kernels.indexOf(pkg.name) >= 0) return "Kernel and modules. Restart to use.";
-        return root.aur_active ? "Herb from the AUR. Builds from source." : "Item from the official repos.";
-    }
 
     function reveal(index) {
         const grid = root.aur_active ? aur_grid : official_grid;
@@ -297,7 +289,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.topMargin: 3
                         elide: Text.ElideRight
-                        text: root.note(root.current)
+                        text: root.current ? PackageNote.note(root.current.name, root.aur_active, ({ official: "Item from the official repos.", aur: "Herb from the AUR. Builds from source." })) : ""
                         color: root.st.text_dim
                         font.family: root.st.font_family
                         font.pixelSize: root.st.fs(-4)
