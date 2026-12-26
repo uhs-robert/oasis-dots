@@ -60,6 +60,22 @@ Item {
             border.color: root.edge
         }
 
+        Repeater {
+            model: root.shape === "brackets" ? Outlines.bracket_paths(plate.width, plate.height, Outlines.bracket_arm(plate.height), 1) : []
+
+            Shape {
+                id: bracket
+                required property var modelData
+
+                ShapePath {
+                    strokeWidth: 1
+                    strokeColor: root.edge
+                    fillColor: "transparent"
+                    PathPolyline { path: bracket.modelData.map(p => Qt.point(p[0], p[1])) }
+                }
+            }
+        }
+
         Rectangle {
             visible: root.shape === "underline"
             anchors.bottom: parent.bottom
