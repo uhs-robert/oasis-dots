@@ -15,12 +15,7 @@ Popup {
 
     popup_name: "system"
     preferred_width: root.grid_active ? Style.grid_width("system", 440) : 340
-    // The title strip has no color input for its value, so the readout style's red word is markup.
-    title_value: {
-        if (!root.grid_active) return "";
-        if (!root.readouts) return Style.grid_cased(root.any_hot ? "Hot" : "Nominal");
-        return root.any_hot ? "<font color='" + Style.pal.error + "'>" + Style.grid_cased("Critical") + "</font>" : Style.grid_cased("Nominal");
-    }
+    title_value: root.grid_active ? root.title_word : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? "Enter or b open btop · q close" : ""
     footer_hint: "b/Enter btop · q close"
@@ -28,6 +23,11 @@ Popup {
 
     readonly property bool grid_active: Style.grid
     readonly property bool readouts: Style.reading_art !== ""
+    // The title strip has no color input for its value, so the readout style's red word is markup.
+    readonly property string title_word: {
+        if (!root.readouts) return Style.grid_cased(root.any_hot ? "Hot" : "Nominal");
+        return root.any_hot ? "<font color='" + Style.pal.error + "'>" + Style.grid_cased("Critical") + "</font>" : Style.grid_cased("Nominal");
+    }
     // One line, for the reading most likely to do harm.
     readonly property string warning: {
         if (!root.readouts) return "";
