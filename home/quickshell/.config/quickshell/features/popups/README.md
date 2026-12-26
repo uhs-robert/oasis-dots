@@ -34,6 +34,8 @@ The kit, in `styles/metroid/widgets/` (`import qs.styles.metroid.widgets`):
 | Item | Interface |
 | --- | --- |
 | `Visor.js` | `unit(font_size)`, `text_px(n, font_size)`, `colors(Style.pal)` (the colour roles), `list_window` |
+| `VisorQuestion` | `question`, `yes_label`, `no_label`, `yes_keys`, `no_keys`, `accepted`, `declined`: a yes/no question in place of the key rows |
+| `VisorTabs` | `tabs` (`{ label, keys, weight, danger }`), `current`, `cap`, `picked(index)`: the row of tab plates |
 | `VisorText` | `size` (px at default text), `tone` (a colour role), `tracking`, `digits` (number font), `weight`, `baseline_at` |
 | `VisorSection` | `label`, `note`: a heading with a rule |
 | `VisorDial` | `value` 0 to 1, `hot`, `inner`, `outer`, `cells`, `from_deg`, `to_deg`; children draw over it |
