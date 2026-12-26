@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.core
 import qs.theme
+import qs.ui
 import qs.ui.effects
 import qs.styles.ff7.widgets as Ff7
 import qs.styles.gameboy.widgets as Gameboy
@@ -195,11 +196,17 @@ Item {
         else root.eval_in_place(address === WindowState.active_address ? toggle : focus_window);
     }
 
+    WheelStepper {
+        id: wheel_stepper
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
         onWheel: wheel => {
-            Hyprland.dispatch("hl.dsp.focus({ workspace = '" + (wheel.angleDelta.y > 0 ? "e-1" : "e+1") + "' })");
+            // Whole notches only: a high-resolution wheel or a touchpad sends many small events for one.
+            const notches = wheel_stepper.consume_event(wheel);
+            if (notches !== 0) Hyprland.dispatch("hl.dsp.focus({ workspace = 'e" + (notches > 0 ? "-" : "+") + Math.abs(notches) + "' })");
         }
     }
 
