@@ -35,6 +35,9 @@ Popup {
     property int selected: 0
     onRowsChanged: if (selected >= rows.length) selected = Math.max(0, rows.length - 1)
 
+    // Room for the most messages any listed folder can show, so the popup keeps its height as the cursor moves.
+    readonly property int preview_slots: root.rows.reduce((most, f) => Math.max(most, Math.min(f.unread, MailPreviewState.limit)), 0)
+
     readonly property bool is_open: Popups.open_name === "mail"
     // The folder the headers are for: the one under the cursor. Empty while headers are not allowed, so that they are
     // asked for again once a recording or share ends.
@@ -103,7 +106,9 @@ Popup {
             selected: root.selected
             hidden: root.hidden_rows
             empty_text: MailState.refused ? MailState.message : "No unread mail"
+            preview_on: MailSettings.mail_preview
             preview_allowed: MailPreviewState.allowed
+            preview_slots: root.preview_slots
             messages: MailPreviewState.rows
             headers_failed: MailPreviewState.status === "failed"
             truncated: MailState.truncated
@@ -242,7 +247,9 @@ Popup {
             // Headers only while the setting is on and nobody can see the screen; `allowed` turns false the moment a recording or share starts.
             ColumnLayout {
                 id: preview
-                visible: MailPreviewState.allowed && root.rows.length > 0
+                visible: MailSettings.mail_preview && root.rows.length > 0
+                // Not `visible`, which would give up the height and shrink the popup under the cursor.
+                opacity: MailPreviewState.allowed ? 1 : 0
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 spacing: 4
@@ -253,8 +260,6 @@ Popup {
                 readonly property int line_pad: 5
                 readonly property int message_height: preview.sender_px + preview.subject_px + 2 * preview.line_pad
                 readonly property int message_gap: 6
-                // Room for the most messages any listed folder can show, so the popup keeps its height as the cursor moves.
-                readonly property int slots: root.rows.reduce((most, f) => Math.max(most, Math.min(f.unread, MailPreviewState.limit)), 0)
 
                 MailHeading {
                     label: "Latest in " + (root.rows.length > 0 ? root.rows[Math.min(root.selected, root.rows.length - 1)].name : "")
@@ -262,7 +267,7 @@ Popup {
 
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: Math.max(messages.implicitHeight, preview.slots * (preview.message_height + preview.message_gap) - preview.message_gap)
+                    implicitHeight: Math.max(messages.implicitHeight, root.preview_slots * (preview.message_height + preview.message_gap) - preview.message_gap)
 
                     ColumnLayout {
                         id: messages

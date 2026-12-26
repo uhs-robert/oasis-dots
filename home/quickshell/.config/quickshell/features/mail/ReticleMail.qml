@@ -17,7 +17,9 @@ ReticleSystemBody {
 
     property var folders: []
     property int selected: 0
+    property bool preview_on: false
     property bool preview_allowed: false
+    property int preview_slots: 0
     property var messages: []
     property string empty_text: ""
     property int hidden: 0
@@ -77,54 +79,88 @@ ReticleSystemBody {
     }
 
     // Headers show only while the setting is on and nobody can see the screen, as in the old view.
-    ReticleSectionLabel {
-        visible: root.preview_allowed && root.messages.length > 0
-        label: "Latest"
-    }
-
-    Text {
+    Item {
+        visible: root.preview_on && root.folders.length > 0
+        // Not `visible`, which would give up the height and shrink the popup under the cursor.
+        opacity: root.preview_allowed ? 1 : 0
         Layout.fillWidth: true
-        visible: root.preview_allowed && root.headers_failed
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-        text: "Headers unavailable. Turn on header sharing in DesertBird."
-        color: Style.text_dim
-        font.family: Style.font_family
-        font.pixelSize: Style.fs(-3)
-    }
-
-    Repeater {
-        model: root.preview_allowed ? root.messages : []
+        // The blank probes stand in for messages that are not loaded, at the height of real ones.
+        implicitHeight: Math.max(preview.implicitHeight, latest_label.implicitHeight + latest_label.Layout.topMargin + root.preview_slots * (probe.implicitHeight + preview.spacing))
 
         ColumnLayout {
-            id: message
-            required property var modelData
-            Layout.fillWidth: true
-            spacing: 0
+            id: preview
+            width: parent.width
+            spacing: Math.round(Style.px(8))
 
-            Text {
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                wrapMode: Text.NoWrap
-                text: message.modelData.subject || "(no subject)"
-                color: Style.text_fg
-                font.family: Style.font_family
-                font.pixelSize: Style.fs(-1)
+            ReticleSectionLabel {
+                id: latest_label
+                // Stays up while headers are withheld, so its line is part of the reserved height.
+                visible: !root.preview_allowed || root.messages.length > 0
+                label: "Latest"
             }
 
             Text {
                 Layout.fillWidth: true
+                visible: root.preview_allowed && root.headers_failed
+                wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                wrapMode: Text.NoWrap
-                text: message.modelData.from + " / " + Parse.short_date(message.modelData.date, new Date(), TimeFormat.format)
-                color: Style.text_muted
-                font.family: Style.number_font
+                text: "Headers unavailable. Turn on header sharing in DesertBird."
+                color: Style.text_dim
+                font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)
             }
+
+            Repeater {
+                model: root.preview_allowed ? root.messages : []
+
+                ColumnLayout {
+                    id: message
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Text {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        wrapMode: Text.NoWrap
+                        text: message.modelData.subject || "(no subject)"
+                        color: Style.text_fg
+                        font.family: Style.font_family
+                        font.pixelSize: Style.fs(-1)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        wrapMode: Text.NoWrap
+                        text: message.modelData.from + " / " + Parse.short_date(message.modelData.date, new Date(), TimeFormat.format)
+                        color: Style.text_muted
+                        font.family: Style.number_font
+                        font.pixelSize: Style.fs(-3)
+                    }
+                }
+            }
+        }
+    }
+
+    Column {
+        id: probe
+        visible: false
+
+        Text {
+            text: " "
+            font.family: Style.font_family
+            font.pixelSize: Style.fs(-1)
+        }
+
+        Text {
+            text: " "
+            font.family: Style.number_font
+            font.pixelSize: Style.fs(-3)
         }
     }
 
