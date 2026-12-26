@@ -206,14 +206,18 @@ ColumnLayout {
                 font.pixelSize: root.st.fs(-1)
             }
 
-            // One line, so the three rows stand alike; the Addresses column lists every server.
+            // One line while connected, so the three rows stand alike: the Addresses column lists the servers too. With
+            // no such column this is the only place they show, so it wraps.
             Text {
                 id: dns_value
+                readonly property bool wraps: !!root.target && !root.target.connected
                 x: dns_label.x + dns_label.implicitWidth + 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, dns_row.width - x - dns_row.pad - dns_row.key_space)
                 horizontalAlignment: Text.AlignRight
-                elide: Text.ElideRight
+                wrapMode: wraps ? Text.Wrap : Text.NoWrap
+                elide: wraps ? Text.ElideNone : Text.ElideRight
+                lineHeight: lineCount > 1 ? root.st.wrap_leading : 1
                 text: root.profile && root.profile.dns.length > 0 ? root.profile.dns.join("  ") : "Auto"
                 color: dns_row.fg(root.profile && root.profile.dns.length > 0 ? root.st.text_fg : root.st.toggle_off)
                 font.family: root.st.font_family
