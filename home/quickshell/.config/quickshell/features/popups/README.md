@@ -27,7 +27,7 @@ A menu declares its view on its `Popup` and draws it, in place of its other layo
 | `visor_left`, `visor_right` | The side meters, `{ label, from, to, hot }` with every field optional, or null. `from` to `to` is the lit run, 0 at the bottom; `Visor.list_window(first, shown, total)` gives it for a scrolled list |
 | `title`, `body_height` | As for any popup. The view fills the content area, which is the 280 px column, so give it no margin of its own |
 
-Search (`/`), key help (`?`) and the shared keys work as usual; the popup draws the search line inside the column. `features/system/VisorSystem.qml` is the first view.
+Search (`/`), key help (`?`) and the shared keys work as usual; the popup draws the search line and the key list in the visor's own form, inside the column. The key list comes from `key_help`, like any popup's. `features/system/VisorSystem.qml` is the first view.
 
 The kit, in `styles/metroid/widgets/` (`import qs.styles.metroid.widgets`):
 
@@ -46,7 +46,7 @@ The kit, in `styles/metroid/widgets/` (`import qs.styles.metroid.widgets`):
 | `VisorPip` | `on`, `lit_color` |
 | `VisorEmpty` | `text`, `hint`, `failed`: the empty state |
 
-`VisorHeading`, `VisorTicks` and `VisorSearch` are drawn by the popup, not by a view. Sizes in a view are px at the default 16 px text: multiply geometry by `Visor.unit(st.font_size)`, which only grows the layout, and let `VisorText` size the text. Read `st` from `Style.for_item(root)`.
+`VisorHeading`, `VisorTicks`, `VisorSearch` and `VisorKeyHelp` are drawn by the popup, not by a view. Sizes in a view are px at the default 16 px text: multiply geometry by `Visor.unit(st.font_size)`, which only grows the layout, and let `VisorText` size the text. Read `st` from `Style.for_item(root)`.
 
 ## Hover-open
 
