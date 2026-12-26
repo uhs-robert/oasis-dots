@@ -214,61 +214,61 @@ Item {
                     font.bold: cell.is_active
                 }
 
-                        // The style's ON toggle form, so the applied style never shares a mark with the cursor.
-                        Loader {
-                            id: tag
-                            active: cell.is_active
-                            anchors.right: parent.right
-                            anchors.rightMargin: root.pad + 1
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: tag.item ? (root.name_height + root.pad - tag.item.height) / 2 : 0
+                // The style's ON toggle form, so the applied style never shares a mark with the cursor.
+                Loader {
+                    id: tag
+                    active: cell.is_active
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pad + 1
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: tag.item ? (root.name_height + root.pad - tag.item.height) / 2 : 0
 
-                            sourceComponent: Rectangle {
-                                id: mark
-                                readonly property string form: root.st.toggle_form
-                                readonly property bool outlined: mark.form === "box" || mark.form === "pill"
-                                readonly property color ink: cell.fg(root.st.toggle_on)
-                                // On a narrow card the mark keeps its shape and drops the word.
-                                readonly property bool cramped: name_text.implicitWidth + word_metrics.advanceWidth + root.pad * 2 + 20 > cell.width
+                    sourceComponent: Rectangle {
+                        id: mark
+                        readonly property string form: root.st.toggle_form
+                        readonly property bool outlined: mark.form === "box" || mark.form === "pill"
+                        readonly property color ink: cell.fg(root.st.toggle_on)
+                        // On a narrow card the mark keeps its shape and drops the word.
+                        readonly property bool cramped: name_text.implicitWidth + word_metrics.advanceWidth + root.pad * 2 + 20 > cell.width
 
-                                implicitWidth: tag_row.implicitWidth + (mark.outlined ? 12 : 0)
-                                implicitHeight: tag_row.implicitHeight + (mark.outlined ? 4 : 0)
-                                radius: mark.form === "pill" ? height / 2 : 0
-                                color: mark.outlined ? Qt.alpha(mark.ink, mark.form === "pill" ? 0.28 : 0.14) : "transparent"
-                                border.width: mark.outlined ? 1 : 0
-                                border.color: mark.ink
+                        implicitWidth: tag_row.implicitWidth + (mark.outlined ? 12 : 0)
+                        implicitHeight: tag_row.implicitHeight + (mark.outlined ? 4 : 0)
+                        radius: mark.form === "pill" ? height / 2 : 0
+                        color: mark.outlined ? Qt.alpha(mark.ink, mark.form === "pill" ? 0.28 : 0.14) : "transparent"
+                        border.width: mark.outlined ? 1 : 0
+                        border.color: mark.ink
 
-                                TextMetrics {
-                                    id: word_metrics
-                                    font: tag_text.font
-                                    text: tag_text.text
-                                }
+                        TextMetrics {
+                            id: word_metrics
+                            font: tag_text.font
+                            text: tag_text.text
+                        }
 
-                                Row {
-                                    id: tag_row
-                                    anchors.centerIn: parent
-                                    spacing: 4
+                        Row {
+                            id: tag_row
+                            anchors.centerIn: parent
+                            spacing: 4
 
-                                    Rectangle {
-                                        visible: mark.form === "glyph" || mark.cramped
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.round(tag_text.font.pixelSize * 0.7)
-                                        height: width
-                                        color: mark.ink
-                                    }
+                            Rectangle {
+                                visible: mark.form === "glyph" || mark.cramped
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.round(tag_text.font.pixelSize * 0.7)
+                                height: width
+                                color: mark.ink
+                            }
 
-                                    Text {
-                                        id: tag_text
-                                        visible: !mark.cramped
-                                        text: mark.form === "brackets" ? "[ACTIVE]" : "ACTIVE"
-                                        color: mark.ink
-                                        font.family: root.st.font_family
-                                        font.pixelSize: root.st.fs(-5)
-                                        font.letterSpacing: 1
-                                    }
-                                }
+                            Text {
+                                id: tag_text
+                                visible: !mark.cramped
+                                text: mark.form === "brackets" ? "[ACTIVE]" : "ACTIVE"
+                                color: mark.ink
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-5)
+                                font.letterSpacing: 1
                             }
                         }
+                    }
+                }
             }
 
             MouseArea {

@@ -454,7 +454,7 @@ Popup {
         // Beside the rows the help column is a little wider than the section list and the pane takes the rest; the rows
         // keep each value near its label themselves (RowsSection.value_column).
         readonly property bool gallery: root.gallery_band > 0
-        // What the rows leave, between four small cards (a long row note wraps to give them that) and four wide ones.
+        // What the rows leave, at least 640 wide (a long row note wraps to give it that) and at most 1100.
         readonly property real gallery_width: body.gallery ? Math.min(Style.px(1100), body.side_room - Style.px(48 + 460), Math.max(640, body.side_room - Style.px(48) - root.wanted_width)) : 0
         readonly property real help_width: body.help_below ? body.side_room : Math.max(body.side_help_width, body.gallery_width)
         // Under the rows a gallery takes over half, and on a short screen nearly all but the rows' first few.
