@@ -10,6 +10,13 @@ function signal_glyph(strength) {
     return wifi_glyphs[4];
 }
 
+var signal_step_count = 4;
+
+// How many steps of the list's meter light for a strength of 0 to 1. A network in range never shows an empty meter.
+function signal_steps(strength) {
+    return Math.max(1, Math.min(signal_step_count, Math.ceil(strength * signal_step_count - 0.2)));
+}
+
 // Dedupe scan results by SSID, keeping the strongest signal, sorted best-first.
 function build_network_list(networks) {
     const by_name = {};

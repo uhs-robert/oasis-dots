@@ -18,7 +18,7 @@ Popup {
 
     popup_name: "network"
     preferred_width: root.reticle_layout ? 440 : 320
-    footer_override: root.reticle_layout ? root.key_help : ""
+    footer_override: root.reticle_layout ? root.key_help : root.key_help === root.list_help ? root.list_footer : ""
     key_help: root.password_mode || root.dns_edit_mode ? "" : root.forget_confirm ? "y forget · n keep" : root.on_details ? root.details_help : root.list_help
     footer_hint: root.key_help
     sub_views: ["Networks", "Details"]
@@ -43,6 +43,8 @@ Popup {
     }
 
     readonly property string list_help: "Tab details · j/k move · gg/G first/last · Enter connect · x forget · t toggle · r scan · q close"
+    // The list's own main keys; `?` shows list_help.
+    readonly property string list_footer: "j/k move · Enter connect · Tab details · x forget · ? help · q close"
     readonly property string details_help: root.profile
         ? "Tab/Esc list · j/k move · gg/G first/last · t/Enter toggle · Enter edit DNS · r refresh · q close"
         : "Tab/Esc list · r refresh · q close"

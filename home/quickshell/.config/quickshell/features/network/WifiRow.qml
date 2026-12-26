@@ -26,6 +26,15 @@ MenuRow {
 
     height: Style.px(24)
 
+    // False where the style draws signal its own way: NES, SNES, PS1, PS2 and GoldenEye.
+    readonly property bool stock_signal: !signal_art.view && root.popup_st.console_views !== "snes" && !root.link_watch && !root.codec && !root.ps2
+
+    FontMetrics {
+        id: percent_metrics
+        font.family: root.popup_st.font_family
+        font.pixelSize: root.popup_st.fs(-3)
+    }
+
     Loader {
         active: root.ps2
         anchors.fill: parent
@@ -64,8 +73,21 @@ MenuRow {
             value: root.modelData.signalStrength || 0
         }
 
+        // Transparent rather than hidden on "Advanced…", which keeps it on the names' indent.
+        SignalSteps {
+            visible: root.stock_signal
+            opacity: root.is_advanced ? 0 : 1
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: 6
+            st: root.popup_st
+            strength: root.modelData.signalStrength || 0
+            on_color: root.fg(root.modelData.connected ? root.popup_st.text_primary : root.popup_st.meter_on)
+            off_color: root.selected && root.popup_st.selection_inverse ? Qt.alpha(root.popup_st.selection_fg, 0.3) : root.popup_st.meter_off
+        }
+
+        // The codec (PS1) and PS2 rows keep the glyph.
         Text {
-            visible: !root.is_advanced && !signal_art.active && root.popup_st.console_views !== "snes" && !root.link_watch
+            visible: !root.is_advanced && (root.codec || root.ps2)
             text: Net.signal_glyph(root.modelData.signalStrength || 0)
             color: root.fg(root.modelData.connected ? root.popup_st.text_primary : root.popup_st.text_fg)
             font.family: root.popup_st.font_family
@@ -82,7 +104,11 @@ MenuRow {
         }
 
         Text {
-            visible: (root.codec || root.popup_st.console_views === "nes") && !root.is_advanced
+            visible: (root.codec || root.popup_st.console_views === "nes" || root.stock_signal) && !root.is_advanced
+            // A fixed slot, so the percentages beside the meters form a column.
+            Layout.preferredWidth: root.stock_signal ? percent_metrics.advanceWidth("100%") : -1
+            Layout.rightMargin: root.stock_signal ? 4 : 0
+            horizontalAlignment: Text.AlignRight
             text: Math.round((root.modelData.signalStrength || 0) * 100) + "%"
             color: root.fg(root.popup_st.text_muted)
             font.family: root.popup_st.font_family
@@ -90,7 +116,9 @@ MenuRow {
         }
 
         Text {
-            visible: !root.is_advanced && root.modelData.security !== WifiSecurityType.Open
+            readonly property bool shown: !root.is_advanced && root.modelData.security !== WifiSecurityType.Open
+            visible: shown || (root.stock_signal && !root.is_advanced)
+            opacity: shown ? 1 : 0
             text: ""
             color: root.fg(root.popup_st.text_muted)
             font.family: root.popup_st.font_family
@@ -98,7 +126,9 @@ MenuRow {
         }
 
         Text {
-            visible: !root.is_advanced && root.modelData.known
+            readonly property bool shown: !root.is_advanced && root.modelData.known
+            visible: shown || (root.stock_signal && !root.is_advanced)
+            opacity: shown ? 1 : 0
             text: ""
             color: root.fg(root.popup_st.text_muted)
             font.family: root.popup_st.font_family

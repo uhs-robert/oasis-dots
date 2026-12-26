@@ -73,6 +73,7 @@ function overrides(t, ctx) {
             footer_key_fg: g3,
             footer_rule_color: g2,
             meter_on: g3,
+            signal_shape: "cells",
             meter_off: g0,
             meter_hot: t.theme_label,
             meter_height: 8,
