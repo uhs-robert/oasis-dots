@@ -234,6 +234,8 @@ set_env() {
     DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus"
     HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_CRASHREPORTER=1
     LIBSEAT_BACKEND=seatd SEATD_SOCK="$runtime/no-seatd.sock")
+  # A published clock must not name the owner's timezone.
+  ! clean_run || shadow_env+=(TZ=UTC)
 }
 
 load_signature() {
@@ -281,18 +283,35 @@ pick_render_node() {
   die "no non-NVIDIA render node under /sys/class/drm; set SHADOW_RENDER_NODE=/dev/dri/renderD..."
 }
 
+# SHADOW_CLEAN=1 is for pictures that get published: the bar runs from tracked files only, with nothing of the owner's
+# config, state, data or user fonts, so it shows what a fresh install would.
+clean_run() { [[ -n ${SHADOW_CLEAN:-} ]]; }
+
+# A plain copy with links resolved, so later edits or removal of a worktree cannot change the running bar.
+copy_source() {
+  local src=$1
+  if clean_run; then
+    mkdir -p "$qs_dir"
+    (cd "$src" && git ls-files -z | xargs -0 cp -L --parents -t "$qs_dir")
+  else
+    cp -RL "$src" "$qs_dir"
+    overlay_ignored_assets "$src"
+  fi
+}
+
 # Copies of only the non-secret files the bar reads (core/Paths.qml dirs), never links into the owner's state.
 seed_home() {
   local file
   mkdir -p "$shadow_home"/.config/fontconfig/conf.d "$shadow_home"/.local/state/{quickshell,hypr} \
     "$shadow_home"/.cache/quickshell "$shadow_home"/.local/share/quickshell
+  # Fixed public coordinates: without them the tracked "auto" default looks the owner's city up by IP (ipwho.is) and shows it.
+  printf '{"latitude": 40.7128, "longitude": -74.006, "location_name": "Kokiri Forest"}\n' >"$shadow_home/.local/state/quickshell/weather.local.json"
+  ! clean_run || return 0
   for file in "$owner_state"/quickshell/*.json "$owner_state"/hypr/*.json "$owner_state"/hypr/theme; do
     # weather.local.json holds the owner's real coordinates.
     [[ ${file##*/} == weather.local.json ]] && continue
     [[ -f $file ]] && cp "$file" "$shadow_home/.local/state/${file#"$owner_state"/}"
   done
-  # Fixed public coordinates: without them the tracked "auto" default looks the owner's city up by IP (ipwho.is) and shows it.
-  printf '{"latitude": 40.7128, "longitude": -74.006, "location_name": "Kokiri Forest"}\n' >"$shadow_home/.local/state/quickshell/weather.local.json"
   # Opt-in: with frames the GoldenEye skin shows the footage, without them its drawn fallback.
   [[ -n ${SHADOW_GOLDENEYE_FRAMES:-} && -d $owner_data/quickshell/goldeneye-frames ]] && cp -RL "$owner_data/quickshell/goldeneye-frames" "$shadow_home/.local/share/quickshell/"
   [[ -f $owner_config/fontconfig/fonts.conf ]] && cp -L "$owner_config/fontconfig/fonts.conf" "$shadow_home/.config/fontconfig/"
@@ -687,9 +706,7 @@ up() {
   echo "$size" >"$base/size"
   src=$(resolve_source "${branches[@]}")
   local t_src=$(($(now_ms) - t0))
-  # A plain copy with links resolved, so later edits or removal of a worktree cannot change the running bar.
-  cp -RL "$src" "$qs_dir"
-  overlay_ignored_assets "$src"
+  copy_source "$src"
   stub_greeter_data
   echo "${src%/"$qs_rel"}" >"$base/source"
   seed_home
