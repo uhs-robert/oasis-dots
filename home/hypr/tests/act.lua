@@ -173,6 +173,39 @@ check("bind: bad args or key skipped", #binds == before and #Act.warnings == 4)
 check("bind: warning names the problem", has(Act.warnings[1], "expects an int"))
 
 ---------------------------------------------------------------------------------------------------
+-- global_key_rows
+---------------------------------------------------------------------------------------------------
+fresh()
+local moved = {}
+Act.define("workspace.move", {
+	label = "Move",
+	params = { { name = "n", type = "int" } },
+	run = function(n)
+		moved[#moved + 1] = n
+	end,
+})
+Act.bind("workspace.move", { key = { key = "SHIFT + 1", leader = true }, args = { 1 } })
+Act.bind("workspace.move", { key = { key = "SHIFT + 2", leader = true }, args = { 2 } })
+Act.bind("workspace.move", { key = "F1", args = { 3 } })
+require("lib.key.bind").unbind("F1")
+hl.define_submap = function(_, body)
+	body()
+end
+require("lib.key.bind").submap("Other", function()
+	Act.bind("workspace.move", { key = "F2", args = { 4 } })
+end)
+local rows = Act.global_key_rows({ "workspace.move" })
+check(
+	"key rows: the live global keys only, leader applied",
+	#rows == 2 and rows[1][1] == "SUPER + SHIFT + 1" and rows[2][1] == "SUPER + SHIFT + 2"
+)
+check("key rows: no description", rows[1][3] == nil and #Act.warnings == 0)
+rows[2][2]()
+check("key rows: the row runs the action with the key's args", moved[1] == 2)
+Act.global_key_rows({ "nope.missing" })
+check("key rows: an id without a global key warns", has(Act.warnings[1], "nope.missing"))
+
+---------------------------------------------------------------------------------------------------
 -- warn-and-skip
 ---------------------------------------------------------------------------------------------------
 fresh()
