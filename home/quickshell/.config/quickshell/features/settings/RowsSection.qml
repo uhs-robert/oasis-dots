@@ -15,6 +15,8 @@ SettingsPane {
 
     property var rows: []
     property int cursor: 0
+    // Set while a section's cursor is elsewhere: the row keeps a trace of the highlight instead of the selection.
+    property bool quiet_cursor: false
     readonly property bool has_headings: root.rows.some(r => root.is_heading(r))
     // The heading over the cursor, "" above the first one; a section shows a preview for one group of rows by it.
     readonly property string cursor_heading: root.heading_above(root.cursor)
@@ -130,8 +132,14 @@ SettingsPane {
         else root.cursor = starts[root.wrap_index(at, delta, starts.length)];
     }
 
+    // A section whose cursor is elsewhere (Style's gallery) moves it here and returns true.
+    function page_override(delta) {
+        return false;
+    }
+
     // Ctrl+D/U: about half the pane's height of rows, never past either end (no wrap, as in vim).
     function half_page(delta) {
+        if (root.page_override(delta)) return;
         let steps = root.popup && root.popup.half_page_rows ? root.popup.half_page_rows : 8;
         let at = root.cursor;
         for (let i = at + delta; steps > 0 && i >= 0 && i < root.rows.length; i += delta) {
@@ -298,7 +306,9 @@ SettingsPane {
                 ChoiceRow {
                     id: row
                     visible: !entry.heading
-                    selected: root.live && entry.index === root.cursor
+                    selected: root.live && entry.index === root.cursor && !root.quiet_cursor
+                    traced: root.quiet_cursor && entry.index === root.cursor
+                    chevron: !entry.heading && entry.modelData.chevron === true
                     label: entry.heading ? "" : entry.modelData.label
                     indent: entry.modelData.indent || 0
                     value_x: root.value_column
