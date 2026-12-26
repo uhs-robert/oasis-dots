@@ -101,7 +101,7 @@ Item {
         plain: !root.in_grid
         picked: root.mark_active ? root.focused : root.tall_lit
         hovered: root.hovered
-        line_color: root.has_edge ? root.edge : root.marked && !root.focused ? Style.hairline : tall_tile.base_line
+        line_color: root.has_edge ? root.edge : root.marked && !root.focused && !root.hovered ? Style.hairline : tall_tile.base_line
         kind: "button"
         key: root.in_grid ? root.key : ""
     }
