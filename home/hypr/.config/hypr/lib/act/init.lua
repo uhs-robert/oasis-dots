@@ -391,10 +391,14 @@ local function register_key(handle, key, opts, args)
   local made = register(key.key, run, desc, bind_opts)
   -- Recorded only after the bind succeeded, so list never shows a key that failed to register.
   local bound = key.leader and Bind.leader and Bind.leader ~= "" and (Bind.leader .. " + " .. key.key) or key.key
-  table.insert(
-    handle.bound_keys,
-    { key = bound, leader = key.leader, universal = key.universal, submap = Bind.current_submap(), bind = made[1] }
-  )
+  table.insert(handle.bound_keys, {
+    key = bound,
+    args = args,
+    leader = key.leader,
+    universal = key.universal,
+    submap = Bind.current_submap(),
+    bind = made[1],
+  })
 end
 
 --- Put every non-key option except those Act.bind owns into a fresh table.
@@ -457,6 +461,26 @@ function Act.row_action(spec)
     return nil
   end
   return Bind.tag_action(function() Act.run(handle.id, table.unpack(args)) end, handle.id), handle.label
+end
+
+--- Submap rows `{ key, run }` for every global key these actions have now, so a submap can keep a shortcut without
+--- writing its key again. The rows have no description, which leaves them out of which-key.
+--- @param ids string[]
+--- @return table[]
+function Act.global_key_rows(ids)
+  local rows = {}
+  for _, id in ipairs(ids) do
+    local handle = registry[id]
+    local before = #rows
+    for _, entry in ipairs(handle and handle.bound_keys or {}) do
+      if entry.submap == "" and Bind.is_bound(entry.key, "", entry.bind) then
+        -- The parentheses drop the label row_action also returns, which would become the row's description.
+        table.insert(rows, { entry.key, (Act.row_action({ id, entry.args })) })
+      end
+    end
+    if #rows == before then warn("Act.global_key_rows: no global key for '" .. id .. "'") end
+  end
+  return rows
 end
 
 --- Validate a spec into a handle, or return why it cannot be one.

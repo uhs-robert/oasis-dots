@@ -82,6 +82,8 @@ A vim-modal navigation layer for Hyprland. Activate with `SUPER + V`, exit with 
 
 Provides `normal`/`insert`/`visual` modes (and more) with window navigation, workspace jumping, and a which-key popup that shows keybinds for all of your submaps.
 
+Focusing Thunar starts NAVIGATE by itself (`start = "focus"` in `hyprland.lua`), so press `i` before you type in its path bar or a dialog. In the NORMAL, INSERT, VISUAL, V-LINE and NAVIGATE modes (and NAVIGATE's selecting modes) the launcher, terminal, close, fullscreen, maximize, window picker, overview and move-to-workspace shortcuts work as usual; `hyprland.lua` lists them. A shortcut you change from `custom/` keeps its old key inside the modes.
+
 > [!NOTE]
 > See the [HyprVim repo](https://github.com/uhs-robert/hyprvim) for full documentation. This setup runs its which-key HUD and `:` prompt on the Quickshell frontend.
 >

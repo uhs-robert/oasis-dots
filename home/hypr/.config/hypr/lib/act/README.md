@@ -8,6 +8,8 @@ Shipped actions carry no key. [Keymaps](../../keymaps/README.md) says which key 
 
 A defs file is live only if a keymap requires it, for example `keymaps/global/tools.lua`. The actions with no key at all load from `keymaps/global/keyless.lua`.
 
+A global key is off inside a submap or HyprVim mode. To keep a shortcut in the HyprVim modes, add its id to the list in `hyprland.lua`; `Act.global_key_rows` reads the key from the keymaps.
+
 ## Running them
 
 `hypr-act list` and `hypr-act <id> [args...]` (`home/hypr/.local/bin/hypr-act`) list and run actions in the live session. Its header lists the exit codes. No list is committed: the running Hyprland builds it.

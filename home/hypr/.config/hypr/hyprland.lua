@@ -22,10 +22,33 @@ local function init()
   require("lib.key.submap_hint").clear_bar()
 
   if package.searchpath("lua.plugins.hyprvim", package.path) then
+    -- A global bind is off inside a HyprVim mode, so the modes get these shortcuts as rows of their own. Only the
+    -- modes: in our own submaps the same chord must keep ending a one-shot instead. After Config.setup, which binds
+    -- the keys the rows are read from.
+    local shortcuts = require("lib.act").global_key_rows({
+      "menu.drun",
+      "terminal.open",
+      "window.close",
+      "window.fullscreen",
+      "window.maximize",
+      "picker.windows",
+      "overview.open",
+      "workspace.move",
+    })
+    local keymaps = {}
+    for _, mode in ipairs({ "NORMAL", "INSERT", "VISUAL", "V-LINE", "NAVIGATE", "NAV-VISUAL", "NAV-SELECT" }) do
+      keymaps[mode] = shortcuts
+    end
+
+    -- Thunar's class is capitalised under XWayland.
+    local thunar = { mode = "navigate", start = "focus" }
+
     require("lua.plugins.hyprvim").setup({
       -- keys = { leader = "SUPER", activate = "V", exit = "ESCAPE" },
       -- The clone tracks main and is pulled by `just update-repos` (run by topgrade).
       updates = { channel = "off" },
+      apps = { thunar = thunar, Thunar = thunar },
+      keymaps = keymaps,
       which_key = {
         frontend = "quickshell",
         quickshell_ipc = Scripts.qs_ipc,
