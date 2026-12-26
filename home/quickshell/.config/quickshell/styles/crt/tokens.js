@@ -38,6 +38,7 @@ function overrides(t, ctx) {
         footer_fg: t.theme_primary_strong,
         footer_rule_color: Qt.alpha(t.theme_primary, 0.3),
         meter_off: Qt.alpha(t.theme_primary, 0.15),
+        signal_shape: "cells",
         meter_hot: t.theme_label,
         title_bg: "transparent",
         title_fg: t.theme_secondary,

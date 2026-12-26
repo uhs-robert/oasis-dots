@@ -278,6 +278,7 @@ var tokens = [
     tok("transport_shape", "string", "round", "The media popup's transport controls, shaped like the style's key caps (TransportButton): round, bracket, pad, hud, corners, plate or orb."),
     tok("materia", "var", () => ({}), "Orb colors (MateriaOrb) by role (key, section, workspace, alert), weather kind and daily slot color; a role left out draws no orb."),
     tok("hand_cursor", "bool", false, "A pointing hand (HandCursor) on the selected row, active tab, picked chip and selected day."),
+    tok("signal_shape", "string", "bars", 'Steps of the Wi-Fi signal meter: "bars" (rising bars), "skew" (leaning HEV cells), "ticks" (a targeting tick scale) or "cells" (block cells).'),
     tok("meter_solid", "bool", false, "Meters as one continuous gauge (AtbBar) instead of segments."),
     tok("controller", "string", "", "Key badges, footers and help draw this console's buttons (KeyHints.controllers); Controller glyphs Off blanks it, so read it for glyphs only."),
     tok("controller_glyphs", "bool", true, "Keys whose face shows them (Enter, Tab, hjkl, arrows, [ ], o, x, a, b, y) draw as the console's buttons; off keeps every key a plain cap."),

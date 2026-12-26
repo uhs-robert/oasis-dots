@@ -13,6 +13,7 @@ function overrides(t, ctx) {
         grid_clock_art: "terminal/GridBlockClock.qml",
         grid_select_art: "terminal/GridSelectArt.qml",
         meter_art: ({ grid_gauge: "terminal/GridGaugeArt.qml" }),
+        signal_shape: "cells",
         bar_icon_set: "terminal",
         bar_meeting_marker: "bracket_tag",
         wait_anim: "cursor",

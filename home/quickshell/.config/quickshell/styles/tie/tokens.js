@@ -60,6 +60,7 @@ function overrides(t, ctx) {
         footer_fg: Qt.alpha(vec, 0.55),
         footer_rule_color: vec_d,
         meter_on: Qt.alpha(vec, 0.75),
+        signal_shape: "ticks",
         meter_off: Qt.alpha(vec, 0.1),
         meter_hot: lock,
         meter_bloom: true,

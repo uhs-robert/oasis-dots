@@ -583,6 +583,7 @@ Singleton {
     readonly property string transport_shape: root.active.transport_shape
     readonly property var materia: root.active.materia
     readonly property bool hand_cursor: root.active.hand_cursor
+    readonly property string signal_shape: root.active.signal_shape
     readonly property bool meter_solid: root.active.meter_solid
     readonly property string controller: root.active.controller
     readonly property bool controller_glyphs: root.active.controller_glyphs

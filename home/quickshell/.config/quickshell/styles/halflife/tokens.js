@@ -56,6 +56,7 @@ function overrides(t, ctx) {
         footer_rule_solid: true,
         footer_rule_color: hl_d,
         meter_on: hl,
+        signal_shape: "skew",
         meter_off: hl_f,
         title_bg: "transparent",
         title_fg: hl,
