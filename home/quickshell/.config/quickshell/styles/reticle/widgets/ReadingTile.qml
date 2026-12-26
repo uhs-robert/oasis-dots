@@ -6,6 +6,8 @@ import qs.ui.grid
 // One reading in its own bordered tile: a small caps label, the big number with a unit beside it, a sub line and an
 // optional block gauge (`gauge` below 0 hides it). Selected draws the accent edge and tint, with the inverse repaint
 // CardSlot has. `hot` tints the gauge and the number with `alert` for a reading past its limit.
+// Under a style's reading_art, a grid popup's tile is drawn by that widget instead; the properties from `selectable`
+// down are read by it alone.
 // It is not CardSlot: that fixes a state label over a name and fills its height, and a number with a unit needs neither.
 Item {
     id: root
@@ -29,6 +31,22 @@ Item {
     property bool adjustable: false
     property int floor_pct: 0
 
+    // Takes keyboard focus, so it keeps its box as a readout.
+    property bool selectable: false
+    property bool divided: false
+    property bool inline_gauge: false
+    // Near its limit but not `hot` yet: the warning color.
+    property bool warn: false
+    // A muted device; `muted` below is the dim ink.
+    property bool silenced: false
+    // The bar's icon for this reading; the art sets its `tint` and `highlight`.
+    property Component icon_art: null
+    property string detail: ""
+    property string side: ""
+    property int number_size: 40
+
+    readonly property string art: root.in_grid ? Style.reading_art : ""
+
     readonly property bool inverted: root.selected && Style.selection_inverse
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
     readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
@@ -37,12 +55,13 @@ Item {
     signal moved(int pct)
     signal wheeled(var event)
 
-    implicitHeight: body.implicitHeight + Math.round(Style.px(18)) + 2 * tile.ring
+    implicitHeight: readout.item ? readout.item.implicitHeight : body.implicitHeight + Math.round(Style.px(18)) + 2 * tile.ring
     implicitWidth: Math.round(Style.px(100))
 
     GridTile {
         id: tile
         anchors.fill: parent
+        visible: root.art === "" || root.selectable
         plain: !root.in_grid
         picked: root.selected
         hovered: area.containsMouse && root.clickable
@@ -52,6 +71,7 @@ Item {
 
     ColumnLayout {
         id: body
+        visible: root.art === ""
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -137,6 +157,14 @@ Item {
             on_selection: root.inverted
             accent: root.hot ? root.alert : root.inverted ? Style.selection_fg : Theme.theme_primary_light
         }
+    }
+
+    Loader {
+        id: readout
+        anchors.fill: parent
+        active: root.art !== ""
+        source: StyleArt.widget_url(root.art)
+        onLoaded: item.reading = root
     }
 
     MouseArea {

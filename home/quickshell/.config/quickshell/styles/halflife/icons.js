@@ -4,6 +4,10 @@
 // Each entry is a viewBox of w x h (h is always 24); "body" is SVG path data filled with the icon's tint, "accent" is path data filled with its highlight and drawn on top.
 // Shapes are chunky with squared-off corners; accent is the lit HUD element. Lit network bars and battery cells are solid accent while unlit ones are thin body outlines. Holes are wound against their outlines, so every entry fills nonzero. A missing icon or variant falls back to the module's Nerd Font glyph. The clock keeps its HEV "MTG" readout, so there is no meeting icon.
 var vectors = {
+    // The suit flashlight, the HUD's mark for a light level (the battery popup's brightness readout).
+    "brightness": {
+        "on": {"w": 28, "h": 24, "accent": "M1 9 L10 9 L14 5.5 L17 5.5 L17 18.5 L14 18.5 L10 15 L1 15ZM19.5 11 L27 11 L27 13 L19.5 13ZM19.2 7.2 L25.5 3.6 L26.5 5.3 L20.2 8.9ZM20.2 15.1 L26.5 18.7 L25.5 20.4 L19.2 16.8Z"}
+    },
     "notifications": {
         "normal": {"w": 22, "h": 24, "accent": "M0 0 L7.82 0 A0 0 0 0 1 7.82 0 L7.82 4.76 A0 0 0 0 1 7.82 4.76 L0 4.76 A0 0 0 0 1 0 4.76 L0 0 A0 0 0 0 1 0 0ZM7.36 0.98 L21.98 21.03 L18.13 23.84 L3.52 3.78ZM13.36 13.8 L4.52 23.99 L0.92 20.88 L9.76 10.68Z"},
         "dnd": {"w": 22, "h": 24, "body": "M0 0 L7.82 0 A0 0 0 0 1 7.82 0 L7.82 4.76 A0 0 0 0 1 7.82 4.76 L0 4.76 A0 0 0 0 1 0 4.76 L0 0 A0 0 0 0 1 0 0ZM7.36 0.98 L21.98 21.03 L18.13 23.84 L3.52 3.78ZM13.36 13.8 L4.52 23.99 L0.92 20.88 L9.76 10.68Z"}

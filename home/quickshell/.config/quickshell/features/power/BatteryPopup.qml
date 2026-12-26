@@ -186,7 +186,8 @@ Popup {
             percent: root.percent
             state_label: root.state_label
             charging: root.state === UPowerDeviceState.Charging || root.state === UPowerDeviceState.PendingCharge
-            time_text: root.has_battery ? Power.format_time(battery_device.timeToEmpty > 0 ? battery_device.timeToEmpty : battery_device.timeToFull) : ""
+            time_seconds: root.has_battery ? (battery_device.timeToEmpty > 0 ? battery_device.timeToEmpty : battery_device.timeToFull) : 0
+            time_text: Power.format_time(time_seconds)
             rate: root.rate
             brightness: Backlight.percent
             has_kbd: Backlight.has_kbd
