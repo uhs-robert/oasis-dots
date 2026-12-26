@@ -36,7 +36,7 @@ IpcHandler {
         SettingsNav.command("activate", 0);
     }
 
-    // Closes an open list or edit, else returns from the pane to the sidebar.
+    // Closes an open list or edit or goes up one nested view, else returns from the pane to the sidebar.
     function back(): void {
         SettingsNav.command("back", 0);
     }
