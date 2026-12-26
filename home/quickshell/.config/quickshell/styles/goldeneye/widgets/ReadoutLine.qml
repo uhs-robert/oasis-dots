@@ -48,6 +48,7 @@ ColumnLayout {
             Layout.minimumWidth: 0
             visible: root.text !== ""
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: root.text
             color: root.tone
             font.family: W.mono_font

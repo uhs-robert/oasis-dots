@@ -24,6 +24,8 @@ Item {
     readonly property bool hover_active: root.shown && root.has_popup && root.hover_popup && root.hover_ready
     property string tooltip_text: ""
     property string tooltip_title: module_name
+    // For tooltip_text a stranger can write: shown as is, never parsed as rich text.
+    property bool tooltip_plain: false
     property bool has_tooltip: true
     // What the full form adds that compact hides, where that can change while hidden (a media title). Auto compact reads it.
     property real compact_hidden: 0
@@ -94,7 +96,7 @@ Item {
 
     // The popup replaces the tooltip where hover opens it; also rerun when that eligibility changes under a still pointer.
     function sync_tooltip() {
-        if (hover_handler.hovered && root.has_tooltip && !root.hover_active) Tooltip.show(root, root.tooltip_text, root.tooltip_title);
+        if (hover_handler.hovered && root.has_tooltip && !root.hover_active) Tooltip.show(root, root.tooltip_text, root.tooltip_title, root.tooltip_plain);
         else Tooltip.hide(root);
     }
     onHover_activeChanged: root.sync_tooltip()
