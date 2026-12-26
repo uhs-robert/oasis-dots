@@ -199,13 +199,15 @@ Singleton {
     }
 
     readonly property var base_active: root.styles[root.name] || root.styles["oasis"]
-    readonly property var active: {
-        const opts = root.theme_values[root.styles[root.name] ? root.name : "oasis"];
-        const picked = opts ? root.with_options(root.base_active, opts) : root.base_active;
-        const chosen = root.squared(picked);
+    readonly property var active: root.chosen_tokens(root.name)
+    // A style's tokens with its saved Theme options laid over them: what the shell draws once the style is applied.
+    function chosen_tokens(style_name) {
+        const base = root.styles[style_name] || root.styles["oasis"];
+        const opts = root.theme_values[root.styles[style_name] ? style_name : "oasis"];
+        const chosen = root.squared(opts ? root.with_options(base, opts) : base);
         // A frame's bar edge is the full strip, whatever shape is saved; the saved shape stays for when it goes.
         if (root.frame_kit_for(chosen) === null || !FrameTokens.forces_full_bar(chosen)) return chosen;
-        return root.squared(root.with_options(root.base_active, Object.assign({}, opts, { bar_island_shape: "full" })));
+        return root.squared(root.with_options(base, Object.assign({}, opts, { bar_island_shape: "full" })));
     }
     // A square corner squares the popups and panels too, whatever corner radius the style draws them with. Every token
     // set `active` returns goes through it, the forced full bar included.
@@ -253,9 +255,11 @@ Singleton {
     // Small popups read this token set; it is the singleton itself unless the style has a `small` block.
     readonly property var small: root.active.small ? root.resolve(Object.assign({}, root.active, root.active.small, root.corner_style === "square" ? { frame_radius: 0 } : {})) : root
 
-    // The token set for an item: small inside a popup whose size_class is small, else this singleton.
+    // The token set for an item: a parent's `style_set` (a drawing of another style, such as a Settings gallery card),
+    // else small inside a popup whose size_class is small, else this singleton.
     function for_item(item) {
         for (let p = item; p; p = p.parent) {
+            if (p.style_set !== undefined) return p.style_set;
             if (p.size_class !== undefined) return p.size_class === "small" ? root.small : root;
         }
         return root;
