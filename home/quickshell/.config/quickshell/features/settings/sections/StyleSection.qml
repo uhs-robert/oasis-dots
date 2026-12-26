@@ -82,6 +82,13 @@ RowsSection {
         root.in_gallery = true;
     }
 
+    // `settings back` over IPC: the gallery is one level under the rows, as for Esc.
+    function step_back() {
+        if (!root.in_gallery) return false;
+        root.in_gallery = false;
+        return true;
+    }
+
     function apply_style(index) {
         const name = root.style_names[index];
         if (name === undefined) return;
