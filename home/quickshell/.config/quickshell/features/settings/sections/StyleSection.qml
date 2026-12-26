@@ -75,7 +75,7 @@ RowsSection {
     }
 
     function page_override(delta) {
-        if (root.in_gallery) root.gallery_cursor = Moves.page(root.gallery_cursor, delta * 2, root.gallery_view ? root.gallery_view.columns : 4, root.style_names.length);
+        if (root.in_gallery) root.gallery_cursor = Moves.page(root.gallery_cursor, delta * (root.gallery_view ? root.gallery_view.half_page_rows : 1), root.gallery_view ? root.gallery_view.columns : 4, root.style_names.length);
         return root.in_gallery;
     }
 

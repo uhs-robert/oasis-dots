@@ -38,6 +38,8 @@ Item {
     // Shorter drawings so every row shows, down to the least that still reads; past that the grid scrolls.
     readonly property real screen_height: Math.min(Math.round((root.card_width - root.pad * 2) * 0.62), Math.max(96, Math.floor((root.height + root.gap) / Math.max(1, root.row_count) - root.gap - root.chrome_height)))
 
+    readonly property int half_page_rows: Moves.half_page_rows(root.height, root.screen_height + root.chrome_height, root.gap)
+
     function reveal() {
         const card = cards.itemAt(root.cursor);
         if (!card || !root.focused) return;

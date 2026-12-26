@@ -21,6 +21,11 @@ Item {
 
     implicitHeight: 15
 
+    // Style.island_fill at this style's own Island opacity, not the shown style's.
+    function faded(c) {
+        return Qt.alpha(c, Qt.color(c).a * root.st.bar_island_opacity);
+    }
+
     component Plate: Item {
         id: plate
         property color fill: root.st.bar_side_bg
@@ -45,7 +50,7 @@ Item {
             ShapePath {
                 strokeWidth: root.edge.a > 0 ? 1 : -1
                 strokeColor: root.edge
-                fillColor: plate.fill
+                fillColor: root.faded(plate.fill)
                 PathPolyline { path: plate.points.map(p => Qt.point(p[0], p[1])) }
             }
         }
@@ -55,7 +60,7 @@ Item {
             anchors.fill: parent
             anchors.topMargin: 1
             radius: root.shape === "capsule" ? height / 2 : 0
-            color: plate.fill
+            color: root.faded(plate.fill)
             border.width: root.shape === "window" ? 2 : root.st.bar_border_width > 0 ? 1 : 0
             border.color: root.edge
         }
@@ -91,12 +96,14 @@ Item {
         font.pixelSize: root.st.font_size - (root.st.pixel_type ? 0 : 1)
     }
 
-    // One strip across the bar in place of the islands.
+    // One strip across the bar in place of the islands. Lualine's stops short of the two blocks, so that translucent
+    // fills do not stack.
     Rectangle {
         visible: root.strip || root.lualine
-        width: parent.width
+        x: root.lualine ? mode_block.width : 0
+        width: parent.width - x - (root.lualine ? time_block.width : 0)
         height: root.height - 1
-        color: root.st.bar_side_bg
+        color: root.faded(root.st.bar_side_bg)
 
         Rectangle {
             visible: root.strip
@@ -199,9 +206,10 @@ Item {
         height: root.height - 1
 
         Rectangle {
+            id: mode_block
             width: mode.width + 10
             height: parent.height
-            color: root.st.bar_workspace_focused
+            color: root.faded(root.st.bar_workspace_focused)
 
             Label {
                 id: mode
@@ -217,7 +225,7 @@ Item {
             anchors.right: parent.right
             width: time.width + 10
             height: parent.height
-            color: root.st.bar_workspace_focused
+            color: root.faded(root.st.bar_workspace_focused)
 
             Label {
                 id: time
