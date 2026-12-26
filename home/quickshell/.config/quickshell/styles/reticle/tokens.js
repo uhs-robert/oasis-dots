@@ -12,6 +12,7 @@ function overrides(t, ctx) {
     const accent = t.theme_primary_strong;
     const accent_tint = Qt.alpha(accent, 0.14);
     return Object.assign({
+        blurb: "An instrument panel in one pale ink: thin lines, corner brackets and square keys.",
         dir_anim: "scramble",
         screen_frame_corners: "square",
         text_muted: ink_40,

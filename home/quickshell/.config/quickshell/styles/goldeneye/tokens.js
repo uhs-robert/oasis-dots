@@ -4,6 +4,7 @@
 // The pause watch for every popup: tinted from the palette, or the classic fixed colours (the watch_colors option).
 function overrides(t, ctx) {
     return {
+        blurb: "The pause watch: octagon panels, dial headers and segment bars.",
         grid_layout: "grid",
         grid_label_font: Watch.mono_font,
         grid_select_art: "goldeneye/GridSelectArt.qml",
