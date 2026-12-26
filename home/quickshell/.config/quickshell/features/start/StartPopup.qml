@@ -23,8 +23,11 @@ Popup {
     title_value: root.grid_active ? Style.grid_cased(root.confirm ? "Confirm" : root.actions.length + " actions") : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? (root.confirm ? "y/Enter confirm · n/Esc back" : "j/k h/l move · Enter run · 1-" + root.actions.length + " pick · q close") : ""
-    footer_hint: root.confirm ? "y/Enter confirm · n/Esc back" : "j/k move · gg/G first/last · Enter run · 1-" + root.actions.length + " pick · q close"
-    body_height: content.implicitHeight + 24
+    footer_hint: root.confirm ? "y/Enter confirm · n/Esc back" : (root.visor ? "j/k move · h/l session · gg/G first/last · Enter run · 1-" + root.actions.length + " pick · q close" : "j/k move · gg/G first/last · Enter run · 1-" + root.actions.length + " pick · q close")
+    has_visor_view: true
+    // The visor view fills the popup's column by itself; the other layouts keep a margin round them.
+    readonly property real content_margin: root.visor ? 0 : 12
+    body_height: content.implicitHeight + 2 * root.content_margin
     jumps_enabled: !root.confirm
     cursor_state: root.selected
     wheel_steps: !root.confirm
@@ -39,7 +42,6 @@ Popup {
     readonly property var glyph_colors: [Style.pal.green, Style.pal.secondary].concat(Power.actions.map(a => Power.color(a, root.st)))
 
     // The action rows' geometry, shared with the PS2 rail that lights the selected row.
-    readonly property real content_margin: 12
     readonly property real row_height: Style.px(28)
     readonly property real row_gap: 4
 
@@ -80,7 +82,7 @@ Popup {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.content_margin
-        implicitHeight: root.confirm ? confirm_row.implicitHeight : (root.grid_active ? reticle_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
+        implicitHeight: visor_view.item ? visor_view.item.implicitHeight : root.confirm ? confirm_row.implicitHeight : (root.grid_active ? reticle_view.implicitHeight : menu_view.active ? menu_view.implicitHeight : actions_col.implicitHeight)
         focus: true
 
         Loader {
@@ -109,7 +111,7 @@ Popup {
                 root.selected = root.wrap_index(root.selected, -1, 0, root.actions.length);
                 root.play_if_moved(before);
                 event.accepted = true;
-            } else if (root.grid_active && root.selected >= 2 && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
+            } else if ((root.grid_active || root.visor) && root.selected >= 2 && (event.key === Qt.Key_H || event.key === Qt.Key_L)) {
                 // Along the session row only; the two launch rows have nothing beside them.
                 root.selected = Math.max(2, Math.min(root.actions.length - 1, root.selected + (event.key === Qt.Key_L ? 1 : -1)));
                 root.play_if_moved(before);
@@ -123,9 +125,27 @@ Popup {
             }
         }
 
+        Loader {
+            id: visor_view
+            active: root.visor
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: VisorStart {
+                labels: root.actions
+                glyphs: root.glyphs
+                selected: root.selected
+                confirm: root.confirm
+                searching: root.search_shown
+                onPicked: index => root.choose(index)
+                onConfirmed: confirm_row.confirm()
+                onCancelled: confirm_row.cancel()
+            }
+        }
+
         ReticleStart {
             id: reticle_view
-            visible: root.grid_active && !root.confirm
+            visible: root.grid_active && !root.visor && !root.confirm
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -142,7 +162,7 @@ Popup {
             anchors.right: parent.right
             anchors.top: parent.top
             spacing: root.row_gap
-            visible: !root.confirm && !menu_view.active && !root.grid_active
+            visible: !root.confirm && !menu_view.active && !root.grid_active && !root.visor
 
             Repeater {
                 model: root.actions
@@ -235,7 +255,8 @@ Popup {
             anchors.left: root.grid_active ? parent.left : undefined
             anchors.right: root.grid_active ? parent.right : undefined
             anchors.top: parent.top
-            visible: root.confirm
+            // Hidden under the visor view, which draws the question itself; this still takes its keys.
+            visible: root.confirm && !root.visor
             st: root.st
             grid: root.grid_active
             action: root.selected >= 2 ? Power.actions[root.selected - 2] : ""
