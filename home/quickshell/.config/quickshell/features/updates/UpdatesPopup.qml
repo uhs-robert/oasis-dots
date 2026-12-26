@@ -179,15 +179,18 @@ Popup {
             }
         }
 
-        ColumnLayout {
+        // A grid of one column so a style can seat the tabs above the list (NES) instead of under it.
+        GridLayout {
             id: main_column
+            columns: 1
             visible: !root.reticle_active
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            spacing: 6
+            rowSpacing: root.nes ? 8 : 6
 
             Loader {
+                Layout.row: 0
                 active: root.ps2
                 visible: active
                 Layout.fillWidth: true
@@ -226,6 +229,7 @@ Popup {
             }
 
             Flow {
+                Layout.row: 1
                 Layout.fillWidth: true
                 spacing: 8
 
@@ -251,16 +255,19 @@ Popup {
             }
 
             Item {
+                Layout.row: 3
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.content_height
+                // The NES inventory is as tall as its rows and description; the other views fill a fixed height.
+                Layout.preferredHeight: !root.nes ? root.content_height : list_view.item ? list_view.item.implicitHeight : Math.max(Style.px(52), empty_text.implicitHeight + 16)
 
                 Text {
+                    id: empty_text
                     anchors.centerIn: parent
                     width: parent.width - 16
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     visible: root.current_list.length === 0
-                    text: UpdatesState.error ? UpdatesState.error : "Up to date"
+                    text: UpdatesState.error ? UpdatesState.error : root.nes && UpdatesState.checking ? "Checking…" : "Up to date"
                     color: UpdatesState.error ? Style.pal.warning : root.st.text_dim
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-1)
@@ -398,7 +405,10 @@ Popup {
             }
 
             TabRows {
+                Layout.row: root.nes ? 2 : 4
                 Layout.fillWidth: true
+                // NES caps the row at its chips, which lines them up with the items' left edge instead of centering them.
+                Layout.maximumWidth: root.nes ? Math.ceil(label_needs.reduce((sum, w) => sum + w + spacing, 0)) : Number.POSITIVE_INFINITY
                 chips: true
                 labels: root.sub_views
                 current: root.current_sub
@@ -410,9 +420,12 @@ Popup {
             }
 
             MenuFooter {
+                Layout.row: 5
+                Layout.topMargin: root.nes ? 4 : 0
                 Layout.fillWidth: true
                 wrap: true
-                text: root.help_hint
+                // NES lists the panel's main key too, so upgrading is not found only through help.
+                text: root.nes ? "? help · u upgrade · q close" : root.help_hint
             }
         }
     }
