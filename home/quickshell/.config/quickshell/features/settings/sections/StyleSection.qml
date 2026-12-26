@@ -42,7 +42,7 @@ RowsSection {
         return Math.ceil(label + value) + Style.px(100);
     }
 
-    footer_hint: root.in_gallery ? "h/j/k/l move · Enter apply · h/Esc rows · q close" : "j/k move · " + root.layout_hint + "Enter list · h/Esc sections · q close"
+    footer_hint: root.in_gallery ? "h/l move · Enter apply · Esc rows · q close" : "j/k move · " + root.layout_hint + "Enter list · h/Esc sections · q close"
     quiet_cursor: root.in_gallery
     search_rows: root.in_gallery ? root.style_names.map(n => Style.label(n)) : root.rows.map(r => root.is_heading(r) ? "" : r.label)
     search_cursor: root.in_gallery ? root.gallery_cursor : root.cursor
@@ -55,26 +55,11 @@ RowsSection {
         if (!row || !row.desc) return "";
         return row.help ? row.desc + "\n\n" + row.help : row.desc;
     }
-    description_keys: root.in_gallery ? "h/j/k/l move · Enter " + (root.gallery_name === Style.saved_name ? "applied" : "apply") + " · / filter · gg/G first, last · Esc rows" : root.keys_of(root.described_row)
+    description_keys: root.in_gallery ? "h/l move · Enter " + (root.gallery_name === Style.saved_name ? "applied" : "apply") + " · / filter · gg/G first, last · Esc rows" : root.keys_of(root.described_row)
 
-    // The gallery draws its cards once the keys are on the Style row or in the gallery, however they got there.
-    function want_cards() {
-        if (root.gallery_view && root.live && (root.in_gallery || root.cursor === root.style_row)) root.gallery_view.wanted = true;
-    }
-
-    onIn_galleryChanged: root.want_cards()
-    // Deferred: an old section id or a click moves the cursor on after entering the pane.
-    onLiveChanged: {
-        if (!root.live) root.in_gallery = false;
-        else Qt.callLater(root.want_cards);
-    }
-    // A section made with the keys already in the pane, as by a click in the section list, may see no change of `live`.
-    onGallery_viewChanged: Qt.callLater(root.want_cards)
+    onLiveChanged: if (!root.live) root.in_gallery = false
     // A click on another row takes the keys back from the gallery.
-    onCursorChanged: {
-        if (root.cursor !== root.style_row) root.in_gallery = false;
-        else root.want_cards();
-    }
+    onCursorChanged: if (root.cursor !== root.style_row) root.in_gallery = false
     onGallery_cursorChanged: if (root.in_gallery) ThemeAudio.play("cursor")
 
     function enter_gallery() {
@@ -96,8 +81,18 @@ RowsSection {
         ThemeAudio.play("confirm");
     }
 
+    // The mouse reaches the gallery from any row.
+    function take_gallery(index) {
+        // An open palette list would keep the keys.
+        root.hide_picker();
+        root.focus_pane();
+        root.cursor = root.style_row;
+        root.gallery_cursor = index;
+        root.in_gallery = true;
+    }
+
     function page_override(delta) {
-        if (root.in_gallery) root.gallery_cursor = Moves.page(root.gallery_cursor, delta * (root.gallery_view ? root.gallery_view.half_page_rows : 1), root.gallery_view ? root.gallery_view.columns : 4, root.style_names.length);
+        if (root.in_gallery) root.gallery_cursor = Moves.page(root.gallery_cursor, delta * (root.gallery_view ? root.gallery_view.half_page_cells : 1), root.style_names.length);
         return root.in_gallery;
     }
 
@@ -118,7 +113,8 @@ RowsSection {
         const move = moves[event.key];
         if (move !== undefined) {
             if (!shift) {
-                const to = Moves.step(root.gallery_cursor, move, root.gallery_view ? root.gallery_view.columns : 4, root.style_names.length);
+                // j and k do nothing in a one-row strip, and are still taken so the rows do not move.
+                const to = Moves.step(root.gallery_cursor, move, root.style_names.length);
                 if (to < 0) root.in_gallery = false;
                 else root.gallery_cursor = to;
             }
@@ -151,17 +147,17 @@ RowsSection {
         sourceComponent: StyleGallery {
             st: root.st
             names: root.style_names
-            cursor: root.gallery_cursor
+            // Outside the gallery it shows the applied style.
+            cursor: root.in_gallery ? root.gallery_cursor : Math.max(0, root.style_names.indexOf(Style.saved_name))
             focused: root.in_gallery && root.live
             active_name: Style.saved_name
             onPicked: index => {
-                // An open palette list would keep the keys.
-                root.hide_picker();
-                root.focus_pane();
-                root.cursor = root.style_row;
-                root.gallery_cursor = index;
-                root.in_gallery = true;
+                root.take_gallery(index);
                 root.apply_style(index);
+            }
+            onStepped: delta => {
+                const from = root.in_gallery ? root.gallery_cursor : cursor;
+                root.take_gallery(Moves.page(from, delta, root.style_names.length));
             }
         }
     }

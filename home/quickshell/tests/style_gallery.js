@@ -1,5 +1,5 @@
-// The Settings style gallery: every style has a place in Style.order and a description, and the cursor math of
-// features/settings/GalleryMoves.js.
+// The Settings style gallery: every style has a place in Style.order, a description and a shipped picture, and the
+// cursor math of features/settings/GalleryMoves.js.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -10,8 +10,8 @@ const qs = path.join(__dirname, "../.config/quickshell");
 const read = file => fs.readFileSync(path.join(qs, file), "utf8");
 
 const M = vm.createContext({});
-vm.runInContext(read("features/settings/GalleryMoves.js").replace(/^\.pragma.*$/m, "") + "\nthis.api = { step, page, columns_for, half_page_rows };", M);
-const { step, page, columns_for, half_page_rows } = M.api;
+vm.runInContext(read("features/settings/GalleryMoves.js").replace(/^\.pragma.*$/m, "") + "\nthis.api = { step, page, half_page_cells };", M);
+const { step, page, half_page_cells } = M.api;
 
 const order = JSON.parse(/property var order: (\[[^\]]*\])/.exec(read("theme/Style.qml"))[1]);
 // The names Styles.build returns.
@@ -30,18 +30,15 @@ const cases = [
   ["every style has a description", () => built.filter(n => !blurb(n)), []],
   ["no two styles share a description", () => new Set(built.map(blurb)).size, built.length],
 
-  ["h leaves from the first column", () => [0, 4, 12].map(i => step(i, "h", 4, 16)), [-1, -1, -1]],
-  ["h and l move along a row", () => [step(5, "h", 4, 16), step(5, "l", 4, 16)], [4, 6]],
-  ["l stops at the last column", () => step(3, "l", 4, 16), 3],
-  ["j and k move between rows", () => [step(5, "j", 4, 16), step(5, "k", 4, 16)], [9, 1]],
-  ["j and k stop at the edges", () => [step(13, "j", 4, 16), step(2, "k", 4, 16)], [13, 2]],
-  ["j into a short last row takes its last card", () => step(7, "j", 4, 10), 9],
-  ["j on a short last row stays", () => step(8, "j", 4, 10), 8],
-  ["l stops at the last card", () => step(9, "l", 4, 10), 9],
-  ["a page stays in its column", () => [page(1, 2, 4, 16), page(13, -2, 4, 16), page(1, 9, 4, 16)], [9, 5, 13]],
-  ["half a page follows the visible rows", () => [4, 3, 6, 8].map(n => half_page_rows(n * 150 - 8, 142, 8)), [2, 1, 3, 4]],
-  ["half a page is at least one row", () => [half_page_rows(142, 142, 8), half_page_rows(0, 142, 8)], [1, 1]],
-  ["columns follow the width", () => [columns_for(900, 150, 8, 4), columns_for(400, 150, 8, 4), columns_for(100, 150, 8, 4)], [4, 2, 1]],
+  ["every style has a shipped picture, shot by demo/style-pictures.sh", () => built.filter(n => !fs.existsSync(path.join(qs, "assets/style-previews", n + ".webp"))), []],
+
+  ["h leaves from the first style", () => step(0, "h", 16), -1],
+  ["h and l walk the strip", () => [step(5, "h", 16), step(5, "l", 16)], [4, 6]],
+  ["l stops at the last style", () => step(15, "l", 16), 15],
+  ["j and k do not move", () => [step(5, "j", 16), step(5, "k", 16)], [5, 5]],
+  ["a page stops at both ends", () => [page(5, 2, 16), page(5, -2, 16), page(1, -4, 16), page(14, 4, 16)], [7, 3, 0, 15]],
+  ["half a page follows the visible cells", () => [4, 6, 9].map(n => half_page_cells(n * 140, 140)), [2, 3, 4]],
+  ["half a page is at least one cell", () => [half_page_cells(140, 140), half_page_cells(0, 140)], [1, 1]],
 ];
 
 let failed = 0;
