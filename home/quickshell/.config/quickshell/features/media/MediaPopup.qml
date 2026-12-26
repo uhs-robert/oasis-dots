@@ -17,7 +17,10 @@ Popup {
     popup_name: "media"
     size_class: "large"
     preferred_width: 520
-    body_height: content.implicitHeight + 24
+    has_visor_view: true
+    // The visor view fills the popup's column by itself; the other layouts keep a margin round them.
+    readonly property real content_margin: root.visor ? 0 : 14
+    body_height: content.implicitHeight + (root.visor ? 0 : 24)
     key_help: "Tab player · space play · h/l seek · H/L track · s shuffle · r loop · n tab · q close"
     footer_hint: root.reticle_layout ? root.key_help : ""
     // The panel's own keys; player switching (Tab) and the tab jump (n) stay behind ?.
@@ -31,7 +34,7 @@ Popup {
     readonly property var players: MediaState.players
     cursor_state: root.player_index(root.player)
     readonly property bool has_art: !!root.player && root.player.trackArtUrl !== ""
-    readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    readonly property bool reticle_layout: !root.visor && Style.popup_layout === "reticle"
     readonly property bool ps2: Style.console_views === "ps2"
 
     // The PS1 CD Player transport under the progress bar.
@@ -104,13 +107,27 @@ Popup {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 14
-        implicitHeight: root.reticle_layout ? reticle_body.implicitHeight : main_column.implicitHeight
+        anchors.margins: root.content_margin
+        implicitHeight: visor_view.item ? visor_view.item.implicitHeight : root.reticle_layout ? reticle_body.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => root.handle_key(event)
         Keys.onTabPressed: event => root.handle_key(event)
         Keys.onBacktabPressed: event => root.handle_key(event)
+
+        Loader {
+            id: visor_view
+            active: root.visor
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            sourceComponent: VisorMedia {
+                player: root.player
+                players: root.players
+                fmt_time: root.fmt_time
+                onJump: root.jump_to_tab()
+            }
+        }
 
         Loader {
             id: reticle_body
@@ -131,7 +148,7 @@ Popup {
         // --- Backdrop: the album art, heavily blurred and dimmed, tinting the panel ---
         Item {
             id: backdrop
-            visible: !root.reticle_layout
+            visible: !root.reticle_layout && !root.visor
             anchors.fill: parent
             clip: true
             z: 0
@@ -161,7 +178,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.reticle_layout
+            visible: !root.reticle_layout && !root.visor
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
