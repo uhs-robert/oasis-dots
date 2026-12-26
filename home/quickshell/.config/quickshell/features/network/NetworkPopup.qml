@@ -18,7 +18,7 @@ Popup {
 
     popup_name: "network"
     preferred_width: root.reticle_layout ? 440 : 320
-    footer_override: root.reticle_layout ? root.key_help : root.key_help === root.list_help ? root.list_footer : ""
+    footer_override: root.reticle_layout ? root.key_help : root.key_help === root.list_help ? root.list_footer : root.key_help === root.details_help ? root.details_footer : ""
     key_help: root.password_mode || root.dns_edit_mode ? "" : root.forget_confirm ? "y forget · n keep" : root.on_details ? root.details_help : root.list_help
     footer_hint: root.key_help
     sub_views: ["Networks", "Details"]
@@ -27,7 +27,8 @@ Popup {
 
     // The list fits its rows and only scrolls past most of the screen height.
     readonly property real max_list_height: (root.screen ? root.screen.height : 1080) * 0.6
-    body_height: Math.max(340, content.implicitHeight + 24)
+    // The join view is only as tall as its content; Reticle keeps the floor.
+    body_height: root.password_mode && !root.reticle_layout ? content.implicitHeight + 24 : Math.max(340, content.implicitHeight + 24)
     jumps_enabled: !root.password_mode && !root.forget_confirm && !root.dns_edit_mode
     cursor_state: [root.selected, root.setting_selected]
     wheel_steps: !root.password_mode && !root.forget_confirm && !root.dns_edit_mode
@@ -48,6 +49,8 @@ Popup {
     readonly property string details_help: root.profile
         ? "Tab/Esc list · j/k move · gg/G first/last · t/Enter toggle · Enter edit DNS · r refresh · q close"
         : "Tab/Esc list · r refresh · q close"
+
+    readonly property string details_footer: (root.profile ? "j/k setting · Enter change · " : "") + "Tab list · r refresh · ? help · q close"
 
     readonly property var wifi_device: {
         for (const d of Networking.devices.values) if (d.type === DeviceType.Wifi) return d;
@@ -176,17 +179,27 @@ Popup {
         details_proc.running = true;
     }
 
+    readonly property real detail_strength: {
+        const ap = root.details.ap;
+        return ap ? Number(ap.SIGNAL) / 100 : root.details_target ? root.details_target.signalStrength : 0;
+    }
+    readonly property string detail_security: {
+        const ap = root.details.ap;
+        if (ap) return ap.SECURITY && ap.SECURITY !== "--" ? ap.SECURITY : "Open";
+        return root.details_target ? WifiSecurityType.toString(root.details_target.security) : "";
+    }
+    readonly property string detail_band: root.details.ap && root.details.ap.BAND || ""
+
     readonly property var detail_rows: {
         const t = root.details_target;
         if (!t) return [];
         const ap = root.details.ap || null;
         const dev = root.details.dev || null;
         const rows = [{ label: "SSID", value: root.details_ssid }];
-        const security = ap ? (ap.SECURITY && ap.SECURITY !== "--" ? ap.SECURITY : "Open") : WifiSecurityType.toString(t.security);
-        rows.push({ label: "Security", value: security });
-        rows.push({ label: "Signal", value: (ap ? ap.SIGNAL : Math.round(t.signalStrength * 100)) + "%" });
+        rows.push({ label: "Security", value: root.detail_security });
+        rows.push({ label: "Signal", value: Math.round(root.detail_strength * 100) + "%" });
         if (ap) {
-            if (ap.BAND) rows.push({ label: "Band", value: ap.BAND });
+            if (root.detail_band) rows.push({ label: "Band", value: root.detail_band });
             if (ap.CHAN) rows.push({ label: "Channel", value: ap.CHAN + (ap.FREQ ? " (" + ap.FREQ + ")" : "") });
             if (ap.BSSID) rows.push({ label: "BSSID", value: ap.BSSID });
         }
@@ -631,6 +644,9 @@ Popup {
                 loaded: !!root.details.loaded
                 profile: root.profile
                 rows: root.detail_rows
+                strength: root.detail_strength
+                security: root.detail_security
+                band: root.detail_band
                 setting_selected: root.setting_selected
                 dns_edit_mode: root.dns_edit_mode
                 dns_text: root.dns_text
@@ -675,7 +691,10 @@ Popup {
             anchors.topMargin: root.reticle_layout ? Style.px(8) : 0
             visible: root.password_mode
             st: root.st
+            show_card: !root.reticle_layout
             target_name: root.password_target ? root.password_target.name : ""
+            target_strength: root.password_target ? root.password_target.signalStrength : 0
+            target_security: root.password_target ? WifiSecurityType.toString(root.password_target.security) : ""
             text: root.password_text
             reveal: root.password_visible
             status_text: root.status_text

@@ -13,4 +13,8 @@ vm.runInContext(source.replace(/^\.pragma.*$/m, ""), net);
 for (const [percent, lit] of [[0, 1], [18, 1], [28, 1], [47, 2], [61, 3], [77, 3], [84, 4], [100, 4]]) {
   assert.strictEqual(net.signal_steps(percent / 100), lit, percent + "%");
 }
+// Break points only after colons, and nothing visible added, across each address of a multi-line value.
+const address = "2001:db8::7348/64\nfd00::1/64";
+assert.strictEqual(net.breakable_address(address).split("\u200b").join(""), address);
+assert.deepStrictEqual(Array.from(net.breakable_address("2001:db8::1").split("\u200b")), ["2001:", "db8:", ":", "1"]);
 console.log("network ok");
