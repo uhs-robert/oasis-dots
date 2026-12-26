@@ -33,6 +33,9 @@ Item {
     property bool clear_border: false
     property bool glow_fit_height: true
     property real visor_top_cut: 6
+    // Set for a popup drawing its visor view, which takes the brow visor's outline in place of the style's own:
+    // { unit, side, flip }, the arguments of PanelCuts.brow.
+    property var brow: null
     property bool sheen_on: root.st.frame_float > 0
     property color tint_color: root.st.pal.primary_light
     property bool device: false
@@ -74,6 +77,7 @@ Item {
         // The effects round to the inner radii (the corners of the layers inside the border), which differ from the fill's own where a popup squares its top, so the outer radius is inner plus border.
         const bw = root.st.frame_border_width;
         if (root.drawer) return { kind: "drawer", w: w, h: h, edge: root.drawer_edge, kinds: root.drawer_kinds, corner: root.drawer_corner, step: root.drawer_step, cut: root.drawer_cut };
+        if (root.brow) return Object.assign({ kind: "brow", w: w, h: h }, root.brow);
         if (root.st.frame_visor) return { kind: "visor", w: w, h: h, top_cut: root.visor_top_cut, square: root.square };
         if (root.st.slant_frame && !root.device) return { kind: "slant", w: w, h: h, square: root.square };
         if (root.st.frame_octagon > 0) return { kind: "octagon", w: w, h: h, cut: root.st.frame_octagon, square: root.square };
@@ -124,7 +128,15 @@ Item {
         visible: !root.drawer
         anchors.fill: parent
 
+        BrowGlass {
+            visible: root.brow !== null
+            anchors.fill: parent
+            st: root.st
+            shape: root.brow
+        }
+
         VisorGlass {
+            visible: root.st.frame_visor && !root.brow
             anchors.fill: parent
             top_cut: root.visor_top_cut
             square: root.square
@@ -250,9 +262,10 @@ Item {
         }
     }
 
-    // A drawer's own texture is DrawerShape's, tiled from the frame's origin; this one tiles from the panel's.
+    // A drawer's own texture is DrawerShape's, tiled from the frame's origin; this one tiles from the panel's. Both
+    // layers are rectangles, which would poke past the brow visor's cut corners.
     Item {
-        visible: !root.drawer
+        visible: !root.drawer && !root.brow
         anchors.fill: parent
 
         Scanlines {

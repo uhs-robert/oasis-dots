@@ -6,7 +6,7 @@
 .import "PanelCuts.js" as Cuts
 
 // The outline of a popup frame's fill as one closed polyline, clockwise, for every shape the frame draws: rounded
-// corners with their own radii, the octagon, the slant foot, the visor, the chamfer and the drawer body. An open effect
+// corners with their own radii, the octagon, the slant foot, the visor, the brow visor, the chamfer and the drawer body. An open effect
 // masks itself to it, so it never needs a corner property of its own per shape. Each shape calls the primitive its
 // frame draws with (PanelCuts.js, Corners.js), so a frame and its outline cannot drift apart.
 //
@@ -15,6 +15,7 @@
 //   octagon  cut, square          (PanelCuts.js `square` names the corners that touch the bar and stay whole)
 //   slant    square
 //   visor    top_cut, square
+//   brow     unit, side, flip       (PanelCuts.js `brow`)
 //   chamfer  cut, square
 //   drawer   edge, kinds, corner, step, cut: the drawer body's own corners, where `cut` is the free corners' fitted size
 //            (DrawerGeometry.drawer_layout radius_eff) and `kinds` the ends ({ start, end }, null when both are fillets)
@@ -89,6 +90,7 @@ function fill_outline(shape, inset) {
     case "octagon": loop = octagon(shape.w, shape.h, shape.cut, sq, i); break;
     case "slant": loop = slant(shape.w, shape.h, sq, i); break;
     case "visor": loop = visor(shape.w, shape.h, shape.top_cut, sq, i); break;
+    case "brow": loop = Cuts.brow(shape.w, shape.h, i, shape.unit, shape.side, shape.flip); break;
     case "chamfer": loop = chamfer(shape.w, shape.h, shape.cut, sq, i); break;
     case "drawer": loop = drawer(shape, i); break;
     default: loop = rounded(shape.w, shape.h, shape.radii || {}, i);
