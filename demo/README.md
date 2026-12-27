@@ -1,6 +1,6 @@
 # README media kit
 
-Two scripts make the images and videos in the main README: `stills.sh` for the screenshots, `showcase.sh` for the video. A third, `style-pictures.sh`, shoots the pictures Settings shows of each style (its bar, Weather menu and volume OSD) ([how](../.claude/skills/readme-captures/SKILL.md#style-gallery-pictures)). None publishes anything.
+Two scripts make the images and videos in the main README: `stills.sh` for the screenshots, `showcase.sh` for the video. A third, `style-pictures.sh`, shoots the pictures Settings shows of each style (its bar, Weather menu and volume OSD, with its default options and palette, re-shot at each release) ([how](../.claude/skills/readme-captures/SKILL.md#style-gallery-pictures)). None publishes anything.
 
 ## Stills
 
