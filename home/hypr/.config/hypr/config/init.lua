@@ -22,6 +22,7 @@ local Utils = require("lib.utils") ---@class Utils
 --- @field tap_to_click boolean Touchpad tap to click (default: true)
 --- @field disable_while_typing boolean Touchpad off while typing (default: true)
 --- @field which_key_delay_ms integer Milliseconds before the which-key overlay shows (default: 0)
+--- @field auto_insert boolean HyprVim switches to INSERT while a text field has the focus; cannot run with fcitx or ibus (default: false)
 --- @field pointer_keys "hjkl"|"wasd"|"both" Keys that move the pointer in the Cursor submap (default: "hjkl")
 
 --- @class Config.Appearance
@@ -112,6 +113,7 @@ Config.defaults = {
     tap_to_click = true,
     disable_while_typing = true,
     which_key_delay_ms = 0,
+    auto_insert = false,
     pointer_keys = "hjkl",
   },
   appearance = {
