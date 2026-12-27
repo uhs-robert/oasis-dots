@@ -3,10 +3,10 @@
 # Shoots each style's picture for the style gallery in Settings: the top right of a shadow bar, with the upper part of
 # the Weather menu and the volume OSD moved in beside it. The forecast is always a made-up daytime one.
 #
-#   demo/style-pictures.sh [--own] [--out DIR] [style...]
+#   demo/style-pictures.sh [--out DIR] [style...]
 #
-# Without --own it writes the pictures the repo ships: default palette and options, nothing of the owner's. With --own
-# it uses the saved palette and options and writes to the Quickshell data folder.
+# It writes the pictures the repo ships, which every user sees: each style with its default options and palette and
+# nothing of the owner's. They do not follow a user's options, and are shot again at each release.
 
 set -euo pipefail
 
@@ -16,7 +16,7 @@ qs=$repo/home/quickshell/.config/quickshell
 name=${STYLE_PICTURES_SHADOW:-stylepic}
 shadow_base=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/shadow/$name
 shadow_home=$shadow_base/home
-usage="usage: demo/style-pictures.sh [--own] [--out DIR] [style...]"
+usage="usage: demo/style-pictures.sh [--out DIR] [style...]"
 
 log() { printf '%s\n' "$*" >&2; }
 die() {
@@ -29,12 +29,10 @@ source "$repo/demo/shadow-lib.sh"
 # shellcheck source=../.claude/skills/shadow/is-blank.sh
 source "$repo/.claude/skills/shadow/is-blank.sh"
 
-own=0
 out=""
 styles=()
 while (($# > 0)); do
   case $1 in
-  --own) own=1 ;;
   --out)
     out=${2:?--out needs a directory}
     shift
@@ -56,13 +54,7 @@ for style in "${styles[@]}"; do
   [[ " ${known[*]} " == *" $style "* ]] || die "unknown style '$style' (one of: ${known[*]})"
 done
 
-if [[ -z $out ]]; then
-  if ((own)); then
-    out=${XDG_DATA_HOME:-$HOME/.local/share}/quickshell/style-previews
-  else
-    out=$qs/assets/style-previews
-  fi
-fi
+out=${out:-$qs/assets/style-previews}
 mkdir -p "$out"
 
 # `status` also reaps abandoned runs and says so, so only its own line counts.
@@ -81,8 +73,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-clean=1
-((! own)) || clean=""
 # A signal waits for `up` to finish, so there is never a half-started shadow that nobody owns. `up` gets its own
 # session so that a signal to the whole process group does not reach it, and writes to a file: the same signal can kill
 # the reader of a piped output, and `up` would then fail on its own last message.
@@ -90,7 +80,7 @@ interrupted=0
 trap 'interrupted=130' INT
 trap 'interrupted=143' TERM HUP
 # shellcheck disable=SC2016 # expanded by the child shell
-SHADOW_CLEAN=$clean SHADOW_SINK_LABEL=Speakers setsid sh -c '"$@" >"$0.log" 2>&1 && : >"$0"' "$owned" "$shadow_sh" up "$name" --from "$repo" &
+SHADOW_CLEAN=1 SHADOW_SINK_LABEL=Speakers setsid sh -c '"$@" >"$0.log" 2>&1 && : >"$0"' "$owned" "$shadow_sh" up "$name" --from "$repo" &
 up_pid=$!
 # A trapped signal ends `wait` early.
 while kill -0 "$up_pid" 2>/dev/null; do wait "$up_pid" || true; done
@@ -99,20 +89,16 @@ cat "$owned.log" >&2 || true
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 [[ -e $owned ]] || die "shadow '$name' did not come up"
-pin_top_bar
 
 bars=$shadow_home/.local/state/quickshell/bars.json
-# A shadow with nothing of the owner's has no saved layout yet.
-[[ -f $bars ]] || echo '{}' >"$bars"
-owner_clock=$(jq -r '.shared.place.clock // "center"' "$bars")
+# A clean shadow has no saved layout yet.
+echo '{}' >"$bars"
 
 # The crop's left edge falls inside the centre island, so a clock there is hidden. A lualine bar draws it at the right
 # end instead, in view.
 place_clock() {
-  local side=$owner_clock
-  if [[ $side == center ]] && ! grep -q 'bar_lualine: true' "$shadow_base/qs/styles/$1/tokens.js"; then
-    side=hidden
-  fi
+  local side=hidden
+  ! grep -q 'bar_lualine: true' "$shadow_base/qs/styles/$1/tokens.js" || side=center
   jq --arg side "$side" '.shared.place.clock = $side' "$bars" >"$bars.new" && mv "$bars.new" "$bars"
 }
 
@@ -128,10 +114,6 @@ load_forecast() {
 function apply(name, target) {
     const afternoon = new Date().setUTCHours(14, 0, 0, 0);
     apply_fixture(name, target, true, afternoon);
-    // The fixture's rows are UTC instants; the bar expects the location's wall clock read as this machine's time.
-    const wall_clock = row => Object.assign({}, row, { dt: new Date(row.dt.slice(0, -1)).toISOString() });
-    target.hours = target.hours.map(wall_clock);
-    target.aq_hours = target.aq_hours.map(wall_clock);
     target.location_name = "Kokiri Forest";
     // Holds the location's clock at 2 pm whenever the run is.
     target.utc_offset = Math.ceil((afternoon - Date.now()) / 1000);

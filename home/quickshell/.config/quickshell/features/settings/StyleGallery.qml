@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.ui
 import qs.ui.menu
@@ -27,21 +28,10 @@ Item {
     readonly property real thumb_height: Math.round(root.thumb_width / root.picture_aspect)
     readonly property real cell_width: root.thumb_width + root.pad * 2 + 4
     readonly property int half_page_cells: Moves.half_page_cells(root.width, root.cell_width)
-    readonly property var shown: root.picture_of(root.cursor)
 
-    function picture_of(index) {
-        // `count` makes a binding on this run again once the objects exist.
-        return index >= 0 && index < pictures.count ? pictures.objectAt(index) : null;
-    }
-
-    Instantiator {
-        id: pictures
-        model: root.names
-
-        delegate: StylePicture {
-            required property string modelData
-            style_name: modelData
-        }
+    // The repo ships one picture per style (demo/style-pictures.sh).
+    function picture_url(name) {
+        return name ? WallpaperSettings.url_of(Quickshell.shellPath("assets/style-previews/" + name + ".webp")) : "";
     }
 
     Item {
@@ -51,7 +41,7 @@ Item {
         anchors.right: parent.right
         height: Math.max(0, root.height - strip.height - root.gap)
 
-        readonly property bool has_picture: !!root.shown && !root.shown.missing
+        readonly property bool has_picture: big.status !== Image.Error
         // Its own size at most (never upscaled), and no more than the room, inside the 1px border.
         readonly property real fit: Math.max(0, Math.min(1, (hero.width - 2) / big.implicitWidth, (hero.height - 2) / big.implicitHeight))
         readonly property real stand_in_width: Math.max(0, Math.min(hero.width, hero.height * root.picture_aspect))
@@ -71,15 +61,13 @@ Item {
                 id: big
                 anchors.fill: parent
                 anchors.margins: 1
-                source: root.shown ? root.shown.url : ""
+                source: root.picture_url(root.names[root.cursor])
                 // Scaled while decoding, which keeps small text sharper than scaling on screen. Sized by the whole
                 // gallery, not the room left over the strip, whose height follows this picture's shape.
                 sourceSize: Qt.size(Math.round(root.width * Screen.devicePixelRatio) - 2, Math.round(root.height * Screen.devicePixelRatio) - 2)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 retainWhileLoading: true
-                // A cached copy would outlive a re-shot file.
-                cache: false
                 onStatusChanged: if (big.status === Image.Ready && big.implicitHeight > 0) root.picture_aspect = big.implicitWidth / big.implicitHeight
             }
 
@@ -126,7 +114,6 @@ Item {
             id: cell
             required property int index
             required property string modelData
-            readonly property var picture: root.picture_of(cell.index)
             readonly property bool is_active: cell.modelData === root.active_name
             readonly property bool here: cell.index === root.cursor
             readonly property bool selected: root.focused && cell.here
@@ -165,16 +152,15 @@ Item {
                         id: thumb
                         anchors.fill: parent
                         anchors.margins: parent.border.width
-                        source: cell.picture ? cell.picture.url : ""
+                        source: root.picture_url(cell.modelData)
                         sourceSize.width: Math.round(root.thumb_width * Screen.devicePixelRatio)
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         retainWhileLoading: true
-                        cache: false
                     }
 
                     Text {
-                        visible: !!cell.picture && cell.picture.missing
+                        visible: thumb.status === Image.Error
                         anchors.centerIn: parent
                         width: parent.width - 8
                         horizontalAlignment: Text.AlignHCenter

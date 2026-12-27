@@ -18,12 +18,12 @@ README images live on the `assets` branch under `docs/`, and the README links th
 
 ## Style gallery pictures
 
-Settings shows one picture per style: the right end of the bar, the upper part of the Weather menu, and the volume OSD moved in beside it from where it really shows. The forecast is the made-up one of the weather fixture, also with `--own`. The shipped ones are tracked in `home/quickshell/.config/quickshell/assets/style-previews/<style>.webp`.
+Settings shows one picture per style: the right end of the bar, the upper part of the Weather menu, and the volume OSD moved in beside it from where it really shows. Each shows the style with its default options and palette, and every user sees the same ones: they do not follow a user's options. The forecast is the made-up one of the weather fixture. The pictures are tracked in `home/quickshell/.config/quickshell/assets/style-previews/<style>.webp`.
 
 ```sh
 demo/style-pictures.sh                  # every style, into the repo
 demo/style-pictures.sh metroid ps1      # only these
-demo/style-pictures.sh --own            # your palette and options, into ~/.local/share/quickshell/style-previews/
+demo/style-pictures.sh --out DIR        # into DIR, leaving the shipped ones alone
 ```
 
 **At each release**, run `demo/style-pictures.sh`, look at every picture that changed and commit them. The run shoots the checkout the script is in, from tracked files only, so it needs no tidying of your own config first; a picture is replaced only after a good shot.

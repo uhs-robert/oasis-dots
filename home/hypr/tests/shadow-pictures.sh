@@ -102,8 +102,8 @@ esac
 STUB
 chmod +x "$skill/shadow.sh"
 
-# The copied script reaches the shadow's HOME under the cache, and the data folder without --out.
-export CALLS=$work/calls XDG_CACHE_HOME=$work/cache XDG_DATA_HOME=$work/data
+# The copied script reaches the shadow's HOME under the cache.
+export CALLS=$work/calls XDG_CACHE_HOME=$work/cache
 export FIXTURE=$checkout_root/home/quickshell/.config/quickshell/features/weather/WeatherFixture.js
 pictures() {
   : >"$CALLS"
@@ -186,7 +186,7 @@ const shown = {};
 const ok = fixture.apply("base", shown, false, Date.now())
     && shown.location_name === "Kokiri Forest" && shown.current.is_day === 1 && shown.has_data
     && new Date(Date.now() + shown.utc_offset * 1000).getUTCHours() === 14
-    && new Date(shown.hours[0].dt).getHours() === 14;
+    && new Date(shown.hours[0].dt).getUTCHours() === 14;
 process.exit(ok ? 0 : 1);
 JS
   fi
