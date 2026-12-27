@@ -119,12 +119,15 @@ UP_STATUS=1 pictures
 REAPS=1 STYLE_FAILS=1 pictures
 [[ $(calls) == "status up ipc ipc down " ]] || fail "a reap message stopped the run, or its own shadow stayed up: $(calls)"
 
+# A caller that runs the tests in the background leaves INT ignored, which the script could then not trap.
+with_int=(env --default-signal=INT)
+
 # signalled SIGNAL TARGET_PREFIX EXIT_STATUS: the signal lands while `up` runs, on the script or on its process group.
 signalled() {
   local signal=$1 group=$2 want=$3 pid status=0
   : >"$CALLS"
   rm -f "$CALLS.up"
-  UP_SECONDS=1 "$fake/demo/style-pictures.sh" --out "$work/out" >"$work/log" 2>&1 &
+  UP_SECONDS=1 "${with_int[@]}" "$fake/demo/style-pictures.sh" --out "$work/out" >"$work/log" 2>&1 &
   pid=$!
   for _ in $(seq 100); do
     [[ -e $CALLS.up ]] && break
@@ -142,7 +145,7 @@ signalled HUP - 143
 # The signal also kills whatever reads the script's output, so nothing written after it can arrive.
 : >"$CALLS"
 rm -f "$CALLS.up"
-UP_SECONDS=1 "$fake/demo/style-pictures.sh" --out "$work/out" 2>&1 | cat >"$work/log" &
+UP_SECONDS=1 "${with_int[@]}" "$fake/demo/style-pictures.sh" --out "$work/out" 2>&1 | cat >"$work/log" &
 for _ in $(seq 100); do
   [[ -e $CALLS.up ]] && break
   sleep 0.05
