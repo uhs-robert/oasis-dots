@@ -47,7 +47,7 @@ local function init()
       -- keys = { leader = "SUPER", activate = "V", exit = "ESCAPE" },
       -- The clone tracks main and is pulled by `just update-repos` (run by topgrade).
       updates = { channel = "off" },
-      auto_insert = Config.input.auto_insert,
+      auto_insert = Config.input.auto_insert == true,
       apps = { thunar = thunar, Thunar = thunar },
       keymaps = keymaps,
       which_key = {
