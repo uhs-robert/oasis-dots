@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 import "Visor.js" as Visor
 
-// Text in a visor view. `size` is px at the default text size, `tone` a Visor.js colour role, and `digits` the number
+// Text in the Metroid dials widgets. `size` is px at the default text size, `tone` a Visor.js colour role, and `digits` the number
 // font. A `baseline_at` of 0 or more places the baseline at that y, which is how the drawings give positions.
 Text {
     id: root

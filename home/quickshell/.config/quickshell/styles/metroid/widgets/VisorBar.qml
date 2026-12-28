@@ -3,8 +3,7 @@ import qs.theme
 import qs.ui.gauges
 import "Visor.js" as Visor
 
-// A segmented level, `value` 0 to 1. `mark` (0 to 1) stands a red limit mark across it, and `arrows` puts an arrowhead
-// past each end, for the cursor row of a level h/l change.
+// A segmented level, `value` 0 to 1. `mark` (0 to 1) stands a red limit mark across it.
 Item {
     id: root
 
@@ -16,11 +15,6 @@ Item {
     property int cells: 14
     property bool hot: false
     property real mark: -1
-    property bool arrows: false
-    // On the cursor's plate the cells are drawn in ink.
-    property bool on_cursor: false
-
-    readonly property color lit_color: root.on_cursor ? root.colors.ink : root.hot ? root.colors.red : root.colors.mid
 
     implicitHeight: 10 * root.u
 
@@ -29,8 +23,8 @@ Item {
         count: root.cells
         gap: 2 * root.u
         last_lit: Math.round(root.value * root.cells) - 1
-        on_color: root.lit_color
-        off_color: root.on_cursor ? root.colors.cursor_soft : root.colors.unlit
+        on_color: root.hot ? root.colors.red : root.colors.mid
+        off_color: root.colors.unlit
     }
 
     Rectangle {
@@ -40,18 +34,5 @@ Item {
         width: 2.5 * root.u
         height: root.height + 10 * root.u
         color: root.colors.red
-    }
-
-    Repeater {
-        model: root.arrows ? [-1, 1] : []
-
-        VisorText {
-            required property int modelData
-            x: modelData < 0 ? -width - 3 * root.u : root.width + 3 * root.u
-            anchors.verticalCenter: parent.verticalCenter
-            size: 10
-            text: modelData < 0 ? "\u25C0" : "\u25B6"
-            color: root.lit_color
-        }
     }
 }
