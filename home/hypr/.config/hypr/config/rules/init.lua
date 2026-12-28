@@ -163,6 +163,12 @@ local set_window_rules = function()
     fullscreen = true,
   })
 
+  -- RetroArch
+  hl.window_rule({
+    match = { class = [[^com\.libretro\.RetroArch$]] },
+    render_unfocused = true,
+  })
+
   -- Last, so it beats the browser opacity overrides above.
   local rules = {}
   rules["capture-opaque"] = hl.window_rule({
