@@ -6,7 +6,7 @@ Trigger the picker with `SUPER + SHIFT + O`.
 
 ## Your own sessions
 
-Your own sessions go in your `custom/` config and are registered on top of the defaults. `Sessions.term` runs a command in the configured terminal under its own window class, `Sessions.tmuxifier` loads a tmuxifier session, and a plain table launches any app:
+Your own sessions go in your `custom/` config and are registered on top of the defaults. `Sessions.term` runs a command in the configured terminal under its own window class, `Sessions.tmuxifier` opens a tmuxifier session through the `tmux` package's `restore.sh`, which first offers the [sessions of before a crash or reboot](../../../../../tmux/README.md#getting-your-sessions-back), and a plain table launches any app:
 
 ```lua
 -- custom/sessions.lua, required from custom/init.lua

@@ -56,7 +56,7 @@ Apps.map = {
   slack       = { program = "slack",       class = "slack" },
   steam       = { program = "steam",       class = "steam",                         cmd = STEAM_CMD },
   terminal    = { program = TERM,          exclude_title = "Tmux" },
-  tmux_config = { program = TERM,          title = "Tmux Config",                   cmd = TERM_CMD .. " -e tmuxifier load-session config" },
+  tmux_config = { program = TERM,          title = "Tmux Config",                   cmd = TERM_CMD .. " -e ~/.tmux/scripts/restore.sh open config" },
   yazi        = { program = TERM,          class = "yazi",                          cmd = TERM_CMD .. " --class yazi -e yazi" },
 }
 
