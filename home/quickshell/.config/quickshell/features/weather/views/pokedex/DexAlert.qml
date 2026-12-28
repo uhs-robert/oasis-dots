@@ -31,8 +31,8 @@ TextBox {
             + (WeatherState.alerts.length > 1 ? " (+" + (WeatherState.alerts.length - 1) + " more)" : "")
     }
 
-    // The end time goes before any of the name does: a cut name can hide whether it is a warning or a watch. Both are
-    // shortened here rather than by eliding the Text, which would drop the count of other alerts from the end.
+    // The end time goes before any of the name does: the full name matters more, as a cut one can be hard to recognize.
+    // Both are shortened here rather than by eliding the Text, which would drop the count of other alerts from the end.
     function fit_text() {
         if (!root.alert || probe.width <= 0) return;
         probe.text = root.full_text;
