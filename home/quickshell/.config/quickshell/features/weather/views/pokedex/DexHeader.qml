@@ -28,11 +28,13 @@ ColumnLayout {
     // Compact also closes up the entry's lines, for the clearance under the popup's frame on a 1000px-high screen.
     readonly property int entry_spacing: 4
     readonly property int compact_trim: 1
-    // The gaps in the entry: No., name and rule always, then the readouts and the stale line when they show.
-    readonly property int entry_gaps: 2 + (WeatherState.has_vitals ? 1 : 0) + (WeatherState.stale ? 1 : 0)
+    // The gaps in the entry: No., name and rule always, then the readouts when they show. The stale line is not among
+    // them: compact drops it and its gap whole.
+    readonly property int entry_gaps: 2 + (WeatherState.has_vitals ? 1 : 0)
     // What compact takes off the header's height; it reads the same whether compact or not. Counting a gap too few
     // here would let the popup's fit flip for ever at one exact height.
     readonly property real optional_height: extras.implicitHeight + root.spacing + root.entry_gaps * root.compact_trim
+        + (WeatherState.stale ? stale_line.implicitHeight + root.entry_spacing : 0)
 
     readonly property var flavour: ({
         clear: "The sky is clear over ",
@@ -106,8 +108,10 @@ ColumnLayout {
             spacing: root.entry_spacing - (root.compact ? root.compact_trim : 0)
 
             Text {
-                text: "No." + (root.has ? String(root.cur.code).padStart(3, "0") : "---")
-                color: Style.pixel_shades[2]
+                // Compact has no room for a stale line of its own.
+                readonly property bool shows_stale: root.compact && WeatherState.stale
+                text: shows_stale ? "STALE DATA" : "No." + (root.has ? String(root.cur.code).padStart(3, "0") : "---")
+                color: shows_stale ? Theme.warning : Style.pixel_shades[2]
                 font.family: Style.title_font_family
                 font.pixelSize: 8
             }
@@ -191,7 +195,8 @@ ColumnLayout {
             }
 
             Text {
-                visible: WeatherState.stale
+                id: stale_line
+                visible: WeatherState.stale && !root.compact
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: "STALE DATA"
