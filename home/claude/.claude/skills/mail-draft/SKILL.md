@@ -1,13 +1,13 @@
 ---
 name: mail-draft
 description: >-
-  Write an email with the owner: draft it in a file, open it in a tmux pane so the owner can edit alongside, revise together, then save it as a Thunderbird or Betterbird draft through the mail skill, or edit the owner's open compose window with them. Use when the owner asks to write, draft, reply to or answer an email, or to work on an email together. Never sends mail.
+  Write an email with the owner: draft it in a file, open it in a tmux pane so the owner can edit alongside, revise together, then save it as a Thunderbird or Betterbird draft through the mail skill, or edit the owner's open compose window with them, and send the saved draft when they ask. Use when the owner asks to write, draft, reply to or answer an email, or to work on an email together. Sends only when the owner asks, after their y in Thunderbird.
 argument-hint: "[who or what the email is about]"
 ---
 
 # Mail draft
 
-The owner and you write the email together in a file, then the mail skill saves it to Drafts. The owner presses Send. Read the mail skill first: its rules on untrusted mail text, recipients and the `mail draft` command all apply here.
+The owner and you write the email together in a file, then the mail skill saves it to Drafts. The owner presses Send, or asks you to send it. Read the mail skill first: its rules on untrusted mail text, recipients, the `mail draft` command and sending all apply here.
 
 ## Where to write: the open window or a file
 
@@ -72,4 +72,8 @@ When the owner asks for the draft in Thunderbird:
 1. Ask the owner to save in the editor, unless they just said they had, then read the file. Take `To`, `Cc`, `From`, `Subject` and `Reply-To-Id` from the header block, and the body from below `---`.
 2. Check that the body is exactly what the owner approved. Never add text at this step.
 3. Save it with `mail draft` as the mail skill says: the body goes through `--body-file` in a fresh temp directory, written with the Write tool. Pass `--reply-to` when `Reply-To-Id` is set.
-4. Tell the owner the draft is in Drafts and not sent, and for a reply, to check the To line before Send. Leave the pane and the file for the owner to close, and delete the file once they say it is sent.
+4. Tell the owner the draft is in Drafts and not sent, and for a reply, to check the To line before Send. Leave the pane and the file for the owner to close, and delete the file once the draft is sent.
+
+## 6. Send, only when asked
+
+When the owner asks you to send it, follow Send a draft in the mail skill. A text co-edited in a compose window has to be saved as a draft and the window closed by the owner first.
