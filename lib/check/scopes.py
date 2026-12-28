@@ -234,6 +234,8 @@ PATH_SCOPES = [
     ("home/agents/*", "install"),
     ("home/plans/*", "install"),
     ("home/lazygit/*", "install"),
+    ("home/tmux/.tmux/scripts/restore.sh", "install"),
+    ("home/tmux/tests/*", "install"),
     ("home/xdg-desktop-portal/*", "install"),
     # hooks: the agent hooks, the owner-test-bar and orchestrator (reviewers) tests. skills: the ship-batch and merge-prs
     # suites, which take minutes where the hook tests take seconds.
@@ -414,6 +416,7 @@ STEPS += discovered("lib/install/tests/*.sh", "install", "bash %s", "install-", 
 STEPS += discovered("home/agents/tests/*.sh", "install", "bash %s", maybe_needs=("python3",))
 STEPS += discovered("home/xdg-desktop-portal/tests/*.sh", "install", "bash %s")
 STEPS += discovered("home/lazygit/tests/*.sh", "install", "bash %s", always_needs=("nvim",))
+STEPS += discovered("home/tmux/tests/*.sh", "install", "bash %s", "tmux-", always_needs=("tmux", "jq", "zsh", "flock", "script", "git"))
 STEPS += discovered(".claude/hooks/tests/*.sh", "hooks", "bash %s", "hook-", always_needs=("jq",), maybe_needs=("tmux", "flock"))
 STEPS += discovered("home/claude/.claude/hooks/tests/*.sh", "hooks", "bash %s", "hook-", always_needs=("jq",), maybe_needs=("tmux", "flock"))
 
@@ -468,6 +471,8 @@ SHELL_GROUPS = {
         "home/tmux/.tmux/scripts/background.sh",
         "home/tmux/.tmux/scripts/tldr.sh",
         "home/tmux/.tmux/scripts/tpm.sh",
+        "home/tmux/.tmux/scripts/restore.sh",
+        "home/tmux/tests/*.sh",
         "home/xdg-desktop-portal/.config/*/yazi-wrapper.sh",
         "home/xdg-desktop-portal/tests/*.sh",
         "lib/check/*.sh",

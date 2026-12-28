@@ -142,6 +142,10 @@ CASES = [
     ("home/plans/.local/lib/plans/plans/store.py", "ruff install"),
     ("home/plans/tests/test_store.py", "ruff install"),
     ("home/plans/README.md", ""),
+    # And the tmux session restore; the rest of the tmux package has no test.
+    ("home/tmux/.tmux/scripts/restore.sh", " install"),
+    ("home/tmux/tests/restore.sh", " install"),
+    ("home/tmux/.tmux.conf", ""),
     # hooks: the agent hooks and the tests of the reviewers and owner-test-bar; skills: ship-batch and merge-prs.
     (".claude/hooks/guard-scratch-in-checkout.sh", " hooks"),
     ("home/claude/.claude/skills/orchestrator/reviewers.json", " hooks"),
