@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests setup_tmux_save_timer against a scratch HOME and a stub systemctl: nothing without the stowed timer, and the timer
-# enabled with it. Nothing here touches the real user manager.
+# enabled and started with it, also when it is enabled but was stopped. Nothing here touches the real user manager.
 set -u
 repo_dir=$(CDPATH='' cd -- "$(dirname -- "$0")/../../.." && pwd)
 scratch=$(mktemp -d) || exit 1
@@ -15,7 +15,6 @@ mkdir -p "$HOME/.config/systemd/user" "$scratch/bin"
 cat >"$scratch/bin/systemctl" <<'STUB'
 #!/usr/bin/env bash
 echo "systemctl $*" >>"$calls"
-[[ ${2:-} == is-enabled ]] && exit 1
 exit 0
 STUB
 chmod +x "$scratch/bin/systemctl"
