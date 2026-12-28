@@ -55,7 +55,7 @@ Item {
         verticalAlignment: Text.AlignVCenter
         textFormat: Text.PlainText
         font: lit_text.font
-        text: "░".repeat(root.cells - root.filled)
+        text: "░".repeat(Math.max(0, root.cells - root.filled))
         color: Style.meter_off
     }
 
