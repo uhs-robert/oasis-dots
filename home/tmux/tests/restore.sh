@@ -80,6 +80,13 @@ echo "$*" >>"$HOME/tmuxifier.log"
 tmux new-session -d -s "$2" -n from-layout
 exec tmux attach-session -t "=$2"
 STUB
+# Prints the pid of this case's own run of the script with the given arguments. HOME tells it from another test run's.
+cat >"$scratch/bin/script-pid" <<STUB
+#!/usr/bin/env bash
+for pid in \$(pgrep -f "^(/usr/bin/env )?bash $script \$*\\$"); do
+  grep -qzxF "HOME=\$HOME" "/proc/\$pid/environ" 2>/dev/null && echo "\$pid" && break
+done
+STUB
 chmod +x "$scratch"/bin/*
 
 start_case() {
@@ -142,7 +149,7 @@ before_tmux() { # <argument> <script>
   printf '%s\n' "$2" >"$HOME/on-tmux"
 }
 kill_server_now="kill -9 \"\$('$real_tmux' -N display-message -p '#{pid}')\"; sleep 0.3"
-kill_script_now() { echo "kill -9 \"\$(pgrep -f '^(/usr/bin/env )?bash $script $1\$' | head -n 1)\"; sleep 0.3"; }
+kill_script_now() { echo "kill -9 \"\$(script-pid $1)\"; sleep 0.3"; }
 
 layout() { tmux list-panes -a -F '#{session_name}|#{window_index}|#{window_name}|#{window_active}|#{pane_index}|#{pane_active}|#{pane_width}x#{pane_height}+#{pane_left}+#{pane_top}|#{pane_current_path}' | sort; }
 panes_of() { tmux list-panes -s -t "=$1:" -F '#{window_index}|#{window_name}|#{window_active}|#{pane_index}|#{pane_active}|#{pane_id}|#{pane_pid}|#{window_layout}' | sort; }
@@ -171,7 +178,6 @@ shows() { grep -q -- "$2" "$root/$1.out"; }
 prompts() { cat "$@" | grep -c 'Restoring in 5'; }
 clients() { tmux list-clients -F '#{client_session}' 2>/dev/null | sort | paste -sd, -; }
 clients_are() { [[ $(clients) == "$1" ]]; }
-opener_pid() { pgrep -f "^(/usr/bin/env )?bash $script open $1\$" | head -n 1; }
 
 id_a=aaaaaaaa-0000-4000-8000-000000000001
 id_b=bbbbbbbb-0000-4000-8000-000000000002
@@ -375,6 +381,29 @@ case_second_server_dies_unsettled() {
   same "settled saves" "$(settled)" 2
 }
 
+case_write_cut_off_mid_save() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  local good layout_bytes long_name registration
+  good=$(cat "$state"/servers/*.save)
+  layout_bytes=$(grep -vE '^(saved_at|claude)' "$state"/servers/*.save | wc -c)
+  # The conversation's line crosses a file size limit that the layout fits in.
+  registration=$(echo "$HOME"/.claude/sessions/*.json)
+  long_name=$(printf 'x%.0s' {1..1500})
+  jq --arg name "$long_name" '.name = $name' "$registration" >"$root/registration"
+  cp "$root/registration" "$registration"
+  (
+    trap '' XFSZ
+    ulimit -f $(((layout_bytes + 1023) / 1024))
+    "$script" save 2>/dev/null
+  ) && fail "a save that was cut off succeeded"
+  same "good save" "$(cat "$state"/servers/*.save)" "$good"
+  find "$state" -name '*new.save' | grep -q . && fail "the partial file was left"
+  save
+  grep -q "$long_name" "$state"/servers/*.save || fail "setup: the longer save does not hold the name"
+}
+
 case_script_killed_mid_save() {
   make_session alpha
   save
@@ -434,7 +463,7 @@ case_killed_before_rename() {
 
 case_terminal_killed_before_rename() {
   start_held_restore open_terminal one alpha
-  kill -9 "$(opener_pid alpha)"
+  kill -9 "$(script-pid open alpha)"
   # The hang-up ends resurrect's half too, or it ends here.
   rm "${root:?}/hold"
   next_opener_finishes
@@ -472,6 +501,22 @@ case_killed_after_the_last_rename() {
   restore
   same "sessions after a second crash" "$(sessions)" alpha
   until_true 10 conversation_open $id_a || fail "the conversation was lost"
+}
+
+case_killed_before_typing_a_resume() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  # Also ends the call that would have typed.
+  before_tmux send-keys "tmux list-panes -a -F '#{@claude_to_resume}' >'$root/marks'; $(kill_script_now restore); kill -9 \$PPID"
+  "$script" restore 2>/dev/null
+  [[ -e $root/marks ]] || fail "setup: nothing was typed"
+  grep -q . "$root/marks" && fail "the pane was still marked when the command was typed"
+  open_terminal one alpha
+  until_true 20 clients_are alpha || fail "did not attach: $(clients)"
+  same "settled" "$(settled)" 1
+  grep -q "^claude.*$id_a" "$state"/servers/*.save || fail "the unopened conversation is not in the save that ends the restore"
 }
 
 case_server_dies_mid_restore() {
@@ -594,15 +639,15 @@ case_conversations_that_stay_closed() {
   crash
   restore
   until_true 10 conversation_open $id_a || fail "the doubled conversation was not reopened once"
-  sleep 1
-  same "claude runs" "$(cat "$HOME/claude.log")" "$root/proj|--resume $id_a"
   pane_says '=beta:1.1' 'open in another pane'
   pane_says '=beta:2.1' 'its folder is gone: unknown'
   pane_says '=beta:2.2' 'transcript is gone'
   pane_says '=alpha:2.2' 'id is not valid'
+  same "claude runs" "$(cat "$HOME/claude.log")" "$root/proj|--resume $id_a"
   [[ -e $root/pwned ]] && fail "an id was run as a command"
 }
-pane_says() { [[ $(tmux capture-pane -pJ -t "$1") == *"$2"* ]] || fail "pane $1 does not say '$2'"; }
+pane_shows() { [[ $(tmux capture-pane -pJ -t "$1") == *"$2"* ]]; }
+pane_says() { until_true 10 pane_shows "$1" "$2" || fail "pane $1 does not say '$2'"; }
 
 case_conversation_already_open() {
   make_session alpha
@@ -612,7 +657,6 @@ case_conversation_already_open() {
   tmux new-session -d -s keep -c "$root/proj"
   start_claude '=keep:1.1' $id_a
   restore
-  sleep 1
   pane_says '=alpha:1.1' 'already open'
   same "claude runs" "$(wc -l <"$HOME/claude.log")" 1
 }
