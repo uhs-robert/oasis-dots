@@ -163,7 +163,7 @@ running_claudes() {
 }
 
 # Prints a "claude" line for each saved pane that has a conversation: session, window index, pane index, json.
-# With "restoring", a restored pane keeps the conversation it is about to get.
+# With "restoring", a restored pane keeps the conversation it is about to get. Fails when a line could not be written.
 claude_map() {
   local layout=$1 phase=$2 pid parent id json pane_id pane_pid address ancestor depth
   local -A parent_of=() address_of=() pane_id_of=() nearest=() found=() busy=() saved=() running=()
@@ -203,7 +203,7 @@ claude_map() {
       json=
     fi
     json=${found[$pane_pid]-$json}
-    [[ -n $json ]] && printf 'claude\t%s\t%s\n' "${address_of[$pane_pid]}" "$json"
+    [[ -z $json ]] || printf 'claude\t%s\t%s\n' "${address_of[$pane_pid]}" "$json" || return 1
   done
 }
 
@@ -218,14 +218,14 @@ save_server() {
     run_resurrect save.sh "$work/save"
     [[ $(server_id) == "$id" ]] || return 2
     [[ -s $work/save/last ]] || continue
-    clean_layout "$work/save/last" >"$layout"
+    clean_layout "$work/save/last" >"$layout" || return 1
     if grep -q '^state' "$layout" && ! has_panes "$layout"; then return 2; fi
     layout_is_complete "$layout" || continue
-    {
-      printf 'saved_at\t%s\n' "$(date +%s)"
-      cat "$layout"
-      claude_map "$layout" "$phase"
-    } >"$new"
+    # A full disk cuts a write short, and the part that fits can still pass for a save.
+    if ! { printf 'saved_at\t%s\n' "$(date +%s)" && cat "$layout" && claude_map "$layout" "$phase"; } >"$new"; then
+      rm -f "$new"
+      return 1
+    fi
     # Without its server the map is empty.
     [[ $(server_id) == "$id" ]] || return 2
     # Flushed first: a power cut after the rename would otherwise leave an empty file in place of the good one.
@@ -337,7 +337,7 @@ finish_interrupted_restore() {
 # "uphill-site" would rename that one's windows.
 write_partial_layout() {
   local save=$1 layout=$2 names=$3
-  missing_sessions "$save" | awk -v prefix="$unfinished" '{ printf "%s%04d\t%s\n", prefix, NR, $0 }' >"$names"
+  missing_sessions "$save" | awk -v prefix="$unfinished" '{ printf "%s%04d\t%s\n", prefix, NR, $0 }' >"$names" || return 1
   awk '
     BEGIN { FS = OFS = "\t" }
     NR == FNR { temporary[$2] = $1; next }
@@ -368,8 +368,7 @@ mark_claude_panes() {
 restore_save() {
   local save=$1 temporary real incomplete status=0
   local layout=$work/restore/last names=$work/names
-  mkdir -p "$work/restore"
-  write_partial_layout "$save" "$layout" "$names"
+  mkdir -p "$work/restore" && write_partial_layout "$save" "$layout" "$names" || return 1
 
   # The same path with and without a server: the placeholder keeps the server up until the first session has its name.
   command tmux new-session -d -s "$placeholder" 'exec sleep infinity' 9>&- || return 1
@@ -427,15 +426,16 @@ resume_in_pane() {
   elif [[ ! -d $cwd ]]; then
     reason="its folder is gone: ${cwd:-unknown}"
   fi
+  # Cleared before typing: a run killed in between would leave the next one to type the command a second time.
   if [[ -n $reason ]]; then
+    live_tmux set-option -pu -t "$pane_id" @claude_to_resume
     reason="Claude conversation $name ($id) was not reopened: $reason"
     type_in_pane "$pane_id" "echo ${reason@Q}"
   else
-    live_tmux set-option -p -t "$pane_id" @claude_expected "$json"
+    live_tmux set-option -p -t "$pane_id" @claude_expected "$json" \; set-option -pu -t "$pane_id" @claude_to_resume
     # The shell clears the mark itself, since a save may never see a Claude that is closed within minutes.
     type_in_pane "$pane_id" "cd -- ${cwd@Q} && claude --resume $id; tmux set -pu -t '$pane_id' @claude_expected"
   fi
-  live_tmux set-option -pu -t "$pane_id" @claude_to_resume
 }
 
 # Reopens the conversation of every marked pane once its shell takes input. A pane still running something at the
