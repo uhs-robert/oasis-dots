@@ -3,3 +3,4 @@
 ^.*~$
 ^layouts/local/
 ^lib/local/
+^/tests
