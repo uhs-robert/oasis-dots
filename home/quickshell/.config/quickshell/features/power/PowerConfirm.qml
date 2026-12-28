@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.features.audio
+import qs.features.popups
 
 // The yes/no prompt for a Power action, shared by the Start menu and the keybind popup, or for any question
 // (the confirm card) when `question` is set.
@@ -17,6 +18,30 @@ RowLayout {
     signal cancelled()
 
     spacing: 12
+
+    // False for the double-click interval after a question appears. It takes the list's place under the pointer and the
+    // keys, so without this the second half of a double-click or double Enter answers it.
+    property bool armed: false
+    function rearm() {
+        root.armed = false;
+        if (root.visible) arm_timer.restart();
+        else arm_timer.stop();
+    }
+    onVisibleChanged: root.rearm()
+    onActionChanged: root.rearm()
+    onQuestionChanged: root.rearm()
+    Component.onCompleted: root.rearm()
+    // A popup keeps this item visible while its window is hidden, so showing it again is only seen here.
+    Connections {
+        target: Popups
+        function onOpen_nameChanged() { root.rearm(); }
+    }
+
+    Timer {
+        id: arm_timer
+        interval: Qt.styleHints.mouseDoubleClickInterval
+        onTriggered: root.armed = true
+    }
 
     // The Start grid asks for the tiles in any style, a console style's included (`grid`); otherwise console styles keep their own views even when they borrow the Reticle layout, as the callers gate it.
     property bool grid: false
@@ -35,6 +60,12 @@ RowLayout {
     }
 
     function handle_key(event) {
+        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+        // A held Enter outlasts any interval, so repeats never answer.
+        if (enter && (event.isAutoRepeat || !root.armed)) {
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Y || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.confirm();
         else if (event.key === Qt.Key_N || event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace) root.cancel();
         else return;
@@ -43,6 +74,7 @@ RowLayout {
 
     ReticlePowerConfirm {
         visible: root.reticle_layout
+        enabled: root.armed
         in_grid: root.grid
         Layout.fillWidth: true
         action: root.action
@@ -53,6 +85,7 @@ RowLayout {
 
     ColumnLayout {
         visible: root.watch
+        enabled: root.armed
         Layout.fillWidth: root.asks_question
         spacing: 10
 
@@ -122,6 +155,7 @@ RowLayout {
 
         MouseArea {
             anchors.fill: parent
+            enabled: root.armed
             onClicked: root.confirm()
         }
     }
@@ -135,6 +169,7 @@ RowLayout {
 
         MouseArea {
             anchors.fill: parent
+            enabled: root.armed
             onClicked: root.cancel()
         }
     }
