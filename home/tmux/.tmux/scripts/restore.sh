@@ -21,14 +21,16 @@ plugin=$HOME/.tmux/plugins/tmux-resurrect
 state_dir=${XDG_DATA_HOME:-$HOME/.local/share}/tmux/restore
 claude_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 layout_dir=${TMUXIFIER_LAYOUT_PATH:-$HOME/.tmuxifier/layouts}
-# scripts/background.sh runs jobs here. They would come back as idle shells that its list shows as running.
-background_session=background
+# Left out of saves. The jobs of scripts/background.sh would come back as idle shells that its list shows as running, and
+# the Demo profile refuses a demo session that came back without its marker.
+unsaved_sessions='^(background|demo-.*)$'
 # Sessions carry a name with this prefix while a restore is unfinished, so a leftover one is recognised.
 unfinished=__restoring_
 placeholder=${unfinished}placeholder
 prompt_secs=5
 shell_ready_secs=${TMUX_RESTORE_READY_SECS:-20}
 lock_wait_secs=120
+busy_notice=
 tab=$'\t'
 
 say() { printf '%s\n' "$*" >&2; }
@@ -54,11 +56,16 @@ wait_for_server_exit() {
 has_session() { live_tmux has-session -t "=$1" 2>/dev/null; }
 
 # One lock covers saving, asking and restoring. resurrect's restore inherits it, so it stays taken when this script is
-# killed while the restore goes on.
+# killed while the restore goes on. Fails with 2 when another run holds it, and with 1 when it cannot be used at all.
 take_lock() {
   mkdir -p "$state_dir/servers" "$state_dir/settled" && chmod 700 "$state_dir" || return 1
   exec 9>"$state_dir/lock" || return 1
-  flock "$@" 9 || return 1
+  flock "$@" 9
+  case $? in
+  0) ;;
+  1) return 2 ;;
+  *) return 1 ;;
+  esac
   # Left behind by a killed run; only the lock's holder has a work folder.
   rm -rf "${state_dir:?}"/work.*
   work=$(mktemp -d "$state_dir/work.XXXXXX")
@@ -71,14 +78,14 @@ release_lock() {
 
 ## Saves
 
-# Drops the background session, the lines ps adds when it matches a second process, and the damage of an empty pane
+# Drops the unsaved sessions, the lines ps adds when it matches a second process, and the damage of an empty pane
 # title: resurrect reads its own tab-separated lines with `read`, which swallows the empty field and shifts the rest.
 clean_layout() {
-  awk -v background="$background_session" -v host="${HOSTNAME%%.*}" '
+  awk -v unsaved="$unsaved_sessions" -v host="${HOSTNAME%%.*}" '
     BEGIN { FS = OFS = "\t" }
     $1 !~ /^(grouped_session|pane|window|state)$/ { next }
-    $1 != "state" && $2 == background { next }
-    $1 == "grouped_session" && $3 == background { next }
+    $1 != "state" && $2 ~ unsaved { next }
+    $1 == "grouped_session" && $3 ~ unsaved { next }
     $1 == "pane" && $7 ~ /^:/ && $8 ~ /^[01]$/ { $11 = ":"; $10 = $9; $9 = $8; $8 = $7; $7 = host }
     { print }
   ' "$1"
@@ -108,6 +115,9 @@ run_resurrect() (
   script=$1 resurrect_dir=$2
   # shellcheck disable=SC2329  # resurrect's scripts call it
   tmux() {
+    # resurrect stacks a window's panes before it applies the saved layout, and a detached window has 24 rows, room for
+    # 12 panes. The layout then sets the saved size.
+    [[ ${3-} == new-session ]] && set -- "${@:1:3}" -y 400 "${@:4}"
     case "$1 ${*: -1}" in
     "show-option @resurrect-dir") echo "$resurrect_dir" ;;
     # Without it resurrect kills a session named 0 when the server has a single pane.
@@ -153,8 +163,9 @@ running_claudes() {
 }
 
 # Prints a "claude" line for each saved pane that has a conversation: session, window index, pane index, json.
+# With "restoring", a restored pane keeps the conversation it is about to get.
 claude_map() {
-  local layout=$1 pid parent id json pane_id pane_pid address ancestor depth
+  local layout=$1 phase=$2 pid parent id json pane_id pane_pid address ancestor depth
   local -A parent_of=() address_of=() pane_id_of=() nearest=() found=() busy=() saved=()
   while read -r pid parent; do
     parent_of[$pid]=$parent
@@ -182,10 +193,11 @@ claude_map() {
   done < <(running_claudes)
 
   for pane_pid in "${!address_of[@]}"; do
-    # A Claude that was just resumed may not have registered yet, for example while it asks how to resume a long chat.
-    json=$(live_tmux show-options -pqv -t "${pane_id_of[$pane_pid]}" @claude_resumed)
-    if [[ -n $json && (-n ${found[$pane_pid]-} || -z ${busy[$pane_pid]-}) ]]; then
-      live_tmux set-option -pu -t "${pane_id_of[$pane_pid]}" @claude_resumed
+    # A Claude that was just resumed may not have registered yet, for example while it asks how to resume a long chat, and
+    # a pane that was busy still waits for its own.
+    json=$(live_tmux show-options -pqv -t "${pane_id_of[$pane_pid]}" @claude_expected)
+    if [[ -n $json && (-n ${found[$pane_pid]-} || (-z ${busy[$pane_pid]-} && $phase != restoring)) ]]; then
+      live_tmux set-option -pu -t "${pane_id_of[$pane_pid]}" @claude_expected
       json=
     fi
     json=${found[$pane_pid]-$json}
@@ -193,25 +205,27 @@ claude_map() {
   done
 }
 
+# Fails with 1 when no good save could be written and with 2 when there is nothing to save. Either way the last one stays.
 save_server() {
-  local id=$1 attempt
+  local id=$1 phase=${2-} attempt
   local layout=$work/layout new=$work/new.save
   for attempt in 1 2 3; do
     # A window opened or closed halfway leaves a mismatch that the next attempt does not have.
     ((attempt == 1)) || sleep 1
     rm -rf "$work/save" && mkdir "$work/save"
     run_resurrect save.sh "$work/save"
-    # The server ended meanwhile. Its last good save stays.
-    [[ $(server_id) == "$id" ]] || return 0
+    [[ $(server_id) == "$id" ]] || return 2
     [[ -s $work/save/last ]] || continue
     clean_layout "$work/save/last" >"$layout"
-    if grep -q '^state' "$layout" && ! has_panes "$layout"; then return 0; fi
+    if grep -q '^state' "$layout" && ! has_panes "$layout"; then return 2; fi
     layout_is_complete "$layout" || continue
     {
       printf 'saved_at\t%s\n' "$(date +%s)"
       cat "$layout"
-      claude_map "$layout"
+      claude_map "$layout" "$phase"
     } >"$new"
+    # Without its server the map is empty.
+    [[ $(server_id) == "$id" ]] || return 2
     # Flushed first: a power cut after the rename would otherwise leave an empty file in place of the good one.
     sync "$new" && mv "$new" "$state_dir/servers/$id.save" && return 0
     return 1
@@ -223,19 +237,25 @@ cmd_save() {
   local id
   [[ -x $plugin/scripts/save.sh ]] || die "tmux-resurrect is not installed (prefix + I installs it)"
   id=$(server_id) || return 0
-  take_lock -n || {
+  # Without it every save would lose the conversations and still look good.
+  jq -n 1 &>/dev/null || die "jq is missing or broken, so nothing is saved"
+  take_lock -n
+  case $? in
+  0) ;;
+  2)
     say "tmux restore: a restore or another save is running, so this save is skipped"
     return 0
-  }
+    ;;
+  *) die "cannot write to $state_dir, so nothing is saved" ;;
+  esac
   if [[ -n $(unfinished_sessions) ]]; then
     release_lock
     die "an earlier restore did not finish, so nothing is saved until a session opener or 'restore.sh restore' clears it"
   fi
-  if ! save_server "$id"; then
-    release_lock
-    die "tmux-resurrect wrote no complete save; the last good one stays"
-  fi
+  save_server "$id"
+  local status=$?
   release_lock
+  ((status != 1)) || die "no complete save could be written; the last good one stays"
 }
 
 ## The save on offer
@@ -268,12 +288,15 @@ settle_saves() {
     while IFS= read -r file; do find "$file" -mtime +30 -delete; done
 }
 
-# Until the next timed save this server would have nothing on file, and a second crash would lose what just came back.
-keep_as_own_save() {
-  local own
-  own=$state_dir/servers/$(server_id).save
-  [[ -e $own ]] && return
-  cp "$1" "$work/own.save" && sync "$work/own.save" && mv "$work/own.save" "$own"
+# Ends every restore. The offer is dropped only once this server's own save holds what came back beside what was running.
+save_and_settle() {
+  local id
+  if id=$(server_id) && save_server "$id" restoring; then
+    settle_saves
+  else
+    say "The restored sessions could not be saved again, so the earlier save stays on offer."
+    return 1
+  fi
 }
 
 # Prints the saved sessions whose names are free.
@@ -338,9 +361,10 @@ mark_claude_panes() {
   done < <(grep '^claude' "$save")
 }
 
-# Restores the sessions of a save whose names are free. Fails when any of them did not come back.
+# Restores the sessions of a save whose names are free. Fails when any of them did not come back whole; such a session is
+# dropped, so its name stays free for the next attempt.
 restore_save() {
-  local save=$1 temporary real status=0
+  local save=$1 temporary real incomplete status=0
   local layout=$work/restore/last names=$work/names
   mkdir -p "$work/restore"
   write_partial_layout "$save" "$layout" "$names"
@@ -350,8 +374,10 @@ restore_save() {
   run_resurrect restore.sh "$work/restore"
   mark_claude_panes "$save" "$names"
 
+  incomplete=$(comm -23 <(awk -F'\t' '$1 == "pane" { print $2 FS $3 FS $6 }' "$layout" | sort) \
+    <(live_tmux list-panes -a -F "#{session_name}$tab#{window_index}$tab#{pane_index}" 2>/dev/null | sort) | cut -f1)
   while IFS=$tab read -r temporary real; do
-    if ! has_session "$temporary"; then
+    if ! has_session "$temporary" || grep -qx "$temporary" <<<"$incomplete"; then
       # A grouped session whose main session is in use is left out on purpose.
       grep -q "$tab$temporary$tab" "$layout" || continue
       say "Session '$real' could not be restored."
@@ -403,13 +429,13 @@ resume_in_pane() {
     type_in_pane "$pane_id" "echo ${reason@Q}"
   else
     type_in_pane "$pane_id" "cd -- ${cwd@Q} && claude --resume $id"
-    live_tmux set-option -p -t "$pane_id" @claude_resumed "$json"
+    live_tmux set-option -p -t "$pane_id" @claude_expected "$json"
   fi
   live_tmux set-option -pu -t "$pane_id" @claude_to_resume
 }
 
 # Reopens the conversation of every marked pane once its shell takes input. A pane still running something at the
-# deadline (resurrect restarts editors and pagers) keeps what it runs.
+# deadline (resurrect restarts editors and pagers) keeps what it runs, and busy_notice names its conversation.
 resume_marked_panes() {
   local pane_id pane_pid pane_tty json id deadline
   local -A marked=() pid_of=() tty_of=() idle_since=() busy=() open=()
@@ -440,13 +466,18 @@ resume_marked_panes() {
     done
     sleep 0.2
   done
+  ((${#marked[@]})) || return 0
   for pane_id in "${!marked[@]}"; do
-    live_tmux set-option -pu -t "$pane_id" @claude_to_resume 2>/dev/null
-    say "A pane is busy, so its Claude conversation was not reopened: $(jq -r '.name // .id' <<<"${marked[$pane_id]}")"
+    live_tmux set-option -p -t "$pane_id" @claude_expected "${marked[$pane_id]}" \; set-option -pu -t "$pane_id" @claude_to_resume
+    busy_notice+=" $(jq -r '"\(.name // "unnamed" | gsub("[[:cntrl:]]"; " ")) (\(.id))"' <<<"${marked[$pane_id]}")"
   done
+  busy_notice="Not reopened, their panes are busy:$busy_notice"
+  say "$busy_notice"
 }
 
 ## Openers
+
+drop_typed_keys() { while read -rsn1 -t 0.05; do :; done; }
 
 # Succeeds to restore, fails with 1 to start fresh and with 2 when the terminal is gone.
 ask_to_restore() {
@@ -455,13 +486,15 @@ ask_to_restore() {
   when=$(date -d "@$saved_at" +%H:%M)
   [[ $(date -d "@$saved_at" +%F) == $(date +%F) ]] || when="$(date -d "@$saved_at" +%F) $when"
   # Keys typed before the question was on screen are no answer to it.
-  while read -rsn1 -t 0.05; do :; done
+  drop_typed_keys
   for ((seconds_left = prompt_secs; seconds_left > 0; seconds_left--)); do
     printf '\r\e[KRestore %d session%s saved at %s? Restoring in %d, any key starts fresh. ' \
       "$count" "$([[ $count == 1 ]] || echo s)" "$when" "$seconds_left"
     read -rsn1 -t 1
     key_status=$?
     if ((key_status == 0)); then
+      # An arrow key sends more than one character.
+      drop_typed_keys
       echo
       return 1
     fi
@@ -473,24 +506,27 @@ ask_to_restore() {
 
 offer_restore() {
   local save count
-  if ! take_lock -n; then
+  take_lock -n
+  case $? in
+  0) ;;
+  2)
     say "Waiting for a restore or save that is already running..."
     take_lock -w "$lock_wait_secs" || return 1
-  fi
+    ;;
+  *) return 1 ;;
+  esac
   finish_interrupted_restore
   save=$(pending_save) || return 0
   count=$(missing_sessions "$save" | grep -c .)
   if ((count == 0)); then
-    settle_saves
-    return 0
+    save_and_settle
+    return
   fi
   ask_to_restore "$save" "$count"
   case $? in
   0)
     echo "Restoring..."
-    restore_save "$save" || return 1
-    keep_as_own_save "$save"
-    settle_saves
+    restore_save "$save" && save_and_settle
     ;;
   1)
     settle_saves
@@ -513,19 +549,26 @@ cmd_open() {
   session=$(layout_session "$layout")
   # Whatever goes wrong with the restore, the opener still opens its session.
   if [[ -x $plugin/scripts/restore.sh && -t 0 ]] && ! offer_restore; then
-    say "The previous sessions were not all restored. They are offered again next time."
+    say "The previous sessions are offered again next time."
     sleep 3
   fi
   release_lock
 
   [[ -n $caller_tmux ]] && export TMUX=$caller_tmux
-  if ! has_session "$session"; then exec tmuxifier load-session "$layout"; fi
+  if ! has_session "$session"; then
+    # tmuxifier attaches by itself, which covers the notice.
+    [[ -z $busy_notice ]] || sleep 5
+    exec tmuxifier load-session "$layout"
+  fi
   # The layout sets this when it creates the session, and a restore does not. The desktop finds the window by it.
   if [[ -z $(live_tmux show-options -qv -t "=$session:" set-titles-string) ]]; then
     live_tmux set-option -t "=$session:" set-titles-string "Tmux $session #{pane_current_command}"
   fi
-  if [[ -n $caller_tmux ]]; then exec tmux switch-client -t "=$session"; fi
-  exec tmux attach-session -t "=$session"
+  local show=(attach-session -t "=$session")
+  [[ -z $caller_tmux ]] || show[0]=switch-client
+  # Attaching covers what the terminal said so far. This stays until a key is pressed.
+  [[ -z $busy_notice ]] || show+=(\; display-message -l -d 0 "$busy_notice")
+  exec tmux "${show[@]}"
 }
 
 cmd_restore() {
@@ -544,8 +587,7 @@ cmd_restore() {
   fi
   if [[ -n $(missing_sessions "$save") ]]; then restore_save "$save" || status=1; fi
   if ((status == 0)) && [[ $save -ef $(pending_save) ]]; then
-    keep_as_own_save "$save"
-    settle_saves
+    save_and_settle || status=1
   fi
   release_lock
   return "$status"
