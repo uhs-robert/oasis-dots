@@ -17,30 +17,34 @@ TextBox {
     }
     readonly property string until: root.alert && root.alert.ends ? WeatherState.fmt_location_time(new Date(root.alert.ends)) : ""
 
-    // Set where the popup would not fit the screen: a long event name is cut to keep the box at two lines.
+    // Set where the popup would not fit the screen: a long alert is shortened to keep the box at two lines.
     property bool compact: false
-    readonly property string full_text: root.alert ? root.message(root.parts.event) : ""
+    readonly property string full_text: root.alert ? root.message(root.parts.event, true) : ""
     property string short_text: ""
     // What compact takes off the box's height; it reads the same whether compact or not, or the popup's fit would flip.
     property real optional_height: 0
 
-    function message(event) {
+    function message(event, with_until) {
         const shown = event.replace(/&/g, "&amp;").replace(/</g, "&lt;");
         return root.parts.kind + "! " + (/^[AEIOU]/.test(event) ? "An " : "A ") + "<font color=\"" + Theme.theme_label + "\">" + shown + "</font> is approaching!"
-            + (root.until !== "" ? " It lasts until " + root.until + "." : "")
+            + (with_until && root.until !== "" ? " It lasts until " + root.until + "." : "")
             + (WeatherState.alerts.length > 1 ? " (+" + (WeatherState.alerts.length - 1) + " more)" : "")
     }
 
-    // The name is cut here rather than by eliding the Text, which would drop the count of other alerts from the end.
+    // The end time goes before any of the name does: a cut name can hide whether it is a warning or a watch. Both are
+    // shortened here rather than by eliding the Text, which would drop the count of other alerts from the end.
     function fit_text() {
         if (!root.alert || probe.width <= 0) return;
-        // Some wide fonts take more than two lines with no name at all; cutting further then saves nothing.
-        probe.text = root.message("\u2026");
-        const max_lines = Math.max(2, probe.lineCount);
         probe.text = root.full_text;
         const full_height = probe.implicitHeight;
-        for (let length = root.parts.event.length - 1; probe.lineCount > max_lines && length >= 0; length--)
-            probe.text = root.message(root.parts.event.slice(0, length).trim() + "\u2026");
+        if (probe.lineCount > 2) {
+            // Some wide fonts take more than two lines with no name at all; cutting further then saves nothing.
+            probe.text = root.message("\u2026", false);
+            const max_lines = Math.max(2, probe.lineCount);
+            probe.text = root.message(root.parts.event, false);
+            for (let length = root.parts.event.length - 1; probe.lineCount > max_lines && length >= 0; length--)
+                probe.text = root.message(root.parts.event.slice(0, length).trim() + "\u2026", false);
+        }
         root.short_text = probe.text;
         root.optional_height = full_height - probe.implicitHeight;
     }
