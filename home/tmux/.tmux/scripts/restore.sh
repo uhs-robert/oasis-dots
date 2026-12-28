@@ -40,8 +40,8 @@ die() {
 }
 
 # -N: never start a server. One started from here by accident would hide that the old one is gone, and one started by
-# the save would die with the service. fd 9 is the lock, which a long-lived process must not inherit.
-live_tmux() { command tmux -N "$@" 9>&-; }
+# the save would die with the service. -u: in a locale without UTF-8, tmux prints a tab as `_`. fd 9 is the lock, which a long-lived process must not inherit.
+live_tmux() { command tmux -u -N "$@" 9>&-; }
 
 server_id() { live_tmux display-message -p '#{start_time}-#{pid}' 2>/dev/null; }
 
@@ -126,22 +126,22 @@ run_resurrect() (
     # their own session leaves every terminal where it is, and works with none attached.
     "switch-client "*)
       restored_window=$3
-      command tmux -N select-window -t "=$3" 9>&-
+      command tmux -u -N select-window -t "=$3" 9>&-
       ;;
     "select-pane "*)
       if [[ $# -eq 3 && $3 =~ ^[0-9]+$ ]]; then
-        command tmux -N select-pane -t "=$restored_window.$3" 9>&-
+        command tmux -u -N select-pane -t "=$restored_window.$3" 9>&-
       else
-        command tmux -N "$@" 9>&-
+        command tmux -u -N "$@" 9>&-
       fi
       ;;
-    *) command tmux -N "$@" 9>&- ;;
+    *) command tmux -u -N "$@" 9>&- ;;
     esac
   }
   export -f tmux
   export resurrect_dir
   # resurrect reads the socket from $TMUX.
-  TMUX=$(command tmux -N display-message -p '#{socket_path},#{pid},0') || exit 1
+  TMUX=$(command tmux -u -N display-message -p '#{socket_path},#{pid},0') || exit 1
   export TMUX
   "$plugin/scripts/$script" quiet >/dev/null 2>&1
 )
@@ -166,7 +166,7 @@ running_claudes() {
 # With "restoring", a restored pane keeps the conversation it is about to get.
 claude_map() {
   local layout=$1 phase=$2 pid parent id json pane_id pane_pid address ancestor depth
-  local -A parent_of=() address_of=() pane_id_of=() nearest=() found=() busy=() saved=()
+  local -A parent_of=() address_of=() pane_id_of=() nearest=() found=() busy=() saved=() running=()
   while read -r pid parent; do
     parent_of[$pid]=$parent
     busy[$parent]=1
@@ -180,6 +180,7 @@ claude_map() {
   done < <(live_tmux list-panes -a -F "#{pane_id}$tab#{pane_pid}$tab#{session_name}$tab#{window_index}$tab#{pane_index}")
 
   while IFS=$tab read -r pid id json; do
+    running[$id]=1
     ancestor=$pid depth=0
     while [[ -n $ancestor && -z ${address_of[$ancestor]-} ]]; do
       ancestor=${parent_of[$ancestor]-}
@@ -194,9 +195,10 @@ claude_map() {
 
   for pane_pid in "${!address_of[@]}"; do
     # A Claude that was just resumed may not have registered yet, for example while it asks how to resume a long chat, and
-    # a pane that was busy still waits for its own.
+    # a pane that was busy still waits for its own, unless that one runs somewhere by now.
     json=$(live_tmux show-options -pqv -t "${pane_id_of[$pane_pid]}" @claude_expected)
-    if [[ -n $json && (-n ${found[$pane_pid]-} || (-z ${busy[$pane_pid]-} && $phase != restoring)) ]]; then
+    [[ -z $json ]] || id=$(jq -r .id <<<"$json")
+    if [[ -n $json && (-n ${found[$pane_pid]-} || -n ${running[$id]-} || (-z ${busy[$pane_pid]-} && $phase != restoring)) ]]; then
       live_tmux set-option -pu -t "${pane_id_of[$pane_pid]}" @claude_expected
       json=
     fi
@@ -382,7 +384,8 @@ restore_save() {
       grep -q "$tab$temporary$tab" "$layout" || continue
       say "Session '$real' could not be restored."
       status=1
-    elif ! live_tmux rename-session -t "=$temporary" "$real" 2>/dev/null; then
+    # The height resurrect's sessions start with would also be that of every window opened later without a terminal.
+    elif ! live_tmux set-option -u -t "=$temporary:" default-size \; rename-session -t "=$temporary" "$real" 2>/dev/null; then
       if has_session "$real"; then
         say "Session '$real' was created meanwhile, so the saved one is left out."
       else
@@ -428,8 +431,9 @@ resume_in_pane() {
     reason="Claude conversation $name ($id) was not reopened: $reason"
     type_in_pane "$pane_id" "echo ${reason@Q}"
   else
-    type_in_pane "$pane_id" "cd -- ${cwd@Q} && claude --resume $id"
     live_tmux set-option -p -t "$pane_id" @claude_expected "$json"
+    # The shell clears the mark itself, since a save may never see a Claude that is closed within minutes.
+    type_in_pane "$pane_id" "cd -- ${cwd@Q} && claude --resume $id; tmux set -pu -t '$pane_id' @claude_expected"
   fi
   live_tmux set-option -pu -t "$pane_id" @claude_to_resume
 }
@@ -566,8 +570,8 @@ cmd_open() {
   fi
   local show=(attach-session -t "=$session")
   [[ -z $caller_tmux ]] || show[0]=switch-client
-  # Attaching covers what the terminal said so far. This stays until a key is pressed.
-  [[ -z $busy_notice ]] || show+=(\; display-message -l -d 0 "$busy_notice")
+  # Attaching covers what the terminal said so far. This stays until a key is pressed, and -C keeps the panes updating.
+  [[ -z $busy_notice ]] || show+=(\; display-message -C -l -d 0 "$busy_notice")
   exec tmux "${show[@]}"
 }
 
@@ -586,8 +590,13 @@ cmd_restore() {
     die "not a complete save: $save"
   fi
   if [[ -n $(missing_sessions "$save") ]]; then restore_save "$save" || status=1; fi
-  if ((status == 0)) && [[ $save -ef $(pending_save) ]]; then
+  if ((status)); then
+    :
+  elif [[ $save -ef $(pending_save) ]]; then
     save_and_settle || status=1
+  elif ! save_server "$(server_id)" restoring; then
+    say "The restored sessions could not be saved again. $save still holds them."
+    status=1
   fi
   release_lock
   return "$status"
