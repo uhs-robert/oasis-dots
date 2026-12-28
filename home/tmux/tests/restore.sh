@@ -68,7 +68,7 @@ STUB
 cat >"$scratch/bin/claude" <<'STUB'
 #!/usr/bin/env bash
 printf '%s|%s\n' "$PWD" "$*" >>"$HOME/claude.log"
-[[ -e $HOME/claude-is-slow ]] && sleep 30
+[[ -e $HOME/claude-start-secs ]] && sleep "$(cat "$HOME/claude-start-secs")"
 jq -n --arg id "$2" --arg cwd "$PWD" --argjson pid $$ --arg start "$(sed 's/.*) //' /proc/$$/stat | cut -d' ' -f20)" \
   '{pid: $pid, procStart: $start, sessionId: $id, cwd: $cwd, name: ("chat " + $id[0:4]), kind: "interactive"}' \
   >"$HOME/.claude/sessions/$$.json"
@@ -633,6 +633,78 @@ case_busy_and_slow_panes() {
   grep -q "^claude.*$id_a" "$state"/servers/*.save || fail "the busy pane's conversation was dropped from the next save"
 }
 
+# Restores a session whose shells are all busy, one of them where a conversation belongs.
+restore_with_busy_panes() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  cp "$HOME/.zshrc" "$root/zshrc"
+  printf 'sleep 60\n' >>"$HOME/.zshrc"
+  TMUX_RESTORE_READY_SECS=2 restore
+  mv "$root/zshrc" "$HOME/.zshrc"
+}
+
+case_conversation_moved_from_a_busy_pane() {
+  restore_with_busy_panes
+  grep -q "^claude${tab}alpha.*$id_a" "$state"/servers/*.save || fail "setup: the busy pane lost its conversation"
+  tmux new-session -d -s keep -c "$root/proj"
+  start_claude '=keep:1.1' $id_a
+  save
+  same "panes with the conversation" "$(grep '^claude' "$state"/servers/*.save | cut -f2)" keep
+}
+
+case_closed_conversation_stays_closed() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  # Slow enough that the save at the end of the restore does not see it.
+  echo 3 >"$HOME/claude-start-secs"
+  restore
+  until_true 10 conversation_open $id_a || fail "setup: the conversation was not reopened"
+  # Closed before any timed save saw it running, with something else in the pane by then.
+  tmux send-keys -t '=alpha:1.1' C-d
+  until_true 5 pane_runs '=alpha:1.1' zsh || fail "setup: the conversation did not close"
+  tmux send-keys -t '=alpha:1.1' 'sleep 300' Enter
+  until_true 5 pane_runs '=alpha:1.1' sleep || fail "setup: the pane is not busy"
+  save
+  grep -q '^claude' "$state"/servers/*.save && fail "a closed conversation is still saved"
+}
+
+case_new_windows_have_the_normal_size() {
+  make_session alpha
+  save
+  crash
+  restore
+  tmux new-window -d -t =alpha:
+  same "size" "$(tmux display-message -p -t =alpha:3 '#{window_width}x#{window_height}')" 80x24
+}
+
+case_locale_without_utf8() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  LC_ALL=C save
+  grep -q "^claude${tab}alpha${tab}1${tab}1${tab}.*$id_a" "$state"/servers/*.save || fail "the conversation is not in the save"
+  crash
+  LC_ALL=C restore
+  same "panes" "$(panes_of alpha | wc -l)" 3
+  until_true 10 conversation_open $id_a || fail "the conversation was not reopened"
+}
+
+case_named_save_ends_with_a_save() {
+  make_session alpha
+  save
+  cp "$state"/servers/*.save "$root/named.save"
+  crash
+  "$script" restore >/dev/null 2>&1
+  tmux new-session -d -s keep
+  tmux kill-session -t =alpha
+  save
+  restore "$root/named.save"
+  grep -q "^pane${tab}alpha" "$state"/servers/*.save || fail "the restored session is not in this server's save"
+}
+
 case_busy_pane_is_reported_after_attach() {
   make_session alpha
   start_claude '=alpha:1.1' $id_a
@@ -650,7 +722,7 @@ case_save_right_after_resume() {
   start_claude '=alpha:1.1' $id_a
   save
   crash
-  touch "$HOME/claude-is-slow"
+  echo 30 >"$HOME/claude-start-secs"
   restore
   grep -q "^claude.*$id_a" "$state"/servers/*.save || fail "a conversation not started yet is missing from the save that ends a restore"
   until_true 5 grep -q . "$HOME/claude.log" || fail "setup: claude was not started"
