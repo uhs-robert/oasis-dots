@@ -34,9 +34,12 @@ TextBox {
     // The name is cut here rather than by eliding the Text, which would drop the count of other alerts from the end.
     function fit_text() {
         if (!root.alert || probe.width <= 0) return;
+        // Some wide fonts take more than two lines with no name at all; cutting further then saves nothing.
+        probe.text = root.message("\u2026");
+        const max_lines = Math.max(2, probe.lineCount);
         probe.text = root.full_text;
         const full_height = probe.implicitHeight;
-        for (let length = root.parts.event.length - 1; probe.lineCount > 2 && length >= 0; length--)
+        for (let length = root.parts.event.length - 1; probe.lineCount > max_lines && length >= 0; length--)
             probe.text = root.message(root.parts.event.slice(0, length).trim() + "\u2026");
         root.short_text = probe.text;
         root.optional_height = full_height - probe.implicitHeight;
@@ -48,8 +51,6 @@ TextBox {
     text: root.compact && root.alert ? root.short_text : root.full_text
 
     onFull_textChanged: root.fit_text()
-    onWidthChanged: root.fit_text()
-    onFont_sizeChanged: root.fit_text()
     Component.onCompleted: root.fit_text()
 
     // Wraps as TextBox does, so it has to follow TextBox's text width and line height.
@@ -62,6 +63,9 @@ TextBox {
         font.family: root.st.font_family
         font.pixelSize: root.font_size
         lineHeight: 1.25
+        // Watched here rather than on root: the probe's own width and font update after root's change signals.
+        onWidthChanged: root.fit_text()
+        onFontChanged: root.fit_text()
     }
 
     MouseArea {
