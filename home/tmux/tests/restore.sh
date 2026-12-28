@@ -1,0 +1,578 @@
+#!/usr/bin/env bash
+# Tests .tmux/scripts/restore.sh with the real tmux-resurrect against tmux servers of its own: a scratch HOME, socket
+# folder and runtime dir, a stub `claude` and a stub `tmuxifier`. A `tmux` ahead of the real one on PATH refuses to run
+# outside the scratch folder, so no call, the plugin's included, can reach a live server.
+#
+#   home/tmux/tests/restore.sh [case...]
+# shellcheck disable=SC2016  # the shells and tmux under test expand these
+set -u
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+script=$(realpath "$here/../.tmux/scripts/restore.sh")
+installed_plugin=$HOME/.tmux/plugins/tmux-resurrect
+real_tmux=$(command -v tmux) || {
+  echo "the restore tests need tmux" >&2
+  exit 1
+}
+unset TMUX TMUX_PANE CLAUDE_CONFIG_DIR XDG_DATA_HOME TMUXIFIER_LAYOUT_PATH
+base_path=$PATH
+scratch=$(mktemp -d) || exit 1
+tab=$'\t'
+failures=0
+case_name=setup
+case_number=0
+terminals=()
+
+fail() {
+  failures=$((failures + 1))
+  echo "FAIL $case_name: $*" >&2
+}
+
+stop_servers() {
+  local socket pid
+  for socket in "$scratch"/*/sock/tmux-*/default; do
+    [[ -S $socket ]] && pid=$("$real_tmux" -N -S "$socket" display-message -p '#{pid}' 2>/dev/null) && kill -9 "$pid"
+  done
+  for pid in ${terminals[@]+"${terminals[@]}"}; do kill "$pid" 2>/dev/null; done
+  terminals=()
+}
+trap 'stop_servers; rm -rf "${scratch:?}"' EXIT
+
+# The plugin is not in the repo. Without an installed copy the tests fetch the commit the script was written against.
+plugin=$scratch/tmux-resurrect
+if [[ -x $installed_plugin/scripts/save.sh ]]; then
+  cp -R "$installed_plugin" "$plugin"
+else
+  git init -q "$plugin" &&
+    git -C "$plugin" fetch -q --depth 1 https://github.com/tmux-plugins/tmux-resurrect cff343cf9e81983d3da0c8562b01616f12e8d548 &&
+    git -C "$plugin" checkout -q FETCH_HEAD
+fi
+if [[ ! -x $plugin/scripts/save.sh ]]; then
+  echo "tmux-resurrect is neither installed nor reachable" >&2
+  exit 1
+fi
+
+mkdir "$scratch/bin"
+# before_tmux arms it: the first call with that word among its arguments runs a script first.
+cat >"$scratch/bin/tmux" <<STUB
+#!/usr/bin/env bash
+case \${TMUX_TMPDIR-} in "$scratch"/*) ;; *) echo "test tmux called outside the scratch folder" >&2; exit 99 ;; esac
+case \${TMUX-} in "" | "$scratch"/*) ;; *) echo "test tmux called with a foreign TMUX" >&2; exit 99 ;; esac
+hook=\$HOME/on-tmux
+if [[ -e \$hook && " \$* " == *" \$(cat "\$hook.word") "* ]]; then
+  mv "\$hook" "\$hook.ran" && bash "\$hook.ran"
+fi
+exec "$real_tmux" "\$@"
+STUB
+# Registers as Claude does, and logs its folder and arguments.
+cat >"$scratch/bin/claude" <<'STUB'
+#!/usr/bin/env bash
+printf '%s|%s\n' "$PWD" "$*" >>"$HOME/claude.log"
+[[ -e $HOME/claude-is-slow ]] && sleep 30
+jq -n --arg id "$2" --arg cwd "$PWD" --argjson pid $$ --arg start "$(sed 's/.*) //' /proc/$$/stat | cut -d' ' -f20)" \
+  '{pid: $pid, procStart: $start, sessionId: $id, cwd: $cwd, name: ("chat " + $id[0:4]), kind: "interactive"}' \
+  >"$HOME/.claude/sessions/$$.json"
+while read -r _; do :; done
+STUB
+cat >"$scratch/bin/tmuxifier" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$HOME/tmuxifier.log"
+tmux new-session -d -s "$2" -n from-layout
+exec tmux attach-session -t "=$2"
+STUB
+chmod +x "$scratch"/bin/*
+
+start_case() {
+  stop_servers
+  wait 2>/dev/null
+  case_name=$1
+  # Short, since a socket path has a limit of 107 characters.
+  case_number=$((case_number + 1))
+  root=$scratch/$case_number
+  mkdir -p "$root"/{home/.tmux/plugins,home/.claude/sessions,home/.claude/projects/p,home/.tmuxifier/layouts,sock,run,proj}
+  ln -s "$plugin" "$root/home/.tmux/plugins/tmux-resurrect"
+  export HOME=$root/home TMUX_TMPDIR=$root/sock XDG_RUNTIME_DIR=$root/run PATH="$scratch/bin:$base_path"
+  export TMUX_RESTORE_READY_SECS=8 TERM=xterm-256color
+  state=$HOME/.local/share/tmux/restore
+  cat >"$HOME/.tmux.conf" <<'CONF'
+set -g base-index 1
+set -g pane-base-index 1
+set -g renumber-windows on
+set -g default-shell /bin/zsh
+CONF
+  printf 'PS1="ready> "\nPATH=%q:$PATH\n' "$scratch/bin" >"$HOME/.zshrc"
+  : >"$HOME/claude.log"
+}
+
+until_true() { # <seconds> <command...>
+  local end=$((SECONDS + $1))
+  shift
+  while ! "$@" &>/dev/null; do
+    ((SECONDS < end)) || return 1
+    sleep 0.1
+  done
+}
+same() { [[ $2 == "$3" ]] || fail "$1: got '$2', want '$3'"; }
+
+make_session() { # two windows, the second split with its lower pane active
+  tmux new-session -d -s "$1" -n "$1-one" -c "$root/proj"
+  tmux new-window -t "=$1:" -n "$1-two" -c "$root/proj"
+  tmux split-window -t "=$1:2" -c "$root/proj"
+}
+pane_ready() { [[ $(tmux capture-pane -p -t "$1") == *'ready>'* ]]; }
+conversation_open() { grep -qs "$1" "$HOME"/.claude/sessions/*.json; }
+start_claude() { # <pane target> <id> [folder]
+  local folder=${3:-$root/proj}
+  : >"$HOME/.claude/projects/p/$2.jsonl"
+  until_true 10 pane_ready "$1"
+  tmux send-keys -t "$1" -l -- "cd -- ${folder@Q} && claude --resume $2"
+  tmux send-keys -t "$1" Enter
+  until_true 10 conversation_open "$2" || fail "setup: the stub claude $2 did not start"
+}
+no_server() { ! tmux -N list-sessions; }
+crash() { # what a crash leaves: no server, no Claude, no registrations
+  kill -9 "$(tmux display-message -p '#{pid}')"
+  until_true 5 no_server
+  sleep 0.3
+  rm -f "${HOME:?}"/.claude/sessions/*.json
+  : >"$HOME/claude.log"
+}
+before_tmux() { # <argument> <script>
+  printf '%s\n' "$1" >"$HOME/on-tmux.word"
+  printf '%s\n' "$2" >"$HOME/on-tmux"
+}
+kill_server_now="kill -9 \"\$('$real_tmux' -N display-message -p '#{pid}')\"; sleep 0.3"
+kill_script_now() { echo "kill -9 \"\$(pgrep -f '^(/usr/bin/env )?bash $script $1\$' | head -n 1)\"; sleep 0.3"; }
+
+layout() { tmux list-panes -a -F '#{session_name}|#{window_index}|#{window_name}|#{window_active}|#{pane_index}|#{pane_active}' | sort; }
+panes_of() { tmux list-panes -s -t "=$1:" -F '#{window_index}|#{window_name}|#{window_active}|#{pane_index}|#{pane_active}|#{pane_id}|#{pane_pid}|#{window_layout}' | sort; }
+sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | sort | paste -sd, -; }
+saves() { find "$state/servers" -name '*.save' | wc -l; }
+settled() { find "$state/settled" -name '*.save' | wc -l; }
+save() { "$script" save || fail "save failed"; }
+restore() { "$script" restore "$@" 2>"$root/err" || fail "restore failed: $(cat "$root/err")"; }
+
+attach_terminal() { # <session>
+  script -qfc "tmux attach -t '=$1'" /dev/null < <(exec sleep 60) >/dev/null 2>&1 &
+  terminals+=($!)
+  until_true 5 clients_are "$1" || fail "setup: no terminal on $1"
+}
+# Opens a layout in a terminal of its own, whose keyboard is the fifo <name>.keys.
+open_terminal() { # <name> <layout>
+  mkfifo "$root/$1.keys"
+  sleep 600 >"$root/$1.keys" &
+  terminals+=($!)
+  script -qfc "exec '$script' open '$2'" "$root/$1.out" <"$root/$1.keys" >/dev/null 2>&1 &
+  terminals+=($!)
+  opened=$!
+}
+press() { printf '%s' "$2" >"$root/$1.keys"; }
+shows() { grep -q -- "$2" "$root/$1.out"; }
+prompts() { cat "$@" | grep -c 'Restoring in 5'; }
+clients() { tmux list-clients -F '#{client_session}' 2>/dev/null | sort | paste -sd, -; }
+clients_are() { [[ $(clients) == "$1" ]]; }
+opener_pid() { pgrep -f "^(/usr/bin/env )?bash $script open $1\$" | head -n 1; }
+
+id_a=aaaaaaaa-0000-4000-8000-000000000001
+id_b=bbbbbbbb-0000-4000-8000-000000000002
+
+case_round_trip() {
+  make_session uphill
+  make_session uphill-site
+  make_session 'my work'
+  tmux new-session -d -s background -n job
+  tmux split-window -t '=uphill:1' -c "$root/proj"
+  tmux split-window -h -t '=uphill:1' -c "$root/proj"
+  tmux select-window -t '=uphill:1'
+  local odd="$root/it's \$(touch pwned) a;b  \"q\" \`x\`"$'\ttab' before
+  mkdir "$odd"
+  start_claude '=uphill:2.2' $id_a
+  start_claude '=my work:1.1' $id_b "$odd"
+  # An untitled pane shifts the fields of resurrect's line.
+  tmux select-pane -t '=uphill-site:1.1' -T ''
+  before=$(layout | grep -v '^background')
+  save
+  same "saves on file" "$(saves)" 1
+  grep -q "^pane${tab}background" "$state"/servers/*.save && fail "the background session was saved"
+  crash
+  restore
+  same "layout" "$(layout)" "$before"
+  until_true 10 conversation_open $id_a || fail "conversation a was not reopened"
+  until_true 10 conversation_open $id_b || fail "conversation b was not reopened: $(tmux capture-pane -p -t '=my work:1.1')"
+  same "claude runs" "$(sort "$HOME/claude.log")" "$(printf '%s\n' "$root/proj|--resume $id_a" "$odd|--resume $id_b" | sort)"
+  find "$root" -name pwned | grep -q . && fail "a folder name was run as a command"
+  same "leftover marks" "$(tmux list-panes -a -F '#{@claude_to_resume}' | grep -c .)" 0
+  same "never-overwrite option" "$(tmux show-options -gqv @resurrect-never-overwrite)" ''
+  same "settled" "$(settled)" 1
+  # Until the next timed save the restored save is this server's own, so a second crash loses nothing.
+  crash
+  restore
+  same "layout after a second crash" "$(layout)" "$before"
+}
+
+# Restores beside one running session with a terminal on it; the save holds uphill, uphill-site and alpha.
+restore_beside() { # <running session>
+  local running=$1 before
+  make_session uphill
+  make_session uphill-site
+  make_session alpha
+  save
+  crash
+  if [[ $running == 0 ]]; then
+    tmux new-session -d -s 0 -n main -c "$root/proj"
+  else
+    make_session "$running"
+    tmux select-pane -t "=$running:2.1"
+  fi
+  attach_terminal "$running"
+  before=$(panes_of "$running")
+  restore
+  same "panes of $running" "$(panes_of "$running")" "$before"
+  same "terminal on $running" "$(clients)" "$running"
+  same "sessions" "$(sessions)" "$(printf '%s\n' alpha uphill uphill-site "$running" | sort -u | paste -sd, -)"
+  for name in alpha uphill uphill-site; do same "panes of $name" "$(panes_of $name | wc -l)" 3; done
+}
+case_beside_longer_name() { restore_beside uphill-site; }
+case_beside_shorter_name() { restore_beside uphill; }
+case_beside_session_0() { restore_beside 0; }
+
+case_server_dies_mid_save() {
+  make_session alpha
+  save
+  local good
+  good=$(cat "$state"/servers/*.save)
+  before_tmux show-window-options "$kill_server_now"
+  "$script" save || fail "a server that ended during the save is not an error"
+  [[ -e $HOME/on-tmux.ran ]] || fail "setup: the server was not killed"
+  same "good save" "$(cat "$state"/servers/*.save)" "$good"
+  "$script" save || fail "no server is not an error"
+  no_server || fail "a save started a server"
+}
+
+case_rejects_bad_saves() {
+  make_session alpha
+  save
+  crash
+  sleep 1
+  make_session beta
+  # A plugin that writes nothing while the server runs.
+  local broken=$root/broken
+  mkdir -p "$broken/scripts"
+  printf '#!/bin/bash\nexit 0\n' >"$broken/scripts/save.sh"
+  chmod +x "$broken/scripts/save.sh"
+  ln -sfn "$broken" "$HOME/.tmux/plugins/tmux-resurrect"
+  "$script" save 2>/dev/null && fail "a save that wrote nothing succeeded"
+  same "saves" "$(saves)" 1
+  ln -sfn "$plugin" "$HOME/.tmux/plugins/tmux-resurrect"
+  # The new server's save sits beside the one on offer, and an empty file is passed over.
+  save
+  same "saves of both servers" "$(saves)" 2
+  : >"$state/servers/1-1.save"
+  restore
+  same "sessions" "$(sessions)" alpha,beta
+}
+
+case_second_server_dies_unsettled() {
+  make_session alpha
+  save
+  crash
+  sleep 1
+  make_session beta
+  save
+  crash
+  restore
+  same "sessions" "$(sessions)" alpha
+  same "settled saves" "$(settled)" 2
+}
+
+case_script_killed_mid_save() {
+  make_session alpha
+  save
+  local good
+  good=$(cat "$state"/servers/*.save)
+  before_tmux show-window-options "$(kill_script_now save)"
+  "$script" save 2>/dev/null && fail "setup: the save was not killed"
+  same "good save" "$(cat "$state"/servers/*.save)" "$good"
+  until_true 10 flock -n "$state/lock" true || fail "the lock of a dead save was not released"
+  save
+  find "$state" -maxdepth 1 -name 'work.*' | grep -q . && fail "a work folder was left"
+}
+
+# Starts a restore and holds it at the end of resurrect's part, before any session has its real name.
+start_held_restore() { # <command...>
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  echo "set -g @resurrect-hook-post-restore-all 'touch $root/held; while [ -e $root/hold ]; do sleep 0.1; done'" >>"$HOME/.tmux.conf"
+  touch "$root/hold"
+  "$@"
+  until_true 20 test -e "$root/held" || fail "setup: the restore did not reach the hold"
+}
+# What the next opener owes after a restore that was killed under temporary names.
+next_opener_finishes() {
+  until_true 10 flock -n "$state/lock" true || fail "the lock was not released"
+  same "sessions after the kill" "$(sessions)" __restoring_0001,__restoring_placeholder
+  "$script" save 2>/dev/null && fail "half-restored sessions were saved"
+  same "saves" "$(saves)" 1
+  same "settled after the kill" "$(settled)" 0
+  open_terminal next alpha
+  until_true 5 shows next 'Restore 1 session saved' || fail "the save is no longer on offer"
+  until_true 25 clients_are alpha || fail "the next opener did not attach: $(clients)"
+  same "sessions" "$(sessions)" alpha
+  same "panes" "$(panes_of alpha | wc -l)" 3
+  until_true 10 conversation_open $id_a || fail "the conversation was not reopened"
+  same "claude runs" "$(wc -l <"$HOME/claude.log")" 1
+  same "settled" "$(settled)" 1
+  save
+}
+restore_in_background() { "$script" restore 2>/dev/null & }
+save_is_skipped() {
+  "$script" save 2>"$root/err" || fail "a save during a restore is not an error"
+  grep -q skipped "$root/err" || fail "$1: $(cat "$root/err")"
+}
+
+case_killed_before_rename() {
+  start_held_restore restore_in_background
+  save_is_skipped "the timer's save ran during a restore"
+  kill -9 $!
+  # resurrect's half goes on alone and holds the lock.
+  save_is_skipped "the save ran while an orphaned restore went on"
+  rm "${root:?}/hold"
+  next_opener_finishes
+}
+
+case_terminal_killed_before_rename() {
+  start_held_restore open_terminal one alpha
+  kill -9 "$(opener_pid alpha)"
+  # The hang-up ends resurrect's half too, or it ends here.
+  rm "${root:?}/hold"
+  next_opener_finishes
+}
+
+case_killed_before_resume() {
+  make_session alpha
+  make_session beta
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  # The kill comes just before the call that renames, which still goes through.
+  before_tmux rename-session "$(kill_script_now restore)"
+  "$script" restore 2>/dev/null
+  until_true 5 tmux has-session -t =alpha || fail "setup: alpha was not renamed: $(sessions)"
+  grep -q . "$HOME/claude.log" && fail "setup: the conversation was already reopened"
+  restore
+  same "sessions" "$(sessions)" alpha,beta
+  until_true 10 conversation_open $id_a || fail "the conversation of the renamed session was not reopened"
+  same "claude runs" "$(wc -l <"$HOME/claude.log")" 1
+}
+
+case_server_dies_mid_restore() {
+  make_session alpha
+  save
+  crash
+  before_tmux split-window "$kill_server_now"
+  "$script" restore 2>/dev/null && fail "a restore whose server died succeeded"
+  same "settled" "$(settled)" 0
+  no_server || fail "resurrect started a server of its own: $(sessions)"
+  restore
+  same "sessions" "$(sessions)" alpha
+  same "panes" "$(panes_of alpha | wc -l)" 3
+}
+
+case_name_taken_before_rename() {
+  make_session alpha
+  make_session beta
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  before_tmux rename-session "'$real_tmux' -N new-session -d -s alpha -n theirs"
+  restore
+  grep -q "'alpha' was created meanwhile" "$root/err" || fail "the clash was not reported"
+  same "sessions" "$(sessions)" alpha,beta
+  same "the other program's session" "$(tmux list-windows -t =alpha: -F '#{window_name}')" theirs
+  grep -q . "$HOME/claude.log" && fail "a conversation was opened in the other program's session"
+  same "settled" "$(settled)" 1
+}
+
+case_two_openers_without_server() {
+  make_session alpha
+  save
+  crash
+  open_terminal one alpha
+  open_terminal two other
+  until_true 40 clients_are alpha,other || fail "terminals: $(clients)"
+  same "prompts" "$(prompts "$root"/{one,two}.out)" 1
+  same "sessions" "$(sessions)" alpha,other
+  same "layouts loaded" "$(cat "$HOME/tmuxifier.log")" 'load-session other'
+  # The window title the desktop looks for, which the layout sets and a restore loses.
+  same "title" "$(tmux show-options -qv -t =alpha: set-titles-string)" 'Tmux alpha #{pane_current_command}'
+}
+
+case_two_openers_beside_server() {
+  make_session alpha
+  save
+  crash
+  tmux new-session -d -s mine
+  open_terminal one alpha
+  open_terminal two mine
+  until_true 40 clients_are alpha,mine || fail "terminals: $(clients)"
+  same "prompts" "$(prompts "$root"/{one,two}.out)" 1
+  same "sessions" "$(sessions)" alpha,mine
+}
+
+case_decline() {
+  make_session alpha
+  save
+  crash
+  open_terminal one other
+  until_true 5 shows one 'any key starts fresh' || fail "no prompt"
+  press one x
+  until_true 10 clients_are other || fail "did not start fresh: $(clients)"
+  same "sessions" "$(sessions)" other
+  same "settled" "$(settled)" 1
+  open_terminal two other
+  until_true 10 clients_are other,other || fail "the second opener did not attach"
+  shows two 'Restore ' && fail "a declined save was offered again"
+  restore "$(echo "$state"/settled/*.save)"
+  same "sessions after a manual restore" "$(sessions)" alpha,other
+}
+
+case_prompt_terminal_closed() {
+  make_session alpha
+  save
+  crash
+  open_terminal one alpha
+  until_true 5 shows one 'any key starts fresh' || fail "no prompt"
+  kill -9 "$opened"
+  until_true 5 flock -n "$state/lock" true || fail "a closed prompt kept the lock"
+  no_server || fail "a closed prompt started a server"
+  same "settled" "$(settled)" 0
+  open_terminal two alpha
+  until_true 20 clients_are alpha || fail "the next opener did not restore"
+  shows two 'Restore 1 session' || fail "the save was not offered again"
+}
+
+case_conversations_that_stay_closed() {
+  make_session alpha
+  make_session beta
+  start_claude '=alpha:1.1' $id_a
+  : >"$HOME/.claude/projects/p/$id_b.jsonl"
+  save
+  local file record
+  file=$(echo "$state"/servers/*.save)
+  record=$(grep "^claude.*$id_a" "$file" | cut -f5)
+  {
+    grep -v '^claude' "$file"
+    printf 'claude\talpha\t1\t1\t%s\n' "$record"
+    printf 'claude\tbeta\t1\t1\t%s\n' "$record"
+    printf 'claude\tbeta\t2\t1\t{"id":"%s"}\n' $id_b
+    printf 'claude\tbeta\t2\t2\t{"id":"cccccccc-0000-4000-8000-000000000003","cwd":"/","name":"lost"}\n'
+    printf 'claude\talpha\t2\t2\t{"id":"$(touch %s/pwned)","cwd":"/","name":"bad"}\n' "$root"
+  } >"$root/edited"
+  mv "$root/edited" "$file"
+  crash
+  restore
+  until_true 10 conversation_open $id_a || fail "the doubled conversation was not reopened once"
+  sleep 1
+  same "claude runs" "$(cat "$HOME/claude.log")" "$root/proj|--resume $id_a"
+  pane_says '=beta:1.1' 'open in another pane'
+  pane_says '=beta:2.1' 'its folder is gone: unknown'
+  pane_says '=beta:2.2' 'transcript is gone'
+  pane_says '=alpha:2.2' 'id is not valid'
+  [[ -e $root/pwned ]] && fail "an id was run as a command"
+}
+pane_says() { [[ $(tmux capture-pane -pJ -t "$1") == *"$2"* ]] || fail "pane $1 does not say '$2'"; }
+
+case_conversation_already_open() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  tmux new-session -d -s keep -c "$root/proj"
+  start_claude '=keep:1.1' $id_a
+  restore
+  sleep 1
+  pane_says '=alpha:1.1' 'already open'
+  same "claude runs" "$(wc -l <"$HOME/claude.log")" 1
+}
+
+case_busy_and_slow_panes() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  start_claude '=alpha:2.1' $id_b
+  save
+  crash
+  # Every shell needs two seconds, and the ones in window 1 then run something of their own.
+  printf 'sleep 2\n[[ $(tmux display-message -p -t $TMUX_PANE "#{window_index}") == 1 ]] && sleep 60\n' >>"$HOME/.zshrc"
+  restore
+  grep -q 'busy.*chat aaaa' "$root/err" || fail "the busy pane was not reported: $(cat "$root/err")"
+  until_true 10 conversation_open $id_b || fail "the slow pane's conversation was not reopened"
+  same "claude runs" "$(cat "$HOME/claude.log")" "$root/proj|--resume $id_b"
+}
+
+case_save_right_after_resume() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  touch "$HOME/claude-is-slow"
+  restore
+  until_true 5 grep -q . "$HOME/claude.log" || fail "setup: claude was not started"
+  save
+  grep -q "^claude${tab}alpha${tab}1${tab}1${tab}.*$id_a" "$state"/servers/*.save || fail "a conversation still starting was dropped from the save"
+}
+
+pane_runs() { [[ $(tmux display-message -p -t "$1" '#{pane_current_command}') == "$2" ]]; }
+case_programs_and_groups() {
+  make_session alpha
+  tmux new-session -d -s alpha-view -t =alpha
+  until_true 10 pane_ready '=alpha:1.1'
+  tmux send-keys -t '=alpha:1.1' 'tail -f /dev/null' Enter
+  until_true 5 pane_runs '=alpha:1.1' tail || fail "setup: tail did not start"
+  save
+  crash
+  restore
+  same "sessions" "$(sessions)" alpha,alpha-view
+  same "group" "$(tmux display-message -p -t =alpha-view: '#{session_group_list}')" alpha,alpha-view
+  until_true 5 pane_runs '=alpha:1.1' tail || fail "tail was not restarted"
+}
+
+case_colon_in_a_name() {
+  tmux new-session -d -s 'a:b' -n one -c "$root/proj" || return 0
+  local before
+  before=$(layout)
+  save
+  crash
+  restore
+  same "layout" "$(layout)" "$before"
+}
+
+case_layout_session_name() {
+  printf 'session_name="Config"\n' >"$HOME/.tmuxifier/layouts/config.session.sh"
+  make_session Config
+  save
+  crash
+  open_terminal one config
+  until_true 20 clients_are Config || fail "did not attach to the layout's session: $(clients)"
+  [[ -e $HOME/tmuxifier.log ]] && fail "the layout was loaded although its session came back"
+}
+
+case_plugin_missing() {
+  ln -sfn "$root/nowhere" "$HOME/.tmux/plugins/tmux-resurrect"
+  "$script" save 2>/dev/null && fail "a save without the plugin succeeded"
+  open_terminal one other
+  until_true 10 clients_are other || fail "the opener did not open its layout"
+}
+
+if (($#)); then cases=("$@"); else mapfile -t cases < <(declare -F | sed -n 's/^declare -f case_//p'); fi
+for name in "${cases[@]}"; do
+  start_case "$name"
+  "case_$name"
+done
+
+if ((failures)); then
+  echo "tmux-restore: $failures failed" >&2
+  exit 1
+fi
+echo "tmux-restore: ok"
