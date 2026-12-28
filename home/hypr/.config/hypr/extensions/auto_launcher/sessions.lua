@@ -109,14 +109,14 @@ function M.term(opts)
   }
 end
 
---- Terminal entry that loads a tmuxifier session.
+--- Terminal entry that opens a tmuxifier session, offering the tmux sessions of before a crash or reboot first.
 --- @param opts { session: string, monitor: integer|nil, ws: integer|nil }
 --- @return AppEntry
 function M.tmuxifier(opts)
   return M.term({
     monitor = opts.monitor or 1,
     ws = opts.ws or 2,
-    exec = "tmuxifier load-session " .. opts.session,
+    exec = "~/.tmux/scripts/restore.sh open " .. opts.session,
     class_suffix = "tmux-" .. opts.session,
   })
 end

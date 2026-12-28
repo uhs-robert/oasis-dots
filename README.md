@@ -351,6 +351,10 @@ printf '[user]\n\tname = NAME\n\temail = EMAIL\n' > ~/.config/git/identity
 
 Plugin management with `ya pkg` and a root Yazi that stays in sync with your keymap. See [home/yazi/.config/yazi/README.md](home/yazi/.config/yazi/README.md).
 
+## 🪟 Tmux
+
+Your tmux sessions come back after a crash or reboot, each Claude conversation in its own pane. They are saved every 5 minutes, and the first session you open offers to restore them. See [home/tmux/README.md](home/tmux/README.md).
+
 ## 🎙️ Voice Commands
 
 `voxcmd` turns a voxtype recording into a command: `SUPER + COMMA` starts listening and runs what you said, like "next track" or "volume to 40", once you pause. `SUPER + PERIOD` is plain Speech to Text, and either key stops whichever recording is running and cancels one that is being transcribed (except a reply or session turn still waiting for its transcript, which Stop Voice cancels); `SUPER + SHIFT + COMMA` cancels all voice activity. Commands come from drop-in TOML integrations, with media and volume shipped as the example. See [home/voxcmd/.config/voxcmd/README.md](home/voxcmd/.config/voxcmd/README.md). Live Firefox tabs need DesertFox with its bridge and `bridge_share_tabs` on.

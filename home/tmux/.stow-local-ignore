@@ -4,3 +4,4 @@
 ^layouts/local/
 ^lib/local/
 ^/tests
+^/README.*

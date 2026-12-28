@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ~/.config/hypr/scripts/tmux-layout
-# Focuses the terminal showing a tmuxifier layout's session, else attaches a new terminal to the running session, else
-# loads the layout in a new terminal. Without a layout argument it asks for one in rofi (the Projects picker's fallback).
+# Focuses the terminal showing a tmuxifier layout's session, else opens a new terminal that attaches to the running
+# session or loads the layout, and offers the tmux sessions of before a crash or reboot first. Without a layout argument it asks for one in rofi (the Projects picker's fallback).
 
 set -euo pipefail
 
@@ -60,9 +60,4 @@ fi
 
 term="${XDG_STATE_HOME:-$HOME/.local/state}/hypr/bin/term"
 [ -x "$term" ] || term="$term_name"
-# A running session without a terminal gets one attached to it, not a second load of its layout.
-if tmux has-session -t "=$session" 2>/dev/null; then
-  "$term" -e tmux attach-session -t "=$session" &
-else
-  "$term" -e tmuxifier load-session "$layout" &
-fi
+"$term" -e "$HOME/.tmux/scripts/restore.sh" open "$layout" &
