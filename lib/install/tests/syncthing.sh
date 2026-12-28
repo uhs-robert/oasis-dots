@@ -76,7 +76,7 @@ for code in 1 127; do
     set -euo pipefail
     setup_syncthing <<<y 2>&1
     echo reached-end
-  ))
+  ) )
   check test "$?" -eq 0
   check test "$(tail -n 1 <<<"$out")" = reached-end
   check test ! -e "$config"

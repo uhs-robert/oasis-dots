@@ -47,7 +47,7 @@ share_dir="$package_dir/.local/share/voxcmd"
 run_hook() {
   local dir=$1 library=$2 hook=$3 target=$4 ignore=$5
   VOXCMD_INTEGRATION_DIR=$dir VOXCMD_SHARE_DIR=$share_dir VOXCMD_SELF=$(command -v voxcmd) \
-  VOXCMD_ARG_TARGET=$target VOXCMD_RAW_TRANSCRIPT="go to $target" VOXCMD_MATCH_IGNORE_WORDS=$ignore \
+    VOXCMD_ARG_TARGET=$target VOXCMD_RAW_TRANSCRIPT="go to $target" VOXCMD_MATCH_IGNORE_WORDS=$ignore \
     bash --noprofile --norc -c ". \"\$VOXCMD_INTEGRATION_DIR/$library\"; $hook" 2>&1 || printf 'exit %s\n' "$?"
 }
 

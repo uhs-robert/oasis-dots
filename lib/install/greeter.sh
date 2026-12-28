@@ -239,9 +239,9 @@ enable_greetd_keyring_unlock() {
       if (add_auth && !last_auth) print auth_line
       if (add_session && !last_session) print session_line
     }' "$pam_file" >"$tmp" || {
-    rm -f "$tmp"
-    return 1
-  }
+      rm -f "$tmp"
+      return 1
+    }
   if ! "${sudo_cmd[@]}" install -m 644 "$tmp" "$pam_file"; then
     rm -f "$tmp"
     warn "Could not write $pam_file"

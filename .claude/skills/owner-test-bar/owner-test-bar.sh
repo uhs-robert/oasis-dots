@@ -449,10 +449,10 @@ voxcmd_build_rust() {
   env -u CARGO_TARGET_DIR -u CARGO_BUILD_TARGET VOXCMD_GIT_HASH="$hash" cargo build --release --locked \
     --manifest-path "$dir/$voxcmd_rel/Cargo.toml" --target-dir "$dir/$voxcmd_rel/target/stage" \
     --message-format=json-render-diagnostics >"$dir.cargo.json" 2>"$dir.cargo.log" || {
-    tail -n 25 "$dir.cargo.log" >&2
-    rm -f "$dir.cargo.json"
-    die "cargo build fails in $dir (full output $dir.cargo.log); nothing was swapped"
-  }
+      tail -n 25 "$dir.cargo.log" >&2
+      rm -f "$dir.cargo.json"
+      die "cargo build fails in $dir (full output $dir.cargo.log); nothing was swapped"
+    }
   built=$(jq -r 'select(.reason == "compiler-artifact" and .target.name == "voxcmd" and (.target.kind | index("bin")) and .executable != null) | .executable' "$dir.cargo.json" | tail -n 1) || built=
   [[ -n $built && -x $built ]] || {
     rm -f "$dir.cargo.json"
