@@ -4,7 +4,7 @@ import qs.theme
 import qs.styles.metroid.widgets
 import "../../styles/metroid/widgets/Visor.js" as Visor
 
-// The System menu's visor view: CPU and RAM as dials, the temperature as a bar with its limit mark, and Open btop.
+// The System menu's dials layout: CPU and RAM as dials, the temperature as a bar with its limit mark, and Open btop.
 // A reading is null until its first sample; the temperature row is left out without a sensor.
 Item {
     id: root

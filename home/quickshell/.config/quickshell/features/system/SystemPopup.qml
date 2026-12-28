@@ -14,16 +14,19 @@ Popup {
     id: root
 
     popup_name: "system"
-    preferred_width: root.grid_active ? Style.grid_width("system", 440) : 340
+    // Under the dials the card is as wide as the Weather menu's in every position: the same three sizing properties as
+    // WeatherPopup.qml (tests/system_dials.js holds them together).
+    preferred_width: root.dials ? 440 : root.grid_active ? Style.grid_width("system", 440) : 340
+    fit_island: root.dials
+    min_width: root.dials ? 360 : 0
     title_value: root.grid_active ? root.title_word : ""
     title_status: root.grid_active || root.st.title_status
     footer_override: root.grid_active ? "Enter or b open btop · q close" : ""
     footer_hint: "b/Enter btop · q close"
-    has_visor_view: true
-    // The visor view fills the popup's column by itself; the other layouts keep a margin round them.
-    readonly property real content_margin: root.visor ? 0 : 12
-    body_height: content.implicitHeight + 2 * root.content_margin
+    body_height: content.implicitHeight + 24
 
+    // Checked before grid_active: a style can set both, and the dials then replace the tiles.
+    readonly property bool dials: Style.system_layout === "dials"
     readonly property bool grid_active: Style.grid
     readonly property bool readouts: Style.reading_art !== ""
     // The title strip has no color input for its value, so the readout style's red word is markup.
@@ -114,8 +117,8 @@ Popup {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: root.content_margin
-        implicitHeight: visor_view.item ? visor_view.item.implicitHeight : root.grid_active ? reticle_view.implicitHeight : main_column.implicitHeight
+        anchors.margins: 12
+        implicitHeight: dials_view.item ? dials_view.item.implicitHeight : root.grid_active ? reticle_view.implicitHeight : main_column.implicitHeight
         focus: true
 
         Keys.onPressed: event => {
@@ -127,12 +130,12 @@ Popup {
         }
 
         Loader {
-            id: visor_view
-            active: root.visor
+            id: dials_view
+            active: root.dials
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            sourceComponent: VisorSystem {
+            sourceComponent: SystemDials {
                 cpu: SysStats.cpu_live ? SysStats.cpu_percent : null
                 ram: SysStats.has_mem_sample ? SysStats.mem_percent : null
                 temp: SysStats.has_temp_sample ? SysStats.temp_c : null
@@ -148,7 +151,7 @@ Popup {
 
         ReticleSystem {
             id: reticle_view
-            visible: root.grid_active && !root.visor
+            visible: root.grid_active && !root.dials
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -159,7 +162,7 @@ Popup {
 
         ColumnLayout {
             id: main_column
-            visible: !root.grid_active && !root.visor
+            visible: !root.grid_active && !root.dials
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

@@ -14,40 +14,6 @@ The submap hint bar (`features/submap_hints/SubmapHintBar.qml`) is a plain-centr
 
 The notification toasts (`features/notifications/NotificationToasts.qml`) are one drawer for the whole stack, pocketed against the right band at the top. Unlike the OSD and which-key, whose windows take no input, its body takes clicks and hover, and the rest of the window (fillet corners, the depth not yet grown) passes them through. Its depth eases to the stack's height, so adds and removals never restart it; see the notifications README, "Toasts".
 
-## Visor views
-
-Under a style whose `popup_views` token is `"visor"` (Metroid), a popup menu that has a visor view draws it in the brow visor: an arched brow by the bar, sides leaning in, a notched chin, 352 px wide. The other menus keep their layout. The outline is straight-sided beside a left or right bar, mirrored over a bottom bar, and gives way to the plain drawer when the screen frame is on.
-
-A menu declares its view on its `Popup` and draws it, in place of its other layouts, while `visor` is true:
-
-| Property | What the menu sets or reads |
-| --- | --- |
-| `has_visor_view` | Set true. The popup then takes the outline, a fixed width (no island minimum) and its own heading in place of the title and footer |
-| `visor` | Read it: true while the view should be drawn |
-| `visor_left`, `visor_right` | The side meters, `{ label, from, to, hot }` with every field optional, or null. `from` to `to` is the lit run, 0 at the bottom; `Visor.list_window(first, shown, total)` gives it for a scrolled list |
-| `title`, `body_height` | As for any popup. The view fills the content area, which is the 280 px column, so give it no margin of its own |
-
-Search (`/`), key help (`?`) and the shared keys work as usual; the popup draws the search line and the key list in the visor's own form, inside the column. The key list comes from `key_help`, like any popup's. `features/system/VisorSystem.qml` is the first view.
-
-The kit, in `styles/metroid/widgets/` (`import qs.styles.metroid.widgets`):
-
-| Item | Interface |
-| --- | --- |
-| `Visor.js` | `unit(font_size)`, `text_px(n, font_size)`, `colors(Style.pal)` (the colour roles), `list_window` |
-| `VisorQuestion` | `question`, `yes_label`, `no_label`, `yes_keys`, `no_keys`, `accepted`, `declined`: a yes/no question in place of the key rows |
-| `VisorTabs` | `tabs` (`{ label, keys, weight, danger }`), `current`, `cap`, `picked(index)`: the row of tab plates |
-| `VisorText` | `size` (px at default text), `tone` (a colour role), `tracking`, `digits` (number font), `weight`, `baseline_at` |
-| `VisorSection` | `label`, `note`: a heading with a rule |
-| `VisorDial` | `value` 0 to 1, `hot`, `inner`, `outer`, `cells`, `from_deg`, `to_deg`; children draw over it |
-| `VisorBar` | `value` 0 to 1, `cells`, `hot`, `mark`, `arrows`, `on_cursor` |
-| `VisorPlate` | `look` (`"cursor"`, `"on"`, `"danger"`, `""`), `cut`, `activated`; children draw on it |
-| `VisorButton` | a plate with `keys`, `label`, `toggle` (`"on"`, `"off"`), `strong`, `danger`, `dim`, `activated` |
-| `VisorKey` | `key`, `on_cursor`, `danger` |
-| `VisorPip` | `on`, `lit_color` |
-| `VisorEmpty` | `text`, `hint`, `failed`: the empty state |
-
-`VisorHeading`, `VisorTicks`, `VisorSearch` and `VisorKeyHelp` are drawn by the popup, not by a view. Sizes in a view are px at the default 16 px text: multiply geometry by `Visor.unit(st.font_size)`, which only grows the layout, and let `VisorText` size the text. Read `st` from `Style.for_item(root)`.
-
 ## Hover-open
 
 `HoverPopup.qml` (state machine in `HoverPolicy.js`) opens a bar module's popup after 300 ms of hover and closes it 250 ms after the pointer leaves both module and popup (900 ms, `bar_grace`, while the pointer is still over the bar, so a slow sweep to the next module swaps instead of closing; leaving the bar restarts the 250 ms); a click or a press inside pins it. Hover never opens a popup over a pinned one or one opened by key or IPC, which count as pinned. `BarModule` owns one helper per module (`hover_popup`, `hover_ready`; hover is always on) and routes `toggle_popup()` through it. A hover-opened popup takes no keyboard (`Popups.keyboard_off`), because Hyprland would move pointer focus off the bar and end the hover; pinning it (a click on the module or a press inside) asks for the keyboard (`grab_keyboard`), so Escape and the popup keys work at once. Bar README lists the modules that opt in.
