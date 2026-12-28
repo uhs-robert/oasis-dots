@@ -12,7 +12,7 @@ Restore 9 sessions saved at 15:50? Restoring in 5, any key starts fresh.
 
 Leave it and every session returns with its windows, panes and folders, editors and pagers restart, and each pane that had a Claude conversation resumes it. Claude waits at its prompt, though a `/loop`, scheduled task or `/goal` that was still active can act again. The terminal then shows the session you opened, from its layout if it was not in the save.
 
-Press any key to start fresh instead. If you close the terminal, the question comes back at the next one. When tmux is already running, only sessions whose names are free are restored, and the running ones are left alone. The hidden background session and the `demo-*` sessions are never saved.
+Press any key to start fresh instead. If you close the terminal, the question comes back at the next one. When tmux is already running, only sessions whose names are free are restored, and the running ones are left alone. The hidden background session and the `demo-*` sessions are never saved. A session with a colon in its name loses the window names you set.
 
 A conversation stays closed, with a line in its pane saying why, when it is already open, its transcript or folder is gone, or it was open in two panes. When its pane is busy with a program, tmux names it in the status line until you press a key. A resumed Claude keeps its model and permission mode but not `--add-dir`, `--settings`, `--mcp-config` or `--allowedTools`.
 
