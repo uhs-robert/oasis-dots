@@ -92,7 +92,7 @@ function base(now) {
         utc_offset: 0,
         data_unit: "fahrenheit",
         aq_current: { aqi: 42, pm25: 9.1, pm10: 14.3, ozone: 61 },
-        aq_hours: hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 38 + (i % 6) * 3, pm25: round1(9.1 - (i % 6) * 0.8 + i * 0.1), pm10: round1(14.3 + (i % 6) * 3), ozone: round1(61 + i * 1.2) })),
+        aq_hours: hours.slice(0, 24).map((h, i) => ({ dt: h.dt, date: h.date, hour: h.hour, aqi: 38 + (i % 6) * 3, pm25: round1(9.1 - (i % 6) * 0.8 + i * 0.1), pm10: round1(14.3 + (i % 6) * 3), ozone: round1(61 + i * 1.2) })),
         aq_has_data: true,
         alerts: [],
         alerts_has_data: true
@@ -203,14 +203,14 @@ function patch(name, state, now) {
         // The same rows as the synthetic base, so the cards show good air that drifts by the hour.
         return {
             aq_current: { aqi: 42, pm25: 6.2, pm10: 14.2, ozone: 48 },
-            aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 38 + (i % 6) * 3, pm25: round1(6.2 + (i % 8) * 1.4), pm10: round1(14.2 + (i % 6) * 6), ozone: round1(48 + i * 3.4) })),
+            aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, date: h.date, hour: h.hour, aqi: 38 + (i % 6) * 3, pm25: round1(6.2 + (i % 8) * 1.4), pm10: round1(14.2 + (i % 6) * 6), ozone: round1(48 + i * 3.4) })),
             aq_has_data: true
         };
     case "aqi-gap":
         // The feed sent no current PM2.5 or ozone, and the first hour row has none either: those cards show a dash, PM10 a real reading.
         return {
             aq_current: { aqi: 42, pm25: 0, pm10: 14.2, ozone: 0, missing: ["pm25", "ozone"] },
-            aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, aqi: 40 + i, pm25: i === 0 ? null : 6 + i, pm10: 14.2 + i, ozone: i === 0 ? null : 50 + i })),
+            aq_hours: state.hours.slice(0, 24).map((h, i) => ({ dt: h.dt, date: h.date, hour: h.hour, aqi: 40 + i, pm25: i === 0 ? null : 6 + i, pm10: 14.2 + i, ozone: i === 0 ? null : 50 + i })),
             aq_has_data: true
         };
     case "aqi-bad": {
@@ -220,7 +220,7 @@ function patch(name, state, now) {
             aq_hours: hours.map((h, i) => {
                 const rise = Math.sin(Math.min(1, i / 12) * Math.PI / 2);
                 const smoke = rise - Math.max(0, i - 14) * 0.07;
-                return { dt: h.dt, aqi: Math.round(150 + 90 * rise - Math.max(0, i - 14) * 6), pm25: round1(40 + 72 * smoke), pm10: round1(60 + 100 * smoke), ozone: round1(70 + 26 * smoke) };
+                return { dt: h.dt, date: h.date, hour: h.hour, aqi: Math.round(150 + 90 * rise - Math.max(0, i - 14) * 6), pm25: round1(40 + 72 * smoke), pm10: round1(60 + 100 * smoke), ozone: round1(70 + 26 * smoke) };
             }),
             aq_has_data: true
         };
