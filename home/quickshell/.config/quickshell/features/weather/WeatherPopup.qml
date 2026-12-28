@@ -162,7 +162,8 @@ Popup {
     // The height with nothing left out, so that leaving something out does not then bring it back. The key help is not
     // counted: it opens over the body and must not change what the header shows.
     readonly property real full_height: root.body_height + root.header_height + root.footer_height + root.drop_room + (root.compact ? root.optional_height : 0)
-    readonly property real optional_height: header_loader.item && header_loader.item.optional_height !== undefined ? header_loader.item.optional_height : 0
+    readonly property real optional_height: (header_loader.item && header_loader.item.optional_height !== undefined ? header_loader.item.optional_height : 0)
+        + (dex_alert_loader.item ? dex_alert_loader.item.optional_height : 0)
     // Only the Pokedex header has anything it can leave out. 8px keeps the frame clear of the screen's edge.
     readonly property bool too_tall: root.dex && root.full_height + 8 > root.screen_room
     // Assigned a turn later: a binding would loop, since compact changes the body_height that full_height reads.
@@ -508,10 +509,12 @@ Popup {
             }
 
             Loader {
+                id: dex_alert_loader
                 Layout.fillWidth: true
                 active: root.dex && root.has_alerts
                 visible: active
                 sourceComponent: DexAlert {
+                    compact: root.compact
                     onClicked: root.open_alerts()
                 }
             }
