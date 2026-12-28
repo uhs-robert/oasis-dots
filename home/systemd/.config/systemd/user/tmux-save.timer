@@ -1,0 +1,11 @@
+[Unit]
+Description=tmux: save the sessions every 5 minutes
+
+# Enabled by install.sh (setup_tmux_save_timer). With no tmux server the save does nothing.
+[Timer]
+# By the clock: a timer relative to the last run stops for good once a run is skipped by the unit's conditions.
+OnCalendar=*:0/5
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

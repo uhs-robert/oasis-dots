@@ -1,0 +1,13 @@
+[Unit]
+Description=tmux: save the sessions and their Claude conversations (#2095)
+Documentation=https://github.com/uhs-robert/oasis-dots/issues/2095
+# Without the script or the plugin (prefix + I installs it) the unit is skipped, not failed.
+ConditionPathExists=%h/.tmux/scripts/restore.sh
+ConditionPathExists=%h/.tmux/plugins/tmux-resurrect/scripts/save.sh
+
+[Service]
+Type=oneshot
+Nice=10
+# The timer skips an active unit, so a save that hangs would stop all later ones.
+TimeoutStartSec=2min
+ExecStart=%h/.tmux/scripts/restore.sh save
