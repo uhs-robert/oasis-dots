@@ -825,6 +825,23 @@ case_save_without_ps() {
   same "good save" "$(cat "$state"/servers/*.save)" "$good"
 }
 
+# Without a process list a busy pane looks idle, and the resume command would be typed into what it runs.
+case_resume_without_ps() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  printf 'sleep 60\n' >>"$HOME/.zshrc"
+  mkdir "$root/bin"
+  # Only the list the resume reads fails, so the save that ends the restore still works.
+  printf '#!/bin/sh\n[ "$*" = "-eo ppid=" ] && exit 1\nexec %q "$@"\n' "$(command -v ps)" >"$root/bin/ps"
+  chmod +x "$root/bin/ps"
+  PATH=$root/bin:$PATH TMUX_RESTORE_READY_SECS=7 restore
+  pane_shows '=alpha:1.1' 'claude --resume' && fail "a command was typed into a busy pane"
+  grep -q 'busy.*chat aaaa' "$root/err" || fail "the conversation was not reported: $(cat "$root/err")"
+  grep -q "^claude${tab}alpha.*$id_a" "$state"/servers/*.save || fail "the conversation is not in the save"
+}
+
 case_opener_without_jq() {
   make_session alpha
   start_claude '=alpha:1.1' $id_a
