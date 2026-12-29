@@ -43,6 +43,8 @@ die() {
 # the save would die with the service. -u: in a locale without UTF-8, tmux prints a tab as `_`. fd 9 is the lock, which a long-lived process must not inherit.
 live_tmux() { command tmux -u -N "$@" 9>&-; }
 
+have_jq() { jq -n 1 &>/dev/null; }
+
 server_id() { live_tmux display-message -p '#{start_time}-#{pid}' 2>/dev/null; }
 
 wait_for_server_exit() {
@@ -165,19 +167,23 @@ running_claudes() {
 # Prints a "claude" line for each saved pane that has a conversation: session, window index, pane index, json.
 # With "restoring", a restored pane keeps the conversation it is about to get. Fails when a line could not be written.
 claude_map() {
-  local layout=$1 phase=$2 pid parent id json pane_id pane_pid address ancestor depth
+  local layout=$1 phase=$2 pid parent id json pane_id pane_pid address ancestor depth processes panes
   local -A parent_of=() address_of=() pane_id_of=() nearest=() found=() busy=() saved=() running=()
+  # Read into variables first: a failure inside <(...) goes unseen, and the save would lose every conversation.
+  processes=$(ps -eo pid=,ppid=) &&
+    panes=$(live_tmux list-panes -a -F "#{pane_id}$tab#{pane_pid}$tab#{session_name}$tab#{window_index}$tab#{pane_index}") ||
+    return 1
   while read -r pid parent; do
     parent_of[$pid]=$parent
     busy[$parent]=1
-  done < <(ps -eo pid=,ppid=)
+  done <<<"$processes"
   # A pane of a grouped session is listed once per session, and only one of those addresses is in the save.
   while IFS= read -r address; do saved[$address]=1; done < <(awk -F'\t' '$1 == "pane" { print $2 FS $3 FS $6 }' "$layout")
   while IFS=$tab read -r pane_id pane_pid address; do
     [[ -n ${saved[$address]-} ]] || continue
     address_of[$pane_pid]=$address
     pane_id_of[$pane_pid]=$pane_id
-  done < <(live_tmux list-panes -a -F "#{pane_id}$tab#{pane_pid}$tab#{session_name}$tab#{window_index}$tab#{pane_index}")
+  done <<<"$panes"
 
   while IFS=$tab read -r pid id json; do
     running[$id]=1
@@ -224,6 +230,8 @@ save_server() {
     # A full disk cuts a write short, and the part that fits can still pass for a save.
     if ! { printf 'saved_at\t%s\n' "$(date +%s)" && cat "$layout" && claude_map "$layout" "$phase"; } >"$new"; then
       rm -f "$new"
+      # A server that ended meanwhile is nothing to save, not a failure.
+      [[ $(server_id) == "$id" ]] || return 2
       return 1
     fi
     # Without its server the map is empty.
@@ -240,7 +248,7 @@ cmd_save() {
   [[ -x $plugin/scripts/save.sh ]] || die "tmux-resurrect is not installed (prefix + I installs it)"
   id=$(server_id) || return 0
   # Without it every save would lose the conversations and still look good.
-  jq -n 1 &>/dev/null || die "jq is missing or broken, so nothing is saved"
+  have_jq || die "jq is missing or broken, so nothing is saved"
   take_lock -n
   case $? in
   0) ;;
@@ -384,7 +392,7 @@ restore_save() {
       say "Session '$real' could not be restored."
       status=1
     # The height resurrect's sessions start with would also be that of every window opened later without a terminal.
-    elif ! live_tmux set-option -u -t "=$temporary:" default-size \; rename-session -t "=$temporary" "$real" 2>/dev/null; then
+    elif ! live_tmux set-option -u -t "=$temporary:" default-size \; rename-session -t "=$temporary" -- "$real" 2>/dev/null; then
       if has_session "$real"; then
         say "Session '$real' was created meanwhile, so the saved one is left out."
       else
@@ -510,6 +518,11 @@ ask_to_restore() {
 
 offer_restore() {
   local save count
+  # Also ahead of finishing an interrupted restore, which without jq would drop its conversations.
+  have_jq || {
+    say "jq is missing or broken, so the previous sessions cannot be restored."
+    return 1
+  }
   take_lock -n
   case $? in
   0) ;;
@@ -578,7 +591,13 @@ cmd_open() {
 cmd_restore() {
   local save=${1-} status=0
   [[ -x $plugin/scripts/restore.sh ]] || die "tmux-resurrect is not installed (prefix + I installs it)"
-  take_lock -w "$lock_wait_secs" || die "another restore is still running"
+  have_jq || die "jq is missing or broken, so nothing is restored"
+  take_lock -w "$lock_wait_secs"
+  case $? in
+  0) ;;
+  2) die "another restore is still running" ;;
+  *) die "cannot write to $state_dir, so nothing is restored" ;;
+  esac
   finish_interrupted_restore
   if [[ -z $save ]]; then
     save=$(pending_save) || {

@@ -811,6 +811,39 @@ case_layout_session_name() {
   [[ -e $HOME/tmuxifier.log ]] && fail "the layout was loaded although its session came back"
 }
 
+# A failed process list must not pass for a server without conversations.
+case_save_without_ps() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  local good
+  good=$(cat "$state"/servers/*.save)
+  mkdir "$root/bin"
+  printf '#!/bin/sh\nexit 1\n' >"$root/bin/ps"
+  chmod +x "$root/bin/ps"
+  PATH=$root/bin:$PATH "$script" save 2>/dev/null && fail "a save without ps succeeded"
+  same "good save" "$(cat "$state"/servers/*.save)" "$good"
+}
+
+case_opener_without_jq() {
+  make_session alpha
+  start_claude '=alpha:1.1' $id_a
+  save
+  crash
+  mkdir "$root/bin"
+  printf '#!/bin/sh\nexit 127\n' >"$root/bin/jq"
+  chmod +x "$root/bin/jq"
+  PATH=$root/bin:$PATH "$script" restore 2>"$root/err" && fail "a restore without jq succeeded"
+  grep -q 'jq is missing' "$root/err" || fail "restore does not say why: $(cat "$root/err")"
+  PATH=$root/bin:$PATH open_terminal one other
+  # A terminal that gets the question answers it by waiting.
+  until_true 20 clients_are other || fail "the opener did not open its session: $(clients)"
+  shows one 'jq is missing' || fail "the opener does not say why"
+  same "sessions" "$(sessions)" other
+  same "saves on offer" "$(saves)" 1
+  same "settled" "$(settled)" 0
+}
+
 case_plugin_missing() {
   ln -sfn "$root/nowhere" "$HOME/.tmux/plugins/tmux-resurrect"
   "$script" save 2>/dev/null && fail "a save without the plugin succeeded"
