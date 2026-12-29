@@ -26,6 +26,7 @@ prepend_keymap = [
   { on = [ "g", "/", ], run = "cd /", desc = "Go to /" },
   { on = [ "g", "C", ], run = "cd ~/Documents/Clients/", desc = "Go to Clients" },
   { on = [ "g", "D", ], run = "cd ~/Documents/", desc = "Go to Documents" },
+  { on = [ "g", "e", ], run = "cd ~/.config/retroarch/", desc = "Go to Emulation" },
   { on = [ "g", "G", ], run = "cd /data/Games/Steam/steamapps/common/", desc = "Go to Steam Games" },
   { on = [ "g", "H", ], run = "cd ~/.config/hypr/", desc = "Go to ~/.config/hypr" },
   { on = [ "g", "L", ], run = "cd ~/.local/", desc = "Go to ~/.local" },
