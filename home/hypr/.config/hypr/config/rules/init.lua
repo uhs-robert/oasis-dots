@@ -163,7 +163,7 @@ local set_window_rules = function()
     fullscreen = true,
   })
 
-  -- RetroArch
+  -- RetroArch: prevent the "not responding" dialog while its window is hidden
   hl.window_rule({
     match = { class = [[^com\.libretro\.RetroArch$]] },
     render_unfocused = true,
