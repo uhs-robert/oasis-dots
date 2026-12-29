@@ -449,7 +449,7 @@ resume_in_pane() {
 # Reopens the conversation of every marked pane once its shell takes input. A pane still running something at the
 # deadline (resurrect restarts editors and pagers) keeps what it runs, and busy_notice names its conversation.
 resume_marked_panes() {
-  local pane_id pane_pid pane_tty json id deadline
+  local pane_id pane_pid pane_tty json id deadline parents
   local -A marked=() pid_of=() tty_of=() idle_since=() busy=() open=()
   while IFS=$tab read -r pane_id pane_pid pane_tty; do
     json=$(live_tmux show-options -pqv -t "$pane_id" @claude_to_resume)
@@ -461,8 +461,13 @@ resume_marked_panes() {
 
   deadline=$((SECONDS + shell_ready_secs))
   while ((${#marked[@]} && SECONDS < deadline)); do
+    # Without the process list every pane would look idle, so none is typed into.
+    if ! parents=$(ps -eo ppid=); then
+      sleep 0.2
+      continue
+    fi
     busy=() open=()
-    while read -r pane_pid; do busy[$pane_pid]=1; done < <(ps -eo ppid=)
+    while read -r pane_pid; do busy[$pane_pid]=1; done <<<"$parents"
     while IFS=$tab read -r _ id _; do open[$id]=1; done < <(running_claudes)
     for pane_id in "${!marked[@]}"; do
       if [[ -n ${busy[${pid_of[$pane_id]}]-} ]]; then
