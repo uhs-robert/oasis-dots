@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.core
+import qs.features.popups
 
 PickerProvider {
     id: root
@@ -10,11 +11,12 @@ PickerProvider {
     title: "Apps"
     placeholder: root.to_next_empty ? "Search apps for an empty workspace" : "Search apps"
     columns: 4
+    closes_picker: true
 
     // Opened with "next_empty": a pick goes to the next empty workspace first, so Esc leaves the current one in place.
     property bool to_next_empty: false
-    // The entry waiting for that switch.
-    property var pending_entry: null
+    // Entries waiting for that switch; one picked while it still runs joins them.
+    property var pending_entries: []
 
     function refresh(arg) {
         root.to_next_empty = arg === "next_empty";
@@ -41,12 +43,17 @@ PickerProvider {
     function activate(item) {
         const e = item.entry;
         if (!e) return;
-        if (root.to_next_empty && !switch_proc.running) {
-            root.pending_entry = e;
-            switch_proc.running = true;
-        } else {
-            root.launch(e);
-        }
+        // Read now: the picker can be reopened in the other mode before its layer is gone.
+        const to_next_empty = root.to_next_empty;
+        Popups.after_close(() => {
+            if (to_next_empty) root.launch_in_next_empty(e);
+            else root.launch(e);
+        });
+    }
+
+    function launch_in_next_empty(e) {
+        root.pending_entries = root.pending_entries.concat([e]);
+        switch_proc.running = true;
     }
 
     function launch(e) {
@@ -65,9 +72,9 @@ PickerProvider {
         id: switch_proc
         command: ["hyprctl", "eval", "require('lib.act').run('workspace.next_empty')"]
         onExited: {
-            const e = root.pending_entry;
-            root.pending_entry = null;
-            if (e) root.launch(e);
+            const entries = root.pending_entries;
+            root.pending_entries = [];
+            for (const e of entries) root.launch(e);
         }
     }
 

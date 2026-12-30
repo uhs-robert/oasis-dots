@@ -302,7 +302,7 @@ Popup {
         const p = root.provider;
         if (p.rank_by_usage) Pickers.record(p.name, item.id);
         ThemeAudio.play("confirm");
-        Pickers.close();
+        if (!p.closes_picker) Pickers.close();
         p.activate(item);
     }
 
