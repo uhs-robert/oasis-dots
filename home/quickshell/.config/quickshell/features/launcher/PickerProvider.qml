@@ -24,6 +24,8 @@ Scope {
     // Selected row on open and whenever the query is cleared.
     property int initial_index: 0
     property string verb: "open"
+    // activate() closes the picker itself, through Popups.after_close, so a window it opens gets the keyboard.
+    property bool closes_picker: false
     // Shown in place of the list when there are no items.
     property string empty_text: "Nothing to pick"
     // Normal-mode keys run on the selected item: [{ key, desc }] handled by run_action. `needs_item: false` runs it with no row selected (item is null).
