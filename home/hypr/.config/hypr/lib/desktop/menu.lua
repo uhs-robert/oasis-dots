@@ -97,6 +97,16 @@ end
 
 -- Basic Action
 Menu.drun = function() return Menu.picker("apps", show_cmd("drun")) end
+
+--- Return an action that opens the apps picker, which goes to the next empty workspace once an app is picked. The menu
+--- app cannot report a pick before it launches, so as the fallback it switches first.
+--- @return fun()
+function Menu.drun_next_empty()
+  local drun = show_cmd("drun")
+  local fallback = drun == ":" and drun or ("~/.local/bin/hypr-act workspace.next_empty; " .. drun)
+  return Menu.picker("apps", fallback, "next_empty")
+end
+
 Menu.ssh = function() return Menu.show("ssh") end
 Menu.window = function() return Menu.show("window") end
 

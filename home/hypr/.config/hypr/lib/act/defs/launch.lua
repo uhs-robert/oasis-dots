@@ -35,6 +35,12 @@ Act.define("menu.drun", {
   run = Defer.call("lib.desktop.menu", "drun"),
 })
 
+Act.define("menu.drun_next_empty", {
+  label = "Open App in Empty Workspace",
+  intent = "Pick an application, go to the next empty workspace and start it there.",
+  run = Defer.call("lib.desktop.menu", "drun_next_empty"),
+})
+
 Act.define("menu.agents", {
   label = "Agent Sessions",
   intent = "Open the agent sessions popup.",

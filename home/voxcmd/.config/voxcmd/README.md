@@ -494,7 +494,7 @@ Switching takes any `{focus}` or `{open}` [intent](#intents) form before the ses
 
 ### Sessions
 
-`sessions.sh` launches the Hyprland [auto-launcher sessions](../../../hypr/.config/hypr/README.md#app-launcher--sessions) by name, the same as picking one in the Session Launcher (`SUPER + SHIFT + O`), saved sessions included:
+`sessions.sh` launches the Hyprland [auto-launcher sessions](../../../hypr/.config/hypr/README.md#app-launcher--sessions) by name, the same as picking one in the Session Launcher (`SUPER + CTRL + O`), saved sessions included:
 
 | Say                                                                              | Does                                |
 | -------------------------------------------------------------------------------- | ----------------------------------- |

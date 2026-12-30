@@ -57,7 +57,7 @@ bind global SUPER + SHIFT + M           # enters Move
 bind global SUPER + MINUS               # enters Special
 
 # Leader rows still plain functions.
-bind Leader SHIFT + O                   # the Session Launcher picker, a function of extensions/auto_launcher
+bind Leader CTRL + O                    # the Session Launcher picker, a function of extensions/auto_launcher
 bind Leader CTRL + SLASH                # Voice Help, a shell command of the voxcmd integration
 
 # Go rows for the machine's configured monitors (one per entry of Config.monitors; the dump uses three). monitor.focus

@@ -306,6 +306,7 @@ The table is read with no monitors connected. The `Go` submap gains one row per 
 | `SUPER + SHIFT + RETURN` | press | global | Bottom Terminal | `terminal.bottom` |
 | `SUPER + CTRL + RETURN` | press | global | SSH Select | `menu.ssh` |
 | `SUPER + O` | press | global | Open Application | `menu.drun` |
+| `SUPER + SHIFT + O` | press | global | Open App in Empty Workspace | `menu.drun_next_empty` |
 | `SUPER + CTRL + A` | press | global | Agent Sessions | `menu.agents` |
 | `SUPER + Y` | press | global | Yazi | `terminal.yazi` |
 | `CTRL + SHIFT + ESCAPE` | press | global | Task Manager | `terminal.task_manager` |
@@ -558,7 +559,8 @@ The table is read with no monitors connected. The `Go` submap gains one row per 
 | `SPACE` | press | Leader | Agent Sessions Picker | `picker.agents` |
 | `SLASH` | press | Leader | Directory | `picker.directory` |
 | `O` | press | Leader | Open Application | `menu.drun` |
-| `SHIFT + O` | press | Leader | Session Launcher |  |
+| `SHIFT + O` | press | Leader | Open App in Empty Workspace | `menu.drun_next_empty` |
+| `CTRL + O` | press | Leader | Session Launcher |  |
 | `CTRL + V` | press | Leader | Clipboard | `picker.clipboard` |
 | `TAB` | press | Leader | Workspace Overview | `overview.open` |
 | `CTRL + T` | press | Leader | Tmux Windows | `picker.tmux` |
