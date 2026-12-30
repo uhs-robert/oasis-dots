@@ -135,7 +135,7 @@ The window shows on your current workspace until its title appears, then moves. 
 
 ## App Launcher / Sessions
 
-`extensions/auto_launcher/` launches named sets of apps, each on its own monitor and workspace, from a picker on `SUPER + SHIFT + O`. See [`extensions/auto_launcher/README.md`](extensions/auto_launcher/README.md) for the shipped sessions and how to add your own.
+`extensions/auto_launcher/` launches named sets of apps, each on its own monitor and workspace, from a picker on `SUPER + CTRL + O`. See [`extensions/auto_launcher/README.md`](extensions/auto_launcher/README.md) for the shipped sessions and how to add your own.
 
 ## Wallpaper
 

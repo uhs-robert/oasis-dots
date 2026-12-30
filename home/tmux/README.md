@@ -4,7 +4,7 @@ The tmux config, its menus and helper scripts, and the shipped tmuxifier layouts
 
 ## Getting your sessions back
 
-After a crash or reboot, open any tmux session the way you usually do: the session launcher (`SUPER + SHIFT + O`), the Projects picker or the Tmuxifier Config key. The terminal asks first:
+After a crash or reboot, open any tmux session the way you usually do: the session launcher (`SUPER + CTRL + O`), the Projects picker or the Tmuxifier Config key. The terminal asks first:
 
 ```
 Restore 9 sessions saved at 15:50? Restoring in 5, any key starts fresh.

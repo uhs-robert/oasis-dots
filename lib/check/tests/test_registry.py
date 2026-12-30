@@ -290,7 +290,7 @@ class HeadlessLoadTest(TreeCase):
             "hyprvim.edit_selection", "hyprvim.jump_mark", "hyprvim.terminal",
             "media.brightness_down", "media.brightness_up", "media.mute", "media.mute_mic", "media.next",
             "media.play_pause", "media.prev", "media.volume_down", "media.volume_up",
-            "menu.agents", "menu.drun", "menu.ssh", "menu.tmux",
+            "menu.agents", "menu.drun", "menu.drun_next_empty", "menu.ssh", "menu.tmux",
             "monitor.focus", "monitor.move_window",
             "move.step",
             "picker.agents", "picker.clipboard", "picker.clipboard_delete", "picker.directory", "picker.emoji",
@@ -309,7 +309,7 @@ class HeadlessLoadTest(TreeCase):
             "windows.split_selected", "windows.step_float", "windows.swap_selected",
             "windows.workspace_move_selected", "windows.workspace_selected",
             "workspace.cycle", "workspace.focus", "workspace.focus_last", "workspace.move",
-            "workspace.move_window",
+            "workspace.move_window", "workspace.next_empty",
         ])
         self.assertEqual(len(listing["actions"]), 23 + len(lua_ids) + len(KEYLESS_IPC_IDS))
 

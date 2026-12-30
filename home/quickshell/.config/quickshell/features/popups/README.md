@@ -54,6 +54,7 @@ The main binds that open things (the leader is `SUPER`):
 | `SUPER + SPACE`, then a letter        | The same popups, with `S` Settings in place of Start |
 | `SUPER + /`                           | Keybinds picker for the current submap             |
 | `SUPER + O`                           | Apps picker                                        |
+| `SUPER + SHIFT + O`                   | Apps picker; the app opens in the next empty workspace |
 | `SUPER + SPACE` then `SPACE`, `SUPER + G` then `A` | Agent sessions picker                 |
 | `SUPER + T`                           | Workspace overview with window search (`SHIFT` carries the focused window to a workspace and follows it) |
 | `SUPER + CTRL + V`                    | Clipboard picker                                   |

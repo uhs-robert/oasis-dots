@@ -41,6 +41,7 @@ local EXPECTED = {
 	{ "menu.ssh", "SSH Select" },
 	{ "files.open", "File Manager" },
 	{ "menu.drun", "Open Application" },
+	{ "menu.drun_next_empty", "Open App in Empty Workspace" },
 	{ "menu.agents", "Agent Sessions" },
 	{ "hyprvim.edit_selection", "Edit Selection in Vim" },
 	{ "terminal.yazi", "Yazi" },

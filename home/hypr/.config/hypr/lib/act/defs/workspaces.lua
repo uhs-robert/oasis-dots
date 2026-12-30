@@ -50,6 +50,19 @@ Act.define("workspace.cycle", {
   end,
 })
 
+Act.define("workspace.next_empty", {
+  label = "Next Empty Workspace",
+  intent = "Go to the next workspace with no windows (on this monitor with persistent workspaces).",
+  run = function()
+    local Workspace = require("lib.desktop.workspace")
+    if per_monitor() then
+      Workspace.next_empty_local()()
+    else
+      Workspace.next_empty()()
+    end
+  end,
+})
+
 Act.define("workspace.move_window", {
   label = "Move Window to Workspace",
   intent = "Move the focused window to the previous or next workspace (on this monitor with persistent workspaces).",

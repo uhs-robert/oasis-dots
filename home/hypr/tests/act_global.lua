@@ -303,6 +303,7 @@ local EXPECTED_IDS = {
 	"workspace.move",
 	"workspace.cycle",
 	"workspace.move_window",
+	"workspace.next_empty",
 	"media.prev",
 	"media.next",
 	"media.play_pause",
@@ -327,6 +328,7 @@ check("run window.move up", ran("window.move", "up") == "window.move({direction=
 check("run monitor.focus 2", ran("monitor.focus", 2) == "focus({monitor=MON2})")
 check("run workspace.focus 3 (global)", ran("workspace.focus", 3) == "focus({workspace=3})")
 check("run workspace.cycle prev (global)", ran("workspace.cycle", "prev") == "focus({workspace=e-1})")
+check("run workspace.next_empty (global)", ran("workspace.next_empty") == "focus({workspace=emptynm})")
 check("run media.mute", ran("media.mute") == "exec_cmd(wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle)")
 check("run bad direction fails", ran("window.focus", "sideways"):match("^ERROR") ~= nil)
 -- The same ids follow Config.persistent_workspaces at run time, not at load time.
@@ -336,6 +338,24 @@ check("run workspace.cycle next (persistent)", ran("workspace.cycle", "next") ==
 check(
 	"run workspace.move_window prev (persistent)",
 	ran("workspace.move_window", "prev") == "window.move({workspace=m-1})"
+)
+
+--- What workspace.next_empty focuses from `current` on monitor A, given { id, windows, monitor, special } rows.
+local function next_empty_from(current, rows)
+	local workspaces = {}
+	for i, row in ipairs(rows) do
+		workspaces[i] = { id = row[1], windows = row[2], monitor = { name = row[3] or "A" }, special = row[4] or false }
+	end
+	hl.get_workspaces = function() return workspaces end
+	hl.get_active_workspace = function() return { id = current, monitor = { name = "A" } } end
+	return ran("workspace.next_empty")
+end
+check("next_empty skips used ones, in id order", next_empty_from(1, { { 5, 0 }, { 1, 1 }, { 4, 0 }, { 2, 1 } }) == "focus({workspace=4})")
+check("next_empty wraps", next_empty_from(5, { { 1, 1 }, { 3, 0 }, { 2, 0 }, { 5, 1 } }) == "focus({workspace=2})")
+check("next_empty leaves an empty current one", next_empty_from(1, { { 1, 0 }, { 2, 0 } }) == "focus({workspace=2})")
+check(
+	"next_empty ignores other monitors and specials, and falls back to the next one",
+	next_empty_from(1, { { 1, 1 }, { 2, 1 }, { 6, 0, "B" }, { -98, 0, "A", true } }) == "focus({workspace=m+1})"
 )
 
 if failures > 0 then

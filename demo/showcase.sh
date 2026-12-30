@@ -892,7 +892,7 @@ beat_unlock() {
 pre_session() { go_slot 1; }
 
 beat_session() {
-  bind "SUPER + SHIFT + O" 'require("extensions.auto_launcher.launcher").show_picker()'
+  bind "SUPER + CTRL + O" 'require("extensions.auto_launcher.launcher").show_picker()'
   wait_layer quickshell-popup
   type_text "$DEMO_SESSION_QUERY"
   pause "$T_SETTINGS_HOLD"

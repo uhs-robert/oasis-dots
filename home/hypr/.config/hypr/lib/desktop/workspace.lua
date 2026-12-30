@@ -42,6 +42,32 @@ Workspace.move_local = function(slot) return move_win("m~" .. slot) end
 --- @return fun()
 Workspace.cycle_local = function(dir) return focus(dir == "next" and "m+1" or "m-1") end
 
+--- Focus the next workspace with no windows, making one past the last when all are used (global workspaces).
+--- @return fun()
+Workspace.next_empty = function() return focus("emptynm") end
+
+--- Focus the active monitor's next workspace with no windows, wrapping past its last one. With none empty it is the
+--- plain next one. Not the "emptynm" selector: that never wraps, so it would make a workspace past the monitor's own.
+--- @return fun()
+Workspace.next_empty_local = function()
+  return function()
+    local current = hl.get_active_workspace()
+    local monitor = current and current.monitor
+    local after, before = nil, nil --- @type integer|nil, integer|nil
+    for _, ws in ipairs(monitor and hl.get_workspaces() or {}) do
+      local on_monitor = not ws.special and ws.monitor and ws.monitor.name == monitor.name
+      if on_monitor and ws.windows == 0 then
+        if ws.id > current.id then
+          after = math.min(after or ws.id, ws.id)
+        elseif ws.id < current.id then
+          before = math.min(before or ws.id, ws.id)
+        end
+      end
+    end
+    focus(after or before or "m+1")()
+  end
+end
+
 --- Move the active window to the previous or next workspace on the active monitor.
 --- @param dir "prev"|"next"
 --- @return fun()
