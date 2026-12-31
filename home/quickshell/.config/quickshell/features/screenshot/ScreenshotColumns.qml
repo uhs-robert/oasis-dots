@@ -12,7 +12,6 @@ RowLayout {
     id: root
 
     property var rows: []
-    property var st: Style
     // Reticle's tighter rows, with its own heading type and key boxes in place of the style's section and menu row.
     property bool compact: false
     readonly property var sections: [...new Set(root.rows.map(r => r.section))]
