@@ -22,8 +22,10 @@ Item {
     required property bool wanted
     required property Item layer_item
     readonly property real tab_height: title_tab.height
-    // title_status_place "readout": the live value takes the readout's slot while there is one.
-    readonly property bool status_in_readout: root.st.title_status_place === "readout" && root.title_status && root.title_value !== ""
+    // A style with a title readout has no other room at the right, so a live value takes its slot while there is one.
+    readonly property bool status_in_readout: root.st.title_readout !== "" && root.title_status && root.title_value !== ""
+    // Where the drawn title ends; a full-width strip (fade_fills) is title_tab's width, not the title's.
+    readonly property real title_end: title_tab.x + (root.st.fade_fills ? 10 + title_tab.lead_space + title_text.implicitWidth : title_tab.width)
 
     anchors.fill: parent
 
@@ -93,7 +95,7 @@ Item {
     Text {
         id: title_readout
         // Dropped on narrow popups rather than drawn over the title.
-        visible: root.has_title && !root.banded && root.st.title_readout !== "" && title_tab.x + (root.st.fade_fills ? 10 + title_tab.lead_space + title_text.implicitWidth : title_tab.width) + 12 <= parent.width - anchors.rightMargin - implicitWidth
+        visible: root.has_title && !root.banded && root.st.title_readout !== "" && root.title_end + 12 <= parent.width - anchors.rightMargin - implicitWidth
         anchors.right: parent.right
         anchors.rightMargin: (root.lcd ? root.st.lcd_margin * 2 : 12) + root.st.inset_pad + root.device_side
         y: title_tab.y + (title_tab.height - height) / 2
@@ -107,7 +109,7 @@ Item {
     // Plain sentence-case titles carry the live title value at the right, like a status line.
     // It moves left of the style's title badge where one loads.
     Text {
-        visible: root.has_title && !root.banded && root.title_status && !root.st.border_title && root.st.title_readout === "" && root.title_value !== "" && title_tab.x + title_tab.width + 12 <= parent.width - anchors.rightMargin - implicitWidth
+        visible: root.has_title && !root.banded && root.title_status && !root.st.border_title && root.st.title_readout === "" && root.title_value !== "" && root.title_end + 12 <= parent.width - anchors.rightMargin - implicitWidth
         anchors.right: parent.right
         anchors.rightMargin: title_readout.anchors.rightMargin + 4 + (title_badge.item ? title_badge.width + 10 : 0)
         y: title_tab.y + (title_tab.height - height) / 2

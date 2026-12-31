@@ -14,7 +14,6 @@ function overrides(t, ctx) {
             grid_gauge_countdown: "goldeneye/GridDimBar.qml"
         }),
         grid_clock_art: "goldeneye/GridClockArt.qml",
-        title_status_place: "readout",
         osd_layout: "watch",
         workspace_art: "dial",
         wait_anim: "transmission",
