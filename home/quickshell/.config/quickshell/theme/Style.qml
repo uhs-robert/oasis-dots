@@ -612,7 +612,6 @@ Singleton {
     readonly property color tab_active_shade: root.active.tab_active_shade
     readonly property bool tab_key_plain: root.active.tab_key_plain
     readonly property bool title_status: root.active.title_status
-    readonly property string title_status_place: root.active.title_status_place
     readonly property color chip_fg: root.active.chip_fg
     readonly property int bar_capsule: root.bar.bar_capsule
     readonly property int bar_capsule_pad: root.bar.bar_capsule_pad
