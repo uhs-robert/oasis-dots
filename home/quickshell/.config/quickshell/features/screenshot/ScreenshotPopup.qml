@@ -32,7 +32,6 @@ Popup {
             anchors.right: parent.right
             anchors.top: parent.top
             rows: Screenshot.menu_rows
-            st: root.st
             compact: Style.popup_layout === "reticle"
         }
     }
