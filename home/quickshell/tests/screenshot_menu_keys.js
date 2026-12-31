@@ -29,4 +29,8 @@ assert.deepStrictEqual(sorted(binds.map(b => b.menu_key)), sorted(menu_keys), "t
 for (const b of binds) {
   if (menu_keys.includes(b.typed)) assert.strictEqual(b.menu_key, b.typed, "the submap key " + b.typed + " runs another row");
 }
+// The sets above still match when a shown key has no bind of its own and an alias (Z sends r) covers for it.
+for (const key of menu_keys) {
+  assert(binds.some(b => b.typed === key && b.menu_key === key), "no submap bind types " + key + " for its row");
+}
 console.log(binds.length + " screenshot submap keys match the menu");
