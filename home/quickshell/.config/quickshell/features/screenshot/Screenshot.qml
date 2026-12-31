@@ -27,6 +27,9 @@ Singleton {
     // "select" while dragging, "toolbar" once a region is chosen, "capture" while grim runs, "scroll" while scroll-capture runs with no overlay.
     property string phase: ""
     readonly property bool selecting: root.phase !== "" && root.phase !== "scroll"
+    // A still or a shot is about to be taken, or is being taken: from the pause before the selector opens, and around
+    // grim after a countdown, when there is no selector. Overlays that must stay out of it hide on this.
+    readonly property bool grabbing: root.selecting || capture_opaque_delay.running || grab_delay.running || grab.running
     readonly property bool scrolling: root.phase === "scroll"
     property int scroll_frames: 0
     property string scroll_text_file: ""

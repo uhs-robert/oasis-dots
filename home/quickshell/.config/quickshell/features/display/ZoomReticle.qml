@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
+import qs.features.screenshot
 import qs.features.popups.frames
 
 // One per screen while zoom is on: owns keyboard and pointer, and draws the skin's reticle with the loupe's sampled area cut out.
@@ -96,8 +97,11 @@ PanelWindow {
                     props.box_w = Qt.binding(() => root.hole_half * 2 + 5);
                     props.box_h = Qt.binding(() => root.hole_half * 2 + 5);
                 }
-                if (cursor_loader.skin === "reticle")
+                if (cursor_loader.skin === "reticle") {
                     props.clear = Qt.binding(() => Zoom.lens_on ? root.hole_half : 0);
+                    // A screenshot would otherwise keep zoom's lines.
+                    props.survey = Qt.binding(() => !Screenshot.grabbing);
+                }
                 cursor_loader.setSource(Qt.resolvedUrl("../screen_select/cursors/" + cursor_loader.skin.charAt(0).toUpperCase() + cursor_loader.skin.slice(1) + ".qml"), props);
             }
         }

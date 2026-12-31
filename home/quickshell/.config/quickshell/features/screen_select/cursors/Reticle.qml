@@ -16,7 +16,7 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
-    // Off draws only the small 36px reticle, for an overlay that marks the pointer rather than picks a spot.
+    // Off draws only the small 36px reticle, for an overlay that must not put lines across the screen.
     property bool survey: true
     // Half-size of the square round the aim that zoom mode masks out of this layer, 0 for none; marks inside it never show.
     property int clear: 0
