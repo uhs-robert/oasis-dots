@@ -204,6 +204,8 @@ PanelWindow {
                 props.box_w = 58;
                 props.box_h = 38;
             }
+            if (cursor_loader.skin === "reticle")
+                props.survey = false;
             cursor_loader.setSource(Qt.resolvedUrl("../screen_select/cursors/" + cursor_loader.skin.charAt(0).toUpperCase() + cursor_loader.skin.slice(1) + ".qml"), props);
         }
     }
