@@ -100,6 +100,8 @@ PATH_SCOPES = [
     ("home/hypr/.config/hypr/lib/json.lua", "hypr install quickshell docsgen"),
     # OUTSIDE_REFS in lib/check/steps/qml_paths.py names this file as a consumer of the bar's files.
     ("home/hypr/.config/hypr/scripts/lock-screen.sh", "hypr quickshell docsgen"),
+    # home/quickshell/tests/screenshot_menu_keys.js reads this submap.
+    ("home/hypr/.config/hypr/keymaps/submaps/screenshot/*", "hypr quickshell docsgen"),
     ("home/hypr/*", "hypr docsgen"),
     (".claude/skills/shadow/shadow.sh", "hypr"),
     ("demo/style-pictures.sh", "hypr"),
