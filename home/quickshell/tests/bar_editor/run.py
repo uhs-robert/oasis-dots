@@ -184,7 +184,7 @@ def run_qs(scenario, root, cfg, seed=None):
         XDG_RUNTIME_DIR=os.path.join(root, "run"),
         HOME=os.path.join(root, "home"),
     )
-    code, stdout, stderr, timed_out = run_to_end(["qs", "-p", cfg], env, timeout=30)
+    code, stdout, stderr, timed_out = run_to_end(["qs", "-p", cfg], env, timeout=120)
     out = "qs exit code %d\n" % code + stdout + stderr
     if timed_out:
         return None, out

@@ -789,9 +789,10 @@ ShellRoot {
 
     Component.onCompleted: root.started = Date.now()
 
-    // Hard stop so a scenario that never finishes fails with a result saying so instead of hanging. The limit counts from the
-    // scenario's own end, and leaves run.py's 30 s timeout room for qs to start (ipc, the longest plan, ends at 9 s). The clock's steps run synchronously, so on a loaded
-    // machine this timer can only fire after a long step returns; the flag keeps it from racing the normal result.
+    // Hard stop so a scenario that never finishes fails with a result saying so instead of hanging. It is due 15 s past the plan's
+    // end, which leaves run.py's 120 s timeout room for qs to start (ipc, the longest plan, ends at 9 s). The clock's steps run
+    // synchronously, so this timer can only fire after a long step returns, and it can then fire before the clock does: a slow but
+    // healthy scenario is reported as timed_out. The flag only keeps it from replacing a result that finish() already started.
     Timer {
         interval: root.plan.end + 15000
         running: true
