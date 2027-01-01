@@ -11,6 +11,8 @@ Rectangle {
     property string key: ""
     // Set on a filled active tab so an outline badge takes the tab's text color; keycap badges keep theirs.
     property bool on_fill: false
+    // Text and ring color for a badge on a solid fill, where the style's own key colors can match the fill.
+    property color ink: "transparent"
     // Keeps the keyboard key beside its controller buttons, as the ? help does.
     property bool with_key: false
     // A bare key with no cap, e.g. a tab's jump digit.
@@ -29,6 +31,8 @@ Rectangle {
     readonly property bool boxed: root.bare && root.footer_box && root.st.footer_key_bg.a > 0
     readonly property bool tinted: root.on_fill && root.st.key_bg.a === 0 && !root.orb
 
+    // A cap with its own opaque face (drawn, orb or key_bg) keeps its colors: the ink is chosen against the fill behind it.
+    readonly property bool inked: root.ink.a > 0 && root.st.key_bg.a < 0.5 && !root.drawn && !root.orb && !root.pad
     // Pixel fonts have no internal leading, so the cap grows with its ring or the ring covers the glyph.
     readonly property int ring_width: KeyHints.cap_ring_width(root.st)
 
@@ -63,7 +67,7 @@ Rectangle {
     readonly property bool orb: root.st.materia.key !== undefined && !root.pad
     color: root.retro ? root.look.top : root.orb || root.pad || root.plain || root.bare ? "transparent" : root.st.key_bg
     border.width: root.retro ? 1 : root.orb || root.pad || root.plain || root.bare ? 0 : root.ring_width
-    border.color: root.retro ? root.look.edge : root.tinted ? root.st.tab_active_fg : root.st.key_border
+    border.color: root.retro ? root.look.edge : root.inked ? root.ink : root.tinted ? root.st.tab_active_fg : root.st.key_border
     gradient: root.retro ? retro_gradient : root.glossy ? gloss_gradient : null
 
     Gradient {
@@ -169,7 +173,7 @@ Rectangle {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: root.retro ? root.look.text_dy : 0
         text: root.key
-        color: root.bare ? root.bare_color : root.retro ? root.look.fg : root.tinted ? root.st.tab_active_fg : root.st.key_fg
+        color: root.bare ? root.bare_color : root.retro ? root.look.fg : root.inked ? root.ink : root.tinted ? root.st.tab_active_fg : root.st.key_fg
         font.weight: root.glossy ? Font.DemiBold : Font.Normal
         font.family: root.bare ? (root.boxed ? root.st.mono_font : root.st.font_family) : KeyHints.cap_font_family(root.st)
         font.pixelSize: root.font_px > 0 ? root.font_px : KeyHints.cap_font_px(root.st)
