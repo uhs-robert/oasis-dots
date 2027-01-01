@@ -12,46 +12,55 @@ const S = vm.createContext({ Math });
 vm.runInContext(script, S);
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
-const idle = { from: -1, to: -1, key: "", t: 1 };
+const idle = { from: -1, to: -1, key: "", keys: [], t: 1 };
 const go = (state, keys, marked, live = true) => S.retarget(state, keys, marked, live);
 const keys = ["1", "2", "3", "4", "5"];
+const at = (from, to, t, list = keys) => ({ from, to, key: list[to], keys: list, t });
+const run = (state) => [state.from, state.to, state.t, state.restart];
 
 // The first state, and one behind a hidden bar, are drawn in place.
 let state = go(idle, keys, "2");
-assert.deepStrictEqual([state.from, state.to, state.t, state.restart], [1, 1, 1, false]);
-assert.deepStrictEqual([go(state, keys, "4", false).t, go(state, keys, "4", false).to], [1, 3]);
+assert.deepStrictEqual(run(state), [1, 1, 1, false]);
+assert.deepStrictEqual(run(go(state, keys, "4", false)), [3, 3, 1, false]);
 
 // A switch runs from where the marker is.
 state = go(state, keys, "4");
-assert.deepStrictEqual([state.from, state.to, state.t, state.restart], [1, 3, 0, true]);
+assert.deepStrictEqual(run(state), [1, 3, 0, true]);
 assert.strictEqual(S.position(state), 1);
 
 // One that interrupts it starts at the marker, not at the old target.
 const halfway = Object.assign({}, state, { t: 0.5 });
-const turned = go(halfway, keys, "1");
-assert.deepStrictEqual([turned.from, turned.to, turned.restart], [2, 0, true]);
+assert.deepStrictEqual(run(go(halfway, keys, "1")), [2, 0, 0, true]);
 
 // A workspace appearing ahead of the marker moves the whole switch along, without restarting it.
-const grown = go(Object.assign({}, halfway, { from: 2, to: 4, key: "5" }), ["0", "1", "2", "3", "4", "5"], "5");
-assert.deepStrictEqual([grown.from, grown.to, grown.t, grown.restart, grown.shift], [3, 5, 0.5, false, 1]);
+const grown = go(at(2, 4, 0.5), ["0", "1", "2", "3", "4", "5"], "5");
+assert.deepStrictEqual(run(grown), [3, 5, 0.5, false]);
+assert.strictEqual(grown.move(2.5), 3.5);
 // At rest it only follows.
-const shifted = go({ from: 1, to: 1, key: "2", t: 1 }, ["0", "1", "2"], "2");
-assert.deepStrictEqual([shifted.from, shifted.to, shifted.restart], [2, 2, false]);
+assert.deepStrictEqual(run(go(at(1, 1, 1, ["1", "2"]), ["0", "1", "2"], "2")), [2, 2, 1, false]);
 
-// Leaving an empty workspace destroys it: the switch already under way goes on.
-const gone = go({ from: 1, to: 2, key: "3", t: 0.5 }, ["1", "3", "4"], "3");
-assert.deepStrictEqual([gone.from, gone.to, gone.t, gone.restart], [0, 1, 0.5, false]);
-// Destroyed in the same change as the switch: the marker starts between its old neighbours.
-const both = go({ from: 1, to: 1, key: "2", t: 1 }, ["1", "3", "4"], "4");
-assert.deepStrictEqual([both.from, both.to, both.restart], [0.5, 2, true]);
-
+// An empty workspace is destroyed on leaving it, halfway through the switch. Neither side of it lights up: leaving 6
+// leftwards for 5 must not touch 7, nor rightwards the workspace before.
+const six = ["1", "2", "3", "5", "6", "7"];
+const leftward = go(at(4, 3, 0.3, six), ["1", "2", "3", "5", "7"], "5");
+assert.deepStrictEqual(run(leftward), [3, 3, 0.3, false]);
+assert.strictEqual(S.near(S.position(leftward), 4), 0, "7 stays dark");
+const rightward = go(at(1, 2, 0.3), ["1", "3", "4", "5"], "3");
+assert.strictEqual(S.near(S.position(rightward), 0), 0, "1 stays dark");
+// Further from the target it starts on the neighbour that is on the way.
+assert.deepStrictEqual(run(go(at(4, 1, 0.3, six), ["1", "2", "3", "5", "7"], "2")), [3, 1, 0.3, false]);
+// A workspace vanishing behind the switch keeps the marker where it is between the ones it crosses.
+assert.deepStrictEqual(run(go(at(2, 4, 0.5), ["2", "3", "4", "5"], "5")), [1, 3, 0.5, false]);
+// Destroyed in the same change as the switch.
+assert.deepStrictEqual(run(go(at(1, 1, 1), ["1", "3", "4"], "4")), [1, 2, 0, true]);
+// Switching from an empty workspace to a new one, which takes its place.
+assert.deepStrictEqual(run(go(at(1, 1, 1, ["1", "2"]), ["1", "9"], "9")), [1, 1, 0, true]);
 // Switching to a new workspace, which appears in the same change.
-const made = go({ from: 1, to: 1, key: "2", t: 1 }, ["1", "2", "9"], "9");
-assert.deepStrictEqual([made.from, made.to, made.restart], [1, 2, true]);
+assert.deepStrictEqual(run(go(at(1, 1, 1, ["1", "2"]), ["1", "2", "9"], "9")), [1, 2, 0, true]);
 
 // Nothing marked in passing keeps the target; a target that left the bar clears the marker.
-assert.deepStrictEqual(plain(go({ from: 1, to: 1, key: "2", t: 1 }, keys, "")), { from: 1, to: 1, key: "2", t: 1, shift: 0, restart: false });
-assert.strictEqual(go({ from: 1, to: 1, key: "2", t: 1 }, ["1", "3"], "").to, -1);
+assert.deepStrictEqual(run(go(at(1, 1, 1), keys, "")), [1, 1, 1, false]);
+assert.strictEqual(go(at(1, 1, 1), ["1", "3"], "").to, -1);
 assert.strictEqual(S.position({ from: -1, to: -1, t: 1 }), -1);
 
 assert.strictEqual(S.near(-1, 0), 0, "no marker is near nothing");

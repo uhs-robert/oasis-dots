@@ -27,6 +27,7 @@ WorkspaceLook {
     property real from_pos: -1
     property int to_index: -1
     property string to_key: ""
+    property var listed_keys: []
     property real t: 1
     readonly property real eased: Switching.ease(root.t)
     readonly property real pos: root.to_index < 0 ? -1 : Switching.mix(root.from_pos, root.to_index, root.eased)
@@ -108,12 +109,13 @@ WorkspaceLook {
 
     function retarget() {
         const keys = root.workspaces.map(root.host.key_of);
-        const next = Switching.retarget({ from: root.from_pos, to: root.to_index, key: root.to_key, t: root.t }, keys, root.marked_key, root.live);
+        const next = Switching.retarget({ from: root.from_pos, to: root.to_index, key: root.to_key, keys: root.listed_keys, t: root.t }, keys, root.marked_key, root.live);
         root.retargeted(next);
         if (next.restart || next.t >= 1) switch_run.stop();
         root.from_pos = next.from;
         root.to_index = next.to;
         root.to_key = next.key;
+        root.listed_keys = next.keys;
         if (next.restart) {
             root.t = 0;
             switch_run.start();
