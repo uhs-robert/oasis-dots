@@ -48,23 +48,41 @@ Item {
 
     readonly property var task_words: ({ waiting: "wait", done: "done", running: "run", idle: "idle" })
 
-    // htop leads with the total, which has to give way once the four counts need the whole line.
-    readonly property string tasks_text: {
+    // htop leads with the total, which has to give way once the four counts need the whole line. Large text sizes
+    // leave too few columns even then, so the counts wrap between states.
+    readonly property var tasks_lines: {
         const counts = Fmt.state_counts(root.sessions);
         const states = Object.keys(root.task_words);
         const total = root.sessions.length + ", ";
         const counts_length = states.reduce((sum, state) => sum + (counts[state] + " " + root.task_words[state]).length + 2, "Tasks: ".length - 2);
-        const runs = [["Tasks: ", String(root.st.text_primary)]];
-        if (counts_length + total.length <= root.cols) runs.push([total, String(root.st.text_fg)]);
+        const lines = [[["Tasks: ", String(root.st.text_primary)]]];
+        let used = "Tasks: ".length;
+        if (counts_length + total.length <= root.cols) {
+            lines[0].push([total, String(root.st.text_fg)]);
+            used += total.length;
+        }
         states.forEach((state, i) => {
             const dim = String(root.st.text_dim);
             const some = counts[state] > 0;
-            if (i > 0) runs.push([", ", dim]);
-            runs.push([String(counts[state]), some ? String(Fmt.state_color(state, root.colors)) : dim]);
-            runs.push([" " + root.task_words[state], some ? String(root.st.text_fg) : dim]);
+            const length = (counts[state] + " " + root.task_words[state]).length;
+            const comma = i < states.length - 1 ? 1 : 0;
+            if (i > 0) {
+                if (used + 2 + length + comma > root.cols) {
+                    lines[lines.length - 1].push([",", dim]);
+                    lines.push([]);
+                    used = 0;
+                } else {
+                    lines[lines.length - 1].push([", ", dim]);
+                    used += 2;
+                }
+            }
+            lines[lines.length - 1].push([String(counts[state]), some ? String(Fmt.state_color(state, root.colors)) : dim]);
+            lines[lines.length - 1].push([" " + root.task_words[state], some ? String(root.st.text_fg) : dim]);
+            used += length;
         });
-        return WttrArt.runs(runs);
+        return lines;
     }
+    readonly property real tasks_height: root.tasks_lines.length * root.lh
 
     function ensure_visible(i) {
         session_list.positionViewAtIndex(i, ListView.Contain);
@@ -112,10 +130,12 @@ Item {
 
     Text {
         width: parent.width
-        height: root.lh
+        height: root.tasks_height
         clip: true
         visible: root.sessions.length > 0
-        text: root.tasks_text
+        text: root.tasks_lines.map(line => WttrArt.runs(line)).join("<br>")
+        lineHeight: root.lh
+        lineHeightMode: Text.FixedHeight
         textFormat: Text.StyledText
         color: root.st.text_fg
         font.family: root.st.mono_font
@@ -124,7 +144,7 @@ Item {
 
     Rectangle {
         id: header
-        y: root.lh
+        y: root.sessions.length > 0 ? root.tasks_height : 0
         width: parent.width
         height: root.lh
         color: root.st.text_primary
@@ -152,7 +172,7 @@ Item {
         id: session_list
         y: header.y + root.lh
         width: parent.width
-        height: Math.max(0, root.height - 4 * root.lh)
+        height: Math.max(0, root.height - root.tasks_height - 3 * root.lh)
         visible: root.sessions.length > 0
         clip: true
         model: root.sessions

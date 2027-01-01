@@ -23,7 +23,9 @@ Item {
     property var on_activate: function (id) {}
     property bool draws_footer: false
     // The popup's usual height plus the count strip, so six rows still fit under it.
-    readonly property real wanted_height: Style.px(300) + tally.Layout.preferredHeight + party_column.spacing
+    readonly property real wanted_height: Style.px(300) + root.tally_height + party_column.spacing
+    // Large text sizes outgrow the design height, and then both the strip and the popup follow the text.
+    readonly property real tally_height: Math.max(Style.px(14), tally.implicitHeight)
 
     readonly property bool is_open: Popups.open_name === "keeptabs"
     readonly property bool mono: Style.device_model === "dmg"
@@ -33,6 +35,14 @@ Item {
     readonly property int cursor_gap: 12
     readonly property var status_tags: ({ waiting: "WAIT", done: "FIN", running: "RUN", idle: "SLP" })
     readonly property var counts: Fmt.state_counts(root.sessions)
+
+    function text_width(text) {
+        // Reading metrics.font makes the width rebind when the family or size changes.
+        return metrics.font.pixelSize > 0 ? metrics.advanceWidth(text) : 0;
+    }
+
+    readonly property real widest_tag: Math.max(...Object.values(root.status_tags).map(tag => root.text_width(tag)))
+    readonly property real widest_count: Math.max(...Object.keys(root.status_tags).map(state => root.text_width(root.status_tags[state] + " " + root.counts[state])))
 
     // Color only marks a waiting agent; the Original has none, so there the word alone does.
     function tag_color(state) {
@@ -80,6 +90,12 @@ Item {
         return base + "  CTX " + session.context_pct + "% " + Fmt.fmt_tokens(session.context_used) + "/" + Fmt.fmt_tokens(session.context_window);
     }
 
+    FontMetrics {
+        id: metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-4)
+    }
+
     Text {
         anchors.centerIn: parent
         visible: root.sessions.length === 0
@@ -95,11 +111,13 @@ Item {
         visible: root.sessions.length > 0
         spacing: 4
 
-        RowLayout {
+        GridLayout {
             id: tally
             Layout.fillWidth: true
-            Layout.preferredHeight: Style.px(14)
-            spacing: 0
+            Layout.preferredHeight: root.tally_height
+            columns: root.widest_count * 4 <= party_column.width ? 4 : 2
+            columnSpacing: 0
+            rowSpacing: 0
 
             Repeater {
                 model: Object.keys(root.status_tags)
@@ -240,7 +258,7 @@ Item {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.px(32)
+                            Layout.preferredWidth: Math.max(Style.px(32), Math.ceil(root.widest_tag))
                             horizontalAlignment: Text.AlignRight
                             text: root.status_tags[row.modelData.state] || "SLP"
                             color: root.tag_color(row.modelData.state)
