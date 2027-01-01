@@ -196,11 +196,10 @@ AnimatedLook {
                 }
             }
 
-            Rectangle {
+            HoverTint {
+                cell: cell
                 anchors.fill: parent
                 radius: root.pill / 2
-                color: Theme.fg_core
-                opacity: cell.hovered && !cell.active ? 0.1 : 0
             }
         }
 

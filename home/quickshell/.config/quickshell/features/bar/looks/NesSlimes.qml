@@ -133,14 +133,9 @@ AnimatedLook {
                     color: cell.special ? cell.mark : cell.focused ? Style.pal.yellow : Style.pal.blue
                 }
 
-                Rectangle {
+                HoverTint {
+                    cell: cell
                     anchors.fill: parent
-                    color: Theme.fg_core
-                    opacity: cell.hovered && !cell.focused && !cell.shown ? 0.1 : 0
-
-                    Behavior on opacity {
-                        NumberAnimation { duration: 150 }
-                    }
                 }
             }
         }

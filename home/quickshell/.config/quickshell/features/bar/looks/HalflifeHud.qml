@@ -109,9 +109,15 @@ AnimatedLook {
                     })
                 }
 
-                Rectangle {
+                HoverTint {
+                    cell: cell
                     anchors.fill: parent
-                    color: cell.flash > 0 ? Qt.alpha(Theme.fg_strong, 0.8 * cell.flash) : Qt.alpha(Theme.fg_core, cell.hovered && !cell.active ? 0.1 : 0)
+                }
+
+                Rectangle {
+                    visible: cell.flash > 0
+                    anchors.fill: parent
+                    color: Qt.alpha(Theme.fg_strong, 0.8 * cell.flash)
                 }
             }
         }

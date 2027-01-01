@@ -91,9 +91,15 @@ AnimatedLook {
                         mark: cell.mark,
                         focused: root.pill_tokens.bar_workspace_focused,
                         shown: root.host.shown_color(root.pill_tokens.bar_workspace_active),
-                        hovered: Qt.alpha(Theme.fg_core, 0.1),
                         rest: "transparent"
                     })
+                    PathSvg { path: pill.outline }
+                }
+
+                // HoverTint's tint, in the outline's shape.
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: Qt.alpha(Theme.fg_core, cell.hovered && !cell.active ? 0.1 : 0)
                     PathSvg { path: pill.outline }
                 }
 
