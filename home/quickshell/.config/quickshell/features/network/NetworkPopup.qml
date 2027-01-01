@@ -5,19 +5,19 @@ import Quickshell.Io
 import Quickshell.Networking
 import qs.ui.menu
 import qs.theme
-import qs.styles.goldeneye.widgets as Goldeneye
 import qs.features.popups
 import qs.features.popups.frames
 import qs.features.audio
 import "Network.js" as Net
 import "ReticleNetwork.js" as Pn
+import "BoardRows.js" as Rows
 import qs.core
 
 Popup {
     id: root
 
     popup_name: "network"
-    preferred_width: root.reticle_layout ? 440 : 320
+    preferred_width: root.reticle_layout ? 440 : root.board_view ? 500 : 320
     footer_override: root.reticle_layout ? root.key_help : root.key_help === root.list_help ? root.list_footer : root.key_help === root.details_help ? root.details_footer : ""
     key_help: root.password_mode || root.dns_edit_mode ? "" : root.forget_confirm ? "y forget · n keep" : root.on_details ? root.details_help : root.list_help
     footer_hint: root.key_help
@@ -59,8 +59,8 @@ Popup {
 
     readonly property string no_wifi_reason: Networking.backend === NetworkBackendType.None ? "NetworkManager not running" : !root.wifi_device ? "No Wi-Fi adapter" : ""
 
-    // goldeneye: the link in the watch's mission wording, with a dial header and segment signal bars.
-    readonly property bool link_watch: root.st.link_style === "watch"
+    // GoldenEye's board, which words the link in the watch's mission terms.
+    readonly property bool board_view: root.st.link_style === "watch" && !root.reticle_layout
     readonly property bool link_scanning: !!root.wifi_device && root.wifi_device.scannerEnabled
     readonly property bool link_wired: !!root.wired_device && root.wired_device.connected
     readonly property string link_state: {
@@ -85,7 +85,10 @@ Popup {
     readonly property bool codec: root.st.console_views === "ps1"
     readonly property bool ps2: root.st.console_views === "ps2"
 
-    readonly property var wifi_networks: Net.build_network_list(root.wifi_device ? root.wifi_device.networks.values : [])
+    readonly property var wifi_networks: {
+        const list = Net.build_network_list(root.wifi_device ? root.wifi_device.networks.values : []);
+        return root.board_view ? Rows.order(list) : list;
+    }
     readonly property var nav_rows: root.wifi_networks.concat([{ advanced: true }])
 
     // -1 is the Wi-Fi switch above the list.
@@ -100,6 +103,10 @@ Popup {
     property string status_text: ""
     property string wifi_ipv4: ""
     property string wired_ipv4: ""
+    // The board's header speed, read once per open and per change of link.
+    property string link_speed: ""
+    // Rows.cursor_key of the picked row: what the board's cursor stays on when a scan reorders the list.
+    property var cursor_anchor: null
 
     readonly property bool on_details: root.current_sub === 1
     // Captured on entering Details: rescans reorder the list underneath it.
@@ -125,10 +132,21 @@ Popup {
         root.dns_edit_mode = false;
         root.current_sub = 0;
         root.status_text = "";
+        root.cursor_anchor = null;
         root.start_scan();
         root.refresh_ip();
     }
-    onNav_rowsChanged: if (root.selected >= root.nav_rows.length) root.selected = Math.max(0, root.nav_rows.length - 1);
+    onSelectedChanged: root.cursor_anchor = Rows.cursor_key(root.nav_rows, root.selected)
+    onNav_rowsChanged: {
+        if (root.board_view) {
+            root.selected = Rows.follow(root.nav_rows, root.selected, root.cursor_anchor);
+            root.cursor_anchor = Rows.cursor_key(root.nav_rows, root.selected);
+        } else if (root.selected >= root.nav_rows.length) {
+            root.selected = Math.max(0, root.nav_rows.length - 1);
+        }
+    }
+    onActive_wifi_networkChanged: if (root.is_open && root.board_view) root.refresh_ip()
+    onLink_wiredChanged: if (root.is_open && root.board_view) root.refresh_ip()
     search_enabled: !root.password_mode && !root.forget_confirm && !root.on_details && !root.dns_edit_mode
     search_rows: root.nav_rows.map(r => r.advanced ? "Advanced…" : r.name)
     search_cursor: root.selected
@@ -364,6 +382,20 @@ Popup {
             wired_ip_proc.command = ["ip", "-4", "-o", "addr", "show", "dev", root.wired_device.name];
             wired_ip_proc.running = true;
         }
+        if (root.board_view) root.read_speed();
+    }
+
+    function read_speed() {
+        root.link_speed = "";
+        const device = root.active_wifi_network ? root.wifi_device : root.link_wired ? root.wired_device : null;
+        if (device && device.name) speed_proc.exec(["nmcli", "-g", "CAPABILITIES.SPEED", "device", "show", device.name]);
+    }
+
+    Process {
+        id: speed_proc
+        stdout: StdioCollector {
+            onStreamFinished: root.link_speed = Rows.speed_text(text)
+        }
     }
 
     Process {
@@ -417,6 +449,21 @@ Popup {
             root.password_visible = false;
             root.status_text = "";
         }
+    }
+
+    // A click on a network or on "Advanced…".
+    function activate_row(i) {
+        root.selected = i;
+        root.forget_confirm = false;
+        const row = root.nav_rows[i];
+        if (row.advanced) root.open_advanced();
+        else root.connect_to(row);
+    }
+
+    function click_toggle() {
+        root.selected = -1;
+        root.forget_confirm = false;
+        root.toggle_wifi();
     }
 
     function open_advanced() {
@@ -536,36 +583,50 @@ Popup {
                     no_wifi_reason: root.no_wifi_reason
                     wifi_enabled: Networking.wifiEnabled
                     toggle_selected: root.selected === -1
-                    onToggle_clicked: {
-                        root.selected = -1;
-                        root.forget_confirm = false;
-                        root.toggle_wifi();
+                    onToggle_clicked: root.click_toggle()
+                }
+
+                Loader {
+                    Layout.fillWidth: true
+                    active: root.board_view
+                    visible: active
+                    sourceComponent: BoardNetworks {
+                        st: root.st
+                        rows: root.nav_rows
+                        selected: root.selected
+                        wifi: root.active_wifi_network
+                        wifi_name: root.wifi_device ? root.wifi_device.name : ""
+                        wifi_ipv4: root.wifi_ipv4
+                        wired_name: root.link_wired ? root.wired_device.name : ""
+                        wired_ipv4: root.wired_ipv4
+                        speed: root.link_speed
+                        link_state: root.link_state
+                        scanning: root.link_scanning
+                        wifi_enabled: Networking.wifiEnabled
+                        no_wifi_reason: root.no_wifi_reason
+                        forget_name: !root.forget_confirm ? "" : root.forget_target ? root.forget_target.name : "this network"
+                        max_list_height: root.max_list_height
+                        onToggle_clicked: root.click_toggle()
+                        onRow_clicked: index => root.activate_row(index)
                     }
                 }
 
                 WifiHeader {
                     Layout.fillWidth: true
-                    visible: !root.reticle_layout
+                    visible: !root.reticle_layout && !root.board_view
                     st: root.st
                     wifi: root.active_wifi_network
                     wired_device: root.wired_device
                     wifi_ipv4: root.wifi_ipv4
                     wired_ipv4: root.wired_ipv4
-                    link_state: root.link_state
-                    link_watch: root.link_watch
                     link_wired: root.link_wired
                     codec: root.codec
                     ps2: root.ps2
-                    speed: root.details.dev && root.details.dev.speed && root.details.dev.speed !== "unknown" ? root.details.dev.speed : ""
                     status_text: root.status_text
                     no_wifi_reason: root.no_wifi_reason
                     wifi_enabled: Networking.wifiEnabled
                     toggle_selected: root.selected === -1
-                    onToggle_clicked: {
-                        root.selected = -1;
-                        root.forget_confirm = false;
-                        root.toggle_wifi();
-                    }
+                    onToggle_clicked: root.click_toggle()
                 }
 
                 Rectangle {
@@ -589,7 +650,7 @@ Popup {
                 }
 
                 Text {
-                    visible: root.forget_confirm && !root.reticle_layout
+                    visible: root.forget_confirm && !root.reticle_layout && !root.board_view
                     textFormat: Text.PlainText
                     text: "Forget " + (root.forget_target ? root.forget_target.name : "this network") + "? y/n"
                     color: Style.pal.error
@@ -599,18 +660,13 @@ Popup {
 
                 ListView {
                     id: network_list
+                    visible: !root.board_view
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(contentHeight, root.max_list_height)
                     clip: true
                     spacing: 4
-                    model: root.nav_rows
+                    model: root.board_view ? [] : root.nav_rows
                     currentIndex: root.selected
-
-                    Goldeneye.ScanStatic {
-                        anchors.fill: parent
-                        z: 10
-                        scanning: root.link_watch && root.link_scanning
-                    }
 
                     delegate: root.reticle_layout ? reticle_row : plain_row
                 }
@@ -716,15 +772,9 @@ Popup {
             width: network_list.width
             popup_st: root.st
             selected: net_row.index === root.selected
-            link_watch: root.link_watch
             codec: root.codec
             ps2: root.ps2
-            onActivated: {
-                root.selected = net_row.index;
-                root.forget_confirm = false;
-                if (net_row.is_advanced) root.open_advanced();
-                else root.connect_to(net_row.modelData);
-            }
+            onActivated: root.activate_row(net_row.index)
         }
     }
 
@@ -735,12 +785,7 @@ Popup {
             id: net_row
             width: network_list.width
             selected: net_row.index === root.selected
-            onActivated: {
-                root.selected = net_row.index;
-                root.forget_confirm = false;
-                if (net_row.is_advanced) root.open_advanced();
-                else root.connect_to(net_row.modelData);
-            }
+            onActivated: root.activate_row(net_row.index)
         }
     }
 }

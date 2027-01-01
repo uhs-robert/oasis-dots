@@ -32,23 +32,14 @@ Item {
     readonly property int max_lines: 11
     readonly property var lines: Board.lines(root.sessions)
     readonly property var counts: Fmt.state_counts(root.sessions)
-    readonly property bool scrolls: root.lines.length > root.max_lines
     readonly property var current: root.sessions[Math.max(0, Math.min(root.sessions.length - 1, root.selected))]
     readonly property var state_colors: ({ waiting: Style.pal.error, running: Style.pal.info, done: Style.pal.bright_green, idle: Style.wk.soft })
 
     // A borrowed style's selection color can be too bright for the board's text.
     readonly property color picked_fill: root.st.frame_watch ? Style.selection_bg : Qt.alpha(Style.wk.mid, 0.22)
 
-    // A group's first session brings its heading into view too.
-    function ensure_visible(i) {
-        const at = root.lines.findIndex(l => l.index === i);
-        if (at < 0) return;
-        if (root.lines[at - 1].head) board.positionViewAtIndex(at - 1, ListView.Contain);
-        board.positionViewAtIndex(at, ListView.Contain);
-    }
-
     // Also covers the popup reopening on the first session with the list still scrolled.
-    onSelectedChanged: root.ensure_visible(root.selected)
+    onSelectedChanged: board.reveal(root.selected)
 
     component MonoText: Text {
         textFormat: Text.PlainText
@@ -118,59 +109,35 @@ Item {
             font.letterSpacing: 1
         }
 
-        ListView {
+        Goldeneye.BoardList {
             id: board
             anchors.fill: parent
-            anchors.rightMargin: root.scrolls ? 7 : 0
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.lines
-            // No current item: the view would otherwise scroll to it on its own, over ensure_visible.
-            currentIndex: -1
-            onMovementEnded: board.contentY = board.originY + Math.round((board.contentY - board.originY) / root.line_h) * root.line_h
+            lines: root.lines
+            line_h: root.line_h
 
             delegate: Item {
                 id: line
                 required property var modelData
                 readonly property bool is_head: line.modelData.head
-                // A heading on the last visible line would sit alone, its sessions below the fold.
-                readonly property bool stranded: line.is_head && line.y + 2 * root.line_h > board.contentY + board.height + 0.5
+                readonly property bool stranded: line.is_head && board.stranded(line.y)
                 readonly property color state_color: root.state_colors[line.modelData.state]
                 readonly property var session: line.is_head ? null : root.sessions[line.modelData.index]
                 readonly property bool picked: !line.is_head && line.modelData.index === root.selected
                 readonly property bool has_context: !!line.session && typeof line.session.context_pct === "number"
                 readonly property bool hot: line.has_context && Fmt.context_hot(line.session.context_pct)
 
-                width: board.width
+                width: board.line_width
                 height: root.line_h
 
-                RowLayout {
+                Goldeneye.BoardHeading {
                     visible: line.is_head && !line.stranded
                     anchors.fill: parent
                     anchors.leftMargin: 2
                     anchors.rightMargin: 2
                     anchors.topMargin: 2
-                    spacing: 6
-
-                    Rectangle {
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        color: line.state_color
-                    }
-
-                    Text {
-                        text: Board.words[line.modelData.state]
-                        color: line.state_color
-                        font.family: W.head_font
-                        font.pixelSize: root.st.fs(-6)
-                        font.letterSpacing: 2
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: Qt.alpha(line.state_color, 0.35)
-                    }
+                    st: root.st
+                    word: line.is_head ? Board.words[line.modelData.state] : ""
+                    tone: line.state_color
                 }
 
                 Loader {
@@ -274,15 +241,6 @@ Item {
                     }
                 }
             }
-        }
-
-        Rectangle {
-            visible: root.scrolls
-            anchors.right: parent.right
-            y: parent.height * board.visibleArea.yPosition
-            width: 2
-            height: parent.height * board.visibleArea.heightRatio
-            color: Style.wk.mid
         }
     }
 

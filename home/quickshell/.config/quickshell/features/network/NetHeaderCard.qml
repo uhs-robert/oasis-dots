@@ -3,10 +3,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.ui.grid
-import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.ps2.widgets as Ps2
 
-// The network a Details or join view is about. The goldeneye watch draws its signal dial in the card's place.
+// The network a Details or join view is about. GoldenEye draws its BoardCard instead.
 Item {
     id: root
 
@@ -23,7 +22,7 @@ Item {
     readonly property bool ps2: root.st.console_views === "ps2"
     readonly property int pad: Math.round(Style.px(10))
 
-    implicitHeight: root.watch ? watch_header.implicitHeight + 4 : card_column.implicitHeight + (root.pad + tile.ring) * 2
+    implicitHeight: root.watch ? board_card.height : card_column.implicitHeight + (root.pad + tile.ring) * 2
 
     component Tag: Rectangle {
         id: tag
@@ -48,38 +47,19 @@ Item {
         }
     }
 
-    Goldeneye.GaugeHeader {
-        id: watch_header
-        visible: root.watch
+    Loader {
+        id: board_card
+        active: root.watch
+        visible: active
         anchors.left: parent.left
         anchors.right: parent.right
-        size: Style.px(100)
-        value: root.strength
-        label: "SIGNAL"
-
-        Goldeneye.ReadoutLine {
-            Layout.fillWidth: true
-            label: root.state_word === "Connected" ? "LINK SECURE" : root.state_word.toUpperCase()
-            text: root.name
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 18
-
-            Goldeneye.ReadoutLine {
-                visible: root.security !== ""
-                label: "SECURITY"
-                text: root.security.toUpperCase()
-            }
-
-            Goldeneye.ReadoutLine {
-                visible: root.band !== ""
-                label: "BAND"
-                text: root.band.toUpperCase()
-            }
-
-            Item { Layout.fillWidth: true }
+        sourceComponent: BoardCard {
+            st: root.st
+            state_word: root.state_word
+            name: root.name
+            strength: root.strength
+            security: root.security
+            band: root.band
         }
     }
 

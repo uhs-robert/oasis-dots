@@ -6,7 +6,6 @@ import qs.theme
 import qs.styles.nes.widgets as Nes
 import qs.styles.snes.widgets as Snes
 import qs.styles.ps2.widgets as Ps2
-import qs.styles.goldeneye.widgets as Goldeneye
 import "Network.js" as Net
 
 MenuRow {
@@ -16,7 +15,6 @@ MenuRow {
     required property int index
 
     property var popup_st
-    property bool link_watch: false
     property bool codec: false
     property bool ps2: false
 
@@ -26,8 +24,8 @@ MenuRow {
 
     height: Style.px(24)
 
-    // False where the style draws signal its own way: NES, SNES, PS1, PS2 and GoldenEye.
-    readonly property bool stock_signal: !signal_art.view && root.popup_st.console_views !== "snes" && !root.link_watch && !root.codec && !root.ps2
+    // False where the style draws signal its own way: NES, SNES, PS1 and PS2.
+    readonly property bool stock_signal: !signal_art.view && root.popup_st.console_views !== "snes" && !root.codec && !root.ps2
 
     FontMetrics {
         id: percent_metrics
@@ -66,11 +64,6 @@ MenuRow {
                     value: root.modelData.signalStrength || 0
                 }
             }
-        }
-
-        Goldeneye.SegmentStrip {
-            visible: root.link_watch && !root.is_advanced
-            value: root.modelData.signalStrength || 0
         }
 
         // Transparent rather than hidden on "Advanced…", which keeps it on the names' indent.
