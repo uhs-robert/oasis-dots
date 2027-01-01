@@ -584,6 +584,7 @@ PanelWindow {
                     elapsed: root.elapsed
                     session: VoxSessionState.active ? VoxSessionState.label : ""
                     live: root.vox_recording && root.visible
+                    on_ac: PowerSource.on_ac
                     sample: n => VoxtypeAudioState.averages(n)
                     gain: VoxtypeAudioState.gain
                 }

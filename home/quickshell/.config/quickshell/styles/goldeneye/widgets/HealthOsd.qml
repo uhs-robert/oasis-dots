@@ -3,7 +3,7 @@ import qs.theme
 import qs.ui.grid
 
 // The game's damage readout as the on-screen display: a label and large digits over the Volume popup's gauge, health
-// filling first and then armor. A recording shows the live microphone level on the same gauge.
+// filling first and then armor. A recording on mains power shows the live microphone level on the same gauge.
 Item {
     id: root
 
@@ -15,7 +15,7 @@ Item {
     property string vox_phase: ""
     property string elapsed: ""
     property string session: ""
-    // A recording is on screen, the only time the microphone is sampled.
+    // A recording is on screen; with mains power, the only time the microphone is sampled.
     property bool live: false
     // The microphone's recent peaks (n buckets, newest last) and their gain, from the host so this widget stays out of features/voice.
     required property var sample
@@ -27,6 +27,11 @@ Item {
     readonly property bool silenced: !root.vox && root.muted
     // Kept after recording ends, so transcribing shows the gauge frozen where it stopped.
     property real mic_level: 0
+    // Mains power, from the host. Off it the microphone is not sampled, unlike for the waveforms, and the gauge empties and
+    // dims so that no old level passes for a reading.
+    required property bool on_ac
+    onOn_acChanged: if (!root.on_ac) root.mic_level = 0
+    onRecordingChanged: if (root.recording) root.mic_level = 0
     readonly property color ink: root.vox ? (root.recording ? Style.wk.lit : Style.pal.warning) : root.silenced ? Style.wk.soft : root.boosted ? Style.pal.error : Style.wk.lit
     readonly property string stamp: root.vox ? "" : root.silenced ? "MUTE" : root.boosted ? "BOOST" : Math.round(root.level * 100) >= 100 ? "MAX" : ""
 
@@ -37,7 +42,7 @@ Item {
         interval: 60
         repeat: true
         triggeredOnStart: true
-        running: root.live
+        running: root.live && root.on_ac
         // The last half second of 24 buckets, so the gauge holds through the gaps between words.
         onTriggered: root.mic_level = Math.min(1, Math.max.apply(null, root.sample(24).slice(-4)) * root.gain)
     }
@@ -102,7 +107,7 @@ Item {
             value: root.vox ? root.mic_level : Math.min(1, root.level)
             hot: root.boosted
             // The Volume popup's muted dim.
-            opacity: root.silenced || (root.vox && !root.recording) ? 0.35 : 1
+            opacity: root.silenced || (root.vox && !(root.recording && root.on_ac)) ? 0.35 : 1
         }
     }
 }
