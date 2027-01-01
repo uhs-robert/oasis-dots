@@ -23,6 +23,8 @@ Item {
     readonly property int wanted_width: 440
     readonly property int wanted_height: Style.px(480)
     readonly property var counts: Fmt.state_counts(root.sessions)
+    // Not Fmt.state_color: its done is pal.ok and its running the text color, and the strip wants GoldenEye's board colors.
+    readonly property var tally_colors: ({ waiting: Style.pal.error, done: Style.pal.bright_green, running: Style.pal.info, idle: root.st.text_fg })
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
     readonly property int percent_width: Style.px(36)
@@ -47,13 +49,21 @@ Item {
                 required property string modelData
                 readonly property int count: root.counts[cell.modelData]
                 readonly property bool alerting: cell.modelData === "waiting" && cell.count > 0
-                readonly property color tone: cell.alerting ? Style.pal.error : cell.count > 0 ? root.st.text_fg : root.st.text_muted
+                readonly property color tone: cell.count > 0 ? root.tally_colors[cell.modelData] : root.st.text_muted
 
                 width: (tally.width - tally.spacing * 3) / 4
                 height: tally.height
                 kind: "reading"
-                line_color: cell.alerting ? Style.pal.error : cell.base_line
+                line_color: cell.count > 0 ? cell.tone : cell.base_line
                 opacity: cell.count > 0 ? 1 : 0.6
+
+                Rectangle {
+                    visible: cell.alerting
+                    anchors.fill: parent
+                    anchors.margins: cell.line
+                    radius: cell.radius
+                    color: Qt.alpha(cell.tone, 0.12)
+                }
 
                 Column {
                     anchors.centerIn: parent
