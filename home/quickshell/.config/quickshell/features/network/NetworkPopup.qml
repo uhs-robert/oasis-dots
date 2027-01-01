@@ -101,6 +101,8 @@ Popup {
     property string password_text: ""
     property bool password_visible: false
     property string status_text: ""
+    // The network that status_text's connect is about, joined by password or not.
+    property var link_target: null
     property string wifi_ipv4: ""
     property string wired_ipv4: ""
     // The board's header speed, read once per open and per change of link.
@@ -421,15 +423,21 @@ Popup {
     }
 
     Connections {
-        target: root.password_target
+        target: root.link_target
         function onConnectionFailed(reason) {
             root.status_text = ConnectionFailReason.toString(reason);
         }
         function onConnectedChanged() {
-            if (root.password_target && root.password_target.connected) {
+            if (root.link_target.connected) {
                 root.status_text = "Connected";
                 root.password_mode = false;
+            } else if (root.status_text === "Connected") {
+                root.status_text = "";
             }
+        }
+        // An attempt called off (Wi-Fi switched off, another client) ends with no failure signal.
+        function onStateChanged() {
+            if (root.link_target.state === ConnectionState.Disconnected && root.status_text.indexOf("Connecting") === 0) root.status_text = "";
         }
     }
 
@@ -442,6 +450,7 @@ Popup {
         }
         if (network.known || network.security === WifiSecurityType.Open) {
             root.status_text = "Connecting…";
+            root.link_target = network;
             network.connect();
         } else {
             root.password_target = network;
@@ -449,6 +458,8 @@ Popup {
             root.password_text = "";
             root.password_visible = false;
             root.status_text = "";
+            // Or an earlier connect landing now would close this field.
+            root.link_target = null;
         }
     }
 
@@ -482,6 +493,7 @@ Popup {
         if (!root.password_target) return;
         ThemeAudio.play("confirm");
         root.status_text = "Connecting…";
+        root.link_target = root.password_target;
         root.password_target.connectWithPsk(root.password_text);
         root.password_text = "";
     }
@@ -491,6 +503,7 @@ Popup {
         root.password_mode = false;
         root.password_text = "";
         root.password_target = null;
+        root.link_target = null;
         root.status_text = "";
     }
 
