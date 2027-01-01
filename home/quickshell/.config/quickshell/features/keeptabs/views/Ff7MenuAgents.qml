@@ -73,9 +73,12 @@ Item {
         font.pixelSize: root.st.fs(-3)
     }
 
-    // The widest values a row's second line holds, so the bars line up from row to row.
+    // The widest values a row's second line holds, so the bars line up from row to row. Hours have no upper bound,
+    // so LV also measures every age in the list.
+    readonly property real lv_width: root.sessions.reduce((widest, s) => Math.max(widest, stat_metrics.font && stat_metrics.advanceWidth("LV " + Fmt.age(s.since))), lv_floor.advanceWidth)
+
     TextMetrics {
-        id: lv_widest
+        id: lv_floor
         font: stat_metrics.font
         text: "LV 88m"
     }
@@ -131,7 +134,7 @@ Item {
                 width: party_list.width
                 height: party_list.height / Math.max(1, Math.floor(party_list.height / root.min_row_height))
                 // Large text has no room for both halves of HP, so only the HP left stays.
-                readonly property bool compact: lv_widest.advanceWidth + hp_widest.advanceWidth + pct_widest.advanceWidth > member.width * 0.5
+                readonly property bool compact: root.lv_width + hp_widest.advanceWidth + pct_widest.advanceWidth > member.width * 0.5
 
                 Rectangle {
                     anchors.fill: parent
@@ -185,7 +188,7 @@ Item {
                         spacing: 6
 
                         Text {
-                            Layout.preferredWidth: lv_widest.advanceWidth
+                            Layout.preferredWidth: root.lv_width
                             text: "LV " + Fmt.age(member.modelData.since)
                             color: member.text_color
                             font.family: root.st.font_family
