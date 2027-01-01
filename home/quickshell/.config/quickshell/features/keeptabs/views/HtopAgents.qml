@@ -3,8 +3,8 @@ import qs.theme
 import "../../../styles/terminal/widgets/WttrArt.js" as WttrArt
 import "KeeptabsFormat.js" as Fmt
 
-// The Agents tab as htop's process list: one monospace line per session, the selected one a full-width bar,
-// with htop's F-key strip as the footer. Contract as in AgentsView.
+// The Agents tab as htop's process list: its "Tasks:" summary, then one monospace line per session, the selected
+// one a full-width bar, with htop's F-key strip as the footer. Contract as in AgentsView.
 Item {
     id: root
 
@@ -44,6 +44,26 @@ Item {
         if (!s) return "";
         const has_context = s.context_pct !== null && s.context_pct !== undefined;
         return [s.agent || "claude", s.project || "", s.where || "", has_context ? Fmt.fmt_tokens(s.context_used) + "/" + Fmt.fmt_tokens(s.context_window) : ""].filter(part => part !== "").join(" · ");
+    }
+
+    readonly property var task_words: ({ waiting: "wait", done: "done", running: "run", idle: "idle" })
+
+    // htop leads with the total, which has to give way once the four counts need the whole line.
+    readonly property string tasks_text: {
+        const counts = Fmt.state_counts(root.sessions);
+        const states = Object.keys(root.task_words);
+        const total = root.sessions.length + ", ";
+        const counts_length = states.reduce((sum, state) => sum + (counts[state] + " " + root.task_words[state]).length + 2, "Tasks: ".length - 2);
+        const runs = [["Tasks: ", String(root.st.text_primary)]];
+        if (counts_length + total.length <= root.cols) runs.push([total, String(root.st.text_fg)]);
+        states.forEach((state, i) => {
+            const dim = String(root.st.text_dim);
+            const some = counts[state] > 0;
+            if (i > 0) runs.push([", ", dim]);
+            runs.push([String(counts[state]), some ? String(Fmt.state_color(state, root.colors)) : dim]);
+            runs.push([" " + root.task_words[state], some ? String(root.st.text_fg) : dim]);
+        });
+        return WttrArt.runs(runs);
     }
 
     function ensure_visible(i) {
@@ -90,8 +110,21 @@ Item {
         font.pixelSize: root.text_px
     }
 
+    Text {
+        width: parent.width
+        height: root.lh
+        clip: true
+        visible: root.sessions.length > 0
+        text: root.tasks_text
+        textFormat: Text.StyledText
+        color: root.st.text_fg
+        font.family: root.st.mono_font
+        font.pixelSize: root.text_px
+    }
+
     Rectangle {
         id: header
+        y: root.lh
         width: parent.width
         height: root.lh
         color: root.st.text_primary
@@ -117,9 +150,9 @@ Item {
 
     ListView {
         id: session_list
-        y: root.lh
+        y: header.y + root.lh
         width: parent.width
-        height: Math.max(0, root.height - 3 * root.lh)
+        height: Math.max(0, root.height - 4 * root.lh)
         visible: root.sessions.length > 0
         clip: true
         model: root.sessions
