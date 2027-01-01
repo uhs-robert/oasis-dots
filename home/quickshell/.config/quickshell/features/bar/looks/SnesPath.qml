@@ -253,6 +253,19 @@ AnimatedLook {
             }
         }
 
+        Rectangle {
+            x: cell.body.x
+            y: cell.body.y
+            width: cell.body.width
+            height: cell.body.height
+            color: Theme.fg_core
+            opacity: cell.hovered && !cell.focused && !cell.shown ? 0.1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: 150 }
+            }
+        }
+
         AnimatedIcons {
             id: icons
             readonly property rect spot: root.vertical ? root.place(root.lead + 2, root.thick - root.glyph - 1, icons.length, root.glyph) : root.place(root.lead + Math.round((cell.content - icons.length) / 2), Math.max(0, root.line - 23), icons.length, root.glyph)
