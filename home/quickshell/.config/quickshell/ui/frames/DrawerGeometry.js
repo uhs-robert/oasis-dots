@@ -158,6 +158,14 @@ function content_loop(lay, d) {
     return [[first[0], 0]].concat(line, [[last[0], 0], [first[0], 0]]);
 }
 
+// The drawer's fill less the part of content_loop that lies over the body, for a texture the one over the content takes
+// over there. Both loops are closed, so the way out to the second and back crosses every row twice and cancels.
+function fill_outside_content(lay, loop, d) {
+    const b = lay.body;
+    const hole = content_loop(lay, d).map(p => [Math.max(b.u, Math.min(b.u + b.w, p[0])), Math.max(b.v, Math.min(b.v + b.d, p[1]))]);
+    return loop.concat(hole, [loop[loop.length - 1]]);
+}
+
 // The frame as the affine [a, b, c, d, tx, ty] taking a drawer point (u, v) to (a u + c v + tx, b u + d v + ty) in the
 // window.
 function drawer_affine(lay) {

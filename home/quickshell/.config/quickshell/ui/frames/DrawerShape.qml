@@ -27,7 +27,8 @@ Item {
     // scanlines tile from there so they run on from the bands across the join.
     property var texture_origin: ({ x: 0, y: 0, flipped: false })
     // A popup's drawer, not a toast's or the submap hint bar's: the body takes the style's top glow (CRT) or window
-    // gradient (FF7).
+    // gradient (FF7), and where StyledFrame textures the content it leaves the body's texture to that, which would
+    // otherwise double on the background.
     property bool popup: false
     // How far from the attached edge the rim and inset line run, for a body that draws its own edge; negative for all.
     property real lines_depth: -1
@@ -50,6 +51,12 @@ Item {
     // scanlines stay horizontal like the frame's.
     readonly property bool gradient_on: root.popup && Style.window_gradient.length > 0
     readonly property var body_points: Drawer.window_loop(root.layout, Drawer.body_loop(root.layout)).map(p => Qt.point(p[0], p[1]))
+    // StyledFrame's conditions for the texture over the content.
+    readonly property bool dither_over: root.popup && Style.dither.a > 0
+    readonly property bool scanlines_over: root.popup && Style.scanlines && Style.frame_octagon <= 0
+    function outside_content(points) {
+        return Drawer.texture_loop(root.layout, Drawer.fill_outside_content(root.layout, points, root.line_depth));
+    }
     readonly property var texture_points: Drawer.texture_loop(root.layout, root.fill_points)
     readonly property var drawer_matrix: root.matrix_of(Drawer.drawer_affine(root.layout))
     readonly property var texture_matrix: root.matrix_of(Drawer.texture_affine(root.layout))
@@ -163,6 +170,8 @@ Item {
     DrawerTexture {
         layout: root.layout
         loop: root.texture_points
+        dither_loop: root.dither_over ? root.outside_content(root.fill_points) : root.texture_points
+        scanline_loop: root.scanlines_over ? root.outside_content(root.fill_points) : root.texture_points
         matrix: root.texture_matrix
         phase: root.texture_phase
         period: root.scanline_period
