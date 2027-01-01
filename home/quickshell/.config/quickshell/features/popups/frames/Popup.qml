@@ -42,6 +42,8 @@ PanelWindow {
     property string title: popup_name.toUpperCase()
     // A live value after the style's title readout, e.g. unread counts.
     property string title_value: ""
+    // Replaces the style's color for title_value beside a plain title (a title strip or border keeps its own); transparent keeps it.
+    property color title_value_color: "transparent"
     // Shows title_value at the right of the title; a popup can turn it on where its style does not.
     property bool title_status: root.st.title_status
     // Passive popups (the tooltip shelf) show app text as it is.
@@ -965,6 +967,7 @@ PanelWindow {
                 title: root.title
                 shown_title: root.shown_title
                 title_value: root.title_value
+                title_value_color: root.title_value_color
                 title_status: root.title_status
                 passive: root.passive
                 has_title: root.has_title
