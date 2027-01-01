@@ -15,12 +15,16 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
+    // Zoom moves the ring and arms out until the ring's inner edge passes the square's corners.
+    readonly property int grow: root.clear > 0 ? Math.max(0, Math.ceil((root.clear + 1) * Math.SQRT2 - 8.5)) : 0
     // Arms run from 6px to 15px off-center on each axis, 3px thick.
     readonly property var arms: [
-        [-15, -1, 9, 3],
-        [6, -1, 9, 3],
-        [-1, -15, 3, 9],
-        [-1, 6, 3, 9]
+        [-15 - root.grow, -1, 9, 3],
+        [6 + root.grow, -1, 9, 3],
+        [-1, -15 - root.grow, 3, 9],
+        [-1, 6 + root.grow, 3, 9]
     ]
 
     visible: Style.picker_skin === "duckhunt" && root.shown && !root.target_mode
@@ -52,10 +56,10 @@ Item {
     }
 
     Rectangle {
-        x: root.cx - 11.5
-        y: root.cy - 11.5
-        width: 23
-        height: 23
+        x: root.cx - 11.5 - root.grow
+        y: root.cy - 11.5 - root.grow
+        width: 23 + 2 * root.grow
+        height: width
         radius: width / 2
         color: "transparent"
         border.width: 1
@@ -63,10 +67,10 @@ Item {
     }
 
     Rectangle {
-        x: root.cx - 10.5
-        y: root.cy - 10.5
-        width: 21
-        height: 21
+        x: root.cx - 10.5 - root.grow
+        y: root.cy - 10.5 - root.grow
+        width: 21 + 2 * root.grow
+        height: width
         radius: width / 2
         color: "transparent"
         border.width: 2

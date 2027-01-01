@@ -17,8 +17,11 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
-    readonly property int move_half: 22
-    readonly property int rest_half: 12
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
+    // Zoom grows the brackets round the cleared square, still closing in by 10px.
+    readonly property int rest_half: root.clear > 0 ? Math.max(12, root.clear + 3) : 12
+    readonly property int move_half: root.clear > 0 ? Math.max(22, root.rest_half + 10) : 22
     readonly property int scan_steps: 6
     // -1 while moving; 0..scan_steps once resting and scanning.
     property int scan_step: -1
@@ -72,7 +75,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.scanning
+        visible: root.scanning && root.clear === 0
         x: root.cx - 4
         y: root.cy - 4
         width: 8
@@ -84,7 +87,7 @@ Item {
     }
 
     Rectangle {
-        visible: !root.scanning
+        visible: !root.scanning && root.clear === 0
         x: root.cx - 1
         y: root.cy - 1
         width: 3
@@ -96,7 +99,9 @@ Item {
         id: scan_readout
         visible: root.scanning
         x: root.cx - scan_readout.width / 2
-        y: root.cy + root.rest_half + 10
+        // Grown brackets can push the readout off the bottom edge, so there it goes above.
+        readonly property bool above: root.clear > 0 && root.cy + root.rest_half + 10 + scan_readout.height > root.height
+        y: scan_readout.above ? root.cy - root.rest_half - 10 - scan_readout.height : root.cy + root.rest_half + 10
         width: 120
         spacing: 3
 

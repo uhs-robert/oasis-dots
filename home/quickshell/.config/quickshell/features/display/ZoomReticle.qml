@@ -1,13 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
 import qs.features.screenshot
 import qs.features.popups.frames
 
-// One per screen while zoom is on: owns keyboard and pointer, and draws the skin's reticle with the loupe's sampled area cut out.
+// One per screen while zoom is on: owns keyboard and pointer, and draws the skin's reticle round the loupe's sampled area.
 PanelWindow {
     id: root
 
@@ -19,7 +18,8 @@ PanelWindow {
     property point last_mouse: Qt.point(-1, -1)
     readonly property string help_text: "hjkl move 10px · H/J/K/L move 100px · C-hjkl move 1px · C-H/J/K/L move 300px · i/o or +/- or wheel zoom · [/] or mouse back/next loupe size · m loupe · f full screen · Esc/q exit"
     readonly property real margin: 2
-    readonly property real hole_half: Math.ceil(Zoom.sample_half) + root.margin
+    // Passed to the skin as `clear`: the loupe magnifies this layer too, so anything drawn in the sampled area would show in it.
+    readonly property int clear_half: Math.ceil(Zoom.sample_half) + root.margin
 
     screen: root.modelData
     visible: true
@@ -47,63 +47,34 @@ PanelWindow {
         when: root.mine
     }
 
-    Item {
-        id: hole_mask
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-
-        Rectangle {
-            visible: Zoom.lens_on
-            x: Math.floor(Zoom.cursor_point.x) - root.hole_half
-            y: Math.floor(Zoom.cursor_point.y) - root.hole_half
-            width: root.hole_half * 2 + 1
-            height: width
-            color: "black"
-        }
-    }
-
-    Item {
+    Loader {
+        id: cursor_loader
+        readonly property string skin: Style.picker_skin
         anchors.fill: parent
         visible: root.mine
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskInverted: true
-            maskSource: hole_mask
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1
-        }
+        active: cursor_loader.skin !== ""
+        onSkinChanged: cursor_loader.load()
+        Component.onCompleted: cursor_loader.load()
 
-        Loader {
-            id: cursor_loader
-            readonly property string skin: Style.picker_skin
-            anchors.fill: parent
-            active: cursor_loader.skin !== ""
-            onSkinChanged: cursor_loader.load()
-            Component.onCompleted: cursor_loader.load()
-
-            function load() {
-                if (cursor_loader.skin === "")
-                    return;
-                const props = {
-                    at: Qt.binding(() => Zoom.cursor_point),
-                    shown: true,
-                    screen_name: Qt.binding(() => root.screen_name),
-                    origin: Qt.binding(() => Qt.point(root.modelData.x, root.modelData.y)),
-                    target_mode: false
-                };
-                if (cursor_loader.skin === "scope") {
-                    props.box_w = Qt.binding(() => root.hole_half * 2 + 5);
-                    props.box_h = Qt.binding(() => root.hole_half * 2 + 5);
-                }
-                if (cursor_loader.skin === "reticle") {
-                    props.clear = Qt.binding(() => Zoom.lens_on ? root.hole_half : 0);
-                    // A screenshot would otherwise keep zoom's lines.
-                    props.survey = Qt.binding(() => !Screenshot.grabbing);
-                }
-                cursor_loader.setSource(Qt.resolvedUrl("../screen_select/cursors/" + cursor_loader.skin.charAt(0).toUpperCase() + cursor_loader.skin.slice(1) + ".qml"), props);
+        function load() {
+            if (cursor_loader.skin === "")
+                return;
+            const props = {
+                at: Qt.binding(() => Zoom.cursor_point),
+                shown: true,
+                screen_name: Qt.binding(() => root.screen_name),
+                origin: Qt.binding(() => Qt.point(root.modelData.x, root.modelData.y)),
+                target_mode: false,
+                clear: Qt.binding(() => Zoom.lens_on ? root.clear_half : 0)
+            };
+            if (cursor_loader.skin === "scope") {
+                props.box_w = Qt.binding(() => root.clear_half * 2 + 5);
+                props.box_h = Qt.binding(() => root.clear_half * 2 + 5);
             }
+            // A screenshot would otherwise keep zoom's lines.
+            if (cursor_loader.skin === "reticle")
+                props.survey = Qt.binding(() => !Screenshot.grabbing);
+            cursor_loader.setSource(Qt.resolvedUrl("../screen_select/cursors/" + cursor_loader.skin.charAt(0).toUpperCase() + cursor_loader.skin.slice(1) + ".qml"), props);
         }
     }
 
@@ -151,6 +122,13 @@ PanelWindow {
             popup_keys: false
             text: root.help_text
             onBack: root.set_help(false)
+        }
+
+        // Last, so it sits above the key list, whose own mouse area would otherwise bring the arrow back.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            cursorShape: Qt.BlankCursor
         }
     }
 
