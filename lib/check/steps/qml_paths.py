@@ -141,9 +141,9 @@ TABLES = [
     Table("theme/StyleArt.qml", "../styles/", "ui/keys/KeyHints.js", in_widgets(key_values("button"))),
     # Any style may set meter_art; today only nes does.
     Table("theme/StyleArt.qml", "../styles/", "styles/*/tokens.js", in_widgets(meter_art_values)),
-    # A style's own pack is optional (its call carries a qs-path: optional marker); an extra pack must exist.
     # A style with no picker_skin may name a pointer for zoom alone.
     Table("features/display/ZoomReticle.qml", "../screen_select/cursors/", "styles/*/tokens.js", capitalised(key_values("zoom_skin"))),
+    # A style's own pack is optional (its call carries a qs-path: optional marker); an extra pack must exist.
     Table("features/audio/ThemeAudio.qml", "../../sounds/", "features/audio/ThemeAudio.qml", extra_pack_names),
     Table("features/weather/WeatherState.qml", "icons/", "features/weather/WeatherState.qml", weather_slugs),
     Table("features/lock/skins/goldeneye/GoldeneyeAudio.qml", "fx/", "features/lock/skins/goldeneye/GoldeneyeAudio.qml", array_values("shipped")),
