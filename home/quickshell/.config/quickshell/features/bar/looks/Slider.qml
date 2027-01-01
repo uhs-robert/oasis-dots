@@ -23,8 +23,8 @@ SwitchingLook {
     onRetargeted: next => {
         const lead = next.restart ? root.lead : root.lead_from;
         const trail = next.restart ? root.trail : root.trail_from;
-        root.lead_from = Math.max(0, lead + next.shift);
-        root.trail_from = Math.max(0, trail + next.shift);
+        root.lead_from = next.move(lead);
+        root.trail_from = next.move(trail);
     }
 
     Rectangle {

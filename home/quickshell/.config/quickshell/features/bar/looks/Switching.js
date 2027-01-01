@@ -32,25 +32,41 @@ function at(values, pos) {
     return mix(values[low], values[Math.min(values.length - 1, low + 1)], p - low);
 }
 
-// The switch after the listed keys or the marked entry changed. `state` is { from, to, key, t }; `marked` is "" when no
-// entry says it is shown, which Hyprland reports in passing. `shift` is how far the list moved the old target, for a
-// look that keeps positions of its own, and `restart` asks for a new run from `from`. A change of the list alone never
-// starts one.
+// Where a position in the list `before` is in the list `keys`. A workspace that vanished counts as its surviving
+// neighbour on the side of `target` (an index in `keys`), so the marker never lights one the switch does not cross.
+function relocate(pos, before, keys, target) {
+    const place = index => {
+        const here = keys.indexOf(before[index]);
+        if (here >= 0) return here;
+        let low = 0, high = keys.length - 1;
+        for (let i = index - 1; i >= 0; i--) {
+            if (keys.indexOf(before[i]) >= 0) { low = keys.indexOf(before[i]); break; }
+        }
+        for (let i = index + 1; i < before.length; i++) {
+            if (keys.indexOf(before[i]) >= 0) { high = keys.indexOf(before[i]); break; }
+        }
+        return clamp(target, low, high);
+    };
+    if (before.length === 0) return clamp(pos, 0, keys.length - 1);
+    const p = clamp(pos, 0, before.length - 1);
+    return mix(place(Math.floor(p)), place(Math.ceil(p)), p - Math.floor(p));
+}
+
+// The switch after the listed keys or the marked entry changed. `state` is { from, to, key, keys, t }; `marked` is ""
+// when no entry says it is shown, which Hyprland reports in passing. `restart` asks for a new run from `from`, and a
+// change of the list alone never starts one. `move` takes a position in the old list to the new one, for a look that
+// keeps positions of its own.
 function retarget(state, keys, marked, live) {
     const key = marked !== "" ? marked : state.key;
     const to = keys.indexOf(key);
-    if (to < 0) return { from: -1, to: -1, key: "", t: 1, shift: 0, restart: false };
+    if (to < 0) return { from: -1, to: -1, key: "", keys: keys, t: 1, restart: false, move: pos => pos };
     const known = state.to >= 0;
-    const old_at = keys.indexOf(state.key);
-    const shift = known && old_at >= 0 ? old_at - state.to : 0;
-    if (!known || !live) return { from: to, to: to, key: key, t: 1, shift: shift, restart: false };
-    if (key !== state.key) {
-        // An empty workspace is destroyed on leaving it: the marker then starts between its two old neighbours.
-        const start = old_at >= 0 ? position(state) + shift : state.to - 0.5;
-        return { from: clamp(start, 0, keys.length - 1), to: to, key: key, t: 0, shift: shift, restart: true };
-    }
-    if (state.t >= 1) return { from: to, to: to, key: key, t: 1, shift: shift, restart: false };
-    return { from: clamp(state.from + shift, 0, keys.length - 1), to: to, key: key, t: state.t, shift: shift, restart: false };
+    const move = pos => known ? relocate(pos, state.keys, keys, to) : to;
+    const next = (from, t, restart) => ({ from: from, to: to, key: key, keys: keys, t: t, restart: restart, move: move });
+    if (!known || !live) return next(to, 1, false);
+    if (key !== state.key) return next(move(position(state)), 0, true);
+    if (state.t >= 1) return next(to, 1, false);
+    return next(move(state.from), state.t, false);
 }
 
 // The length of a run of `count` icons at rest, capped with a "+N" mark of `more` px, and with every icon shown.
