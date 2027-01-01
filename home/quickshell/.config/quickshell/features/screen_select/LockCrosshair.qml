@@ -12,7 +12,7 @@ Item {
     property real gap: 0
     property color color: Qt.alpha(W.reticle, 0.85)
     readonly property real r: root.size / 2
-    readonly property real reach: root.r + root.size * 0.4
+    property real reach: root.r + root.size * 0.4
     // [x, y, w, h] relative to the centre: one line each way, or two halves around a gap.
     readonly property var lines: root.gap > 0
         ? [[-root.reach, -root.stroke / 2, root.reach - root.gap, root.stroke], [root.gap, -root.stroke / 2, root.reach - root.gap, root.stroke], [-root.stroke / 2, -root.reach, root.stroke, root.reach - root.gap], [-root.stroke / 2, root.gap, root.stroke, root.reach - root.gap]]
