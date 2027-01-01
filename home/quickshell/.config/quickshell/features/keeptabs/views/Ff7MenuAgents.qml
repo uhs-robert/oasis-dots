@@ -40,7 +40,6 @@ Item {
     readonly property bool animating: root.visible && Popups.open_name === "keeptabs" && PowerSource.on_ac
     readonly property var current: root.sessions[root.selected] || null
 
-
     function ensure_visible(i) {
         party_list.positionViewAtIndex(i, ListView.Contain);
     }
@@ -271,6 +270,7 @@ Item {
                     spacing: 0
 
                     Text {
+                        id: project_name
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -282,6 +282,9 @@ Item {
                     }
 
                     Text {
+                        // A long place leaves the project name some room, and keeps its window number and command.
+                        Layout.maximumWidth: location_column.width - Math.min(Math.ceil(project_name.implicitWidth), location_column.width * 0.3)
+                        elide: Text.ElideMiddle
                         text: root.current ? " · " + (root.current.where || "") : ""
                         color: root.st.text_fg
                         font.family: root.st.font_family
