@@ -84,7 +84,8 @@ Item {
     // move: every layout pass places the list from it, so a pass that ran on half-updated row heights leaves no trace.
     property int top_row: 0
     property int anchor_row: 0
-    // False after a wheel scroll, which may leave the selected row out of view until the cursor next moves.
+    // False after a wheel scroll, which may leave the selected row out of view until the cursor next moves or a refresh
+    // brings the list back to it.
     property bool following: true
     property real scroll_offset: 0
     property bool more_below: false
@@ -248,8 +249,9 @@ Item {
                             readonly property string group: Fmt.group_of(entry.modelData.state)
                             readonly property bool has_context: entry.modelData.context_pct !== null && entry.modelData.context_pct !== undefined
                             readonly property bool hot: entry.has_context && Fmt.context_hot(entry.modelData.context_pct)
-                            // Opacity, not `visible`, which would take the row out of the column.
-                            readonly property bool whole: entry.y >= root.scroll_offset && entry.y + entry.height <= root.scroll_offset + viewport.height
+                            // Opacity, not `visible`, which would take the row out of the column. The top row counts as whole even when
+                            // large text makes it taller than the window: it is clipped rather than hidden.
+                            readonly property bool whole: entry.y === root.scroll_offset || (entry.y > root.scroll_offset && entry.y + entry.height <= root.scroll_offset + viewport.height)
 
                             width: viewport.width
                             opacity: entry.whole ? 1 : 0
