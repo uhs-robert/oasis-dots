@@ -164,25 +164,29 @@ AnimatedLook {
                     live: root.live
                 }
 
-                // The picture tears into bands that slide apart and go out.
-                Repeater {
-                    model: app.leaving ? Math.ceil(root.glyph / 2) : 0
+                // The picture tears into bands that slide apart and go out. In an item of their own, since a Repeater
+                // stacks its delegates beside itself and warns about each one placed in another parent.
+                Item {
+                    parent: app
 
-                    Item {
-                        id: band
-                        required property int index
-                        parent: app
-                        x: (band.index % 2 ? 1 : -1) * Math.round(app.shatter * (3 + band.index % 3 * 2))
-                        y: band.index * 2
-                        width: root.glyph
-                        height: 2
-                        clip: true
-                        opacity: 1 - app.shatter
+                    Repeater {
+                        model: app.leaving ? Math.ceil(root.glyph / 2) : 0
 
-                        IconImage {
-                            y: -band.y
-                            implicitSize: root.glyph
-                            source: app.icon.icon_source
+                        Item {
+                            id: band
+                            required property int index
+                            x: (band.index % 2 ? 1 : -1) * Math.round(app.shatter * (3 + band.index % 3 * 2))
+                            y: band.index * 2
+                            width: root.glyph
+                            height: 2
+                            clip: true
+                            opacity: 1 - app.shatter
+
+                            IconImage {
+                                y: -band.y
+                                implicitSize: root.glyph
+                                source: app.icon.icon_source
+                            }
                         }
                     }
                 }
