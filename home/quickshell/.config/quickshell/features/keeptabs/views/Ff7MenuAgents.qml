@@ -8,9 +8,9 @@ import qs.ui.gauges
 import qs.features.popups
 import "KeeptabsFormat.js" as Fmt
 
-// The Agents tab as the FF7 main menu: a party window of sessions (LV = time in state, HP = context left,
-// Limit bar = context used). Below it, the Location window describes the selected one and the window where the game
-// shows Time and Gil counts the sessions in each state.
+// The Agents tab as the FF7 main menu: a party window of sessions (LV = time in state, HP = context left, with its
+// bar and percentage). Below it, the Location window describes the selected one and the window where the game shows
+// Time and Gil counts the sessions in each state.
 // The contract is in AgentsView.qml.
 Item {
     id: root
@@ -40,8 +40,9 @@ Item {
     readonly property bool animating: root.visible && Popups.open_name === "keeptabs" && PowerSource.on_ac
     readonly property var current: root.sessions[root.selected] || null
 
-    // 0..1 pulse for the waiting Limit bar; on battery the bar stays the plain warning color.
+    // 0..1 pulse for the waiting state word; on battery the word stays fully lit.
     property real flash: 0
+    readonly property real pulse: PowerSource.on_ac ? root.flash : 0
 
     function ensure_visible(i) {
         party_list.positionViewAtIndex(i, ListView.Contain);
@@ -128,9 +129,10 @@ Item {
                 readonly property bool is_selected: member.index === root.selected
                 readonly property bool ctx: root.has_context(member.modelData)
                 readonly property bool waiting: member.modelData.state === "waiting"
-                readonly property bool idle: member.modelData.state !== "waiting" && member.modelData.state !== "running" && member.modelData.state !== "done"
-                readonly property real pct: member.ctx ? Math.max(0, Math.min(100, member.modelData.context_pct)) : 0
-                readonly property color text_color: member.idle ? root.st.text_dim : root.st.text_fg
+                readonly property bool asleep: member.modelData.state !== "waiting" && member.modelData.state !== "running" && member.modelData.state !== "done"
+                readonly property real used_pct: member.ctx ? Math.max(0, Math.min(100, member.modelData.context_pct)) : 0
+                readonly property real left_pct: member.ctx ? 100 - member.used_pct : 0
+                readonly property color text_color: member.asleep ? root.st.text_dim : root.st.text_fg
 
                 width: party_list.width
                 height: party_list.height / Math.max(1, Math.floor(party_list.height / root.min_row_height))
@@ -178,6 +180,7 @@ Item {
                         Text {
                             text: root.state_label(member.modelData.state)
                             color: Fmt.state_color(member.modelData.state, root.colors)
+                            opacity: member.waiting ? 1 - 0.65 * root.pulse : 1
                             font.family: root.st.font_family
                             font.pixelSize: root.st.fs(-3)
                             font.bold: true
@@ -206,43 +209,28 @@ Item {
                         Text {
                             Layout.preferredWidth: member.compact ? implicitWidth : hp_widest.advanceWidth
                             text: member.compact ? root.hp_text(member.modelData).split("/")[0] : root.hp_text(member.modelData)
-                            color: member.pct >= 85 ? Style.pal.warning : member.text_color
+                            color: Fmt.context_hot(member.used_pct) ? Style.pal.warning : member.text_color
                             font.family: root.st.font_family
                             font.pixelSize: root.st.fs(-3)
                         }
 
                         AtbBar {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 1
                             Layout.alignment: Qt.AlignVCenter
                             implicitHeight: 5
-                            value: member.ctx ? 1 - member.pct / 100 : 0
-                            opacity: member.idle ? 0.5 : 1
-                        }
-
-                        Text {
-                            text: "LIMIT"
-                            color: root.st.text_dim
-                            font.family: root.st.font_family
-                            font.pixelSize: root.st.fs(-4)
-                        }
-
-                        AtbBar {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitHeight: 5
-                            ticks: true
-                            value: member.waiting ? 1 : member.pct / 100
-                            fill_color: member.waiting ? Qt.tint(Style.pal.warning, Qt.alpha(Theme.fg_strong, PowerSource.on_ac ? 0.6 * root.flash : 0)) : Fmt.context_bar_color(member.pct, root.colors)
-                            shade_color: member.waiting ? fill_color : Qt.lighter(fill_color, 1.4)
-                            opacity: member.idle ? 0.5 : 1
+                            // A sliver stays when nothing is left, so run out does not look like unknown.
+                            value: member.ctx ? Math.max(0.02, member.left_pct / 100) : 0
+                            // Yellow, then red, as the context runs out.
+                            fill_color: Fmt.context_bar_color(member.used_pct, root.colors)
+                            // A lit top would wash the red out to pink.
+                            shade_color: Fmt.context_hot(member.used_pct) ? fill_color : Qt.lighter(fill_color, 1.4)
+                            opacity: member.asleep ? 0.5 : 1
                         }
 
                         Text {
                             Layout.preferredWidth: pct_widest.advanceWidth
                             horizontalAlignment: Text.AlignRight
-                            text: member.ctx ? member.modelData.context_pct + "%" : "--"
+                            text: member.ctx ? Math.round(member.left_pct) + "%" : "--"
                             color: member.text_color
                             font.family: root.st.font_family
                             font.pixelSize: root.st.fs(-3)
@@ -297,7 +285,7 @@ Item {
                 Text {
                     width: parent.width
                     elide: Text.ElideRight
-                    text: root.current && root.has_context(root.current) ? "Context " + Fmt.fmt_tokens(root.current.context_used) + "/" + Fmt.fmt_tokens(root.current.context_window) + " (" + root.current.context_pct + "%)" : "Context unknown"
+                    text: root.current && root.has_context(root.current) ? "Context used " + Fmt.fmt_tokens(root.current.context_used) + " (" + root.current.context_pct + "%)" : "Context unknown"
                     color: root.st.text_dim
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-3)
