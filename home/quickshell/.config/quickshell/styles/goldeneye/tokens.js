@@ -21,6 +21,7 @@ function overrides(t, ctx) {
         font_family: Watch.mono_font,
         title_font_family: Watch.head_font,
         number_font: Watch.digit_font,
+        number_segmented: true,
         frame_border_width: 2,
         frame_radius: 10,
         frame_watch: true,

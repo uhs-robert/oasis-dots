@@ -50,6 +50,27 @@ Item {
     readonly property bool inverted: root.selected && Style.selection_inverse
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
     readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
+    readonly property int value_size: root.in_grid && Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
+
+    // A segmented reading holds the number font's line height and baseline whatever the label font's letters measure,
+    // so a tile does not grow when letters appear in it. The unit is padded down onto that baseline: RowLayout's
+    // AlignBaseline would add the unit font's descent to the row, which a segment face has none of.
+    FontMetrics {
+        id: number_metrics
+        font.family: Style.number_font
+        font.pixelSize: root.value_size
+    }
+
+    FontMetrics {
+        id: unit_metrics
+        font: unit_text.font
+    }
+
+    // Rich text with each letter run in the label font, shrunk to unit size where digits sit beside it.
+    function with_label_letters(text) {
+        const size = /[0-9]/.test(text) ? Math.round(root.value_size * 0.65) : root.value_size;
+        return text.replace(/[A-Za-z]+/g, run => "<span style=\"font-family:'" + Style.grid_label_font + "'; font-size:" + size + "px\">" + run + "</span>");
+    }
 
     signal clicked()
     signal moved(int pct)
@@ -87,7 +108,7 @@ Item {
             text: root.in_grid ? Style.grid_cased(root.label) : root.label.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
-            font.family: root.in_grid ? Style.grid_label_font : Style.number_font
+            font.family: root.in_grid || Style.number_segmented ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
             font.weight: root.in_grid && Style.grid_text_weight > 0 ? Style.grid_text_weight : Font.Normal
             font.letterSpacing: root.in_grid ? Style.grid_tracking : 2
@@ -98,22 +119,26 @@ Item {
             spacing: Math.round(Style.px(3))
 
             Text {
-                text: root.value
-                textFormat: Text.PlainText
+                Layout.preferredHeight: Style.number_segmented ? Math.ceil(number_metrics.height) : -1
+                text: Style.number_segmented ? root.with_label_letters(root.value) : root.value
+                textFormat: Style.number_segmented ? Text.RichText : Text.PlainText
                 color: root.hot && !root.inverted ? root.alert : root.ink
                 font.family: Style.number_font
                 font.weight: root.in_grid && Style.grid_text_weight > 0 ? Style.grid_text_weight : Font.Normal
-                font.pixelSize: root.in_grid && Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
+                font.pixelSize: root.value_size
             }
 
             Text {
-                Layout.alignment: Qt.AlignBottom
-                Layout.bottomMargin: Math.round(Style.px(5))
+                id: unit_text
+                Layout.alignment: Style.number_segmented ? Qt.AlignTop : Qt.AlignBottom
+                Layout.bottomMargin: Style.number_segmented ? 0 : Math.round(Style.px(5))
+                Layout.preferredHeight: Style.number_segmented ? Math.ceil(number_metrics.height) : -1
+                topPadding: Style.number_segmented ? Math.round(number_metrics.ascent - unit_metrics.ascent) : 0
                 visible: root.unit !== ""
                 text: root.unit
                 textFormat: Text.PlainText
                 color: root.muted
-                font.family: Style.number_font
+                font.family: Style.number_segmented && /[A-Za-z]/.test(root.unit) ? Style.grid_label_font : Style.number_font
                 font.pixelSize: Style.fs(-4)
             }
 
@@ -126,7 +151,7 @@ Item {
             text: root.in_grid ? Style.grid_sub_cased(root.sub) : root.sub.toUpperCase()
             textFormat: Text.PlainText
             color: root.muted
-            font.family: root.in_grid ? Style.grid_label_font : Style.number_font
+            font.family: root.in_grid || Style.number_segmented ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
             font.letterSpacing: root.in_grid ? Style.grid_sub_tracking / 2 : 1
             // Keeps a tile without a sub line as tall as its row neighbors.

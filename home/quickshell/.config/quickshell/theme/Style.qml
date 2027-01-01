@@ -334,6 +334,7 @@ Singleton {
     readonly property int font_size: root.active.font_size
     readonly property real wrap_leading: root.active.wrap_leading
     readonly property string number_font: root.active.number_font !== "" ? root.active.number_font : root.font_family
+    readonly property bool number_segmented: root.active.number_segmented
     readonly property string title_font_family: root.active.title_font_family || root.font_family
     readonly property bool rounded: root.active.rounded
     readonly property bool frame_follows_island: root.active.frame_follows_island
