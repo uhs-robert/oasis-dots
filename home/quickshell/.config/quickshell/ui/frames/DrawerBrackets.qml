@@ -44,7 +44,7 @@ Item {
     visible: root.st.frame_ticks === "brackets" && root.line_color.a > 0
 
     Repeater {
-        model: OpenEffects.free_corners(root.edge)
+        model: root.st.frame_ticks === "brackets" ? OpenEffects.free_corners(root.edge) : []
 
         Shape {
             id: corner
