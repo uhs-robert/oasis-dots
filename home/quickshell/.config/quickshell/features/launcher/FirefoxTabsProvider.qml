@@ -234,6 +234,7 @@ PickerProvider {
             onEntryChanged: root.capture_first(pane.entry)
 
             TabThumbnail {
+                styled: root.styled_surfaces
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -314,6 +315,7 @@ PickerProvider {
             property bool selected: false
 
             TabThumbnail {
+                styled: root.styled_surfaces
                 id: card_thumb
                 width: parent.width
                 height: parent.height - card_title.height - card_host.height - 10
@@ -376,6 +378,7 @@ PickerProvider {
             property bool selected: false
 
             TabThumbnail {
+                styled: root.styled_surfaces
                 id: line_thumb
                 width: Math.round(line.height * 1.6)
                 height: line.height
@@ -438,9 +441,9 @@ PickerProvider {
         width: badge_text.implicitWidth + 8
         height: badge_text.implicitHeight + 2
         radius: Style.radius(3)
-        color: Qt.alpha(Theme.bg_surface, 0.9)
+        color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.08) : Qt.alpha(Theme.bg_surface, 0.9)
         border.width: 1
-        border.color: Qt.alpha(Theme.ui_border, 0.8)
+        border.color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.3) : Qt.alpha(Theme.ui_border, 0.8)
 
         Text {
             id: badge_text

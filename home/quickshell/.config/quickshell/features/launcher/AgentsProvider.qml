@@ -18,6 +18,7 @@ PickerProvider {
     start_group: "browse"
     layout: "browse"
     default_preview_size: "l"
+    terminal_preview: true
     card_size: Qt.size(300, 112)
     title: "Agent sessions"
     placeholder: "Search agent sessions"
