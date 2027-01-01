@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.features.keeptabs
 import qs.features.clock
+import "KeeptabsFormat.js" as Fmt
 
 // The Usage tab as Activity rings: one concentric ring per usage row, with a legend beside them. Same contract as UsageView.
 Item {
@@ -17,16 +18,11 @@ Item {
     readonly property real ring_size: Style.px(150)
     readonly property real ring_width: Style.px(12)
     readonly property real ring_gap: Style.px(3)
+    readonly property var colors: ({ error: Style.pal.error, warning: Style.pal.warning, text_primary: root.st.text_primary })
 
-    // Over 85% a ring is an error, otherwise the row keeps its own hue.
-    function ring_color(i, percent) {
-        if (percent > 85) return Style.pal.error;
-        return [Style.pal.label, Style.pal.ok, Style.pal.info, Style.pal.warning][i % 4];
-    }
-
-    // Rows past the rings get a neutral swatch so they do not read as a ring.
-    function legend_color(i, percent) {
-        return i < 4 ? root.ring_color(i, percent) : percent > 85 ? Style.pal.error : root.st.text_dim;
+    // Color means the warning level only, so rings are told apart by position, in the legend's order.
+    function level_color(percent) {
+        return Fmt.context_bar_color(percent, root.colors);
     }
 
     onRowsChanged: rings.requestPaint()
@@ -69,7 +65,7 @@ Item {
                 height: root.ring_size
 
                 // Qt.alpha and the percent values are read in onPaint, so repaint when any input changes.
-                property var ring_colors: root.ring_rows.map((r, i) => root.ring_color(i, r.percent))
+                property var ring_colors: root.ring_rows.map(r => root.level_color(r.percent))
                 onRing_colorsChanged: requestPaint()
                 onWidthChanged: requestPaint()
 
@@ -131,7 +127,8 @@ Item {
                                 Layout.preferredHeight: Style.px(32)
                                 Layout.alignment: Qt.AlignTop
                                 radius: 3
-                                color: legend.index < 4 ? root.ring_color(legend.index, legend.modelData.percent) : root.st.text_dim
+                                // Rows past the rings get a neutral swatch so they do not read as a ring.
+                                color: legend.index < 4 ? root.level_color(legend.modelData.percent) : root.st.text_dim
                             }
 
                             ColumnLayout {
@@ -158,7 +155,7 @@ Item {
 
                                     Text {
                                         text: legend.modelData.percent + "%"
-                                        color: root.legend_color(legend.index, legend.modelData.percent)
+                                        color: root.level_color(legend.modelData.percent)
                                         font.family: root.st.mono_font
                                         font.pixelSize: root.st.fs(-2)
                                         font.bold: true
