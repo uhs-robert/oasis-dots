@@ -1,6 +1,6 @@
 // Checks the Weather and KeepTabs layout tables under node. The popups load views by name from those tables, so
-// neither qmllint nor qml-paths sees a missing entry or file: the popup just comes up blank. Also runs Style.qml's
-// load_options on a saved layout that no longer exists.
+// neither qmllint nor qml-paths sees a mistake: a missing table entry silently draws the plain shared view, and a
+// missing file or header entry leaves that part blank. Also runs Style.qml's load_options on a removed saved layout.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -21,6 +21,7 @@ const weather_popup = read("features/weather/WeatherPopup.qml");
 const keeptabs_popup = read("features/keeptabs/KeeptabsPopup.qml");
 
 const layouts_of = name => evaluate(found(style_qml, new RegExp("property var " + name + ": (\\[.*\\])")));
+const labelled = key => Object.keys(evaluate(found(style_qml, new RegExp("\\n +" + key + ": (\\{.*\\}),")))).sort();
 const table_of = popup => evaluate(found(popup, /property var layout_views: \((\{[\s\S]*?\n    \})\)/));
 const weather_layouts = layouts_of("weather_layouts");
 const keeptabs_layouts = layouts_of("keeptabs_layouts");
@@ -62,6 +63,8 @@ const cases = [
   ["every Weather layout has a view entry", () => Object.keys(weather_table).sort(), named(weather_layouts)],
   ["every Weather layout has a header", () => Object.keys(headers).sort(), named(weather_layouts)],
   ["every Weather header is a declared Component", () => Object.values(headers).filter(id => !new RegExp("\\bid: " + id + "\\b").test(weather_popup)), []],
+  ["every Weather layout has a label", () => labelled("weather_header"), [...weather_layouts].sort()],
+  ["every KeepTabs layout has a label", () => labelled("keeptabs_layout"), [...keeptabs_layouts].sort()],
   ["every KeepTabs layout has a view entry", () => Object.keys(keeptabs_table).sort(), named(keeptabs_layouts)],
   ["every style's Weather default is a listed layout", () => unlisted("weather_header", weather_layouts), []],
   ["every style's KeepTabs default is a listed layout", () => unlisted("keeptabs_layout", keeptabs_layouts), []],
