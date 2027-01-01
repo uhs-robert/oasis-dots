@@ -40,9 +40,6 @@ Item {
     readonly property bool animating: root.visible && Popups.open_name === "keeptabs" && PowerSource.on_ac
     readonly property var current: root.sessions[root.selected] || null
 
-    // 0..1 pulse for the waiting state word; on battery the word stays fully lit.
-    property real flash: 0
-    readonly property real pulse: PowerSource.on_ac ? root.flash : 0
 
     function ensure_visible(i) {
         party_list.positionViewAtIndex(i, ListView.Contain);
@@ -87,11 +84,23 @@ Item {
         text: "100%"
     }
 
-    SequentialAnimation on flash {
-        running: root.animating && root.sessions.some(s => s.state === "waiting")
-        loops: Animation.Infinite
-        NumberAnimation { from: 0; to: 1; duration: 450; easing.type: Easing.InOutSine }
-        NumberAnimation { from: 1; to: 0; duration: 450; easing.type: Easing.InOutSine }
+    // 0..1 pulse for the waiting state word. The loader drops its loop when the popup or tab goes, on battery and when
+    // nothing waits; the pulse then reads 0, the fully lit word.
+    readonly property real pulse: pulser.item ? pulser.item.level : 0
+
+    Loader {
+        id: pulser
+        active: root.animating && root.sessions.some(s => s.state === "waiting")
+
+        sourceComponent: Item {
+            property real level: 0
+
+            SequentialAnimation on level {
+                loops: Animation.Infinite
+                NumberAnimation { from: 0; to: 1; duration: 450; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 1; to: 0; duration: 450; easing.type: Easing.InOutSine }
+            }
+        }
     }
 
     Ff7.Ff7Window {
@@ -111,6 +120,8 @@ Item {
             model: root.sessions
             currentIndex: root.selected
             boundsBehavior: Flickable.StopAtBounds
+            // Another tab shrinks this list, which would leave the selected row clipped on the way back.
+            onHeightChanged: Qt.callLater(root.ensure_visible, root.selected)
 
             delegate: Item {
                 id: member
@@ -255,13 +266,31 @@ Item {
                 anchors.margins: root.pad
                 spacing: 2
 
-                Text {
+                RowLayout {
                     width: parent.width
-                    elide: Text.ElideRight
-                    text: root.current ? (root.current.project || "") + " · " + (root.current.where || "") : ""
-                    color: root.st.text_fg
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-2)
+                    spacing: 0
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: Math.ceil(implicitWidth)
+                        elide: Text.ElideRight
+                        text: root.current ? root.current.project || "" : ""
+                        color: root.st.text_fg
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-2)
+                    }
+
+                    Text {
+                        text: root.current ? " · " + (root.current.where || "") : ""
+                        color: root.st.text_fg
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-2)
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
                 }
 
                 Text {
