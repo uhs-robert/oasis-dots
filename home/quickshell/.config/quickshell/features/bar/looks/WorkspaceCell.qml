@@ -9,6 +9,8 @@ Item {
     required property var modelData
 
     readonly property var toplevels: root.look.host.windows_on(root.modelData)
+    // What the icons are keyed by: a Repeater over the windows themselves would rebuild every icon on any change.
+    readonly property var addresses: root.toplevels.map(toplevel => toplevel.address)
     readonly property int count: root.toplevels.length
     readonly property bool focused: root.look.host.is_focused(root.modelData)
     readonly property bool active: root.look.host.is_active(root.modelData)

@@ -261,8 +261,11 @@ Item {
     // The icon the looks and the constellation repeat per window; each sets its own glyph size.
     readonly property Component row_icon: Component {
         WorkspaceIcon {
+            id: row_entry
+            required property int index
+
             host: root
-            workspace_id: modelData.workspace.id
+            workspace_id: row_entry.toplevel && row_entry.toplevel.workspace ? row_entry.toplevel.workspace.id : 0
         }
     }
 
@@ -728,7 +731,10 @@ Item {
                     spacing: root.materia || root.cells ? 6 : pill.map ? 1 : 2
 
                     Repeater {
-                        model: pill.toplevels
+                        // Addresses, so an icon outlives any other window's change.
+                        model: ScriptModel {
+                            values: pill.toplevels.map(toplevel => toplevel.address)
+                        }
 
                         WorkspaceIcon {
                             id: icon_item
@@ -741,7 +747,7 @@ Item {
                             tint: root.cells ? (pill.attention ? Theme.theme_label : pill.focused && icon_item.index === 0 ? (pill.special ? pill.mark : Style.text_accent) : "transparent") : "transparent"
                             width: root.materia ? root.slot_size : pill.glyph + (root.doors || root.slots || pill.map || root.party || root.slimes || root.cells ? 0 : 4)
                             height: width
-                            transform: Translate { y: pill.hop && Hyprland.activeToplevel === icon_item.modelData ? -2 : 0 }
+                            transform: Translate { y: pill.hop && Hyprland.activeToplevel === icon_item.toplevel ? -2 : 0 }
 
                             Ff7.MateriaSlot {
                                 visible: root.materia

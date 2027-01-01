@@ -7,7 +7,9 @@ import qs.features.popups
 Item {
     id: root
 
+    // The window's address, which lets the icon outlive its window, or the toplevel itself.
     required property var modelData
+    readonly property var toplevel: typeof root.modelData === "string" ? WindowState.find(root.modelData) : root.modelData
     property var host: null
     property int workspace_id: 0
     property real glyph: 16
@@ -17,8 +19,31 @@ Item {
     // Art drawn under the icon, e.g. a materia slot.
     default property alias underlay: under.data
 
-    readonly property string window_address: root.modelData.address
+    // Set by a look while the icon animates out, which a window moved to another workspace does alive.
+    property bool leaving: false
+    readonly property bool inert: root.leaving || !root.toplevel
+
+    // The window's last known state, drawn on after it is gone.
+    property string window_address: ""
+    property string window_title: ""
+    property string icon_source: ""
+    readonly property string live_title: root.toplevel ? root.toplevel.title : ""
+    readonly property string live_icon: root.toplevel ? WindowState.icon_for(root.toplevel) : ""
+
     readonly property bool dragging: drag_handler.active
+
+    function latch() {
+        if (!root.toplevel) return;
+        root.window_address = root.toplevel.address;
+        root.window_title = root.live_title;
+        root.icon_source = root.live_icon;
+    }
+
+    onToplevelChanged: root.latch()
+    onLive_titleChanged: root.latch()
+    onLive_iconChanged: root.latch()
+    Component.onCompleted: root.latch()
+    onInertChanged: if (root.inert) Tooltip.hide(root)
 
     width: root.glyph
     height: root.glyph
@@ -32,7 +57,7 @@ Item {
         anchors.centerIn: parent
         implicitSize: root.glyph
         opacity: root.dragging ? 0.35 : root.icon_opacity
-        source: WindowState.icon_for(root.modelData)
+        source: root.icon_source
         layer.enabled: root.tint.a > 0
         layer.effect: MultiEffect {
             colorization: 1
@@ -42,21 +67,26 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        enabled: !root.inert
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         onClicked: mouse => {
-            if (mouse.button === Qt.LeftButton) root.host.focus_toplevel(root.workspace_id, root.modelData.address);
-            else WindowState.close(root.modelData.address);
+            if (mouse.button === Qt.LeftButton) root.host.focus_toplevel(root.workspace_id, root.window_address);
+            else WindowState.close(root.window_address);
         }
     }
 
     DragHandler {
         id: drag_handler
         target: null
+        enabled: !root.inert
         // Qt only delivers a drop through Drag.drop(); letting Drag.active fall to false would cancel the drag.
         onActiveChanged: {
             if (active) {
                 Tooltip.hide(root);
                 ghost.Drag.start();
+            } else if (root.inert) {
+                // The window went mid-drag: nothing is left to move.
+                ghost.Drag.cancel();
             } else {
                 ghost.Drag.drop();
             }
@@ -83,13 +113,14 @@ Item {
             anchors.centerIn: parent
             implicitSize: root.glyph
             opacity: 0.9
-            source: WindowState.icon_for(root.modelData)
+            source: root.icon_source
         }
     }
 
     HoverHandler {
+        enabled: !root.inert
         onHoveredChanged: {
-            if (hovered && !root.dragging) Tooltip.show(root, root.modelData.title, root.host.name_of(root.modelData));
+            if (hovered && !root.dragging) Tooltip.show(root, root.window_title, root.host.name_of(root.toplevel));
             else Tooltip.hide(root);
         }
     }
