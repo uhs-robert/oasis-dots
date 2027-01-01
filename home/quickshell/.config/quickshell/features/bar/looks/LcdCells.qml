@@ -30,11 +30,14 @@ WorkspaceLook {
         rows: root.vertical ? -1 : 1
         spacing: 3
 
+        // Keyed, so a cell and its icons outlive a change to the list.
         Repeater {
-            model: root.workspaces
+            model: root.host.workspace_keys
 
             WorkspaceSlot {
                 id: cell
+
+                required property string ws_key
 
                 readonly property bool inverse: cell.focused || cell.attention
                 readonly property bool shown: cell.active && !cell.inverse
@@ -49,6 +52,7 @@ WorkspaceLook {
                 readonly property int fitted_size: Math.min(cell.letter_size, cell.plate_height - 4, Math.floor(cell.letter_size * (cell.plate_width - 2) / Math.max(1, digit_metrics.advanceWidth)))
 
                 look: root
+                modelData: root.host.entry_of(cell.ws_key)
                 width: root.vertical ? root.column_cell_width : cell.plate_width + (cell.count ? 3 + cell.icons_length + 6 : 0)
                 height: !root.vertical ? root.row_cell_height : cell.plate_height + (cell.count ? 3 + cell.icons_length + 4 : 0)
                 icons.x: root.vertical ? Math.round((cell.width - cell.glyph) / 2) : cell.plate_width + 3

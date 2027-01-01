@@ -6,13 +6,21 @@ import "Retained.js" as Retained
 // `leave_ms` after it goes, so its delegate can animate out. Surviving delegates are never rebuilt. In a delegate,
 // `modelData` is the key, `is_leaving(modelData)` says which way to animate, and `live` at creation says whether to
 // animate in at all.
-// A delegate that holds its own RetainedKeys needs a leave at least as long as the inner one, or it cuts that short.
+//
+// The leave-time rule: a workspace's `leave_ms` must be at least its icons'. The cell holds the icons' list, so a cell
+// that goes first cuts their leave short.
+//
+// A look holds its own workspace list. One that outlived a change of look would have `live` set already, and every cell
+// of the new look would play its entrance.
 Scope {
     id: root
 
     property var keys: []
     // 0 drops a key at once.
     property int leave_ms: 0
+    // A compare function that places a leaving key among the others: `Retained.workspace_order` for workspaces, so one
+    // that appears lands on the right side of one still leaving. Null for windows, which have no order of their own.
+    property var order: null
     readonly property alias model: key_model
     // False while the lists are still filling after creation: keys then come and go without animation or `added`.
     property bool live: false
@@ -31,7 +39,7 @@ Scope {
     function sync() {
         settle.stop();
         const now = Date.now();
-        const next = Retained.retain(root.entries, root.keys, root.live ? root.leave_ms : 0, now);
+        const next = Retained.retain(root.entries, root.keys, root.live ? root.leave_ms : 0, now, root.order);
         if (next.changed) root.entries = next.entries;
         if (next.next_deadline > 0) {
             expiry.interval = Math.max(1, next.next_deadline - now);

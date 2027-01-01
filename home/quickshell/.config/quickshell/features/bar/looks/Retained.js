@@ -12,14 +12,15 @@ function usable_keys(keys) {
 
 // The entries that follow `previous` at `now`, with `next_deadline` (0 when nothing is leaving), the keys `added` and
 // `removed`, and `changed`. A wanted key that is still held is revived in its one entry, even past its deadline.
-function retain(previous, keys, leave_ms, now) {
+// Wanted keys always keep the caller's order. `order`, a compare function the caller's order already follows, places the
+// leaving ones among them; without it each stays after the entry it followed.
+function retain(previous, keys, leave_ms, now, order) {
     const wanted = usable_keys(keys);
     const wanted_set = new Set(wanted);
     const previous_keys = new Set(previous.map(entry => entry.key));
     const entries = wanted.map(key => ({ key: key, leaving: false, until: 0 }));
     const removed = [];
     let next_deadline = 0;
-    // A leaving entry goes right after the entry it followed before.
     let neighbour = "";
     for (const entry of previous) {
         if (!wanted_set.has(entry.key)) {
@@ -30,8 +31,7 @@ function retain(previous, keys, leave_ms, now) {
                 removed.push(entry.key);
                 continue;
             }
-            const place = entries.findIndex(other => other.key === neighbour) + 1;
-            entries.splice(place, 0, { key: entry.key, leaving: true, until: until });
+            entries.splice(leaving_place(entries, entry.key, neighbour, order), 0, { key: entry.key, leaving: true, until: until });
             next_deadline = next_deadline ? Math.min(next_deadline, until) : until;
         }
         neighbour = entry.key;
@@ -43,6 +43,20 @@ function retain(previous, keys, leave_ms, now) {
         removed: removed,
         changed: !same_entries(previous, entries),
     };
+}
+
+function leaving_place(entries, key, neighbour, order) {
+    if (!order) return entries.findIndex(other => other.key === neighbour) + 1;
+    const next = entries.findIndex(other => order(other.key, key) > 0);
+    return next < 0 ? entries.length : next;
+}
+
+// The bar's own workspace order for `order`: numbers ascending, then the special workspaces by name.
+function workspace_order(a, b) {
+    const a_special = a.startsWith("special:");
+    if (a_special !== b.startsWith("special:")) return a_special ? 1 : -1;
+    if (!a_special) return Number(a) - Number(b);
+    return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function same_entries(before, after) {
