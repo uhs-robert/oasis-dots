@@ -757,7 +757,7 @@ Singleton {
     }
 
     // Looks drawn for a style that does not default to them, by row; no token records that.
-    readonly property var made_for_style: ({ workspace_art: ["qblock"] })
+    readonly property var made_for_style: ({ workspace_art: ["dots", "qblock"] })
     // Borrowing rows listed as one group: their values are ways of drawing, not one style's look.
     readonly property var ungrouped_rows: ["grid_layout", "tray_layout", "corner_style"]
 
