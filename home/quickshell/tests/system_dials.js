@@ -21,7 +21,7 @@ const weather = read("features/weather/WeatherPopup.qml");
 const system = read("features/system/SystemPopup.qml");
 assert.strictEqual(pick(system, /preferred_width: root\.dials \? (\d+)/), pick(weather, /preferred_width: (\d+)/));
 // Weather's first value is its watch dial's, which Metroid does not draw.
-assert.strictEqual(pick(system, /min_width: root\.dials \? (\d+)/), pick(weather, /min_width: root\.mission \? \d+ : (\d+)/));
+assert.strictEqual(pick(system, /min_width: root\.dials \? (\d+)/), pick(weather, /min_width: root\.mission \|\| root\.bench \? \d+ : (\d+)/));
 assert.strictEqual(pick(weather, /fit_island: (\w+)/), "true");
 assert.strictEqual(pick(system, /fit_island: ([\w.]+)/), "root.dials");
 
