@@ -241,6 +241,9 @@ ReticleSystemBody {
             Layout.fillWidth: true
             visible: root.app_indices.length > 0
 
+            // One width for every row, so the gauges stay aligned.
+            readonly property real name_width: Array.from(apps.children).reduce((w, row) => Math.min(Math.round(Style.px(220)), Math.max(w, row.name_width || 0)), Math.round(Style.px(140)))
+
             Repeater {
                 id: app_repeater
                 model: root.app_indices
@@ -250,6 +253,7 @@ ReticleSystemBody {
                     required property int modelData
                     readonly property bool is_selected: root.selected === modelData
                     readonly property bool muted: root.muted_of(modelData)
+                    readonly property real name_width: Math.ceil(name_label.implicitWidth)
 
                     width: apps.width
                     height: root.app_row_height
@@ -272,7 +276,8 @@ ReticleSystemBody {
 
                         // RowLabel underlines the `/` query; the caps are a font setting so the match runs on the real name.
                         RowLabel {
-                            Layout.preferredWidth: Math.round(Style.px(140))
+                            id: name_label
+                            Layout.preferredWidth: apps.name_width
                             elide: Text.ElideRight
                             label: root.row_label(root.rows[app.modelData])
                             font.capitalization: Style.grid_sub_upper ? Font.AllUppercase : Font.MixedCase
