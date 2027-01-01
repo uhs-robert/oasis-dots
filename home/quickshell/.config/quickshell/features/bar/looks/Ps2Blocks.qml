@@ -60,7 +60,11 @@ AnimatedLook {
             if (cell.focused) pick_progress.replay(430);
             else pick_progress.land();
         }
-        Component.onCompleted: fill_progress.value = cell.count === 0 ? 0 : 1
+        // The base has set `empty` by now, which started a run from a block that would override the value.
+        Component.onCompleted: {
+            fill_progress.stop();
+            fill_progress.value = cell.count === 0 ? 0 : 1;
+        }
 
         Progress { id: fill_progress; live: root.live }
         Progress { id: pick_progress; live: root.live }
