@@ -163,7 +163,7 @@ Just a few example weather modules:
     <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-metroid.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-metroid.webp" width="100%" alt="Metroid"></a><br><strong>Metroid</strong></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01-framed/weather-reticle.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01-framed/weather-reticle.webp" width="100%" alt="Reticle"></a><br><strong>Reticle</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-reticle.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-reticle.webp" width="100%" alt="Reticle"></a><br><strong>Reticle</strong></td>
   </tr>
 </table>
 
