@@ -10,8 +10,8 @@ import qs.features.popups
 import "KeeptabsFormat.js" as Fmt
 import "PkmnSprites.js" as Sprites
 
-// The Agents tab as a Pokemon party screen: a row per session (sprite, name, :L age, HP = context left, status)
-// over a text box that spells out the selected one. Contract as in AgentsView.
+// The Agents tab as a Pokemon party screen: a count per status, then a row per session (sprite, name, :L age,
+// HP = context left, status) over a text box that spells out the selected one. Contract as in AgentsView.
 Item {
     id: root
 
@@ -22,6 +22,8 @@ Item {
     property var on_select: function (i) {}
     property var on_activate: function (id) {}
     property bool draws_footer: false
+    // The popup's usual height plus the count strip, so six rows still fit under it.
+    readonly property real wanted_height: Style.px(300) + tally.Layout.preferredHeight + party_column.spacing
 
     readonly property bool is_open: Popups.open_name === "keeptabs"
     readonly property bool mono: Style.device_model === "dmg"
@@ -29,7 +31,13 @@ Item {
     readonly property var current: root.sessions[root.selected]
     readonly property int row_height: Style.px(34)
     readonly property int cursor_gap: 12
-    readonly property var status_tags: ({ waiting: "!", done: "FIN", running: "RUN", idle: "SLP" })
+    readonly property var status_tags: ({ waiting: "WAIT", done: "FIN", running: "RUN", idle: "SLP" })
+    readonly property var counts: Fmt.state_counts(root.sessions)
+
+    // Color only marks a waiting agent; the Original has none, so there the word alone does.
+    function tag_color(state) {
+        return state === "waiting" && !root.mono ? Style.pal.warning : root.shades[3];
+    }
 
     function ensure_visible(i) {
         party_list.positionViewAtIndex(i, ListView.Contain);
@@ -82,9 +90,34 @@ Item {
     }
 
     ColumnLayout {
+        id: party_column
         anchors.fill: parent
         visible: root.sessions.length > 0
         spacing: 4
+
+        RowLayout {
+            id: tally
+            Layout.fillWidth: true
+            Layout.preferredHeight: Style.px(14)
+            spacing: 0
+
+            Repeater {
+                model: Object.keys(root.status_tags)
+
+                Text {
+                    required property string modelData
+                    readonly property int count: root.counts[modelData]
+
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.status_tags[modelData] + " " + count
+                    color: count > 0 ? root.tag_color(modelData) : root.shades[2]
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-4)
+                }
+            }
+        }
 
         ListView {
             id: party_list
@@ -207,14 +240,12 @@ Item {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.px(30)
+                            Layout.preferredWidth: Style.px(32)
                             horizontalAlignment: Text.AlignRight
                             text: root.status_tags[row.modelData.state] || "SLP"
-                            color: row.modelData.state === "waiting" && !root.mono ? Style.pal.warning : root.shades[3]
-                            visible: row.modelData.state !== "waiting" || Style.caret_phase || !root.is_open
+                            color: root.tag_color(row.modelData.state)
                             font.family: root.st.font_family
                             font.pixelSize: root.st.fs(-4)
-                            font.bold: row.modelData.state === "waiting"
                         }
                     }
                 }
