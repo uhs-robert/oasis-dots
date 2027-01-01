@@ -12,6 +12,7 @@ Rectangle {
     opacity: root.cell.hovered && !root.cell.active ? 0.1 : 0
 
     Behavior on opacity {
+        enabled: root.visible
         NumberAnimation { duration: 150 }
     }
 }
