@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.core
+import qs.ui
 import qs.ui.effects
 import qs.styles.nes.widgets
 import qs.theme
@@ -7,11 +10,16 @@ import qs.features.popups
 import "../../../styles/nes/widgets/Slimes.js" as Slimes
 import "KeeptabsFormat.js" as Fmt
 
-// The Agents tab as a Dragon Quest party: a strip of four member windows paging around the selection, a message
-// window spelling out the selected session, and a COMMAND window with a blinking cursor while it waits.
-// Contract as AgentsView.
+// The Agents tab as a Dragon Quest party roster: the count of each state across the top as the party's status, then one
+// window listing every session with its slime under state headings. The row under the cursor unfolds to its full title,
+// place and state. Contract as AgentsView.
 Item {
     id: root
+
+    readonly property int wanted_width: 440
+    readonly property int wanted_height: Style.px(404)
+    readonly property int row_h: Style.px(18)
+    readonly property int heading_h: Style.px(18)
 
     property var sessions: []
     property int selected: 0
@@ -21,17 +29,10 @@ Item {
     property var on_activate: function (id) {}
     property bool draws_footer: false
 
-    readonly property bool moves_across: true
-    readonly property int page_size: 4
-    readonly property int page: Math.floor(root.selected / root.page_size)
-    readonly property int page_count: Math.max(1, Math.ceil(root.sessions.length / root.page_size))
-    readonly property var current: root.sessions.length > 0 ? root.sessions[Math.max(0, Math.min(root.selected, root.sessions.length - 1))] : null
-    readonly property string current_state: root.current ? (root.current.state || "idle") : "idle"
-    readonly property bool has_context: root.current !== null && root.current.context_pct !== null && root.current.context_pct !== undefined
-    readonly property bool low: root.has_context && root.current.context_pct >= 85
-    readonly property color low_color: Style.pal.warning
-    readonly property bool animating: Popups.open_name === "keeptabs" && root.visible
+    readonly property var counts: Fmt.state_counts(root.sessions)
+    readonly property bool animating: PowerSource.on_ac && Popups.open_name === "keeptabs" && root.visible
     property bool beat: false
+    readonly property color low_color: Style.pal.warning
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
 
@@ -42,117 +43,13 @@ Item {
         idle: "is asleep. ZZZ"
     })
 
-    // One session as a Dragon Quest party member: a slime for its agent in a window named by the title, with H (context
-    // left), M (context used) and L (time in this state) beneath. The border turns warning-coloured as context runs out.
-    component PartyMemberWindow: DqWindow {
-        id: member
-
-        required property var session
-        property bool is_selected: false
-        // Flips on the popup's blink timer; waiting members hop with it.
-        property bool beat: false
-        property var st: Style
-
-        readonly property bool has_context: member.session.context_pct !== null && member.session.context_pct !== undefined
-        readonly property bool low: member.has_context && member.session.context_pct >= 85
-        readonly property string state_name: member.session.state || "idle"
-        readonly property bool codex: member.session.agent === "codex"
-        readonly property color low_color: Style.pal.warning
-        readonly property int pixel: 3
-
-        title: member.session.title || "Untitled"
-        color: member.state_name === "running" ? Style.pal.bg_surface : Theme.bg_crust
-        border.color: member.low ? member.low_color : Theme.fg_strong
-
-        function slime_colors(): var {
-            const body = member.state_name === "idle" ? Style.pal.fg_muted : member.codex ? Style.pal.red : Style.pal.blue;
-            const shine = member.state_name === "idle" ? Style.pal.fg_dim : member.codex ? Style.pal.bright_red : Style.pal.bright_blue;
-            return [Style.pal.bg_crust, Style.pal.fg_strong, Style.pal.yellow, Style.pal.bright_yellow, body, shine, Style.pal.fg_dim, Style.pal.red];
-        }
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 8
-            anchors.topMargin: 10
-            spacing: 2
-
-            Item {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Slimes.SIZE * member.pixel
-                Layout.preferredHeight: Slimes.SIZE * member.pixel + member.pixel
-
-                PixelSprite {
-                    y: member.state_name === "waiting" && member.beat ? 0 : member.pixel
-                    pixel: member.pixel
-                    colors: member.slime_colors()
-                    rows: member.state_name === "done" ? Slimes.KING_SLIME : Slimes.SLIME
-                }
-
-                Text {
-                    visible: member.state_name === "idle"
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    text: "z"
-                    color: Theme.fg_strong
-                    font.family: member.st.font_family
-                    font.pixelSize: member.st.fs(-5)
-                    font.bold: true
-                }
-            }
-
-            Repeater {
-                model: [
-                    { key: "H", value: member.has_context ? Fmt.fmt_tokens(Math.max(0, member.session.context_window - member.session.context_used)) : "--", hot: false },
-                    { key: "M", value: member.has_context ? member.session.context_pct + "%" : "--", hot: member.low },
-                    { key: "L", value: Fmt.age(member.session.since), hot: false }
-                ]
-
-                delegate: RowLayout {
-                    id: stat
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: 2
-
-                    Text {
-                        text: stat.modelData.key
-                        color: member.is_selected ? Theme.fg_strong : member.st.text_dim
-                        font.family: member.st.font_family
-                        font.pixelSize: member.st.fs(-5)
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        text: stat.modelData.value
-                        color: stat.modelData.hot ? member.low_color : member.is_selected ? Theme.fg_strong : member.st.text_muted
-                        font.family: member.st.font_family
-                        font.pixelSize: member.st.fs(-5)
-                    }
-                }
-            }
-        }
-
-        Text {
-            visible: member.is_selected
-            x: 7
-            y: 6
-            text: "▶"
-            color: Theme.fg_strong
-            font.family: member.st.font_family
-            font.pixelSize: member.st.fs(-5)
-        }
+    function slime_colors(session): var {
+        const idle = Fmt.group_of(session.state) === "idle";
+        const codex = session.agent === "codex";
+        const body = idle ? Style.pal.fg_muted : codex ? Style.pal.red : Style.pal.blue;
+        const shine = idle ? Style.pal.fg_dim : codex ? Style.pal.bright_red : Style.pal.bright_blue;
+        return [Style.pal.bg_crust, Style.pal.fg_strong, Style.pal.yellow, Style.pal.bright_yellow, body, shine, Style.pal.fg_dim, Style.pal.red];
     }
-
-    // h/l and j/k both step one member through the whole list, so the strip pages when the step crosses its edge.
-    function nav_target(i, dx, dy) {
-        const n = root.sessions.length;
-        return n === 0 ? 0 : ((i + dx + dy) % n + n) % n;
-    }
-
-    // The strip is derived from `selected`, so there is nothing to scroll.
-    function ensure_visible(i) {}
 
     Timer {
         running: root.animating
@@ -171,164 +68,312 @@ Item {
         font.pixelSize: root.st.fs(-2)
     }
 
+    // The list scrolls by whole rows, so no row is ever cut at an edge. `anchor_row` is the top row before the latest
+    // move: every layout pass places the list from it, so a pass that ran on half-updated row heights leaves no trace.
+    property int top_row: 0
+    property int anchor_row: 0
+    // False after a wheel scroll, which may leave the selected row out of view until the cursor next moves.
+    property bool following: true
+    property real scroll_offset: 0
+    property bool more_below: false
+
+    function ensure_visible(i) {
+        root.anchor_row = root.top_row;
+        root.following = true;
+        Qt.callLater(root.place_rows);
+    }
+
+    // The popup calls ensure_visible after its own moves only, and anything may set `selected`.
+    onSelectedChanged: root.ensure_visible(root.selected)
+
+    function place_rows() {
+        const n = entries.count;
+        const last = n > 0 ? entries.itemAt(n - 1) : null;
+        if (!last || viewport.height <= 0) return;
+        const end = last.y + last.height;
+        let max_top = 0;
+        while (max_top < n - 1 && end - entries.itemAt(max_top).y > viewport.height) max_top++;
+
+        let top = root.anchor_row;
+        if (root.following) {
+            const index = Math.max(0, Math.min(root.selected, n - 1));
+            const row = entries.itemAt(index);
+            top = Math.min(top, index);
+            while (top < index && row.y + row.height - entries.itemAt(top).y > viewport.height) top++;
+        }
+        root.top_row = Math.max(0, Math.min(top, max_top));
+        root.scroll_offset = entries.itemAt(root.top_row).y;
+        root.more_below = end - root.scroll_offset > viewport.height;
+    }
+
+    function scroll_rows(step) {
+        root.anchor_row = Math.max(0, root.top_row + step);
+        root.following = false;
+        root.place_rows();
+    }
+
+    WheelStepper {
+        id: wheel_stepper
+    }
+
+    // One of Dragon Quest's "more" arrows, set into the window's border so it never covers a row.
+    component MoreArrow: Rectangle {
+        property alias glyph: arrow_text.text
+
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        width: arrow_text.implicitWidth + 8
+        height: arrow_text.implicitHeight + 2
+        color: Theme.bg_crust
+
+        Text {
+            id: arrow_text
+            anchors.centerIn: parent
+            color: Theme.fg_strong
+            font.family: root.st.font_family
+            font.pixelSize: root.st.fs(-3)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         visible: root.sessions.length > 0
         spacing: 8
 
-        RowLayout {
+        DqWindow {
             Layout.fillWidth: true
-            Layout.topMargin: 6
-            spacing: 6
+            Layout.topMargin: 2
+            Layout.preferredHeight: Style.px(58)
 
-            Repeater {
-                model: root.sessions.slice(root.page * root.page_size, (root.page + 1) * root.page_size)
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 0
 
-                delegate: Item {
-                    id: slot
-                    required property var modelData
-                    required property int index
-                    readonly property int session_index: root.page * root.page_size + slot.index
+                Repeater {
+                    // The states rather than `counts`, so a refresh keeps the cells.
+                    model: Object.keys(Fmt.state_counts([]))
 
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: Style.px(100)
+                    delegate: Item {
+                        id: stat
+                        required property string modelData
+                        readonly property int count: root.counts[stat.modelData]
+                        readonly property color tone: stat.count > 0 ? Fmt.state_color(stat.modelData, root.colors) : root.st.text_muted
 
-                    PartyMemberWindow {
-                        anchors.fill: parent
-                        session: slot.modelData
-                        is_selected: slot.session_index === root.selected
-                        beat: root.beat
-                        st: root.st
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: Fmt.group_label(stat.modelData)
+                                color: stat.tone
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(-3)
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: stat.count
+                                color: stat.tone
+                                font.family: root.st.font_family
+                                font.pixelSize: root.st.fs(10)
+                            }
+                        }
                     }
+                }
+            }
+        }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            root.on_select(slot.session_index);
-                            root.on_activate(slot.modelData.id);
+        DqWindow {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Item {
+                id: viewport
+                anchors.fill: parent
+                anchors.margins: 10
+                clip: true
+                onHeightChanged: Qt.callLater(root.place_rows)
+
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: event => {
+                        const notches = wheel_stepper.consume_event(event);
+                        if (notches !== 0) root.scroll_rows(-notches);
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    y: -root.scroll_offset
+                    onPositioningComplete: root.place_rows()
+
+                    Repeater {
+                        id: entries
+                        model: root.sessions
+
+                        // The heading is part of its group's first row, so scrolling to that row shows it too.
+                        delegate: Column {
+                            id: entry
+                            required property var modelData
+                            required property int index
+                            readonly property var rule: Fmt.rule_for(root.sessions, entry.index)
+                            readonly property bool is_selected: entry.index === root.selected
+                            readonly property string group: Fmt.group_of(entry.modelData.state)
+                            readonly property bool has_context: entry.modelData.context_pct !== null && entry.modelData.context_pct !== undefined
+                            readonly property bool hot: entry.has_context && Fmt.context_hot(entry.modelData.context_pct)
+                            // Opacity, not `visible`, which would take the row out of the column.
+                            readonly property bool whole: entry.y >= root.scroll_offset && entry.y + entry.height <= root.scroll_offset + viewport.height
+
+                            width: viewport.width
+                            opacity: entry.whole ? 1 : 0
+
+                            Item {
+                                visible: entry.rule !== null
+                                width: parent.width
+                                height: root.heading_h
+
+                                Text {
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 4
+                                    text: entry.rule ? entry.rule.label : ""
+                                    color: Fmt.state_color(entry.group, root.colors)
+                                    font.family: root.st.font_family
+                                    font.pixelSize: root.st.fs(-3)
+                                }
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: Math.max(root.row_h, row.implicitHeight + (entry.is_selected ? 8 : 0))
+
+                                RowLayout {
+                                    id: row
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.leftMargin: 2
+                                    y: entry.is_selected ? 3 : Math.round((root.row_h - row.implicitHeight) / 2)
+                                    spacing: 6
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 3
+                                        text: Style.row_cursor
+                                        opacity: !entry.is_selected ? 0 : root.beat || !root.animating ? 1 : 0.4
+                                        color: Theme.fg_strong
+                                        font.family: root.st.font_family
+                                        font.pixelSize: root.st.fs(-3)
+                                    }
+
+                                    Item {
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.preferredWidth: Slimes.SIZE
+                                        Layout.preferredHeight: Slimes.SIZE + 1
+
+                                        PixelSprite {
+                                            y: entry.group === "waiting" && root.beat ? 0 : 1
+                                            pixel: 1
+                                            colors: root.slime_colors(entry.modelData)
+                                            rows: entry.group === "done" ? Slimes.KING_SLIME : Slimes.SLIME
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            elide: Text.ElideRight
+                                            wrapMode: entry.is_selected ? Text.Wrap : Text.NoWrap
+                                            lineHeight: 1.25
+                                            maximumLineCount: entry.is_selected ? 3 : 1
+                                            textFormat: Text.PlainText
+                                            text: entry.modelData.title || "Untitled"
+                                            color: entry.is_selected ? Theme.fg_strong : entry.group === "idle" ? root.st.text_dim : root.st.text_fg
+                                            font.family: root.st.font_family
+                                            font.pixelSize: root.st.fs(-2)
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            visible: entry.is_selected
+                                            elide: Text.ElideRight
+                                            textFormat: Text.PlainText
+                                            text: (entry.modelData.project || "") + " · " + (entry.modelData.where || "") + " · " + (entry.modelData.agent || "claude")
+                                            color: root.st.text_muted
+                                            font.family: root.st.font_family
+                                            font.pixelSize: root.st.fs(-3)
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            visible: entry.is_selected
+                                            elide: Text.ElideRight
+                                            text: entry.group.toUpperCase() + " " + root.verbs[entry.group] + (entry.has_context ? "  " + Fmt.fmt_tokens(entry.modelData.context_used) + "/" + Fmt.fmt_tokens(entry.modelData.context_window) : "")
+                                            color: Fmt.state_color(entry.group, root.colors)
+                                            font.family: root.st.font_family
+                                            font.pixelSize: root.st.fs(-3)
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 3
+                                        Layout.preferredWidth: root.st.fs(-3) * 4
+                                        horizontalAlignment: Text.AlignRight
+                                        text: entry.has_context ? entry.modelData.context_pct + "%" : "--"
+                                        color: entry.hot ? root.low_color : root.st.text_muted
+                                        font.family: root.st.font_family
+                                        font.pixelSize: root.st.fs(-3)
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 3
+                                        Layout.preferredWidth: root.st.fs(-3) * 3
+                                        horizontalAlignment: Text.AlignRight
+                                        text: Fmt.age(entry.modelData.since)
+                                        color: root.st.text_muted
+                                        font.family: root.st.font_family
+                                        font.pixelSize: root.st.fs(-3)
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: entry.whole
+                                    onClicked: {
+                                        root.on_select(entry.index);
+                                        root.on_activate(entry.modelData.id);
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // Pads a short last page so its windows keep the width of a full strip.
-            Repeater {
-                model: Math.max(0, root.page_size - root.sessions.slice(root.page * root.page_size, (root.page + 1) * root.page_size).length)
-
-                delegate: Item {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                }
-            }
-        }
-
-        Text {
-            Layout.alignment: Qt.AlignRight
-            visible: root.page_count > 1
-            text: (root.page > 0 ? "▲ " : "") + (root.page < root.page_count - 1 ? "▼ " : "") + (root.selected + 1) + "/" + root.sessions.length
-            color: root.st.text_dim
-            font.family: root.st.font_family
-            font.pixelSize: root.st.fs(-4)
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 6
-
-            DqWindow {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                border.color: root.low ? root.low_color : Theme.fg_strong
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 3
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        text: root.current ? (root.current.title || "Untitled") : ""
-                        color: root.st.text_fg
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-1)
-                        font.bold: true
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        elide: Text.ElideRight
-                        text: root.current ? (root.current.project || "") + " · " + (root.current.where || "") + " · " + (root.current.agent || "claude") : ""
-                        color: root.st.text_muted
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-3)
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        text: root.current_state.toUpperCase() + " " + (root.verbs[root.current_state] || root.verbs.idle) + " (" + Fmt.age(root.current ? root.current.since : 0) + ")"
-                        color: Fmt.state_color(root.current_state, root.colors)
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-3)
-                    }
-
-                    Item { Layout.fillHeight: true }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        elide: Text.ElideRight
-                        visible: root.has_context
-                        text: root.has_context ? "Context " + root.current.context_pct + "% · " + Fmt.fmt_tokens(root.current.context_used) + "/" + Fmt.fmt_tokens(root.current.context_window) : ""
-                        color: root.low ? root.low_color : root.st.text_dim
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-4)
-                    }
-
-                    BattleGauge {
-                        Layout.fillWidth: true
-                        visible: root.has_context
-                        value: root.has_context ? root.current.context_pct / 100 : 0
-                        fill_color: root.low ? root.low_color : Theme.fg_strong
-                    }
-                }
+            MoreArrow {
+                visible: root.top_row > 0
+                y: -1
+                glyph: "▲"
             }
 
-            DqWindow {
-                visible: root.current_state === "waiting"
-                title: "COMMAND"
-                Layout.preferredWidth: Style.px(96)
-                Layout.fillHeight: true
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Text {
-                        text: "▶"
-                        opacity: root.beat || !root.animating ? 1 : 0
-                        color: Theme.fg_strong
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-2)
-                    }
-
-                    Text {
-                        text: "Focus"
-                        color: Theme.fg_strong
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-2)
-                    }
-                }
+            MoreArrow {
+                visible: root.more_below
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: -1
+                opacity: root.beat || !root.animating ? 1 : 0.3
+                glyph: "▼"
             }
         }
     }
