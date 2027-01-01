@@ -53,7 +53,9 @@ WorkspaceLook {
     property var cell_model: root.host.workspace_keys
     property var cell_keys: root.workspaces.map(root.host.key_of)
     readonly property alias cell_count: cells.count
+    // Reads `revision`, as itemAt alone would leave a binding with the cell from before a change.
     function cell_at(index) {
+        root.revision;
         return cells.itemAt(index);
     }
 

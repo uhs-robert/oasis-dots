@@ -167,7 +167,7 @@ AnimatedLook {
             cell: cell
             x: spot.x
             y: spot.y
-            more_room: root.vertical ? 11 : 15
+            more_room: root.vertical ? 11 : Math.max(15, Math.ceil(icons.more.implicitWidth) + 2)
             more_ms: 0
             more.opacity: icons.more_on ? cell.plotted : 0
             more.color: Qt.alpha(Style.bar_fg, 0.75)

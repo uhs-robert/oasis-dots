@@ -10,6 +10,7 @@ Item {
     required property Item cell
     property alias delegate: icons.delegate
     readonly property alias more: more_text
+    readonly property alias count: icons.count
     // The room "+N" takes along the run, the gap after it included.
     property real more_room: 14
     property int more_ms: root.cell.look.room_ms
@@ -23,7 +24,7 @@ Item {
         const starts = [];
         let next = 0;
         for (let i = 0; i < icons.count; i++) {
-            const icon = icons.itemAt(i);
+            const icon = root.icon_at(i);
             starts.push(next);
             next += icon ? icon.along : 0;
         }
@@ -31,8 +32,15 @@ Item {
     }
     readonly property real length: Math.max(0, root.starts[root.starts.length - 1] + more_progress.value * root.more_room - root.cell.look.icon_gap)
 
+    // Goes by each icon's own `index`, and reads `revision`: itemAt alone would leave a binding with the icon from
+    // before a change, and the Repeater says nothing when icons only change places.
     function icon_at(index) {
-        return icons.itemAt(index);
+        root.revision;
+        for (let i = 0; i < icons.count; i++) {
+            const icon = icons.itemAt(i);
+            if (icon && icon.index === index) return icon;
+        }
+        return null;
     }
 
     // Above the cell's click area, or the icons could not be clicked.

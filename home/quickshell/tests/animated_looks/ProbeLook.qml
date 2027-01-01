@@ -20,6 +20,9 @@ AnimatedLook {
     delegate: AnimatedCell {
         id: cell
         readonly property alias run: icons
+        // Lookups in a binding, as a link between two stars or a seam between two icons makes them.
+        readonly property Item previous: cell.index > 0 ? root.cell_at(cell.index - 1) : null
+        readonly property Item last_icon: icons.icon_at(cell.icon_keys.entries.length - 1)
         look: root
         extent: (8 + Math.max(20, icons.length)) * cell.present
 
