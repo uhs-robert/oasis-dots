@@ -35,7 +35,10 @@ Item {
     readonly property color ink: root.vox ? (root.recording ? Style.wk.lit : Style.pal.warning) : root.silenced ? Style.wk.soft : root.boosted ? Style.pal.error : Style.wk.lit
     readonly property string stamp: root.vox ? "" : root.silenced ? "MUTE" : root.boosted ? "BOOST" : Math.round(root.level * 100) >= 100 ? "MAX" : ""
 
-    implicitWidth: Style.px(182)
+    readonly property int stamp_padding: 10
+    // Room for the widest stamp on both sides of three centred digits, whether or not one shows, so the width never
+    // changes with the level or mute. Larger text and pixel number fonts need more than the usual width.
+    implicitWidth: Math.max(Style.px(182), Math.ceil(widest_number.advanceWidth + 2 * (widest_stamp.advanceWidth + root.stamp_padding + Style.px(3))))
     implicitHeight: column.implicitHeight
 
     Timer {
@@ -45,6 +48,18 @@ Item {
         running: root.live && root.on_ac
         // The last half second of 24 buckets, so the gauge holds through the gaps between words.
         onTriggered: root.mic_level = Math.min(1, Math.max.apply(null, root.sample(24).slice(-4)) * root.gain)
+    }
+
+    TextMetrics {
+        id: widest_number
+        font: digits.font
+        text: "000"
+    }
+
+    TextMetrics {
+        id: widest_stamp
+        font: stamp_text.font
+        text: "BOOST"
     }
 
     Column {
@@ -82,7 +97,7 @@ Item {
                 visible: root.stamp !== ""
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: stamp_text.implicitWidth + 10
+                width: stamp_text.implicitWidth + root.stamp_padding
                 height: stamp_text.implicitHeight + 2
                 color: "transparent"
                 border.width: 1
