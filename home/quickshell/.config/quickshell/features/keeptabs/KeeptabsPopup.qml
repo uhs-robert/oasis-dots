@@ -18,8 +18,8 @@ Popup {
     preferred_width: agents_loader.item && agents_loader.item.wanted_width > 0 ? agents_loader.item.wanted_width : root.reticle_layout ? 440 : 340
     body_height: content.implicitHeight + 24
     key_help: root.current_tab === 0
-        ? "Tab tabs · 1-2 select · " + (root.view_moves_across ? "h/j/k/l move" : "j/k move") + " · gg/G first/last · Enter/click focus"
-        : "Tab tabs · 1-2 select · r refresh"
+        ? "Tab tabs · 1-2 select · [ ] sections · " + (root.view_moves_across ? "h/j/k/l move" : "j/k move") + " · gg/G first/last · Enter/click focus"
+        : "Tab tabs · 1-2 select · [ ] sections on Agents · r refresh"
 
     property var sessions: []
     property int selected: 0
@@ -187,11 +187,24 @@ Popup {
         root.ensure_visible(root.selected);
     }
 
+    function jump_section(step) {
+        if (root.sessions.length === 0) return;
+        root.selected = Fmt.section_jump(root.sessions, root.selected, step);
+        root.ensure_visible(root.selected);
+    }
+
     function handle_key(event) {
         const before = root.cursor_key();
         if (root.current_tab === 1 && event.key === Qt.Key_R) {
             ClaudeUsageState.refresh(true);
             ThemeAudio.play("confirm");
+            event.accepted = true;
+        } else if (event.key === Qt.Key_BracketLeft || event.key === Qt.Key_BracketRight) {
+            // Accepted on Usage too, or PopupKeys would switch tabs with them.
+            if (root.current_tab === 0) {
+                root.jump_section(event.key === Qt.Key_BracketLeft ? -1 : 1);
+                root.play_if_moved(before);
+            }
             event.accepted = true;
         } else if (root.current_tab === 0 && (event.key === Qt.Key_J || event.key === Qt.Key_K)) {
             root.move_selected(0, event.key === Qt.Key_J ? 1 : -1);
