@@ -5,6 +5,7 @@ import qs.features.bar
 import qs.theme
 import qs.features.clock
 import qs.features.popups.frames
+import "BatteryLevel.js" as BatteryLevel
 import qs.styles.reticle.widgets as Reticle
 
 // Reticle's battery view: charge, time left and rate as reading tiles, then the brightness and keyboard backlight tiles
@@ -46,7 +47,7 @@ ReticleSystemBody {
     readonly property string level_variant: {
         if (root.state_label === "Full") return "full";
         if (root.charging) return "charging";
-        return "level_" + Math.max(0, Math.min(4, Math.ceil(root.percent / 20) - 1));
+        return "level_" + BatteryLevel.icon_step(root.percent);
     }
 
     signal picked(string kind)
