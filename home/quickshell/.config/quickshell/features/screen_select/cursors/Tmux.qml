@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.ui.frames
 import qs.features.screenshot
 
 // tmux copy-mode cursor for the Terminal picker skin: a blinking 9x17 block
@@ -23,40 +24,41 @@ Item {
 
     visible: Style.picker_skin === "tmux" && root.shown && !root.target_mode
 
+    property bool blink_on: true
+
     onAtChanged: block_blink.show()
 
     Timer {
         id: block_blink
         interval: 1000
         repeat: true
-        running: root.visible
-        onTriggered: block.opacity = block.opacity > 0 ? 0 : 1
+        // Zoom's pointer stays lit.
+        running: root.visible && root.clear === 0
+        onTriggered: root.blink_on = !root.blink_on
 
         function show() {
-            block.opacity = 1;
-            block_blink.restart();
+            root.blink_on = true;
+            if (block_blink.running) block_blink.restart();
         }
     }
 
     Rectangle {
-        id: block
-        // In zoom the block is an outline round the sampled area, cased dark so it still shows over light content.
-        x: root.clear > 0 ? root.cx - root.clear - border.width : root.cx - width / 2
-        y: root.clear > 0 ? root.cy - root.clear - border.width : root.cy - height / 2
-        width: root.clear > 0 ? 2 * (root.clear + border.width) + 1 : 9
-        height: root.clear > 0 ? width : 17
-        color: root.clear > 0 ? "transparent" : Theme.fg_core
-        border.width: root.clear > 0 ? 4 : 0
-        border.color: Qt.alpha(Theme.bg_shadow, 0.8)
+        visible: root.clear === 0 && root.blink_on
+        x: root.cx - width / 2
+        y: root.cy - height / 2
+        width: 9
+        height: 17
+        color: Theme.fg_core
+    }
 
-        Rectangle {
-            visible: root.clear > 0
-            anchors.fill: parent
-            anchors.margins: 1
-            color: "transparent"
-            border.width: 2
-            border.color: Theme.fg_core
-        }
+    // In zoom the block is an outline round the sampled area.
+    CasedOutline {
+        visible: root.clear > 0
+        x: root.cx - root.clear - border.width
+        y: root.cy - root.clear - border.width
+        width: 2 * (root.clear + border.width) + 1
+        height: width
+        ink: Theme.fg_core
     }
 
     Rectangle {

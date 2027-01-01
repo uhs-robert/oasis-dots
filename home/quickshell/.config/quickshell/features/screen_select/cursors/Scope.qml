@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.ui.frames
 import qs.features.screenshot
 
 // MGS binocular reticle for the PS1 picker skin: gapped full-screen hairlines, a box reticle
@@ -28,39 +29,50 @@ Item {
 
     visible: Style.picker_skin === "scope" && root.shown && !root.target_mode
 
-    Rectangle {
+    // A hairline with a dark edge in zoom.
+    component Hairline: Rectangle {
+        color: Qt.alpha(root.hud, 0.55)
+
+        Rectangle {
+            visible: root.clear > 0 && parent.width > 0 && parent.height > 0
+            anchors.fill: parent
+            anchors.margins: -1
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.alpha(Theme.bg_shadow, 0.8)
+        }
+    }
+
+    Hairline {
         x: 0
         y: root.cy
         width: Math.max(0, root.cx - root.h_gap)
         height: 1
-        color: Qt.alpha(root.hud, 0.55)
     }
 
-    Rectangle {
+    Hairline {
         x: root.cx + root.h_gap
         y: root.cy
         width: Math.max(0, root.width - x)
         height: 1
-        color: Qt.alpha(root.hud, 0.55)
     }
 
-    Rectangle {
+    Hairline {
         x: root.cx
         y: 0
         width: 1
         height: Math.max(0, root.cy - root.v_gap)
-        color: Qt.alpha(root.hud, 0.55)
     }
 
-    Rectangle {
+    Hairline {
         x: root.cx
         y: root.cy + root.v_gap
         width: 1
         height: Math.max(0, root.height - y)
-        color: Qt.alpha(root.hud, 0.55)
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx - Math.floor(root.box_w / 2)
         y: root.cy - Math.floor(root.box_h / 2)
         width: root.box_w
@@ -68,6 +80,15 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: root.hud
+    }
+
+    CasedOutline {
+        visible: root.clear > 0
+        x: root.cx - root.clear - border.width
+        y: root.cy - root.clear - border.width
+        width: 2 * (root.clear + border.width) + 1
+        height: width
+        ink: root.hud
     }
 
     Rectangle {
@@ -94,8 +115,8 @@ Item {
         color: root.hud
         font.family: Style.font_family
         font.pixelSize: Style.fs(-4)
-        style: Text.Raised
-        styleColor: Style.text_shadow
+        style: root.clear > 0 ? Text.Outline : Text.Raised
+        styleColor: root.clear > 0 ? Theme.bg_shadow : Style.text_shadow
         // Near a screen edge the label's column reaches the cleared square, so it steps above or below it.
         readonly property bool covers: root.clear > 0 && lbl_x.x <= root.cx + root.clear && lbl_x.x + lbl_x.implicitWidth > root.cx - root.clear
         readonly property int reach: lbl_x.covers ? root.clear : 0
@@ -109,8 +130,8 @@ Item {
         color: root.hud
         font.family: Style.font_family
         font.pixelSize: Style.fs(-4)
-        style: Text.Raised
-        styleColor: Style.text_shadow
+        style: root.clear > 0 ? Text.Outline : Text.Raised
+        styleColor: root.clear > 0 ? Theme.bg_shadow : Style.text_shadow
         readonly property bool covers: root.clear > 0 && lbl_y.y <= root.cy + root.clear && lbl_y.y + lbl_y.implicitHeight > root.cy - root.clear
         x: !lbl_y.covers ? root.cx + 6 : root.cx + root.clear + 6 + lbl_y.implicitWidth < root.width ? root.cx + root.clear + 6 : root.cx - root.clear - 6 - lbl_y.implicitWidth
         y: root.cy < root.height - 60 ? root.height - lbl_y.implicitHeight - 6 : 32
