@@ -534,6 +534,32 @@ for (const [key, token, names] of [["scanlines", "bar_scanline_color", ["crt", "
   }
 }
 
+// What each style draws with nothing saved, read from the real token files.
+{
+  const defaults = {
+    oasis: "off chamfer slant", modern: "off round capsule", neovim: "off square slant", terminal: "off square rect",
+    crt: "on round slant", nes: "off round window", gameboy: "on pixel pixel", snes: "off round pixel",
+    ps1: "on round slant", ff7: "off round strip", goldeneye: "on chamfer watch", ps2: "on round slant",
+    tie: "off chamfer slant", halflife: "off round full", metroid: "off round visor", reticle: "on chamfer full",
+  };
+  expect(JSON.stringify(Object.keys(styles).sort()) === JSON.stringify(Object.keys(defaults).sort()), "a style is missing from the default table");
+  for (const [n, want] of Object.entries(defaults)) {
+    const st = styles[n];
+    const got = [FT.frame_on(st) ? "on" : "off", FT.corner_of(st, frame_corners), st.bar_island_shape].join(" ");
+    expect(got === want, "defaults of " + n + ": got " + got + ", want " + want);
+  }
+  // A shape a style defaults to carries the sizes the same shape gets when picked, so both draw alike.
+  for (const n of ["terminal", "ff7", "halflife"]) {
+    const picked = tokens_root.island_shape_tokens(styles[n].bar_island_shape, styles[n]);
+    for (const [k, v] of Object.entries(picked)) expect(String(styles[n][k]) === String(v), n + "'s default shape has " + k + " " + styles[n][k] + ", a picked one " + v);
+  }
+  // A default corner shapes the media well, grid tiles and strip ends as a picked one does, but sends no window corner
+  // until the frame is on or a corner is picked.
+  for (const n of ["oasis", "neovim", "goldeneye", "reticle"]) expect(styles[n].corner_default_drawn === true && !FT.corner_chosen(styles[n], frame_corners), n + "'s default corner is not drawn as a picked one, or reads as picked");
+  expect(/corner_profiled: root\.corner_style_chosen \|\| root\.active\.corner_default_drawn/.test(style) && /strip_ends: root\.corner_profiled \?/.test(style), "Style does not draw a default corner as a picked one");
+  expect(/Style\.corner_profiled \?/.test(read("features/bar/MediaWell.qml")) && /\|\| Style\.corner_profiled/.test(read("ui/grid/GridTile.qml")), "the media well or grid tiles ignore a default corner");
+}
+
 // The floating strip's end profile is the kit `ends` of the style's own island shape (Style.strip_ends), so each
 // style gets the corners its islands have.
 const kit_ends = shape => (kits.match(new RegExp("\\b" + shape + ": \\{[^}]*\\bends: \"(\\w+)\"")) || [])[1];

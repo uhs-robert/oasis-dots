@@ -109,6 +109,10 @@ function overrides(t, ctx) {
         text_shadow: Qt.alpha(t.bg_crust, 0.85),
         bar_font_family: "Nunito",
         bar_meeting_marker: "atb_gauge",
+        bar_island_shape: "strip",
+        // The sizes Style.island_shape_kits gives a picked strip; a style's own shape takes none from there.
+        bar_strip_inset: 4,
+        bar_strip_side: 18,
         bar_icon_set: "ff7",
         bar_meeting_separator: true,
         bar_font_size: t.font_size + 2,

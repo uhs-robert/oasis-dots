@@ -14,7 +14,9 @@ function overrides(t, ctx) {
     return Object.assign({
         blurb: "An instrument panel in one pale ink: thin lines, corner brackets and square keys.",
         dir_anim: "scramble",
-        screen_frame_corners: "square",
+        screen_frame: true,
+        screen_frame_corners: "chamfer",
+        corner_default_drawn: true,
         text_muted: ink_40,
         text_dim: ink_40,
         text_fg: ink,

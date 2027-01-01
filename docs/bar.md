@@ -95,7 +95,7 @@ Island opacity, in the same section, sets how see-through the fill is. It applie
 
 ## Screen frame
 
-Settings > Theme options > Screen frame draws bands round the screen's other edges, joined to the bar. Windows tile inside the hole they leave. It is off by default on every style. The Corner style row, on every style whether or not the frame is on, picks round, chamfer, pixel or square corners for the hole and for window rounding.
+Settings > Theme options > Screen frame draws bands round the screen's other edges, joined to the bar. Windows tile inside the hole they leave. It is on by default for CRT, Game Boy, GoldenEye, PS1, PS2 and Reticle, and off for the other styles. The Corner style row, on every style whether or not the frame is on, picks round, chamfer, pixel or square corners for the hole and for window rounding.
 
 ## Side bars
 

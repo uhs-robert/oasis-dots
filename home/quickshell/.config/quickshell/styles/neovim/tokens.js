@@ -91,6 +91,8 @@ function overrides(t, ctx) {
         // Sized like the tmux status line in kitty: Maple Mono at 12pt.
         bar_font_size: 16,
         bar_glyph_size: 16,
+        screen_frame_corners: "square",
+        corner_default_drawn: true,
         bar_clock_size: 16,
         bar_height: 24,
         // The 24 px strip is lualine-thin; a column needs the standard width for its stacked text.
