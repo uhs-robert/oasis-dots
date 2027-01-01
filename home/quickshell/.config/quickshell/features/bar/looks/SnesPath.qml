@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import qs.theme
 
 // SNES's world map: level dots on a dotted trail, each with its apps above it (beside it in a column). A switch runs a
@@ -55,14 +56,14 @@ AnimatedLook {
         onFinished: if (root.focused_cell) root.focused_cell.press()
     }
 
-    // An oval in whole pixels, centred on its own origin: a lit face over an underside `lift` px lower.
+    // An oval in whole pixels, centred on its own origin. With a `lift`, only the lit face of that oval, whose underside
+    // shows below it. Each row is an item and every level hides some of its ovals, so a hidden oval builds no rows.
     component PixelOval: Item {
         id: oval
         property int wide: 14
         property int high: 9
-        property color face: "transparent"
-        property color under: "transparent"
-        property int lift: 2
+        property color color: "transparent"
+        property int lift: 0
 
         function span(row) {
             if (row < 0 || row >= oval.high) return 0;
@@ -71,29 +72,15 @@ AnimatedLook {
         }
 
         Repeater {
-            model: oval.high
+            model: oval.visible ? oval.high : 0
 
-            Item {
-                id: slice
+            Rectangle {
                 required property int index
-                readonly property int full: oval.span(slice.index)
-                readonly property int lit: oval.lift > 0 ? Math.min(slice.full, oval.span(slice.index + oval.lift)) : 0
-                y: slice.index - Math.floor(oval.high / 2)
-
-                Rectangle {
-                    x: -slice.full / 2
-                    width: slice.full
-                    height: 1
-                    color: oval.under
-                }
-
-                Rectangle {
-                    visible: slice.lit > 0
-                    x: -slice.lit / 2
-                    width: slice.lit
-                    height: 1
-                    color: oval.face
-                }
+                x: -width / 2
+                y: index - Math.floor(oval.high / 2)
+                width: Math.min(oval.span(index), oval.span(index + oval.lift))
+                height: 1
+                color: oval.color
             }
         }
     }
@@ -159,8 +146,37 @@ AnimatedLook {
             height: cell.height
             clip: cell.laid < 1
 
+            // The trail at rest: 2 px squares at a 5 px pitch, as many as fit whole. One dashed path, not a Repeater, which
+            // would build every square again each time the cell changes size.
+            Shape {
+                id: trail
+                readonly property int run: Math.floor((cell.extent - 2) / 5) * 5 + 2
+                readonly property rect spot: root.place(0, root.line - 1, 2, 2)
+                x: trail.spot.x
+                y: trail.spot.y
+                visible: trail.run > 0
+
+                ShapePath {
+                    strokeColor: root.trail
+                    strokeWidth: 2
+                    fillColor: "transparent"
+                    capStyle: ShapePath.FlatCap
+                    strokeStyle: ShapePath.DashLine
+                    // In stroke widths: 2 px on, 3 px off.
+                    dashPattern: [1, 1.5]
+                    startX: root.vertical ? 1 : 0
+                    startY: root.vertical ? 0 : 1
+
+                    PathLine {
+                        x: root.vertical ? 1 : trail.run
+                        y: root.vertical ? trail.run : 1
+                    }
+                }
+            }
+
+            // The squares the light is on, over the trail's.
             Repeater {
-                model: Math.ceil((root.lead + cell.content) / 5)
+                model: light.running ? Math.ceil((root.lead + cell.content) / 5) : 0
 
                 Rectangle {
                     id: step
@@ -170,12 +186,12 @@ AnimatedLook {
                     readonly property int side: step.hot ? 4 : 2
                     readonly property rect spot: root.place(step.index * 5 - (step.side - 2) / 2, root.line - step.side / 2, step.side, step.side)
 
-                    visible: step.index * 5 + 2 <= cell.extent
+                    visible: step.behind >= 0 && step.index * 5 + 2 <= cell.extent
                     x: step.spot.x
                     y: step.spot.y
                     width: step.side
                     height: step.side
-                    color: step.hot ? Theme.fg_strong : step.behind >= 0 ? root.gold : root.trail
+                    color: step.hot ? Theme.fg_strong : root.gold
                 }
             }
 
@@ -203,24 +219,29 @@ AnimatedLook {
                     visible: cell.focused && !cell.popping
                     wide: root.vertical ? 20 : 24
                     high: root.vertical ? 13 : 15
-                    lift: 0
-                    under: Qt.alpha(dot.tone, 0.22)
+                    color: Qt.alpha(dot.tone, 0.22)
                 }
 
                 PixelOval {
                     visible: dot.solid
                     wide: dot.wide + 2
                     high: dot.high + 2
-                    lift: 0
-                    under: Theme.bg_shadow
+                    color: Theme.bg_shadow
                 }
 
                 PixelOval {
                     visible: dot.solid
                     wide: dot.wide
                     high: dot.high
-                    face: dot.face
-                    under: dot.under
+                    color: dot.under
+                }
+
+                PixelOval {
+                    visible: dot.solid
+                    wide: dot.wide
+                    high: dot.high
+                    lift: 2
+                    color: dot.face
                 }
 
                 Rectangle {
@@ -236,9 +257,9 @@ AnimatedLook {
                 Item {
                     visible: !dot.solid
 
-                    PixelOval { wide: 14; high: 10; lift: 0; under: Theme.bg_shadow }
-                    PixelOval { wide: 12; high: 8; lift: 0; under: Qt.tint(Theme.bg_core, Qt.alpha(Theme.theme_secondary_strong, 0.7)) }
-                    PixelOval { wide: 8; high: 4; lift: 0; under: Theme.bg_core }
+                    PixelOval { wide: 14; high: 10; color: Theme.bg_shadow }
+                    PixelOval { wide: 12; high: 8; color: Qt.tint(Theme.bg_core, Qt.alpha(Theme.theme_secondary_strong, 0.7)) }
+                    PixelOval { wide: 8; high: 4; color: Theme.bg_core }
                 }
 
                 // Shown on a monitor without the focus.
