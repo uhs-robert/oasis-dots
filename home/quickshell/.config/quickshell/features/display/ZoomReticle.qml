@@ -49,7 +49,7 @@ PanelWindow {
 
     Loader {
         id: cursor_loader
-        readonly property string skin: Style.picker_skin
+        readonly property string skin: Style.picker_skin || Style.zoom_skin
         anchors.fill: parent
         visible: root.mine
         active: cursor_loader.skin !== ""

@@ -11,6 +11,7 @@ function overrides(t, ctx) {
     return {
         blurb: "Half-Life's VGUI windows and HEV HUD: dark panels on a hairline with amber readouts.",
         grid_layout: "grid",
+        zoom_skin: "hev",
         meter_art: ({ grid_gauge: "halflife/GridGaugeArt.qml" }),
         reading_art: "halflife/HevReading.qml",
         grid_caps: true,

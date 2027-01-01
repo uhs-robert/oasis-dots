@@ -13,6 +13,7 @@ function overrides(t, ctx) {
     return {
         blurb: "A desert oasis at night: night-blue panels, sand for focus, slanted frames and a crescent moon.",
         grid_layout: "grid",
+        zoom_skin: "constellation",
         grid_select_art: "oasis/GridSelectArt.qml",
         meter_art: ({ grid_gauge: "oasis/GridGaugeArt.qml" }),
         workspace_art: "constellation",
