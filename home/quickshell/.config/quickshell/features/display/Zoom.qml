@@ -28,9 +28,8 @@ Singleton {
 
     // The loupe's buffer px per logical px, kept through full screen.
     property real sample_scale: 1
-    readonly property real screen_height: Quickshell.screens.find(s => s.name === root.cursor_screen)?.height ?? 0
-    // Full screen shows the lens's area: its height fills the monitor, centered on the cursor.
-    readonly property real wanted_factor: root.full && root.screen_height > 0 ? Math.max(1, root.screen_height / (root.sample_half * 2)) : 1
+    // Full screen magnifies by the zoom level, centered on the cursor. Hyprland rejects a zoom_factor above 10 and keeps the old one.
+    readonly property real wanted_factor: root.full ? Math.min(10, Screenshot.zoom) : 1
     readonly property string wanted_cursor: "hl.config({ cursor = { zoom_factor = " + root.wanted_factor + ", zoom_detached_camera = " + !root.full + ", zoom_rigid = " + root.full + " } })"
     onActiveChanged: Screenshot.set_capture_opaque(root.active)
     onWanted_cursorChanged: if (!cursor_proc.running) root.apply_cursor()
