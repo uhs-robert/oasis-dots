@@ -23,7 +23,8 @@ SwitchingLook {
             radius: width / 2
             color: Theme.bg_surface
             border.width: 1
-            border.color: icon.parent.edge
+            // The binding runs once more as the icon is torn down, without its parent.
+            border.color: icon.parent ? icon.parent.edge : "transparent"
         }
     }
 
