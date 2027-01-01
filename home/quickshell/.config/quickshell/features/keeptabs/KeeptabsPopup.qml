@@ -201,6 +201,7 @@ Popup {
             event.accepted = true;
         } else if (event.key === Qt.Key_BracketLeft || event.key === Qt.Key_BracketRight) {
             // Accepted on Usage too, or PopupKeys would switch tabs with them.
+            root.settle_open_effect();
             if (root.current_tab === 0) {
                 root.jump_section(event.key === Qt.Key_BracketLeft ? -1 : 1);
                 root.play_if_moved(before);
