@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.core
 import qs.ui.menu
 import qs.styles.snes.widgets as Snes
 import qs.theme
@@ -32,10 +33,11 @@ Item {
         return state === "waiting" ? "Waiting" : state === "running" ? "Running" : state === "done" ? "Done" : "Idle";
     }
 
-    // Looping 0..1 clock for the running sweep and the waiting flash; stopped while the popup is closed.
+    // Looping 0..1 clock for the running sweep and the waiting flash; stopped while the popup is closed and on
+    // battery, where both hold a still frame.
     property real phase: 0
     NumberAnimation on phase {
-        running: root.open && root.sessions.length > 0
+        running: root.open && PowerSource.on_ac && root.sessions.length > 0
         from: 0
         to: 1
         duration: 2400
@@ -168,7 +170,7 @@ Item {
                     readonly property bool selected: party_item.index === root.selected
                     readonly property bool has_context: party_item.modelData.context_pct !== null && party_item.modelData.context_pct !== undefined
                     readonly property bool critical: party_item.has_context && party_item.modelData.context_pct >= 85
-                    readonly property bool flash_on: Math.floor(root.phase * 4) % 2 === 0
+                    readonly property bool flash_on: !PowerSource.on_ac || Math.floor(root.phase * 4) % 2 === 0
                     readonly property string hp_text: party_item.has_context ? Fmt.fmt_tokens(Math.max(0, party_item.modelData.context_window - party_item.modelData.context_used)) + "/" + Fmt.fmt_tokens(party_item.modelData.context_window) : "--"
                     readonly property string tag: party_item.agent_state === "done" ? "Victory" : party_item.agent_state === "waiting" ? "Ready" : ""
 
@@ -222,7 +224,7 @@ Item {
                                 dim: party_item.agent_state === "idle"
                                 // A running agent has no progress to report, so a detached run sweeps instead of a fill.
                                 busy: party_item.agent_state === "running"
-                                busy_pos: (root.phase + party_item.index * 0.17) % 1
+                                busy_pos: PowerSource.on_ac ? (root.phase + party_item.index * 0.17) % 1 : 0.5
                                 value: party_item.agent_state === "idle" ? 0.5 : 1
                                 opacity: party_item.agent_state === "waiting" && !party_item.flash_on ? 0.45 : 1
                             }
