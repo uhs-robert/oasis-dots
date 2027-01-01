@@ -13,7 +13,8 @@ AnimatedLook {
     readonly property int step: 22
     readonly property int lead: root.vertical ? 2 : 4
     readonly property int arrow: root.vertical ? 8 : Math.round(root.bar_height * 0.4)
-    // The chevron cut into a lit buffer's leading edge, shallow enough to stay clear of the number.
+    // The chevron cut into a lit buffer's leading edge, shallow enough to stay clear of the number. The first has it too:
+    // a cursor block flush with the mode chip would share its colour and swallow its arrow.
     readonly property int notch: root.vertical ? 0 : root.lead + 2
     readonly property color accent: SubmapState.bar_color
     // The style's visual background with a little of the mode colour, or it barely shows on the bar's own fill.
@@ -28,21 +29,13 @@ AnimatedLook {
     }
 
     function publish() {
-        if (root.fill_key === "") return;
-        // The first buffer starts on its chevron, so the mode chip's arrow draws over the bar's own fill. A cursor
-        // block there would share the chip's colour and swallow the arrow.
-        LualineState.set_first_fill(root.fill_key, Qt.rgba(0, 0, 0, 0));
-        LualineState.set_last_fill(root.fill_key, root.last_fill);
+        if (root.fill_key !== "") LualineState.set_last_fill(root.fill_key, root.last_fill);
     }
 
     onFill_keyChanged: root.publish()
     onLast_fillChanged: root.publish()
-    // The mode chip and the island cap keep reading these after the look is gone.
-    Component.onDestruction: {
-        if (root.fill_key === "") return;
-        LualineState.set_first_fill(root.fill_key, Qt.rgba(0, 0, 0, 0));
-        LualineState.set_last_fill(root.fill_key, Qt.rgba(0, 0, 0, 0));
-    }
+    // The island cap keeps reading it after the look is gone.
+    Component.onDestruction: if (root.fill_key !== "") LualineState.set_last_fill(root.fill_key, Qt.rgba(0, 0, 0, 0))
 
     lualine_fill: true
     thick: root.bar_height

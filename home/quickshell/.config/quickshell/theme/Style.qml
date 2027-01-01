@@ -29,14 +29,11 @@ Singleton {
     readonly property var workspace_pill_owners: ({ dots: "modern", capsules: "modern", diamonds: "tie", squares: "halflife" })
     // Pill tokens that are shape, not colour: "Pills" over a style with its own pill set or art resets them, and keeps the host's focused, active, idle and sheen colours and its ring, which is the only outline some styles (TIE, Game Boy) give a pill with no fill.
     readonly property var plain_pill_shape: ({
-            bar_pill_square: false,
-            bar_workspace_diamond: false,
             bar_workspace_dot: "transparent",
             bar_workspace_shade: "transparent",
             bar_pill_height: 0,
             bar_pill_pad: 0,
-            bar_workspace_gap: 0,
-            materia: {}
+            bar_workspace_gap: 0
         })
     // Bar island shapes any style without lualine can borrow (Theme options); "slant" is the plain look.
     readonly property var island_shapes: ["slant", "octagon", "watch", "window", "rect", "capsule", "visor", "chevron", "lean", "hex", "ticket", "tab", "pixel", "notch", "none", "underline", "brackets", "full", "strip"]
@@ -491,7 +488,6 @@ Singleton {
     readonly property color picker_hud: root.active.picker_hud
     readonly property string zoom_skin: root.active.zoom_skin
     readonly property string picker_hint_keys: ["nvimfloat", "tmux", "tvosd"].indexOf(root.active.picker_skin) >= 0 ? (root.active.picker_hint_keys || "123456789") : ""
-    readonly property bool bar_pill_square: root.bar.bar_pill_square
     readonly property string bar_font_family: root.bar.bar_font_family
     readonly property int bar_font_size: root.bar.bar_font_size
     readonly property int bar_capitalization: root.bar.bar_caps ? Font.AllUppercase : Font.MixedCase
@@ -538,7 +534,6 @@ Singleton {
     readonly property color tab_rule: root.active.tab_rule
     readonly property color title_reticle: root.active.title_reticle
     readonly property color chart_outline: root.active.chart_outline
-    readonly property bool bar_workspace_diamond: root.bar.bar_workspace_diamond
     readonly property color bar_clock_brackets: root.bar.bar_clock_brackets
     readonly property string bar_meeting_marker: root.bar.bar_meeting_marker
     readonly property bool bar_module_chip: root.bar.bar_module_chip
