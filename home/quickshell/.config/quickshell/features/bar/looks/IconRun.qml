@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.theme
 import "Switching.js" as Switching
 
@@ -40,21 +41,24 @@ Item {
     implicitHeight: root.upright ? root.length : root.size
     z: 2
 
-    // The icon is a host type this file cannot name, so it is set up through an untyped parameter.
-    function bind_icon(index, icon) {
-        icon.glyph = Qt.binding(() => root.spot(index).size);
-        icon.x = Qt.binding(() => root.spot(index).x);
-        icon.y = Qt.binding(() => root.spot(index).y);
-        icon.opacity = Qt.binding(() => root.fade(index));
+    // The icon is a host type this file cannot name, so it is set up through an untyped parameter. It outlives a window
+    // that closes before it in the run, so its place is read from its own live `index`.
+    function bind_icon(icon) {
+        icon.glyph = Qt.binding(() => root.spot(icon.index).size);
+        icon.x = Qt.binding(() => root.spot(icon.index).x);
+        icon.y = Qt.binding(() => root.spot(icon.index).y);
+        icon.opacity = Qt.binding(() => root.fade(icon.index));
         // An item at opacity 0 would still take clicks.
-        icon.visible = Qt.binding(() => root.fade(index) > 0);
+        icon.visible = Qt.binding(() => root.fade(icon.index) > 0);
         if (root.underlay) root.underlay.createObject(icon, { icon: icon });
     }
 
     Repeater {
-        model: root.cell.toplevels
+        model: ScriptModel {
+            values: root.cell.addresses
+        }
         delegate: root.cell.look.host.row_icon
-        onItemAdded: (index, item) => root.bind_icon(index, item)
+        onItemAdded: (index, item) => root.bind_icon(item)
     }
 
     Text {

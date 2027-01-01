@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // A WorkspaceCell whose app icons are a plain row, or column, that the look places as `icons`.
 WorkspaceCell {
@@ -24,7 +25,9 @@ WorkspaceCell {
         spacing: root.look.icon_gap
 
         Repeater {
-            model: root.toplevels
+            model: ScriptModel {
+                values: root.addresses
+            }
             delegate: root.look.host.row_icon
             onItemAdded: (index, item) => root.style_icon(item)
         }

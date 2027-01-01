@@ -7,17 +7,17 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/bar/looks/Retained.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { retain, is_leaving };", context);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { retain, is_leaving, workspace_order };", context);
 const R = context.api;
 
 const LEAVE = 200;
 
 // A list driven through time. `show` marks a leaving key with a trailing "-".
-function list(leave_ms = LEAVE) {
+function list(leave_ms = LEAVE, order = null) {
   const self = {
     last: { entries: [], next_deadline: 0 },
     at(now, keys, leave = leave_ms) {
-      self.last = JSON.parse(JSON.stringify(R.retain(self.last.entries, keys, leave, now)));
+      self.last = JSON.parse(JSON.stringify(R.retain(self.last.entries, keys, leave, now, order)));
       const held = self.last.entries.map(e => e.key);
       assert.strictEqual(new Set(held).size, held.length, "a key is held twice: " + held);
       const deadlines = self.last.entries.filter(e => e.leaving).map(e => e.until);
@@ -172,6 +172,30 @@ const cases = {
     l.at(1000010, ["a"]);
     assert.strictEqual(l.at(500, ["a"]), "a b-");
     assert.strictEqual(l.last.next_deadline, 700);
+  },
+  "a new workspace lands on the right side of a leaving one"() {
+    const l = list(LEAVE, R.workspace_order);
+    l.at(0, ["1", "3", "5"]);
+    assert.strictEqual(l.at(10, ["1", "2", "5"]), "1 2 3- 5");
+    assert.strictEqual(l.at(20, ["1", "4", "5"]), "1 2- 3- 4 5");
+    assert.strictEqual(l.at(30, ["1", "3", "5"]), "1 2- 3 4- 5", "a revived one is where it was");
+    assert.strictEqual(l.at(500, ["1", "3", "5"]), "1 3 5");
+  },
+  "leaving workspaces at the ends, past 9 and among the special ones"() {
+    const l = list(LEAVE, R.workspace_order);
+    l.at(0, ["2", "9", "special:b", "special:d"]);
+    assert.strictEqual(l.at(10, ["1", "10", "special:a", "special:c"]), "1 2- 9- 10 special:a special:b- special:c special:d-");
+    assert.strictEqual(l.at(20, []), "1- 2- 9- 10- special:a- special:b- special:c- special:d-");
+    assert.strictEqual(l.at(30, ["3", "special:bb"]), "1- 2- 3 9- 10- special:a- special:b- special:bb special:c- special:d-");
+  },
+  "an order places only the leaving keys, wanted ones keep the caller's"() {
+    const l = list(LEAVE, R.workspace_order);
+    assert.strictEqual(l.at(0, ["3", "1"]), "3 1");
+  },
+  "without an order a new key stays after the leaving one before it"() {
+    const l = list();
+    l.at(0, ["1", "3", "5"]);
+    assert.strictEqual(l.at(10, ["1", "2", "5"]), "1 3- 2 5");
   },
   "is_leaving"() {
     const l = list();
