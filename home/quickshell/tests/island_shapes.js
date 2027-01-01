@@ -479,6 +479,30 @@ expect(JSON.stringify(make_root().settings_for("terminal", true).find(r => r.key
   expect(r.option_default({ type: "bool", default: false }) === false && r.option_default({ type: "bool", default: true }) === true && r.option_default({ type: "choice", default: "x" }) === "x", "option_default");
 }
 
+// On a style that draws the frame by default, Off is a pick: the real set_option and save_options store it, a reload keeps it
+// and drops the frame, and On again is the default.
+{
+  const framed_root = () => { const r = make_root(); r.styles.modern.screen_frame = true; r.options_version = 7; return r; };
+  const r = framed_root();
+  r.saved_name = "modern";
+  Object.defineProperty(r, "settings", { get: () => r.settings_for(r.saved_name) });
+  let file = "";
+  const real = name => vm.runInNewContext("(function(root, options_file) { return function" + style.match(new RegExp("function " + name + "(\\([^]*?\n    \\})"))[1] + "; })", {})(r, { setText: t => { file = t; } });
+  r.save_options = real("save_options");
+  const set_option = real("set_option");
+  const drawn = x => FT.frame_on(Object.assign({}, x.styles.modern, x.theme_values.modern || {}));
+  const reload = () => {
+    const again = framed_root();
+    const body = load.slice(0, load.indexOf("\n    }\n") + 6).replace(/^function load_options/, "(function");
+    vm.runInNewContext(body + ")", { root: again, Migrations: M })(JSON.parse(file));
+    return again;
+  };
+  expect(set_option("screen_frame", false) && !drawn(r), "Off is discarded on a style that defaults the frame on");
+  expect(!drawn(reload()), "a stored Off did not survive a reload");
+  expect(set_option("screen_frame", true) && drawn(r) && !r.theme_values.modern, "On again did not return to the default");
+  expect(drawn(reload()), "the default did not survive a reload");
+}
+
 // The floating strip's end profile is the kit `ends` of the style's own island shape (Style.strip_ends), so each
 // style gets the corners its islands have.
 const kit_ends = shape => (kits.match(new RegExp("\\b" + shape + ": \\{[^}]*\\bends: \"(\\w+)\"")) || [])[1];

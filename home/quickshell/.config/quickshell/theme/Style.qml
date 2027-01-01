@@ -791,7 +791,7 @@ Singleton {
         const saved = root.theme_values[style_name] || {};
         // Hiding is only presentation: with glyphs off the saved edition stays in theme_values.
         if (b.controller === "snes" && (all_rows || saved.controller_glyphs !== false)) out.push({ key: "snes_edition", label: "SNES edition", type: "choice", default: "Super Famicom", choices: ["Super Famicom", "SNES US"] });
-        if (FrameTokens.offered(b)) out.push({ key: "screen_frame", label: "Screen frame", type: "bool", default: false });
+        if (FrameTokens.offered(b)) out.push({ key: "screen_frame", label: "Screen frame", type: "bool", default: b.screen_frame === true });
         const corner_choices = FrameTokens.row_choices(b.screen_frame_only, root.frame_corners);
         out.push({ key: "corner_style", label: "Corner style", type: "choice", default: FrameTokens.natural_corner(b, root.frame_corners), choices: corner_choices, labels: root.borrow_labels("corner_style", corner_choices) });
         // `locked` is the text a row shows while another option fixes its value; the saved value stays underneath.
@@ -817,7 +817,7 @@ Singleton {
         return saved !== undefined ? saved : root.option_default(def);
     }
 
-    // A bool row is on unless it says it defaults off (Screen frame).
+    // A bool row is on unless it says it defaults off (Screen frame, on a style that does not draw one).
     function option_default(def) {
         return def.type === "bool" ? def.default !== false : def.default;
     }
