@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.core
 import qs.ui.menu
 import qs.styles.ff7.widgets as Ff7
 import qs.theme
@@ -36,10 +37,10 @@ Item {
     readonly property real bottom_height: root.stacked ? root.location_height + root.window_gap + root.counts_height : Math.max(root.location_height, root.counts_height)
     readonly property int window_gap: 6
     readonly property int pad: 8
-    readonly property bool animating: root.visible && Popups.open_name === "keeptabs"
+    readonly property bool animating: root.visible && Popups.open_name === "keeptabs" && PowerSource.on_ac
     readonly property var current: root.sessions[root.selected] || null
 
-    // 0..1 pulse for the waiting Limit bar
+    // 0..1 pulse for the waiting Limit bar; on battery the bar stays the plain warning color.
     property real flash: 0
 
     function ensure_visible(i) {
@@ -233,7 +234,7 @@ Item {
                             implicitHeight: 5
                             ticks: true
                             value: member.waiting ? 1 : member.pct / 100
-                            fill_color: member.waiting ? Qt.tint(Style.pal.warning, Qt.alpha(Theme.fg_strong, 0.6 * root.flash)) : Fmt.context_bar_color(member.pct, root.colors)
+                            fill_color: member.waiting ? Qt.tint(Style.pal.warning, Qt.alpha(Theme.fg_strong, PowerSource.on_ac ? 0.6 * root.flash : 0)) : Fmt.context_bar_color(member.pct, root.colors)
                             shade_color: member.waiting ? fill_color : Qt.lighter(fill_color, 1.4)
                             opacity: member.idle ? 0.5 : 1
                         }
