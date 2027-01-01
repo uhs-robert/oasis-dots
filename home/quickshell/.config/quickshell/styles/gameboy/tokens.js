@@ -60,7 +60,7 @@ function overrides(t, ctx) {
             selection_inverse: true,
             selection_fg: g0,
             selection_outline: "transparent",
-            caret_color: g0,
+            caret_color: g3,
             row_cursor: "\u25b6",
             tab_active_bg: g3,
             tab_active_fg: g0,
@@ -120,7 +120,9 @@ function overrides(t, ctx) {
         }, colors);
     };
     const mono = [
-        Qt.tint(t.bg_crust, Qt.alpha(t.theme_primary, 0.08)),
+        // Rounded to 8 bits: a label's copy of this shade fails RowLabel's exact compare otherwise, and its search match
+        // is then drawn light on the light selected row.
+        Qt.color(String(Qt.tint(t.bg_crust, Qt.alpha(t.theme_primary, 0.08)))),
         Qt.tint(t.bg_core, Qt.alpha(t.theme_primary_strong, 0.34)),
         t.theme_primary,
         t.theme_primary_light
