@@ -16,7 +16,9 @@ Item {
     property var on_scroll: function (x) {}
 
     readonly property var sub_names: ["TEMP", "PRECIP", "WIND", "UV", "HUMID"]
-    readonly property var row: WeatherState.hours[root.hour_cursor]
+    // The popup never clamps its cursor, so a refresh that drops an hour would leave it past the end.
+    readonly property int cursor_index: Math.max(0, Math.min(WeatherState.hours.length - 1, root.hour_cursor))
+    readonly property var row: WeatherState.hours[root.cursor_index]
     readonly property string amount_unit: WeatherState.metric ? " MM" : " IN"
 
     readonly property var range: {
@@ -86,7 +88,7 @@ Item {
                 width: Math.floor(strip.width / track.hour_col_w) * track.hour_col_w
                 height: strip.height
                 x: Math.round((strip.width - width) / 2)
-                hour_cursor: root.hour_cursor
+                hour_cursor: root.cursor_index
                 sub: root.sub
                 on_select: i => root.on_select(i)
                 scroll_x: root.scroll_x
@@ -100,10 +102,16 @@ Item {
                         readonly property var h: hour.modelData
                         readonly property real value: track.value_of(hour.h)
 
+                        // The top cell lit for `v`, -1 for none; the fill and the gust outline both go through it. Temperature
+                        // has no zero to stand on, so the coldest hour still takes a cell.
+                        function cell_for(v) {
+                            return root.sub === 0 ? ladder.cell_of(v, root.range.lo, root.range.hi) : Math.round(Math.min(1, v / root.range.hi) * ladder.count) - 1;
+                        }
+
                         x: track.left_of(hour.index) + 2
                         width: track.hour_col_w - 4
                         height: track.height
-                        selected: hour.index === root.hour_cursor
+                        selected: hour.index === root.cursor_index
 
                         MouseArea {
                             anchors.fill: parent
@@ -129,10 +137,9 @@ Item {
                                 Layout.fillHeight: true
                                 implicitWidth: 32
                                 count: 11
-                                // Temperature has no zero to stand on, so the coldest hour still lights one cell.
-                                last_lit: root.sub === 0 ? cell_of(hour.value, root.range.lo, root.range.hi) : Math.round(Math.min(1, hour.value / root.range.hi) * count) - 1
+                                last_lit: hour.cell_for(hour.value)
                                 hot: true
-                                mark: root.sub === 0 ? cell_of(hour.h.feels, root.range.lo, root.range.hi) : root.sub === 2 ? cell_of(hour.h.wind_gusts, root.range.lo, root.range.hi) : -1
+                                mark: root.sub === 0 ? hour.cell_for(hour.h.feels) : root.sub === 2 ? hour.cell_for(hour.h.wind_gusts) : -1
                                 on_color: root.sub === 1 ? Style.pal.info : root.sub === 3 ? WeatherState.uv_color(hour.value) : Style.meter_on
                             }
 

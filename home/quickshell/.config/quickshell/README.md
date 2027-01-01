@@ -31,6 +31,7 @@ One folder per feature (`features/<name>/`); a linked folder has its own README,
 - `power/` holds `Power` (AC and battery state), its IPC handler and settings, the Power and Battery popups, and `PowerConfirm`, plus the Reticle views `ReticleBattery` and `ReticlePowerConfirm`.
 - [`clock/`](features/clock/README.md): Clock, calendar and time zones
 - [`weather/`](features/weather/README.md): Weather settings, alerts, fixtures and views
+- Weather's Bench views are `views/bench/Bench*`: the header, the Daily column and summary, Hourly, Sun & Moon, Air and Alerts, over the shared `BenchCell`, `BenchText`, `BenchRule` and `BenchLadder` (the vertical cell meter with its outlined second value).
 - [`launcher/`](features/launcher/README.md) holds the fuzzy picker, its `Pickers` registry and IPC handler, its providers (agents, apps, clipboard, dirs, projects, emoji, Firefox tabs, tmux windows, windows, keybinds, choices), the HyprVim `:` prompt in `hyprvim/`, and `TypingSettings`.
 - `screen_select/` holds `RegionSelector`, its toolbar and key overlays, and the `cursors/`, `loupe/` and `targets/` skins (`Reticle` in each: the bracket box with survey lines, the loupe and the selection; the Reticle toolbar and click hints are gated in `Toolbar` and `voice/ClickHintsOverlay`).
 - `display/` holds `Displays` and `DisplayLayout.js` (monitor layout), `Backlight`, the brightness and zoom IPC handlers, and the overview zoom `Zoom` with its loupe and reticle.

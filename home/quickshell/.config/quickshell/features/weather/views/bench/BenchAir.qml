@@ -19,6 +19,9 @@ Item {
     // Tops out at AQI 100 so a clean day still reads low, and grows only for worse air.
     readonly property real full_scale: Math.max(100, ...root.slice.map(r => r.aqi))
 
+    // A missing current AQI is -1, which aqi_band would call Good.
+    readonly property bool has_aqi: !!root.current && root.current.aqi >= 0
+
     function reading(key) {
         const missing = root.current && root.current.missing && root.current.missing.includes(key);
         return !root.current || missing || root.current[key] === null ? "--" : root.current[key].toFixed(1);
@@ -94,16 +97,16 @@ Item {
 
                     BenchText {
                         size: 8
-                        text: root.current && root.current.aqi >= 0 ? root.current.aqi : "--"
-                        color: root.current ? WeatherState.aqi_color(root.current.aqi) : Style.text_dim
+                        text: root.has_aqi ? root.current.aqi : "--"
+                        color: root.has_aqi ? WeatherState.aqi_color(root.current.aqi) : Style.text_dim
                     }
 
                     BenchText {
                         width: parent.width
                         size: -6
                         elide: Text.ElideRight
-                        text: root.current ? WeatherState.aqi_band(root.current.aqi).label.toUpperCase() : ""
-                        color: root.current ? WeatherState.aqi_color(root.current.aqi) : Style.text_dim
+                        text: root.has_aqi ? WeatherState.aqi_band(root.current.aqi).label.toUpperCase() : "NO DATA"
+                        color: root.has_aqi ? WeatherState.aqi_color(root.current.aqi) : Style.text_dim
                     }
                 }
             }
