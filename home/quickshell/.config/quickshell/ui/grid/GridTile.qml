@@ -17,6 +17,7 @@ import "../frames/Corners.js" as Corners
 // (grid_label_place "border", see label_in_border), and the caller then leaves its own label and key out.
 // `small` is a box inside a tile (a glyph box, a key cap): a one pixel line, no ring, and the corner radius capped to the box.
 // `plain` is the square one pixel Reticle box in any style, for a tile drawn outside the grid popups (an overview slot, a launcher card).
+// `outline_only` marks a picked tile by its edge and cursor alone, for content whose text cannot follow an inverse fill.
 Item {
     id: root
 
@@ -24,6 +25,7 @@ Item {
     property bool hovered: false
     property bool small: false
     property bool plain: false
+    property bool outline_only: false
     // What the tile shows, for a style's tile art (grid_tile_art): reading, slot, button, launch, day, event, app,
     // detail, countdown, tray, or a popup's own kind (charge, bt_device, bt_nearby...). `index` is its place in its row or grid.
     property string kind: ""
@@ -53,7 +55,8 @@ Item {
     // The style's border, or a faint line where it has none and no inner ring either (ps2, gameboy).
     readonly property real edge: root.small || root.plain ? 1 : Style.frame_border_width > 0 ? Style.frame_border_width : root.ring > 0 ? 0 : 1
     // The cursor needs a line of its own only where the style draws no border (NES keeps just its inner ring).
-    readonly property real line: root.picked && root.edge === 0 ? 2 : root.edge
+    readonly property real line: root.picked && (root.edge === 0 || root.outline_only) ? Math.max(2, root.edge) : root.edge
+    readonly property color fill: root.picked && !root.outline_only ? Style.selection_bg : "transparent"
     // Reticle keeps its faint ink line: its frame_border_color is fainter than the boxes always drew.
     readonly property bool own_border: !root.small && !root.plain && Style.frame_border_width > 0 && Style.frame_border_color.a > 0 && Style.popup_layout !== "reticle"
     // The frame's corner profile where it is drawn or Style.corner_style_chosen, else the style's own rounding
@@ -87,7 +90,7 @@ Item {
     Rectangle {
         visible: root.as_rectangle && root.art === "" && !root.dashed && !root.block
         anchors.fill: parent
-        color: root.picked ? Style.selection_bg : "transparent"
+        color: root.fill
         border.width: root.line
         border.color: root.line_color
     }
@@ -102,7 +105,7 @@ Item {
             ShapePath {
                 strokeWidth: root.line > 0 ? root.line : -1
                 strokeColor: root.line_color
-                fillColor: root.picked ? Style.selection_bg : "transparent"
+                fillColor: root.fill
                 joinStyle: ShapePath.MiterJoin
                 PathPolyline { path: root.outline }
             }
