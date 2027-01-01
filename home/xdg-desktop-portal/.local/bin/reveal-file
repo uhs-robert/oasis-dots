@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Opens the file explorer on the given paths, a file highlighted in its folder and a folder opened.
+#   reveal-file [--tmux|--window] [--properties] [--] <path>...
+# --window (default) opens a new terminal window. --tmux splits beside the active pane of the most recently used tmux
+# client, and opens a window when there is none. --properties also shows the file's details.
+# TERMCMD, then the terminal the Hyprland config chose, then $TERMINAL, then kitty runs the window.
+# The explorer is Yazi, and this script is the only part of the click-to-reveal path that knows it.
+set -uo pipefail
+
+usage() {
+  echo "usage: reveal-file [--tmux|--window] [--properties] [--] <path>..." >&2
+  exit 2
+}
+
+mode=window properties=0
+while [[ ${1-} == --* ]]; do
+  case $1 in
+  --tmux) mode=tmux ;;
+  --window) mode=window ;;
+  --properties) properties=1 ;;
+  --)
+    shift
+    break
+    ;;
+  *) usage ;;
+  esac
+  shift
+done
+(($#)) || usage
+
+# An imv started by a click in Claude Code carries that session's TMUX and TMUX_PANE, which must not choose the target.
+unset TMUX TMUX_PANE
+
+# Absolute, so a name starting with a dash is never read as an option and the new pane's folder does not matter.
+paths=()
+for path in "$@"; do
+  [[ $path == /* ]] || path=$PWD/$path
+  paths+=("$path")
+done
+
+client_id=$((1000000 + $$))
+explorer=(yazi)
+((properties)) && explorer+=(--client-id "$client_id")
+explorer+=(--)
+
+open_pane() {
+  command -v tmux >/dev/null 2>&1 || return 1
+  local pane arg
+  # A control-mode client is a program rather than someone looking at the screen.
+  pane=$(tmux list-clients -F '#{client_activity} #{client_control_mode} #{pane_id}' 2>/dev/null |
+    awk '$2 == 0 && $1 >= newest { newest = $1; pane = $3 } END { print pane }')
+  [[ -n $pane ]] || return 1
+
+  local -a command=("${explorer[@]}" "${paths[@]}") escaped=()
+  # Holds the pane open with the error when the explorer fails.
+  [[ -x $HOME/.tmux/scripts/tool.sh ]] && command=("$HOME/.tmux/scripts/tool.sh" "${command[@]}")
+  # tmux reads an argument ending in ; as the end of the command, unless it ends in \; (which it turns back into ;).
+  for arg in "${command[@]}"; do
+    [[ $arg == *\; ]] && arg="${arg%;}\\;"
+    escaped+=("$arg")
+  done
+  # Several arguments run without a shell. No -c: tmux expands formats in it, and a folder name is untrusted.
+  tmux split-window -h -t "$pane" -- "${escaped[@]}"
+}
+
+# The caller can be a descendant of a coding agent, which ignores Ctrl+C and runs in the agent's cgroup and its limits.
+# The window must do neither. A tmux pane needs none of this, as the tmux server starts it.
+detach() {
+  local -a own_scope=()
+  if command -v systemd-run >/dev/null 2>&1 && [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/systemd/private ]]; then
+    own_scope=(systemd-run --user --scope --quiet --collect --expand-environment=no --slice=app.slice --)
+  fi
+  env --default-signal=INT,QUIT setsid -f "${own_scope[@]}" "$@"
+}
+
+open_window() {
+  local term=${XDG_STATE_HOME:-$HOME/.local/state}/hypr/bin/term
+  if [[ -n ${TERMCMD-} ]]; then
+    # Only TERMCMD is parsed by the shell; the command and paths stay positional arguments.
+    detach sh -c "$TERMCMD \"\$@\"" sh "${explorer[@]}" "${paths[@]}"
+    return
+  fi
+  [[ -x $term ]] || term=${TERMINAL:-kitty}
+  detach "$term" -e "${explorer[@]}" "${paths[@]}"
+}
+
+[[ $mode == tmux ]] && open_pane || open_window || exit 1
+
+if ((properties)); then
+  # The explorer has to be up before it can be told anything.
+  sleep 0.5
+  ya emit-to "$client_id" spot
+fi

@@ -6,7 +6,9 @@
   },
   "env": {
     "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1",
-    "CLAUDE_CODE_SHELL": "/bin/bash"
+    "CLAUDE_CODE_SHELL": "/bin/bash",
+    "CLAUDE_CODE_IMAGE_THUMBNAILS": "0",
+    "CLAUDE_CODE_TMUX_TRUECOLOR": "1"
   },
   "permissions": {
     "allow": [
@@ -347,6 +349,11 @@
     "cc-plugin-agents-md@builtin": {
       "options": {
         "instructionFiles": "claude-md-or-agents-md"
+      }
+    },
+    "images@claude-mod-images": {
+      "options": {
+        "open_command": "imv-dir"
       }
     }
   },
