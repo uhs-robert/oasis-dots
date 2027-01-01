@@ -6,9 +6,10 @@ import qs.ui.frames
 import qs.styles.reticle.widgets as Reticle
 import "KeeptabsFormat.js" as Fmt
 
-// The Reticle Agents tab: memory-card save rows. Each session is a state box, a state word and title, the context
-// percent in large digits and a 20-block gauge. A waiting row takes the warning color throughout, a standby (idle)
-// row shows the running icon dimmed. Inputs and callbacks are the contract in AgentsView.qml.
+// The Reticle Agents tab: a tally of sessions per state over memory-card save rows. Each session is a state box, a
+// state word and title, the context percent in large digits and a 20-block gauge. A waiting row takes the warning
+// color throughout, a standby (idle) row shows the running icon dimmed. Inputs and callbacks are the contract in
+// AgentsView.qml.
 Item {
     id: root
 
@@ -19,10 +20,17 @@ Item {
     property var on_select: function (i) {}
     property var on_activate: function (id) {}
     property bool draws_footer: false
+    // The popup's usual Reticle height plus the tally strip, so six rows still fit under it.
+    readonly property real wanted_height: Style.px(392) + session_list.anchors.topMargin
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
     readonly property var state_words: ({ waiting: "AWAITING", done: "COMPLETE", running: "ACTIVE" })
     readonly property var state_icons: ({ waiting: "wait", done: "done", running: "running" })
+    readonly property var counts: Fmt.state_counts(root.sessions)
+
+    function tint_of(state) {
+        return state === "waiting" ? Style.pal.warning : state === "done" ? Style.pal.ok : state === "running" ? root.st.text_primary : root.st.text_dim;
+    }
 
     function ensure_visible(i) {
         session_list.positionViewAtIndex(i, ListView.Contain);
@@ -39,9 +47,55 @@ Item {
         font.capitalization: Font.AllUppercase
     }
 
+    RowLayout {
+        id: tally
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: Style.px(24)
+        visible: root.sessions.length > 0
+        spacing: 0
+
+        Repeater {
+            model: Object.keys(root.counts)
+
+            Item {
+                id: cell
+                required property string modelData
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                opacity: root.counts[cell.modelData] > 0 ? 1 : 0.35
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    ReticleStateBox {
+                        width: Style.px(22)
+                        height: Style.px(22)
+                        variant: root.state_icons[cell.modelData] || "running"
+                        tint: root.tint_of(cell.modelData)
+                        icon_opacity: root.state_icons[cell.modelData] ? 1 : 0.45
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.counts[cell.modelData]
+                        color: root.tint_of(cell.modelData)
+                        font.family: root.st.number_font
+                        font.pixelSize: root.st.fs(1)
+                    }
+                }
+            }
+        }
+    }
+
     ListView {
         id: session_list
         anchors.fill: parent
+        anchors.topMargin: tally.height + 4
         visible: root.sessions.length > 0
         clip: true
         spacing: 4
@@ -56,7 +110,7 @@ Item {
             readonly property bool standby: !root.state_icons[save.modelData.state]
             readonly property bool waiting: save.modelData.state === "waiting"
             readonly property color gauge_color: save.waiting ? Style.pal.warning : save.has_context ? Fmt.context_bar_color(save.modelData.context_pct, root.colors) : root.st.text_dim
-            readonly property color state_tint: save.standby ? root.st.text_dim : save.waiting ? Style.pal.warning : save.modelData.state === "done" ? Style.pal.ok : root.st.text_primary
+            readonly property color state_tint: root.tint_of(save.modelData.state)
 
             width: session_list.width
             height: Style.px(62)
