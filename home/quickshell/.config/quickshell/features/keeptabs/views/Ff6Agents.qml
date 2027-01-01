@@ -32,7 +32,7 @@ Item {
         return state === "waiting" ? "Waiting" : state === "running" ? "Running" : state === "done" ? "Done" : "Idle";
     }
 
-    // Looping 0..1 clock for the ATB fills and the waiting flash; stopped while the popup is closed.
+    // Looping 0..1 clock for the running sweep and the waiting flash; stopped while the popup is closed.
     property real phase: 0
     NumberAnimation on phase {
         running: root.open && root.sessions.length > 0
@@ -220,7 +220,10 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: 6
                                 dim: party_item.agent_state === "idle"
-                                value: party_item.agent_state === "waiting" ? 1 : party_item.agent_state === "running" ? (root.phase + party_item.index * 0.17) % 1 : party_item.agent_state === "done" ? 1 : 0.5
+                                // A running agent has no progress to report, so a detached run sweeps instead of a fill.
+                                busy: party_item.agent_state === "running"
+                                busy_pos: (root.phase + party_item.index * 0.17) % 1
+                                value: party_item.agent_state === "idle" ? 0.5 : 1
                                 opacity: party_item.agent_state === "waiting" && !party_item.flash_on ? 0.45 : 1
                             }
 
