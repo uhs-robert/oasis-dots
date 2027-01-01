@@ -11,6 +11,8 @@ vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { retain, is
 const R = context.api;
 
 const LEAVE = 200;
+// How much longer a workspace's leave is than its icons': the rule in RetainedKeys.qml.
+const WORKSPACE_MARGIN = 50;
 
 // A list driven through time. `show` marks a leaving key with a trailing "-".
 function list(leave_ms = LEAVE, order = null) {
@@ -130,14 +132,14 @@ const cases = {
   },
   "a workspace goes while its windows leave, whichever is reported first"() {
     for (const [windows_at, workspace_at] of [[10, 12], [12, 10], [10, 10]]) {
-      const workspaces = list(LEAVE + 50), windows = list();
+      const workspaces = list(LEAVE + WORKSPACE_MARGIN), windows = list();
       workspaces.at(0, ["1", "2", "3"]);
       windows.at(0, ["a", "b"]);
       assert.strictEqual(windows.at(windows_at, []), "a- b-");
       assert.strictEqual(workspaces.at(workspace_at, ["1", "3"]), "1 2- 3");
       assert.strictEqual(windows.at(windows_at + LEAVE, []), "");
       assert.strictEqual(workspaces.at(windows_at + LEAVE, ["1", "3"]), "1 2- 3");
-      assert.strictEqual(workspaces.at(workspace_at + LEAVE + 50, ["1", "3"]), "1 3");
+      assert.strictEqual(workspaces.at(workspace_at + LEAVE + WORKSPACE_MARGIN, ["1", "3"]), "1 3");
     }
   },
   "a list that empties can fill again during the leave"() {
