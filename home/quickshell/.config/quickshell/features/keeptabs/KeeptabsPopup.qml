@@ -31,6 +31,11 @@ Popup {
     // Reticle's save rows are taller and the board shows six, so its content area is too.
     readonly property int content_height: Style.px(root.reticle_layout ? 392 : 300)
 
+    // A view may put a live value at the title's right (`title_value`, `title_value_color`).
+    title_value: root.shown_view && root.shown_view.title_value !== undefined ? root.shown_view.title_value : ""
+    title_value_color: root.title_value !== "" ? root.shown_view.title_value_color : "transparent"
+    title_status: root.st.title_status || root.title_value !== ""
+
     tabs: ["Agents", "Usage"]
     jumps_enabled: root.current_tab === 0
     cursor_state: root.selected
@@ -69,6 +74,8 @@ Popup {
     // merge without conflicts.
     readonly property var layout_views: ({
         battle: { prefix: "Party", views: ["Agents", "Usage"] },
+
+        console: { prefix: "Console", views: ["Agents", "Usage"] },
 
         hero: { prefix: "Activities", views: ["Agents", "Usage"] },
 

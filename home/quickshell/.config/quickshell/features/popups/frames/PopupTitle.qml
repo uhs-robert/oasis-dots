@@ -11,6 +11,7 @@ Item {
     required property string title
     required property string shown_title
     required property string title_value
+    required property color title_value_color
     required property bool title_status
     required property bool passive
     required property bool has_title
@@ -100,7 +101,7 @@ Item {
         anchors.rightMargin: (root.lcd ? root.st.lcd_margin * 2 : 12) + root.st.inset_pad + root.device_side
         y: title_tab.y + (title_tab.height - height) / 2
         text: root.status_in_readout ? root.title_value : root.st.title_readout.replace("{code}", root.title.slice(0, 3))
-        color: root.st.title_readout_fg.a > 0 ? root.st.title_readout_fg : root.st.text_muted
+        color: root.status_in_readout && root.title_value_color.a > 0 ? root.title_value_color : root.st.title_readout_fg.a > 0 ? root.st.title_readout_fg : root.st.text_muted
         font.family: root.st.font_family
         font.pixelSize: root.st.title_readout_size > 0 ? root.st.title_readout_size : root.st.fs(-5)
         font.letterSpacing: 1
@@ -114,7 +115,7 @@ Item {
         anchors.rightMargin: title_readout.anchors.rightMargin + 4 + (title_badge.item ? title_badge.width + 10 : 0)
         y: title_tab.y + (title_tab.height - height) / 2
         text: root.title_value
-        color: root.st.text_muted
+        color: root.title_value_color.a > 0 ? root.title_value_color : root.st.text_muted
         font.family: root.st.mono_font
         font.pixelSize: root.st.fs(-3)
     }

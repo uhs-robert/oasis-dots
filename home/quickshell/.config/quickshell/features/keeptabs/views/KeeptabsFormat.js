@@ -36,3 +36,19 @@ function follow_selection(sessions, selected_id, index) {
     if (found >= 0) return found;
     return Math.max(0, Math.min(index, sessions.length - 1));
 }
+
+const group_names = { waiting: "NEEDS YOU", done: "DONE", running: "RUNNING", idle: "IDLE" };
+
+function group_of(state) {
+    return group_names[state] ? state : "idle";
+}
+
+// The section rule above row i, or null inside a group. keeptabs-pick already lists each group together, and a
+// flat list keeps the row indices equal to the popup's session indices.
+function rule_for(sessions, i) {
+    if (i < 0 || i >= sessions.length) return null;
+    const group = group_of(sessions[i].state);
+    if (i > 0 && group_of(sessions[i - 1].state) === group) return null;
+    const count = sessions.filter(x => group_of(x.state) === group).length;
+    return { label: group_names[group] + " · " + count, waiting: group === "waiting" };
+}
