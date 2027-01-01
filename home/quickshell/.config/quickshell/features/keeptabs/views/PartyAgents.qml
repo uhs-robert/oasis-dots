@@ -20,6 +20,8 @@ Item {
     readonly property int wanted_height: Style.px(404)
     readonly property int row_h: Style.px(18)
     readonly property int heading_h: Style.px(18)
+    // The age column's width in characters, shared by the rows so the percentages stay in line.
+    readonly property int age_chars: root.sessions.reduce((widest, x) => Math.max(widest, Fmt.age(x.since).length), 3)
 
     property var sessions: []
     property int selected: 0
@@ -89,7 +91,8 @@ Item {
     function place_rows() {
         const n = entries.count;
         const last = n > 0 ? entries.itemAt(n - 1) : null;
-        if (!last || viewport.height <= 0) return;
+        // After a refresh every new row sits at y 0 until the column places it, which would reset the top row.
+        if (!last || viewport.height <= 0 || (n > 1 && last.y === 0)) return;
         const end = last.y + last.height;
         let max_top = 0;
         while (max_top < n - 1 && end - entries.itemAt(max_top).y > viewport.height) max_top++;
@@ -143,9 +146,10 @@ Item {
         DqWindow {
             Layout.fillWidth: true
             Layout.topMargin: 2
-            Layout.preferredHeight: Style.px(58)
+            Layout.preferredHeight: Math.max(Style.px(58), tallies.implicitHeight + 20)
 
             RowLayout {
+                id: tallies
                 anchors.fill: parent
                 anchors.margins: 10
                 spacing: 0
@@ -163,13 +167,17 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 1
+                        implicitHeight: tally.implicitHeight
 
                         Column {
+                            id: tally
                             anchors.centerIn: parent
                             spacing: 5
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.min(implicitWidth, stat.width - 4)
+                                fontSizeMode: Text.HorizontalFit
                                 text: Fmt.group_label(stat.modelData)
                                 color: stat.tone
                                 font.family: root.st.font_family
@@ -197,6 +205,9 @@ Item {
                 id: viewport
                 anchors.fill: parent
                 anchors.margins: 10
+                // Large text makes the arrows on the border taller than the margin.
+                anchors.topMargin: Math.max(10, up_arrow.height - 1)
+                anchors.bottomMargin: Math.max(10, down_arrow.height - 1)
                 clip: true
                 onHeightChanged: Qt.callLater(root.place_rows)
 
@@ -236,9 +247,10 @@ Item {
                             Item {
                                 visible: entry.rule !== null
                                 width: parent.width
-                                height: root.heading_h
+                                height: Math.max(root.heading_h, heading.implicitHeight + 4)
 
                                 Text {
+                                    id: heading
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 4
                                     text: entry.rule ? entry.rule.label : ""
@@ -257,7 +269,7 @@ Item {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.leftMargin: 2
-                                    y: entry.is_selected ? 3 : Math.round((root.row_h - row.implicitHeight) / 2)
+                                    y: entry.is_selected ? 3 : Math.round((parent.height - row.implicitHeight) / 2)
                                     spacing: 6
 
                                     Text {
@@ -339,7 +351,7 @@ Item {
                                     Text {
                                         Layout.alignment: Qt.AlignTop
                                         Layout.topMargin: 3
-                                        Layout.preferredWidth: root.st.fs(-3) * 3
+                                        Layout.preferredWidth: root.st.fs(-3) * root.age_chars
                                         horizontalAlignment: Text.AlignRight
                                         text: Fmt.age(entry.modelData.since)
                                         color: root.st.text_muted
@@ -363,12 +375,14 @@ Item {
             }
 
             MoreArrow {
+                id: up_arrow
                 visible: root.top_row > 0
                 y: -1
                 glyph: "▲"
             }
 
             MoreArrow {
+                id: down_arrow
                 visible: root.more_below
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: -1
