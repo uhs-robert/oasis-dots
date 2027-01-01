@@ -753,7 +753,8 @@ Singleton {
         choices.forEach((v, i) => {
             const name = root.borrow_names[key][v];
             // The corner style's values are plain corner names: no style owns a corner, so none is listed beside it.
-            const owners = i === 0 || key === "corner_style" ? "" : root.names.filter(n => root.styles[n][key] === v).map(n => root.label(n)).join(", ");
+            // Most styles draw the Popup grid's Grid, so naming them says nothing.
+            const owners = i === 0 || key === "corner_style" || key === "grid_layout" ? "" : root.names.filter(n => root.styles[n][key] === v).map(n => root.label(n)).join(", ");
             out[v] = owners === "" || owners === name ? name : name + " (" + owners + ")";
         });
         return out;
