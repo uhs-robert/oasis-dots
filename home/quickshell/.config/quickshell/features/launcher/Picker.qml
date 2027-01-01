@@ -495,6 +495,7 @@ Popup {
         sourceComponent: GridTile {
             kind: "entry"
             picked: true
+            outline_only: root.st.selection_inverse
         }
     }
     // FF7's hand declares no room of its own, and reaches into a card's text without some.
