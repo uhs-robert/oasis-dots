@@ -330,6 +330,8 @@ PickerProvider {
                 id: card_context
                 anchors.right: parent.right
                 anchors.verticalCenter: badge.verticalCenter
+                // A styled card has wider margins, and the agent name beside the bar is what gives way to them.
+                bar_width: Style.px(root.styled_surfaces ? 40 : 64)
                 context: card.entry.context || null
             }
 
