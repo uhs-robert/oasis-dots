@@ -6,6 +6,7 @@ import qs.ui
 import qs.features.bar
 import qs.features.power
 import qs.features.display
+import "../../power/BatteryLevel.js" as BatteryLevel
 
 BarModule {
     id: root
@@ -30,21 +31,13 @@ BarModule {
     readonly property string glyph: {
         if (power_state === UPowerDeviceState.FullyCharged) return "󱟢";
         if (charging) return "";
-        if (percent <= 20) return level_glyphs[0];
-        if (percent <= 40) return level_glyphs[1];
-        if (percent <= 60) return level_glyphs[2];
-        if (percent <= 80) return level_glyphs[3];
-        return level_glyphs[4];
+        return level_glyphs[BatteryLevel.icon_step(percent)];
     }
 
     readonly property string level_variant: {
         if (power_state === UPowerDeviceState.FullyCharged) return "full";
         if (charging) return "charging";
-        if (percent <= 20) return "level_0";
-        if (percent <= 40) return "level_1";
-        if (percent <= 60) return "level_2";
-        if (percent <= 80) return "level_3";
-        return "level_4";
+        return "level_" + BatteryLevel.icon_step(percent);
     }
 
     chip_alert: has_battery && !charging && percent <= 20
