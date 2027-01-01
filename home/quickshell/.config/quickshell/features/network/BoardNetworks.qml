@@ -32,6 +32,8 @@ ColumnLayout {
     property bool scanning: false
     property bool wifi_enabled: false
     property string no_wifi_reason: ""
+    // A connect that failed, { name, reason }, null without one.
+    property var failure: null
     // The network the forget prompt asks about, "" without a prompt.
     property string forget_name: ""
     property real max_list_height: 0
@@ -332,19 +334,22 @@ ColumnLayout {
         }
     }
 
-    // The picked line in full, or the forget prompt.
+    // The picked line in full, or the forget prompt, or why a connect failed.
     Item {
         id: strip
         readonly property bool forgetting: root.forget_name !== ""
         readonly property var net: root.picked && !root.picked.advanced ? root.picked : null
+        // The failed network heads the strip even if the cursor had already moved on.
+        readonly property bool failed: !strip.forgetting && !!root.failure
+        readonly property bool alarmed: strip.forgetting || strip.failed
 
         Layout.fillWidth: true
         implicitHeight: Style.px(52)
 
         Goldeneye.CutFrame {
             anchors.fill: parent
-            line: strip.forgetting ? Style.pal.error : Qt.alpha(Style.wk.mid, 0.45)
-            fill: strip.forgetting ? Qt.alpha(Style.pal.error, 0.12) : "transparent"
+            line: strip.alarmed ? Style.pal.error : Qt.alpha(Style.wk.mid, 0.45)
+            fill: strip.alarmed ? Qt.alpha(Style.pal.error, 0.12) : "transparent"
         }
 
         ColumnLayout {
@@ -363,6 +368,7 @@ ColumnLayout {
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 text: strip.forgetting ? "FORGET " + root.forget_name.toUpperCase() + "?"
+                    : strip.failed ? root.failure.name.toUpperCase()
                     : strip.net ? strip.net.name.toUpperCase() : root.picked ? "ADVANCED…" : "UPLINK RADIO"
                 color: strip.forgetting ? Style.pal.error : Style.wk.lit
                 font.pixelSize: root.st.fs(-2)
@@ -376,6 +382,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: {
                         if (strip.forgetting) return "Y FORGETS · N KEEPS";
+                        if (strip.failed) return root.failure.reason.toUpperCase();
                         const net = strip.net;
                         if (net) {
                             const parts = [Rows.words[Rows.state_of(net)], root.security_word(net.security), Rows.enter_word(net, net.security === WifiSecurityType.Open)];
@@ -386,11 +393,11 @@ ColumnLayout {
                         if (root.no_wifi_reason !== "") return root.no_wifi_reason.toUpperCase();
                         return "T OR ENTER SWITCHES IT " + (root.wifi_enabled ? "OFF" : "ON");
                     }
-                    color: strip.forgetting ? Style.pal.error : Style.wk.soft
+                    color: strip.alarmed ? Style.pal.error : Style.wk.soft
                 }
 
                 MonoText {
-                    visible: !!strip.net && !strip.forgetting
+                    visible: !!strip.net && !strip.alarmed
                     text: strip.net ? "SIGNAL " + Rows.percent(strip.net.signalStrength) + "%" : ""
                     color: Style.wk.mid
                 }

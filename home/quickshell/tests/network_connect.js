@@ -1,5 +1,5 @@
-// Runs NetworkPopup.qml's own handlers under node against fake networks: what the header says through a connect, and
-// which network the board's cursor stays on from the moment the popup opens.
+// Runs NetworkPopup.qml's own handlers under node against fake networks: what the header says through a connect, when
+// the board reports a failed one, and which network the board's cursor stays on from the moment the popup opens.
 "use strict";
 const assert = require("assert");
 const fs = require("fs");
@@ -32,12 +32,13 @@ const connections = [...popup.matchAll(/^    Connections \{\n        target: roo
 const states = { Connecting: 1, Connected: 2, Disconnected: 4 };
 
 function popup_root() {
-  const root = { status_text: "", password_mode: false, password_target: null, link_target: null, nav_rows: [], board_view: true };
+  const root = { status_text: "", password_mode: false, password_target: null, link_target: null, failure: null, nav_rows: [],
+    board_view: true, no_wifi_reason: "" };
   const context = vm.createContext({
-    root, Rows, ConnectionState: states,
+    root, Rows, ConnectionState: states, Networking: { wifiEnabled: true },
     ThemeAudio: { play() {} }, WifiSecurityType: { Open: 0 }, ConnectionFailReason: { toString: reason => reason },
   });
-  for (const name of ["connect_to", "submit_password", "cancel_password"]) {
+  for (const name of ["connect_to", "submit_password", "cancel_password", "toggle_wifi"]) {
     root[name] = vm.runInContext("(" + function_source(name) + ")", context);
   }
   // Delivers a fake network's signal to every Connections block that is watching that network.
@@ -55,6 +56,15 @@ function popup_root() {
       if (value === selected) return;
       selected = value;
       vm.runInContext(handler("onSelectedChanged"), context);
+    },
+  });
+  let anchor = null;
+  Object.defineProperty(root, "cursor_anchor", {
+    get: () => anchor,
+    set: value => {
+      if (value === anchor) return;
+      anchor = value;
+      vm.runInContext(handler("onCursor_anchorChanged"), context);
     },
   });
   root.open = rows => {
@@ -89,6 +99,24 @@ function connecting(net) {
   root.emit(net, "StateChanged");
   return root;
 }
+
+function fail(root, net, reason) {
+  settle(root, net, false);
+  root.emit(net, "ConnectionFailed", reason || "wrong password");
+}
+
+// An open popup listing "a" then "b", Enter pressed on "a" and the attempt under way.
+function attempt() {
+  const a = network("a", { signalStrength: 0.9 });
+  const b = network("b");
+  const root = popup_root();
+  root.open([a, b, advanced]);
+  root.connect_to(a);
+  a.state = states.Connecting;
+  root.emit(a, "StateChanged");
+  return { root, a, b };
+}
+const shown = root => root.failure && root.failure.name + ": " + root.failure.reason;
 
 const advanced = { advanced: true };
 const under_cursor = root => root.nav_rows[root.selected].name;
@@ -147,6 +175,62 @@ const cases = [
     settle(root, net, true);
     return root.status_text;
   }, ""],
+  ["a failed connect is reported against its network", () => {
+    const { root, a } = attempt();
+    fail(root, a);
+    return shown(root);
+  }, "a: wrong password"],
+  ["it names the failed network even when the cursor had moved on", () => {
+    const { root, a } = attempt();
+    root.selected = 1;
+    fail(root, a);
+    return shown(root);
+  }, "a: wrong password"],
+  ["it stays through a refresh that reorders the list", () => {
+    const { root, a, b } = attempt();
+    fail(root, a);
+    root.refresh([b, a, advanced]);
+    return [root.selected, shown(root)];
+  }, [1, "a: wrong password"]],
+  ["moving the cursor to another network drops it", () => {
+    const { root, a } = attempt();
+    fail(root, a);
+    root.selected = 1;
+    const moved = root.failure;
+    root.selected = 0;
+    return [moved, root.failure];
+  }, [null, null]],
+  ["a new attempt, a password prompt and reopening each drop it", () => [
+    (root, a) => root.connect_to(a),
+    root => root.connect_to(network("c", { known: false })),
+    root => root.open(root.nav_rows),
+  ].map(next => {
+    const { root, a } = attempt();
+    fail(root, a);
+    next(root, a);
+    return root.failure;
+  }), [null, null, null]],
+  ["a network that connects after all drops it", () => {
+    const { root, a } = attempt();
+    fail(root, a);
+    settle(root, a, true);
+    return root.failure;
+  }, null],
+  ["a cancelled attempt reports nothing, even if it then fails", () => [
+    root => root.cancel_password(),
+    root => root.toggle_wifi(),
+    (root, b) => root.connect_to(b),
+  ].map(cancel => {
+    const { root, a, b } = attempt();
+    cancel(root, b);
+    fail(root, a, "client disconnected");
+    return root.failure;
+  }), [null, null, null]],
+  ["an attempt called off with no failure signal reports nothing", () => {
+    const { root, a } = attempt();
+    settle(root, a, false);
+    return root.failure;
+  }, null],
   ["the first refresh after opening keeps the network under the cursor", () => {
     const root = popup_root();
     root.open([network("a"), advanced]);
