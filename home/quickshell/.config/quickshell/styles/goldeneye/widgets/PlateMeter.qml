@@ -11,8 +11,6 @@ Item {
     property int count: 10
     property bool upright: false
     property real spacing: 3
-    // How far into a plate the value must reach to light it: 0 lights a plate for any part of it, 0.5 rounds.
-    property real lit_at: 0
     // Every lit plate turns red.
     property bool alert: false
     property bool notched: true
@@ -21,7 +19,7 @@ Item {
     readonly property real lean: root.upright ? 0 : root.slant * root.height
 
     // The tolerance keeps float noise (0.07 * 100 is just over 7) from lighting an extra plate.
-    readonly property int lit: Math.max(0, Math.min(root.count, Math.ceil(root.value * root.count - root.lit_at - 1e-9)))
+    readonly property int lit: Math.max(0, Math.min(root.count, Math.ceil(root.value * root.count - 1e-9)))
     readonly property real plate_length: ((root.upright ? root.height : root.width - root.lean) - (root.count - 1) * root.spacing) / root.count
 
     Repeater {
