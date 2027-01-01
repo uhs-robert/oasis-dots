@@ -77,6 +77,11 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
+                        // Two lines for every column: the weekly limits differ only at the end, and the scales stay level.
+                        Layout.preferredHeight: Math.ceil(recharge_metrics.height) * 2
+                        verticalAlignment: Text.AlignTop
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
                         text: column.modelData.label
                         color: root.st.text_dim
