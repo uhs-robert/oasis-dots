@@ -553,11 +553,28 @@ for (const [key, token, names] of [["scanlines", "bar_scanline_color", ["crt", "
     const picked = tokens_root.island_shape_tokens(styles[n].bar_island_shape, styles[n]);
     for (const [k, v] of Object.entries(picked)) expect(String(styles[n][k]) === String(v), n + "'s default shape has " + k + " " + styles[n][k] + ", a picked one " + v);
   }
-  // A default corner shapes the media well, grid tiles and strip ends as a picked one does, but sends no window corner
-  // until the frame is on or a corner is picked.
-  for (const n of ["oasis", "neovim", "goldeneye", "reticle"]) expect(styles[n].corner_default_drawn === true && !FT.corner_chosen(styles[n], frame_corners), n + "'s default corner is not drawn as a picked one, or reads as picked");
-  expect(/corner_profiled: root\.corner_style_chosen \|\| root\.active\.corner_default_drawn/.test(style) && /strip_ends: root\.corner_profiled \?/.test(style), "Style does not draw a default corner as a picked one");
-  expect(/Style\.corner_profiled \?/.test(read("features/bar/MediaWell.qml")) && /\|\| Style\.corner_profiled/.test(read("ui/grid/GridTile.qml")), "the media well or grid tiles ignore a default corner");
+  // With the frame off, a declared default corner reaches windows and the strip's ends as a hand pick does; any other
+  // untouched style sends none. Style's own property expressions are run over the real tokens.
+  const shell = (name, saved) => {
+    const base = { frame_corners, styles, island_shape_kits: tokens_root.island_shape_kits, plain_frame_kit: frame_kit, base_active: styles[name], active: with_options(styles[name], Object.assign({ screen_frame: false }, saved)) };
+    const proxy = new Proxy(base, { get: (_, key) => key in base ? base[key] : run_in(style.match(new RegExp("readonly property \\w+ " + key + ": ([^\\n]+)"))[1]) });
+    const run_in = source => vm.runInNewContext(source, { root: proxy, FrameTokens: FT });
+    base.frame_kit_for = t => (FT.frame_on(t) ? frame_kit : null);
+    return { windows: proxy.corner_sent ? proxy.corner_style : "", ends: proxy.strip_ends };
+  };
+  const strip = { bar_island_shape: "strip" };
+  for (const [name, saved, windows, ends] of [
+    ["oasis", strip, "chamfer", "chamfer"],
+    ["neovim", {}, "square", "rect"],
+    ["goldeneye", strip, "chamfer", "chamfer"],
+    ["reticle", strip, "chamfer", "chamfer"],
+    ["tie", strip, "", "round"],
+    ["tie", Object.assign({ corner_style: "pixel" }, strip), "pixel", "pixel"],
+    ["oasis", Object.assign({ corner_style: "round" }, strip), "round", "round"],
+  ]) {
+    const got = shell(name, saved);
+    expect(got.windows === windows && got.ends === ends, name + " with the frame off and " + JSON.stringify(saved) + ": windows '" + got.windows + "' ends " + got.ends + ", want '" + windows + "' and " + ends);
+  }
 }
 
 // The floating strip's end profile is the kit `ends` of the style's own island shape (Style.strip_ends), so each

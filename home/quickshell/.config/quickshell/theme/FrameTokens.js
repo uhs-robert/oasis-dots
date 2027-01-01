@@ -41,13 +41,14 @@ function corner_of(tokens, corners) {
     return corners.indexOf(tokens.corner_style) >= 0 ? tokens.corner_style : natural_corner(tokens, corners);
 }
 
-// Whether a Corner style was picked (saved, even the natural corner), as opposed to the style's own left untouched.
+// Whether the corner counts as a choice: a picked Corner style (saved, even the natural corner), or the natural corner
+// of a style that declares it part of its default look (corner_default_applies).
 function corner_chosen(tokens, corners) {
-    return corners.indexOf(tokens.corner_style) >= 0;
+    return corners.indexOf(tokens.corner_style) >= 0 || tokens.corner_default_applies === true;
 }
 
-// Whether the Corner style reaches Hyprland and the apps: always with the frame on, with it off only once the user has
-// picked one, so an untouched style leaves the owner's own window rounding as it is.
+// Whether the Corner style reaches Hyprland and the apps: always with the frame on, with it off only where
+// corner_chosen, so the other untouched styles leave the owner's own window rounding as it is.
 function corner_applies(frame_on, corner_chosen) {
     return frame_on || corner_chosen;
 }

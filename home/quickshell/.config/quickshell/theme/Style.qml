@@ -219,12 +219,10 @@ Singleton {
     readonly property bool screen_frame_on: root.screen_frame_kit !== null
     // The corner the style draws, frame on or off: the Corner style row's choice, else the style's natural corner.
     readonly property string corner_style: FrameTokens.corner_of(root.active, root.frame_corners)
-    // Whether a Corner style was picked, even the style's natural one (saved, see drops_default): the strip's ends and
-    // the corner sent with the frame off wait for it, so an untouched style leaves the owner's own values.
+    // Whether the corner counts as a choice (FrameTokens.corner_chosen; a picked natural corner is saved, see
+    // drops_default): the strip's ends and the corner sent with the frame off wait for it.
     readonly property bool corner_style_chosen: FrameTokens.corner_chosen(root.active, root.frame_corners)
-    // Whether the shell's own shapes take the corner: once picked, or as the style's default look (corner_default_drawn).
-    readonly property bool corner_profiled: root.corner_style_chosen || root.active.corner_default_drawn
-    // Whether the corner goes to Hyprland and the apps (FrameTokens.corner_applies): with the frame on, or once picked.
+    // Whether the corner goes to Hyprland and the apps (FrameTokens.corner_applies): with the frame on, or where corner_style_chosen.
     readonly property bool corner_sent: FrameTokens.corner_applies(root.screen_frame_on, root.corner_style_chosen)
     function sync_mode(any_frame) {
         return FrameTokens.sync_mode(root.screen_frame_on, any_frame, root.corner_sent);
@@ -894,9 +892,9 @@ Singleton {
     readonly property bool strip_shape: !root.bar.bar_lualine && (root.island_shape_kits[root.bar.bar_island_shape] || {}).strip === true
     // The strip is a plate set in from the screen (bar_strip_inset and bar_strip_side) with shaped ends, not flush.
     readonly property bool strip_floats: root.strip_shape && root.bar.bar_strip_inset > 0
-    // The plate's end profile: the Corner style where corner_profiled (square is the "rect" end), else the corners of the
+    // The plate's end profile: the Corner style where corner_style_chosen (square is the "rect" end), else the corners of the
     // style's own island shape, not the borrowed "strip" now chosen.
-    readonly property string strip_ends: root.corner_profiled ? (root.corner_style === "square" ? "rect" : root.corner_style) : (root.island_shape_kits[root.base_active.bar_island_shape] || {}).ends || "round"
+    readonly property string strip_ends: root.corner_style_chosen ? (root.corner_style === "square" ? "rect" : root.corner_style) : (root.island_shape_kits[root.base_active.bar_island_shape] || {}).ends || "round"
     // Whether each island draws its own plate: its shape has one and no strip carries it instead.
     readonly property bool island_plate: root.island_filled && !root.strip_shape
     // The strip's fill, which popups, tooltips and the submap tab hung from an island over it take too.
