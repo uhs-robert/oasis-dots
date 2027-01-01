@@ -625,7 +625,8 @@ Popup {
             // The docked and island lists.
             GridView {
                 id: grid
-                height: parent.height
+                // Whole rows only. The half pixel keeps the anchored list, exactly N rows tall, from rounding down to N-1.
+                height: Math.floor((parent.height + 0.5) / root.cell_height) * root.cell_height
                 width: preview_loader.active ? parent.width * 0.62 : parent.width
                 visible: !root.browse
                 clip: true
