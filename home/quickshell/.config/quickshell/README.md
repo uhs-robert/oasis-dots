@@ -47,6 +47,7 @@ One folder per feature (`features/<name>/`); a linked folder has its own README,
 - `keeptabs/` holds `KeeptabsState`, `ClaudeUsageState`, `UsageProjection.js` (where each weekly limit is heading at the week's pace so far), the keeptabs popup and its per-style Agents and Usage layouts in `views/`.
 - `keeptabs/` also holds `UsageLines.js`, the `/usage` line parser.
 - Half-Life's views are `views/Weapon*`; `WeaponFormat.js` holds their rows, height and readout texts. A view may set `wanted_width` (Agents) and `wanted_height` on the popup; the others keep its fixed size.
+- PS2's Agents view is `views/BrowserAgents.qml`, a shelf of save cubes per state; `BrowserShelves.js` holds where each session lands, the j/k moves and the scroll position.
 - GoldenEye's status board is `views/Board*`; `BoardState.js` holds its state words, table lines and limit tags.
 - The Job console views are `views/Console*`; `views/KeeptabsFormat.js`, the formatting helpers the views share, also holds the Job console's grouping into section rules.
 - `updates/` holds `UpdatesState` (pending package counts and the saved reminders-off flag, `updates.json` in the state dir), the updates popup (`t` turns reminders off or on), its NES inventory with a description window, its PS1 item box, their shared package note (`PackageNote.js`) and its Reticle view (`ReticleUpdates`).
