@@ -31,8 +31,8 @@ Item {
     // otherwise double on the background. Both scanlines stay: CRT's two are different lines, and only the bar's shows
     // on the background.
     property bool popup: false
-    // A body fill of the caller's own in place of fill_color (the Neovim popup's float).
-    property color body_color: "transparent"
+    // Neovim's float has its own fill, darker than fill_color: a popup's body keeps it, without the float's border.
+    readonly property color body_color: root.popup && Style.border_title ? Style.frame_color : "transparent"
     // StyledFrame.glow_fit_height.
     property bool glow_fit_height: true
     // How far from the attached edge the rim and inset line run, for a body that draws its own edge; negative for all.
