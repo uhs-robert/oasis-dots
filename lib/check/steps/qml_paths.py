@@ -56,6 +56,11 @@ def in_widgets(extract):
     return lambda lines: [(value.replace("/", "/widgets/", 1), n) for value, n in extract(lines)]
 
 
+def capitalised(extract):
+    """Wraps an extractor of names whose file capitalises the first letter."""
+    return lambda lines: [(value[:1].upper() + value[1:], n) for value, n in extract(lines) if value]
+
+
 def meter_art_values(lines):
     """Extractor: the "<style>/File.qml" strings on the line setting `meter_art`."""
     pattern = re.compile(r"""(["'])(\w+/[^"']+\.qml)\1""")
@@ -137,6 +142,8 @@ TABLES = [
     # Any style may set meter_art; today only nes does.
     Table("theme/StyleArt.qml", "../styles/", "styles/*/tokens.js", in_widgets(meter_art_values)),
     # A style's own pack is optional (its call carries a qs-path: optional marker); an extra pack must exist.
+    # A style with no picker_skin may name a pointer for zoom alone.
+    Table("features/display/ZoomReticle.qml", "../screen_select/cursors/", "styles/*/tokens.js", capitalised(key_values("zoom_skin"))),
     Table("features/audio/ThemeAudio.qml", "../../sounds/", "features/audio/ThemeAudio.qml", extra_pack_names),
     Table("features/weather/WeatherState.qml", "icons/", "features/weather/WeatherState.qml", weather_slugs),
     Table("features/lock/skins/goldeneye/GoldeneyeAudio.qml", "fx/", "features/lock/skins/goldeneye/GoldeneyeAudio.qml", array_values("shipped")),
