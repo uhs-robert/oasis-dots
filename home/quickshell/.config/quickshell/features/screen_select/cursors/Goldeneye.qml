@@ -23,6 +23,8 @@ Item {
     property int clear: 0
     // Zoom grows the crosshair until its circle passes the cleared square's corners, and the lock brackets by as much.
     readonly property int cross_size: root.clear > 0 ? Math.max(30, Math.ceil((root.clear + 1) * Math.SQRT2 + 2.5) * 2) : 30
+    // At 2x the square is widest, so the lines stop short and the brackets pull in; the circle is already as small as the square allows.
+    readonly property bool tight: root.clear > 0 && Screenshot.zoom === 2
     readonly property var lock_sizes: [86, 68, 56]
     property int lock_step: -1
 
@@ -62,6 +64,7 @@ Item {
         cx: root.cx
         cy: root.cy
         size: root.cross_size
+        reach: root.cross_size / 2 + (root.tight ? 10 : root.cross_size * 0.4)
         stroke: 1.25
         gap: root.clear > 0 ? root.clear + 2 : 2
     }
@@ -69,7 +72,8 @@ Item {
     Item {
         id: lock_box
         readonly property int base_size: root.lock_step >= 0 ? root.lock_sizes[root.lock_step] : 0
-        readonly property int size: lock_box.base_size + root.cross_size - 30
+        // The brackets step in by the same amounts either way.
+        readonly property int size: lock_box.base_size - 56 + (root.tight ? 2 * (root.clear + 14) : 26 + root.cross_size)
         visible: root.lock_step >= 0
         x: root.cx - lock_box.size / 2
         y: root.cy - lock_box.size / 2
