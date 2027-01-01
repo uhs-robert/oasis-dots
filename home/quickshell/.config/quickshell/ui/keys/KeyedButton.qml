@@ -70,6 +70,7 @@ Item {
             visible: root.key !== ""
             key: root.key
             on_fill: root.lit || root.active
+            ink: root.solid ? Style.pal.bg_crust : "transparent"
             font_px: Style.fs(-4)
         }
 
