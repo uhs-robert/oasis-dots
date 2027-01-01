@@ -208,16 +208,21 @@ Item {
                                 font.pixelSize: root.st.fs(-2)
                             }
 
-                            // Only the project elides: the tmux target is how the row's session is found.
+                            // The tmux target is how the row's session is found, so a long project gives way to it, down to
+                            // about a third of the column, and the target then elides in the middle to keep the window number.
                             Item {
+                                id: location
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 4
                                 Layout.minimumWidth: 0
                                 implicitHeight: project_name.implicitHeight
+                                clip: true
+
+                                readonly property real project_floor: Math.min(project_name.implicitWidth, location.width * 0.35)
 
                                 MonoText {
                                     id: project_name
-                                    width: Math.min(implicitWidth, parent.width - tmux_target.width)
+                                    width: Math.max(0, Math.min(implicitWidth, location.width - tmux_target.width))
                                     text: (line.session.project || "").toUpperCase()
                                     color: Style.wk.soft
                                 }
@@ -225,8 +230,9 @@ Item {
                                 MonoText {
                                     id: tmux_target
                                     anchors.left: project_name.right
-                                    elide: Text.ElideNone
-                                    text: " · " + (line.session.where || "").toUpperCase()
+                                    width: Math.max(0, Math.min(implicitWidth, location.width - location.project_floor))
+                                    elide: Text.ElideMiddle
+                                    text: " · " + (line.session.where || "").replace(/^tmux /, "").toUpperCase()
                                     color: Style.wk.soft
                                 }
                             }
