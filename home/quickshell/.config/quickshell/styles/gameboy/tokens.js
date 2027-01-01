@@ -114,7 +114,6 @@ function overrides(t, ctx) {
             bar_workspace_active: g2,
             bar_workspace_idle: g0,
             bar_workspace_ring: g2,
-            bar_pill_square: true,
             bar_hover_bg: Qt.alpha(g3, 0.25),
             device_shell: true
         }, colors);

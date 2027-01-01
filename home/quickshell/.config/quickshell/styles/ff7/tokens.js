@@ -60,7 +60,6 @@ function overrides(t, ctx) {
         materia: {
             key: t.theme_secondary,
             section: t.ok,
-            workspace: t.ok,
             alert: t.theme_label,
             clear: t.theme_secondary,
             cloud: t.theme_primary_light,

@@ -11,7 +11,7 @@ import qs.features.bar
 Item {
     id: root
 
-    property color next_bg: Style.bar_side_bg
+    readonly property color next_bg: Style.bar_side_bg
     property bool hovered: false
     property bool vertical: false
     readonly property color mode_color: SubmapState.bar_color
