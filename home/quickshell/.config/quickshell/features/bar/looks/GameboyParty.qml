@@ -115,7 +115,7 @@ AnimatedLook {
 
                 // The ball rocks and rests.
                 Loader {
-                    active: cell.alert_live
+                    active: cell.alert_live && ball.visible
                     sourceComponent: Item {
                         SequentialAnimation {
                             running: true
