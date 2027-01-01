@@ -72,8 +72,6 @@ AnimatedLook {
 - TIE, Half-Life and Modern read the `bar_workspace_*` tokens from `root.pill_tokens`, since another style may have borrowed the look. NeoVim sets `lualine_fill`.
 
 `tests/animated_looks/` plays the awkward timings at the base: fast switches, a focused workspace that closes, an alert in the middle of a switch, the bar hiding.
-||||||| f87683284
-App icons are keyed by window address (`WorkspaceCell.addresses` in a `ScriptModel`), so an icon outlives every other window's change; never repeat `toplevels`. A look whose icons or workspaces animate out repeats a `RetainedKeys.qml` instead, which keeps a key for `leave_ms` after it goes (the list logic is `Retained.js`, tested by `tests/retained_keys.js`): one over `addresses` in each cell, its icons' `leaving` set from `is_leaving()`, and one over the workspace keys in the look itself, with `order: Retained.workspace_order`. A workspace's `leave_ms` must be at least as long as its icons', or the cell goes first and cuts their animation short.
 
 ## Screen frame
 
