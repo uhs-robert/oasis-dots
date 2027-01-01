@@ -25,7 +25,7 @@ SwitchingLook {
     // How long a closed window takes to go, its room included.
     readonly property int icon_out_ms: Math.ceil(Math.max(root.icon_ms, root.icon_ms * (1 - root.room_hold) + root.room_ms))
     // More than a frame, since a deadline can fall just before the last one of the animation it waits for.
-    readonly property int leave_margin_ms: 30
+    readonly property int leave_margin_ms: 50
     // Long enough for a cell that goes too, which then has its icons to the end. The cell outlasts them, or it would cut
     // them off.
     readonly property int icon_leave_ms: Math.max(root.cell_ms, root.icon_out_ms) + root.leave_margin_ms
