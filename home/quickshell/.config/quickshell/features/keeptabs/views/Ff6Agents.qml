@@ -325,6 +325,7 @@ Item {
                     spacing: 0
 
                     Text {
+                        id: project_name
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -338,6 +339,9 @@ Item {
                     }
 
                     Text {
+                        // A long place leaves the project name some room, and keeps its window number and command.
+                        Layout.maximumWidth: location_column.width - Math.min(Math.ceil(project_name.implicitWidth), location_column.width * 0.3)
+                        elide: Text.ElideMiddle
                         text: root.current ? " · " + (root.current.where || "") : ""
                         color: Theme.fg_strong
                         style: Text.Raised
