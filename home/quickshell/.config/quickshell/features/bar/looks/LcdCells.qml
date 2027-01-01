@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 import qs.ui.effects
-import qs.ui.workspaces
-import "../Watch.js" as Watch
+import "../../../styles/goldeneye/Watch.js" as Watch
 
 // LCD cells: one chamfered watch-LCD cell per workspace, its seven-segment number first, its apps after (below it
 // in a column). The focused cell's number is in inverse video, a shown one's on a half-lit plate.
