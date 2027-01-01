@@ -38,8 +38,13 @@ Item {
     // A borrowed style's selection color can be too bright for the board's text.
     readonly property color picked_fill: root.st.frame_watch ? Style.selection_bg : Qt.alpha(Style.wk.mid, 0.22)
 
+    // Part of the AgentsView contract: the popup calls it after a refresh.
+    function ensure_visible(i) {
+        board.reveal(i);
+    }
+
     // Also covers the popup reopening on the first session with the list still scrolled.
-    onSelectedChanged: board.reveal(root.selected)
+    onSelectedChanged: root.ensure_visible(root.selected)
 
     component MonoText: Text {
         textFormat: Text.PlainText
