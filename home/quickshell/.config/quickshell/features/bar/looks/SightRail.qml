@@ -9,11 +9,11 @@ import qs.ui.workspaces
 WorkspaceLook {
     id: root
 
-    readonly property int thickness: root.vertical ? root.column_width : Math.min(34, root.bar_height)
+    readonly property int thickness: root.vertical ? root.column_width : root.row_height
     readonly property int rail_at: root.vertical ? 3 : root.thickness - (root.thickness >= 34 ? 5 : 4)
     readonly property int box_start: root.vertical ? 7 : root.thickness >= 32 ? 3 : 1
     readonly property int box_size: root.vertical ? root.thickness - root.box_start : root.rail_at - (root.thickness >= 30 ? 4 : 3) - root.box_start
-    readonly property int glyph: Math.min(root.compact ? 13 : 15, root.box_size - 3)
+    glyph: Math.min(root.default_glyph, root.box_size - 3)
     readonly property int pad: root.vertical ? 3 : root.compact ? 4 : 6
     readonly property int number_size: Style.bar_font_size + 2
     readonly property color rail_ink: Qt.alpha(Style.text_muted, 0.9)
@@ -26,7 +26,7 @@ WorkspaceLook {
         for (const w of root.workspaces) {
             const k = root.host.windows_on(w).length;
             const number = root.vertical ? root.number_size + 2 : root.number_width(root.host.label_of(w));
-            const length = root.pad * 2 + number + (k ? 2 + k * root.glyph + (k - 1) * 3 : 0);
+            const length = root.pad * 2 + number + (k ? 2 + root.icons_length(k, root.glyph) : 0);
             out.push({ start: at, length: length, number: number, focused: root.host.is_focused(w), active: root.host.is_active(w), mark: root.host.mark_color(w) });
             at += length + (root.vertical ? 2 : 1);
         }
@@ -55,6 +55,8 @@ WorkspaceLook {
     implicitHeight: root.vertical ? Math.ceil(root.total) : root.thickness
 
     function number_width(label) {
+        // advanceWidth() is a method, so a binding re-measures on a font change only if it reads the font too.
+        number_metrics.font;
         return Math.max(11, Math.ceil(number_metrics.advanceWidth(label)));
     }
 
@@ -158,7 +160,6 @@ WorkspaceLook {
             readonly property color ink: stop.special ? stop.mark : stop.focused ? Style.bar_fg : stop.count || stop.active ? Qt.alpha(Style.bar_fg, 0.85) : Style.text_muted
 
             look: root
-            glyph: root.glyph
             x: root.vertical ? 0 : stop.place.start
             y: root.vertical ? stop.place.start : 0
             width: root.vertical ? root.thickness : stop.place.length
@@ -188,7 +189,7 @@ WorkspaceLook {
                 color: stop.attention ? Theme.theme_label : stop.ink
                 font.family: Style.font_family
                 font.bold: true
-                font.pixelSize: root.vertical ? Math.min(root.number_size, Math.floor(root.number_size * root.box_size / Math.max(1, number_metrics.advanceWidth(stop.label)))) : root.number_size
+                font.pixelSize: root.vertical ? Math.min(root.number_size, Math.floor(root.number_size * root.box_size / root.number_width(stop.label))) : root.number_size
             }
 
             // The stop's mark on the rail: a block when it has windows, a hollow one when it is empty.

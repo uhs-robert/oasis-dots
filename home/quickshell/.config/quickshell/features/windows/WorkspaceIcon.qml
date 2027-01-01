@@ -63,7 +63,7 @@ Item {
         }
     }
 
-    // The icon stays in its layout; this copy follows the pointer. It sits on the bar window's root item so no clipping ancestor (the dial strip) cuts it off.
+    // The icon stays in its layout; this copy follows the pointer. It sits on the bar window's root item so no clipping ancestor cuts it off.
     Item {
         id: ghost
         parent: root.Window.window ? root.Window.window.contentItem : root

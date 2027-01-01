@@ -10,15 +10,19 @@ import "../Watch.js" as Watch
 WorkspaceLook {
     id: root
 
-    readonly property int glyph: root.compact ? 13 : 15
     readonly property int digit_size: Style.bar_font_size + 1
     readonly property int chamfer: 5
     readonly property int row_cell_height: Math.min(root.compact ? 22 : 24, root.bar_height - 2)
     readonly property int column_cell_width: Math.min(26, root.column_width)
     readonly property int column_plate_height: root.compact ? 15 : 17
+    // Classic's fixed green washes out on a light bar, so its dark one takes over there. The themed ramp already
+    // darkens with the palette, and its dim shade would be the fainter one.
+    readonly property bool light: Style.bar_center_bg.hslLightness > 0.6 && Qt.colorEqual(Style.wk.lit, Watch.green)
+    readonly property color lit: root.light ? Style.wk.dim : Style.wk.lit
+    readonly property color unlit: root.light ? Qt.alpha(Style.wk.dim, 0.45) : Style.wk.dim
 
     implicitWidth: root.vertical ? root.column_cell_width : cells.implicitWidth + 4
-    implicitHeight: root.vertical ? cells.implicitHeight + 4 : Math.min(34, root.bar_height)
+    implicitHeight: root.vertical ? cells.implicitHeight + 4 : root.row_height
 
     Grid {
         id: cells
@@ -36,17 +40,16 @@ WorkspaceLook {
                 readonly property bool inverse: cell.focused || cell.attention
                 readonly property bool shown: cell.active && !cell.inverse
                 // The colour the cell's outline and number wear.
-                readonly property color ink: cell.attention ? Watch.red : cell.special ? cell.mark : cell.focused || cell.active || cell.count ? Style.wk.lit : Style.wk.dim
+                readonly property color ink: cell.attention ? Watch.red : cell.special ? cell.mark : cell.focused || cell.active || cell.count ? root.lit : root.unlit
                 // The number's share of the cell: its left end in a row, its top in a column.
                 readonly property real plate_width: root.vertical ? root.column_cell_width : Math.max(15, Math.ceil(digit_metrics.advanceWidth) + 5)
                 readonly property real plate_height: root.vertical ? root.column_plate_height : root.row_cell_height
                 readonly property int letter_size: cell.special ? root.digit_size - 1 : root.digit_size
-                // Two digits can be wider than a column's cell. Sized here: Text's own fit modes left rebuilt cells
-                // with their digits low.
-                readonly property int fitted_size: Math.min(cell.letter_size, Math.floor(cell.letter_size * (cell.plate_width - 2) / Math.max(1, digit_metrics.advanceWidth)))
+                // Held inside the plate: two digits can be wider than a column's cell, and a larger font taller than it.
+                // Sized here because Text's own fit modes left rebuilt cells with their digits low.
+                readonly property int fitted_size: Math.min(cell.letter_size, cell.plate_height - 4, Math.floor(cell.letter_size * (cell.plate_width - 2) / Math.max(1, digit_metrics.advanceWidth)))
 
                 look: root
-                glyph: root.glyph
                 width: root.vertical ? root.column_cell_width : cell.plate_width + (cell.count ? 3 + cell.icons_length + 6 : 0)
                 height: !root.vertical ? root.row_cell_height : cell.plate_height + (cell.count ? 3 + cell.icons_length + 4 : 0)
                 icons.x: root.vertical ? Math.round((cell.width - cell.glyph) / 2) : cell.plate_width + 3
@@ -99,7 +102,7 @@ WorkspaceLook {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: "8".repeat(cell.label.length)
-                    color: Qt.alpha(Style.wk.lit, 0.1)
+                    color: Qt.alpha(root.lit, 0.1)
                     font: digits.font
                 }
 
