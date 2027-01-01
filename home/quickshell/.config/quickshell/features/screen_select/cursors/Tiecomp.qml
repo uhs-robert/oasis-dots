@@ -16,7 +16,10 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
-    readonly property int ring_r: 14
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
+    // Zoom grows the ring until its inner edge passes the cleared square's corners.
+    readonly property int ring_r: root.clear > 0 ? Math.max(14, Math.ceil((root.clear + 1) * Math.SQRT2) + 2) : 14
     readonly property int tick_gap: 3
     readonly property int tick_len: 6
     readonly property var ticks: [
@@ -77,6 +80,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx - 2
         y: root.cy - 2
         width: 5
@@ -85,6 +89,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx - 1
         y: root.cy - 1
         width: 3

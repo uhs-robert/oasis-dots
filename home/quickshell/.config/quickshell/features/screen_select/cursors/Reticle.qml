@@ -18,9 +18,9 @@ Item {
     readonly property int cy: Math.round(root.at.y)
     // Off draws only the small 36px reticle, for an overlay that must not put lines across the screen.
     property bool survey: true
-    // Half-size of the square round the aim that zoom mode masks out of this layer, 0 for none; marks inside it never show.
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
     property int clear: 0
-    readonly property int half: root.survey ? Math.max(root.clear + 4, 18) : 18
+    readonly property int half: root.survey || root.clear > 0 ? Math.max(root.clear + 4, 18) : 18
     readonly property int box: 2 * root.half
     readonly property int tick_gap: 3
     readonly property int tick_len: 6
@@ -134,7 +134,7 @@ Item {
         }
     }
 
-    // The aim ticks, round an open centre pixel. Under a mask they would not show.
+    // The aim ticks, round an open centre pixel. They lie inside the cleared square.
     Repeater {
         model: root.clear > 0 ? [] : [[-root.tick_gap - root.tick_len, 0, root.tick_len, 1], [root.tick_gap + 1, 0, root.tick_len, 1], [0, -root.tick_gap - root.tick_len, 1, root.tick_len], [0, root.tick_gap + 1, 1, root.tick_len]]
 

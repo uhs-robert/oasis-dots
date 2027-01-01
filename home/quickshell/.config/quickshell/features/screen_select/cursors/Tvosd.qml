@@ -16,12 +16,16 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
+    // Zoom moves the arms out until their glow starts past the cleared square.
+    readonly property int grow: root.clear > 0 ? Math.max(0, root.clear - 3) : 0
     // Arms run from 7px to 17px off-center on each axis, 3px thick.
     readonly property var arms: [
-        [-17, -1, 10, 3],
-        [7, -1, 10, 3],
-        [-1, -17, 3, 10],
-        [-1, 7, 3, 10]
+        [-17 - root.grow, -1, 10, 3],
+        [7 + root.grow, -1, 10, 3],
+        [-1, -17 - root.grow, 3, 10],
+        [-1, 7 + root.grow, 3, 10]
     ]
 
     visible: Style.picker_skin === "tvosd" && root.shown && !root.target_mode

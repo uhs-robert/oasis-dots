@@ -16,6 +16,8 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
     readonly property int gx: Math.round(root.origin.x + root.at.x)
     readonly property int gy: Math.round(root.origin.y + root.at.y)
     readonly property color hud: Style.picker_hud
@@ -69,6 +71,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx - 2
         y: root.cy
         width: 5
@@ -77,6 +80,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx
         y: root.cy - 2
         width: 1
@@ -92,8 +96,11 @@ Item {
         font.pixelSize: Style.fs(-4)
         style: Text.Raised
         styleColor: Style.text_shadow
+        // Near a screen edge the label's column reaches the cleared square, so it steps above or below it.
+        readonly property bool covers: root.clear > 0 && lbl_x.x <= root.cx + root.clear && lbl_x.x + lbl_x.implicitWidth > root.cx - root.clear
+        readonly property int reach: lbl_x.covers ? root.clear : 0
         x: root.cx < root.width - 90 ? root.width - lbl_x.implicitWidth - 10 : 8
-        y: root.cy > lbl_x.implicitHeight + 8 ? root.cy - lbl_x.implicitHeight - 4 : root.cy + 4
+        y: root.cy > lbl_x.reach + lbl_x.implicitHeight + 8 ? root.cy - lbl_x.reach - lbl_x.implicitHeight - 4 : root.cy + lbl_x.reach + 4
     }
 
     Text {
@@ -104,7 +111,8 @@ Item {
         font.pixelSize: Style.fs(-4)
         style: Text.Raised
         styleColor: Style.text_shadow
-        x: root.cx + 6
+        readonly property bool covers: root.clear > 0 && lbl_y.y <= root.cy + root.clear && lbl_y.y + lbl_y.implicitHeight > root.cy - root.clear
+        x: !lbl_y.covers ? root.cx + 6 : root.cx + root.clear + 6 + lbl_y.implicitWidth < root.width ? root.cx + root.clear + 6 : root.cx - root.clear - 6 - lbl_y.implicitWidth
         y: root.cy < root.height - 60 ? root.height - lbl_y.implicitHeight - 6 : 32
     }
 }

@@ -16,6 +16,8 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
     readonly property bool dragging: Screenshot.sel_screen === root.screen_name && Screenshot.has_selection && Screenshot.phase === "select"
     readonly property string tag_text: root.dragging ? "[" + Math.round(Screenshot.sel_rect.width) + "x" + Math.round(Screenshot.sel_rect.height) + "]" : "[" + root.cy + "/" + root.cx + "]"
 
@@ -38,19 +40,31 @@ Item {
 
     Rectangle {
         id: block
-        x: root.cx - width / 2
-        y: root.cy - height / 2
-        width: 9
-        height: 17
-        color: Theme.fg_core
+        // In zoom the block is an outline round the sampled area, cased dark so it still shows over light content.
+        x: root.clear > 0 ? root.cx - root.clear - border.width : root.cx - width / 2
+        y: root.clear > 0 ? root.cy - root.clear - border.width : root.cy - height / 2
+        width: root.clear > 0 ? 2 * (root.clear + border.width) + 1 : 9
+        height: root.clear > 0 ? width : 17
+        color: root.clear > 0 ? "transparent" : Theme.fg_core
+        border.width: root.clear > 0 ? 4 : 0
+        border.color: Qt.alpha(Theme.bg_shadow, 0.8)
+
+        Rectangle {
+            visible: root.clear > 0
+            anchors.fill: parent
+            anchors.margins: 1
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.fg_core
+        }
     }
 
     Rectangle {
         id: pos_tag
-        anchors.top: parent.top
-        anchors.topMargin: 30
-        anchors.right: parent.right
-        anchors.rightMargin: 10
+        // Swaps to the left corner when the cleared square reaches it.
+        readonly property bool covered: root.clear > 0 && root.cx + root.clear >= root.width - 10 - pos_tag.width && root.cy - root.clear < pos_tag.y + pos_tag.height
+        x: pos_tag.covered ? 10 : root.width - pos_tag.width - 10
+        y: 30
         width: pos_text.implicitWidth + 12
         height: pos_text.implicitHeight + 4
         color: Theme.ui_match_bg

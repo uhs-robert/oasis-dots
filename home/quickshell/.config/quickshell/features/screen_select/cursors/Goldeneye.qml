@@ -19,6 +19,10 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
+    // Zoom grows the crosshair until its circle passes the cleared square's corners, and the lock brackets by as much.
+    readonly property int cross_size: root.clear > 0 ? Math.max(30, Math.ceil((root.clear + 1) * Math.SQRT2 + 2.5) * 2) : 30
     readonly property var lock_sizes: [86, 68, 56]
     property int lock_step: -1
 
@@ -57,13 +61,15 @@ Item {
     LockCrosshair {
         cx: root.cx
         cy: root.cy
-        size: 30
-        gap: 2
+        size: root.cross_size
+        stroke: 1.25
+        gap: root.clear > 0 ? root.clear + 2 : 2
     }
 
     Item {
         id: lock_box
-        readonly property int size: root.lock_step >= 0 ? root.lock_sizes[root.lock_step] : 0
+        readonly property int base_size: root.lock_step >= 0 ? root.lock_sizes[root.lock_step] : 0
+        readonly property int size: lock_box.base_size + root.cross_size - 30
         visible: root.lock_step >= 0
         x: root.cx - lock_box.size / 2
         y: root.cy - lock_box.size / 2
@@ -74,7 +80,7 @@ Item {
             anchors.fill: parent
             color: Qt.alpha(W.reticle, 0.85)
             inset: 0
-            arm: Math.max(4, Math.round(lock_box.size / 4))
+            arm: Math.max(4, Math.round(lock_box.base_size / 4))
             thickness: 2
             all_corners: true
         }

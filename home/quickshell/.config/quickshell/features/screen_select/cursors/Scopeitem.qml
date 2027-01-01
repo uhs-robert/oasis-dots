@@ -17,8 +17,11 @@ Item {
     property bool shown: Screenshot.phase === "select" && Screenshot.cursor_screen === root.screen_name
     readonly property int cx: Math.round(root.at.x)
     readonly property int cy: Math.round(root.at.y)
-    readonly property int box_w: 44
-    readonly property int box_h: 30
+    // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
+    property int clear: 0
+    // Zoom grows the brackets round the cleared square.
+    readonly property int box_w: root.clear > 0 ? Math.max(44, 2 * (root.clear + 3)) : 44
+    readonly property int box_h: root.clear > 0 ? Math.max(30, 2 * (root.clear + 3)) : 30
 
     function pad4(v) {
         const n = Math.round(v);
@@ -40,6 +43,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx - 2
         y: root.cy - 2
         width: 5
@@ -48,6 +52,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.clear === 0
         x: root.cx - 1
         y: root.cy - 1
         width: 3
@@ -64,6 +69,8 @@ Item {
         style: Text.Raised
         styleColor: Style.text_shadow
         x: root.cx - readout.implicitWidth / 2
-        y: root.cy - root.box_h / 2 - readout.implicitHeight - 4
+        // Grown brackets can push the readout off the top edge, so there it goes below.
+        readonly property int above: root.cy - root.box_h / 2 - readout.implicitHeight - 4
+        y: root.clear > 0 && readout.above < 0 ? root.cy + root.box_h / 2 + 4 : readout.above
     }
 }
