@@ -127,7 +127,7 @@ function overrides(t, ctx) {
         bar_icon_set: "modern",
         bar_meeting_marker: "pill_badge",
         bar_start_well: well,
-        workspace_art: "dots",
+        workspace_art: "capsules",
         bar_workspace_focused: accent,
         bar_workspace_shade: accent_top,
         bar_workspace_active: Qt.alpha(t.theme_primary, 0.35),
