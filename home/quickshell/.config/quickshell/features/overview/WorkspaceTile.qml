@@ -59,11 +59,6 @@ Item {
         if (root.is_new) return "+ " + name;
         return root.show_numbers && /^\d+$/.test(name) ? "WS " + name : name;
     }
-    // Game Boy's caret is the crust shade (Color) or a tint of it (Original), so the selected chip's dark text would
-    // vanish on its fill; below this lightness gap it takes the style's inverse selection pair instead.
-    readonly property bool chip_low_contrast: Math.abs(Style.caret_color.hslLightness - Theme.bg_crust.hslLightness) < 0.3
-    readonly property color chip_fill: root.chip_low_contrast ? Style.selection_bg : Style.caret_color
-    readonly property color chip_text: root.chip_low_contrast ? Style.selection_fg : Theme.bg_crust
     // The reticle skin draws the tile as a memory-card slot with outlined windows; every gate below keeps today's look otherwise.
     readonly property bool reticle: Style.overview_skin === "reticle"
     // A workspace given a real name; plain numbers and special workspaces already read in the label row.
@@ -339,13 +334,13 @@ Item {
         height: label_text.implicitHeight + 2
         radius: Style.radius(3)
         visible: !root.reticle && root.height >= 28
-        color: root.selected ? root.chip_fill : Qt.alpha(Theme.bg_crust, 0.85)
+        color: root.selected ? Style.caret_color : Qt.alpha(Theme.bg_crust, 0.85)
 
         Text {
             id: label_text
             anchors.centerIn: parent
             text: root.label
-            color: root.selected ? root.chip_text : root.entry && root.entry.focused ? Style.text_accent : root.entry && root.entry.shown_on_monitor ? Style.text_primary : Style.text_muted
+            color: root.selected ? Theme.bg_crust : root.entry && root.entry.focused ? Style.text_accent : root.entry && root.entry.shown_on_monitor ? Style.text_primary : Style.text_muted
             font.family: Style.font_family
             font.pixelSize: root.label_px
             font.bold: true
