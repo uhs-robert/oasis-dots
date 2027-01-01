@@ -14,10 +14,6 @@ AnimatedLook {
     readonly property int padding: 6
     readonly property color alarm: Theme.theme_label
 
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
-
     function mark_or_accent(cell) {
         return cell.special ? cell.mark : Style.text_accent;
     }
@@ -37,7 +33,7 @@ AnimatedLook {
 
         readonly property real box_length: Math.max(root.side, icons.length + 2 * root.padding)
         // A workspace that appears: its room opens, the outline is traced, then the apps are plotted. Backwards as it goes.
-        readonly property real opened: 1 - Math.pow(1 - root.unit(cell.present / 0.3), 3)
+        readonly property real opened: root.out_cubic(root.unit(cell.present / 0.3))
         readonly property real traced: root.unit((cell.present - 0.12) / 0.55)
         readonly property real plotted: root.unit((cell.present - 0.6) / 0.4)
 
@@ -45,14 +41,8 @@ AnimatedLook {
         extent: Math.round((root.lead + cell.box_length) * cell.opened)
         body: root.place(root.lead, 0, cell.box_length, root.side)
 
-        // Keeps the box inside the room while it opens. Not the cell, whose click area a clip would cut too.
-        Item {
-            readonly property int overhang: 4
-            x: root.vertical ? -overhang : 0
-            y: root.vertical ? 0 : -overhang
-            width: cell.width + (root.vertical ? 2 * overhang : 0)
-            height: cell.height + (root.vertical ? 0 : 2 * overhang)
-            clip: cell.present < 1
+        CellClip {
+            cell: cell
 
             Item {
                 id: box

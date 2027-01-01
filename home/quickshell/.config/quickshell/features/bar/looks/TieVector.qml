@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.theme
-import "Switching.js" as Switching
 
 // TIE's targeting computer: a vector octagon per workspace, an empty one a small diamond. A switch re-strikes the new
 // outline with the beam while the computer's two lines close on its centre; icons switch on and off the way a vector
@@ -13,10 +12,6 @@ AnimatedLook {
     readonly property int pill_across: root.small ? 20 : 22
     readonly property color vector: root.pill_tokens.bar_workspace_ring
     readonly property color lock: Theme.theme_label
-
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
 
     thick: root.pill_across
     glyph: root.small ? 16 : 19

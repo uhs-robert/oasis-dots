@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell.Widgets
 import qs.theme
 import qs.styles.metroid.widgets as Metroid
-import "Switching.js" as Switching
 
 // Metroid's door hatches: the focused one opens, and a closed one shows its apps through the shield, a film of energy
 // that reacts to an alert and charges up as its workspace appears.
@@ -12,10 +11,6 @@ AnimatedLook {
     readonly property int door: Math.min(root.small ? 26 : 30, root.thick)
     readonly property int cell_gap: 2
     readonly property color alarm: Theme.theme_label
-
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
 
     // A shield charging up: it catches in steps before it holds.
     function charge(value) {
@@ -33,7 +28,7 @@ AnimatedLook {
 
         readonly property int door_len: cell.empty ? root.door : Math.round(Math.max(root.door, icons.length + root.door - 4))
         // The frame grows from its middle, the shield charges, then the apps show.
-        readonly property real built: 1 - Math.pow(1 - root.unit(cell.present / 0.45), 3)
+        readonly property real built: root.out_cubic(root.unit(cell.present / 0.45))
         readonly property real charged: root.charge(root.unit((cell.present - 0.4) / 0.4))
         readonly property real apps_in: root.unit((cell.present - 0.65) / 0.35)
         readonly property real open_by: open_progress.value

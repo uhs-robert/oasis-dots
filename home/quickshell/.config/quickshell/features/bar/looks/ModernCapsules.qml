@@ -15,10 +15,6 @@ AnimatedLook {
     readonly property color alarm: Theme.theme_label
     readonly property color active_fill: Qt.colorEqual(root.pill_tokens.bar_workspace_active, Theme.theme_secondary) ? root.host.shown_color(root.pill_tokens.bar_workspace_active) : root.pill_tokens.bar_workspace_active
 
-    function ease(value) {
-        return 1 - Math.pow(1 - Math.max(0, Math.min(1, value)), 3);
-    }
-
     thick: root.vertical ? root.column_width : root.row_height
     // Half of each gap belongs to the cell on either side, so a new cell grows from nothing; the ends give theirs back.
     pad: -Math.floor(root.spacing / 2)
@@ -34,7 +30,7 @@ AnimatedLook {
         id: cell
 
         readonly property bool is_dot: cell.empty && !cell.focused && !cell.shown
-        readonly property real grown: root.ease(cell.present)
+        readonly property real grown: root.out_cubic(cell.present)
         // 0 a dot, 1 a capsule.
         readonly property real full: capsule.value
         readonly property real capsule_len: Math.max(root.pill, icons.length + 14 + 8 * wide.value)
@@ -65,9 +61,7 @@ AnimatedLook {
         Component.onCompleted: {
             lift.value = cell.focused ? 1 : 0;
             wide.value = cell.focused ? 1 : 0;
-            // The base has just set `empty`, whose handler has a run under way.
-            capsule.stop();
-            capsule.value = cell.is_dot ? 0 : 1;
+            capsule.rest_at(cell.is_dot ? 0 : 1);
             hover.value = 0;
         }
 
@@ -206,7 +200,7 @@ AnimatedLook {
                 id: app
                 run: icons
 
-                readonly property real drawn: root.ease(app.leaving ? (app.present - root.room_hold) / (1 - root.room_hold) : Math.min(app.present, app.room * 1.6 - 0.6))
+                readonly property real drawn: root.out_cubic(root.unit(app.leaving ? (app.present - root.room_hold) / (1 - root.room_hold) : Math.min(app.present, app.room * 1.6 - 0.6)))
 
                 art.opacity: cell.leaving ? 1 : app.drawn
                 art.scale: cell.leaving ? 1 : 0.8 + 0.2 * app.drawn

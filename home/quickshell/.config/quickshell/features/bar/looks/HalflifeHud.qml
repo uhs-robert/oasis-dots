@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 import qs.theme
-import "Switching.js" as Switching
 
 // Half-Life's HEV HUD: square pills on a hairline. Whatever changes flashes bright and decays to its steady level, the
 // way the HUD's readouts do; icons come and go like entries of the pickup history.
@@ -14,10 +13,6 @@ AnimatedLook {
     readonly property color warning: Theme.theme_label
     // Longer than the icon takes to slide in, so the pickup tint is seen at full strength once the icon has arrived.
     readonly property int pickup_ms: 640
-
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
 
     thick: root.pill_across
     glyph: root.small ? 16 : 19
@@ -74,14 +69,10 @@ AnimatedLook {
             }
         }
 
-        // Keeps the pill and its icons inside the room while it opens. Not the cell, whose click area a clip would cut.
-        Item {
+        CellClip {
             id: window
-            readonly property int overhang: 4
-            x: root.vertical ? -window.overhang : 0
-            y: root.vertical ? 0 : -window.overhang
-            width: cell.width + (root.vertical ? 2 * window.overhang : 0)
-            height: cell.height + (root.vertical ? 0 : 2 * window.overhang)
+            cell: cell
+            // One that goes drifts out across the bar, past the overhang.
             clip: cell.present < 1 && !cell.leaving
 
             Item {

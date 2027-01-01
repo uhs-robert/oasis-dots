@@ -34,6 +34,13 @@ NumberAnimation {
         root.run(1, full_ms);
     }
 
+    // For the value a cell starts with, set as it is created: `empty` and the like may have a run under way by then, which
+    // would carry on over a plain assignment.
+    function rest_at(goal) {
+        root.stop();
+        root.value = goal;
+    }
+
     function land() {
         if (root.running) root.complete();
     }

@@ -23,10 +23,6 @@ AnimatedLook {
     readonly property color lit: root.light ? Style.wk.dim : Style.wk.lit
     readonly property color unlit: root.light ? Qt.alpha(Style.wk.dim, 0.45) : Style.wk.dim
 
-    function unit(value) {
-        return Math.max(0, Math.min(1, value));
-    }
-
     thick: root.vertical ? root.column_cell_width : root.row_cell_height
     glyph: root.compact ? 13 : 15
     icon_gap: 3

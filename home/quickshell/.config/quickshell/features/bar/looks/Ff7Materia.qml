@@ -3,7 +3,6 @@ import QtQuick.Shapes
 import qs.theme
 import qs.ui.effects
 import qs.styles.ff7.widgets as Ff7
-import "Switching.js" as Switching
 import "../../../styles/ff7/widgets/Materia.js" as Materia
 
 // FF7's weapon slot bar: a socket per window with a materia orb behind its icon, sockets linked in pairs. The focused
@@ -17,10 +16,6 @@ AnimatedLook {
     readonly property int between: root.compact ? 10 : 12
     readonly property color socket_edge: Qt.tint(Theme.fg_dim, Qt.alpha(Theme.bg_surface, 0.3))
     readonly property color alarm: Theme.theme_label
-
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
 
     // A four-point sparkle of radius r about the origin.
     function sparkle(r) {
@@ -53,7 +48,7 @@ AnimatedLook {
 
         readonly property real run: Math.max(root.slot, icons.length)
         // The strip extends first, then the orbs set in.
-        readonly property real laid: 1 - Math.pow(1 - root.unit(cell.present / 0.4), 3)
+        readonly property real laid: root.out_cubic(root.unit(cell.present / 0.4))
         readonly property real setting: root.unit((cell.present - 0.4) / 0.6)
         // How strongly it wears the ready ring. The one that had the focus starts dim and is out in a few frames.
         readonly property real ring: cell.focused ? 1 : 0.25 * (1 - cell.lost)
@@ -95,14 +90,9 @@ AnimatedLook {
             }
         }
 
-        // Cuts the art to the room along the bar while it opens. Not the cell, whose click area a clip would cut too.
-        Item {
-            readonly property int overhang: 8
-            x: root.vertical ? -overhang : 0
-            y: root.vertical ? 0 : -overhang
-            width: cell.width + (root.vertical ? 2 * overhang : 0)
-            height: cell.height + (root.vertical ? 0 : 2 * overhang)
-            clip: cell.present < 1
+        CellClip {
+            cell: cell
+            overhang: 8
 
             Item {
                 x: -parent.x + (root.vertical ? 0 : root.between / 2)
