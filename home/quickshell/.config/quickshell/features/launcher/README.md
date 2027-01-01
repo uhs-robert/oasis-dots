@@ -17,7 +17,7 @@ Top to bottom: the search bar, a preview of the selected item, and a grid of car
 - The first nine cards or rows fully on screen carry a corner number. A digit 1 to 9 selects that item and never opens it; Enter does. In INSERT the digits type into the search.
 - Clipboard: `x` deletes the entry and `C` clears the history after a yes or no. `f` cycles the type filter all, text, images (shown in the search bar corner). Binary entries show only under all. Each open starts at all.
 - When items continue past the visible area, the edge fades and a caret points on.
-- The search bar, cards and rows take the current style's look: its corner shape, card tiles, menu rows and cursor. Game Boy and Modern mark the picked card or row with an outline rather than a solid fill. PS1, SNES and FF7 mark a picked card more strongly than their other menus do. Reticle keeps its own look, and GoldenEye keeps plain boxes.
+- The search bar, cards and rows take the current style's look: its corner shape, card tiles, menu rows and cursor. Game Boy and Modern mark the picked card or row with an outline rather than a solid fill. PS1, SNES and FF7 mark a picked card more strongly than their other menus do, and FF7 marks a picked row the same way. Reticle keeps its own look, and GoldenEye keeps plain boxes.
 
 All six open in NORMAL by default; set each picker's start mode in Settings > Input > Typing, alone or by group.
 

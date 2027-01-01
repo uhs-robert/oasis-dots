@@ -3,8 +3,8 @@ import qs.theme
 import qs.ui.menu
 
 // FF7's grid_select_art: the pointing hand at the picked tile's left edge. A timeline block holds its materia there, so
-// the hand points at it from outside. A picker card is one of a full grid, where a small hand is easy to miss, so it
-// takes a full size hand and a thick accent outline.
+// the hand points at it from outside. A picker's card or row is one of many, where a small hand is easy to miss, so
+// it takes a full size hand and a thick accent outline.
 Item {
     id: root
 
