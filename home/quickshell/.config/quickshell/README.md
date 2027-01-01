@@ -46,7 +46,7 @@ One folder per feature (`features/<name>/`); a linked folder has its own README,
 - `keeptabs/` holds `KeeptabsState`, `ClaudeUsageState`, `UsageProjection.js` (where each weekly limit is heading at the week's pace so far), the keeptabs popup and its per-style Agents and Usage layouts in `views/`.
 - `keeptabs/` also holds `UsageLines.js`, the `/usage` line parser.
 - Half-Life's views are `views/Weapon*`; `WeaponFormat.js` holds their rows, height and readout texts. A view may set `wanted_width` (Agents) and `wanted_height` on the popup; the others keep its fixed size.
-- The Job console views are `views/Console*`; `views/KeeptabsFormat.js`, shared by the Agents views, groups their sessions under section rules.
+- The Job console views are `views/Console*`; `views/KeeptabsFormat.js`, the formatting helpers the views share, also holds the Job console's grouping into section rules.
 - `updates/` holds `UpdatesState` (pending package counts and the saved reminders-off flag, `updates.json` in the state dir), the updates popup (`t` turns reminders off or on), its NES inventory with a description window, its PS1 item box, their shared package note (`PackageNote.js`) and its Reticle view (`ReticleUpdates`).
 - [`mail/`](features/mail/README.md): Unread counts from Thunderbird
 - [`overview/`](features/overview/README.md): Workspace overview and its voice contract
