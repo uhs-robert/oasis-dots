@@ -9,8 +9,8 @@ import qs.ui
 import qs.ui.effects
 import qs.styles.ff7.widgets as Ff7
 import qs.styles.gameboy.widgets as Gameboy
-import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.metroid.widgets as Metroid
+import qs.features.bar.looks as Looks
 import qs.features.bar.neovim as Neovim
 import qs.styles.nes.widgets as Nes
 import qs.styles.oasis.widgets as Oasis
@@ -265,7 +265,7 @@ Item {
 
     Component {
         id: lcd_look
-        Goldeneye.LcdCells { host: root }
+        Looks.LcdCells { host: root }
     }
 
     // A Grid, not a Row, so one tree serves both orientations: a single row, or a single column with every pill centred across it. Horizontal sets rows: 1 and leaves columns at -1; a large columns value adds phantom column spacing.

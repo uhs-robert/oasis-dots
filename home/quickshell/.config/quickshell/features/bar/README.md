@@ -22,7 +22,7 @@ A screen with a side bar has no screen frame (`ScreenFrames.layout_for` returns 
 
 Theme options > Workspaces picks how the `workspaces` module draws (the [theme README](../../theme/README.md) lists the values). LCD Cells (`lcd`, GoldenEye's own) also draws upright in a side bar: numbers stay level and each workspace's apps stack under its number.
 
-Code: `features/bar/modules/Workspaces.qml` picks the look and holds the state and actions. Such a look is a `ui/workspaces/WorkspaceLook.qml` with a `WorkspaceSlot` per workspace (`styles/goldeneye/widgets/LcdCells.qml`). To add one, write that file (in `styles/<name>/widgets/`, or in a looks folder under `features/bar/` for one no style owns), give it a `Component` and an entry in the module's `looks`, and list its value and label in `theme/Style.qml` and `theme/StyleSchema.js`.
+Code: `features/bar/modules/Workspaces.qml` picks the look and holds the state and actions. Such a look lives in `features/bar/looks/`: a `WorkspaceLook.qml` with a `WorkspaceSlot.qml` per workspace, as in `LcdCells.qml` there, whether or not a style owns it. To add one, write its file there, give it a `Component` and an entry in the module's `looks`, and list its value and label in `theme/Style.qml` and `theme/StyleSchema.js`.
 
 ## Screen frame
 

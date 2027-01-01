@@ -24,7 +24,7 @@ Item {
     // From the slot to each edge of the bar, so a pointer pushed against the screen still hits it.
     readonly property real reach: Math.max(0, (root.look.bar_height - (root.look.vertical ? root.width : root.height)) / 2)
 
-    // The icon is a host type this file cannot name, so it is sized and dimmed through an untyped parameter.
+    // The icon is built from the host's Component, so it is sized and dimmed through an untyped parameter.
     function style_icon(icon) {
         icon.glyph = Qt.binding(() => root.glyph);
         icon.icon_opacity = Qt.binding(() => root.focused || root.active ? 1 : 0.75);
