@@ -27,7 +27,7 @@ Item {
     required property real room_bottom
     required property bool lcd
     required property var bar_square
-    // The frame's drawer is the window's one border, so no float is drawn inside it.
+    // The frame's drawer is the window's one border, so no float is drawn inside it; DrawerShape paints its fill.
     required property bool drawer
     readonly property real engraving_height: root.st.frame_engraving !== "" ? Math.ceil(engraving_metrics.height) + 4 : 0
 

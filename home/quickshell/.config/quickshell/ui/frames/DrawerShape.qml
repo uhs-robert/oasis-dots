@@ -27,9 +27,14 @@ Item {
     // scanlines tile from there so they run on from the bands across the join.
     property var texture_origin: ({ x: 0, y: 0, flipped: false })
     // A popup's drawer, not a toast's or the submap hint bar's: the body takes the style's top glow (CRT) or window
-    // gradient (FF7), and where StyledFrame textures the content it leaves the body's texture to that, which would
-    // otherwise double on the background.
+    // gradient (FF7), and where StyledFrame dithers the content it leaves the body's dither to that, which would
+    // otherwise double on the background. Both scanlines stay: CRT's two are different lines, and only the bar's shows
+    // on the background.
     property bool popup: false
+    // A body fill of the caller's own in place of fill_color (the Neovim popup's float).
+    property color body_color: "transparent"
+    // StyledFrame.glow_fit_height.
+    property bool glow_fit_height: true
     // How far from the attached edge the rim and inset line run, for a body that draws its own edge; negative for all.
     property real lines_depth: -1
     property int rim_width: Style.bar_border_width
@@ -47,16 +52,14 @@ Item {
     }
 
     readonly property var fill_points: (root.translucent ? Drawer.hole_fill_loop(root.layout) : Drawer.fill_loop(root.layout))
+    readonly property bool gradient_on: root.popup && Style.window_gradient.length > 0
+    readonly property bool glow_on: root.popup && Style.frame_glow.a > 0
+    readonly property bool body_filled: root.glow_on || root.body_color.a > 0
+    function body_points() {
+        return Drawer.window_loop(root.layout, Drawer.body_loop(root.layout)).map(p => Qt.point(p[0], p[1]));
+    }
     // The fill as the textures lay it out: in the drawer's frame, but in window coordinates on a side edge so the
     // scanlines stay horizontal like the frame's.
-    readonly property bool gradient_on: root.popup && Style.window_gradient.length > 0
-    readonly property var body_points: Drawer.window_loop(root.layout, Drawer.body_loop(root.layout)).map(p => Qt.point(p[0], p[1]))
-    // StyledFrame's conditions for the texture over the content.
-    readonly property bool dither_over: root.popup && Style.dither.a > 0
-    readonly property bool scanlines_over: root.popup && Style.scanlines && Style.frame_octagon <= 0
-    function outside_content(points) {
-        return Drawer.texture_loop(root.layout, Drawer.fill_outside_content(root.layout, points, root.line_depth));
-    }
     readonly property var texture_points: Drawer.texture_loop(root.layout, root.fill_points)
     readonly property var drawer_matrix: root.matrix_of(Drawer.drawer_affine(root.layout))
     readonly property var texture_matrix: root.matrix_of(Drawer.texture_affine(root.layout))
@@ -89,11 +92,11 @@ Item {
                 strokeWidth: -1
                 fillColor: root.fill_color
                 fillGradient: root.strip_thickness > 0 ? shade : null
-                // A translucent gradient must not lie on a translucent fill, so the fill leaves the body to it (odd-even).
+                // No translucent fill may lie on another, so the fill leaves the body to what is painted there (odd-even).
                 PathMultiline {
                     paths: {
                         const fill = [root.fill_points.map(p => Qt.point(p[0], p[1]))];
-                        return root.translucent && root.gradient_on ? fill.concat([Drawer.body_loop(root.layout).map(p => Qt.point(p[0], p[1]))]) : fill;
+                        return root.translucent && (root.gradient_on || root.body_filled) ? fill.concat([Drawer.body_loop(root.layout).map(p => Qt.point(p[0], p[1]))]) : fill;
                     }
                 }
             }
@@ -136,32 +139,38 @@ Item {
                     GradientStop { position: window_gradient.stop(1)[0]; color: Style.island_fill(window_gradient.stop(1)[1]) }
                     GradientStop { position: window_gradient.stop(2)[0]; color: Style.island_fill(window_gradient.stop(2)[1]) }
                 }
-                PathPolyline { path: root.body_points }
+                PathPolyline { path: root.body_points() }
             }
         }
     }
 
+    // One fill, glow and base together, so Island opacity applies to it once.
     Loader {
-        active: root.popup && Style.frame_glow.a > 0
+        active: root.body_filled
         sourceComponent: Shape {
-            id: glow
+            id: body_fill
             readonly property rect box: root.body_rect
+            readonly property color base: root.body_color.a > 0 ? root.body_color : Style.strip_color
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeWidth: -1
-                // StyledFrame's top glow, fading out where that one reaches its frame colour.
-                fillGradient: RadialGradient {
-                    centerX: glow.box.x + glow.box.width / 2
-                    centerY: glow.box.y
-                    focalX: centerX
-                    focalY: centerY
-                    centerRadius: Math.max(glow.box.width * 0.6, Math.min(glow.box.height, 420))
-                    focalRadius: 0
-                    GradientStop { position: 0; color: Style.island_fill(Style.frame_glow) }
-                    GradientStop { position: 0.72; color: Qt.alpha(Style.frame_glow, 0) }
-                }
-                PathPolyline { path: root.body_points }
+                fillColor: Style.island_fill(body_fill.base)
+                // StyledFrame's top glow, reaching the base where that one reaches its frame colour.
+                fillGradient: root.glow_on ? glow : null
+                PathPolyline { path: root.body_points() }
+            }
+
+            RadialGradient {
+                id: glow
+                centerX: body_fill.box.x + body_fill.box.width / 2
+                centerY: body_fill.box.y
+                focalX: centerX
+                focalY: centerY
+                centerRadius: root.glow_fit_height ? Math.max(body_fill.box.width * 0.6, Math.min(body_fill.box.height, 420)) : body_fill.box.width * 0.6
+                focalRadius: 0
+                GradientStop { position: 0; color: Style.island_fill(Qt.tint(body_fill.base, Style.frame_glow)) }
+                GradientStop { position: 0.72; color: Style.island_fill(body_fill.base) }
             }
         }
     }
@@ -170,8 +179,8 @@ Item {
     DrawerTexture {
         layout: root.layout
         loop: root.texture_points
-        dither_loop: root.dither_over ? root.outside_content(root.fill_points) : root.texture_points
-        scanline_loop: root.scanlines_over ? root.outside_content(root.fill_points) : root.texture_points
+        // StyledFrame's condition for the dither over the content.
+        dither_loop: root.popup && Style.dither.a > 0 ? Drawer.texture_loop(root.layout, Drawer.fill_outside_content(root.layout, root.fill_points, root.line_depth)) : root.texture_points
         matrix: root.texture_matrix
         phase: root.texture_phase
         period: root.scanline_period

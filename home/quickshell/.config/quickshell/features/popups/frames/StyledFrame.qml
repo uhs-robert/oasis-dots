@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import qs.ui.effects
+import qs.theme
 import qs.ui.frames
 import "../../../ui/frames/DrawerGeometry.js" as Drawer
 import "../../../ui/frames/PanelCuts.js" as Cuts
@@ -291,8 +292,8 @@ Item {
             matrix: root.drawer_shape.texture_matrix
             phase: root.drawer_shape.texture_phase
             period: root.drawer_shape.scanline_period
-            dither_color: root.st.dither
-            scanline_color: root.st.scanlines && root.st.frame_octagon <= 0 ? root.st.scanline_color : "transparent"
+            dither_color: Style.island_fill(root.st.dither)
+            scanline_color: root.st.scanlines && root.st.frame_octagon <= 0 ? Style.island_fill(root.st.scanline_color) : "transparent"
         }
     }
 
