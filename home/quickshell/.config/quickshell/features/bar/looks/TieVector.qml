@@ -47,10 +47,9 @@ AnimatedLook {
 
         onRaisedChanged: stretch_progress.run(cell.raised ? 1 : 0, 180)
         onEmptyChanged: form_progress.run(cell.empty ? 0 : 1, 200)
-        // From `count`, since `empty` may not be set yet.
         Component.onCompleted: {
             stretch_progress.value = cell.raised ? 1 : 0;
-            form_progress.value = cell.count > 0 ? 1 : 0;
+            form_progress.rest_at(cell.empty ? 0 : 1);
         }
 
         Progress {
