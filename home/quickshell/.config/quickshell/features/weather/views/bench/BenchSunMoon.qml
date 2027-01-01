@@ -13,8 +13,9 @@ Item {
     property int day_span: 5
     property var on_select: function (i) {}
 
-    readonly property var day: WeatherState.days[Math.max(0, Math.min(WeatherState.days.length - 1, root.day_cursor))]
-    readonly property bool is_today: root.day_cursor === 0
+    readonly property int cursor_index: Math.max(0, Math.min(WeatherState.days.length - 1, root.day_cursor))
+    readonly property var day: WeatherState.days[root.cursor_index]
+    readonly property bool is_today: root.cursor_index === 0
     readonly property var moon_times: root.day ? WeatherState.moon_times_for_date(root.day.date) : ({ rise: null, set: null })
     readonly property real moon_phase: root.day ? WeatherState.moon_phase_for_date(root.day.date) : 0
 
@@ -91,7 +92,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     implicitHeight: slot_col.implicitHeight + 8
-                    selected: slot.day_index === root.day_cursor
+                    selected: slot.day_index === root.cursor_index
 
                     Column {
                         id: slot_col

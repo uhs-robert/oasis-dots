@@ -89,7 +89,7 @@ Singleton {
     readonly property var osd_layouts: ["", "hud", "rpg", "alert", "glow", "horizon", "tile", "watch", "reticle"]
     // Weather layouts any style can borrow; the header token picks the header and every Daily view that goes with it, so one choice cannot mismatch. watch, battle, scan and hev also reword the alert banner and the Alerts tab in their style's fiction, which comes along when borrowed.
     readonly property var weather_layouts: ["", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "reticle", "bench"]
-    // KeepTabs popup layouts any style can borrow; the key is the weather layout of the same game or tool, and "" is the plain lists.
+    // KeepTabs popup layouts any style can borrow, keyed apart from the weather layouts; "" is the plain lists.
     readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "oasis", "wttr", "lsp", "weatherstar", "hero", "reticle", "console"]
     // Tray popup layouts any style can borrow: "" follows grid_layout, "list" keeps the list, "grid" draws the icon grid in the style's own frame look.
     readonly property var tray_layouts: ["", "list", "grid"]

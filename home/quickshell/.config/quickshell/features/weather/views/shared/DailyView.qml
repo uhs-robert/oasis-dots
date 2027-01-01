@@ -73,6 +73,8 @@ Item {
     readonly property bool reticle_columns: Style.weather_header === "reticle"
 
     readonly property bool bench_columns: Style.weather_header === "bench"
+    // Bench keeps a day marked when a shorter forecast leaves the popup's cursor past the end.
+    readonly property int bench_cursor: Math.max(0, Math.min(WeatherState.days.length - 1, root.day_cursor))
 
     readonly property bool custom_column: root.ws_panels || root.tower_columns || root.camera || root.dunes || root.pill_columns
         || root.watch_columns || root.lsp_columns || root.scan_columns || root.battle_columns || root.memcard_columns || root.mode7_columns
@@ -524,7 +526,7 @@ Item {
                             wind_max: root.wind_max
                             day: day_col.modelData
                             label: root.day_label(day_col.modelData, day_col.day_index)
-                            selected: day_col.day_index === root.day_cursor
+                            selected: day_col.day_index === root.bench_cursor
                             scale_min: root.week_low
                             scale_max: root.week_high
                         }
@@ -584,7 +586,7 @@ Item {
             active: root.bench_columns
             visible: active
             sourceComponent: BenchDaySummary {
-                day: WeatherState.days[root.day_cursor] || null
+                day: WeatherState.days[root.bench_cursor] || null
             }
         }
 

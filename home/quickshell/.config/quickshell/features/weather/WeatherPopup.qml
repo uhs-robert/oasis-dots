@@ -52,6 +52,11 @@ Popup {
     // Headers that carry their own alert (HEV banner, Pokédex alert, FF7 status panel) replace the shared banner.
     readonly property bool own_alert: root.hev || root.dex || Style.weather_header === "status" || Style.weather_header === "hero" || Style.weather_header === "lsp" || Style.weather_header === "reticle" || root.bench
 
+    // Bench opens each alert at its top: when the cursor moves to another or an expiry puts another under it, not on a refresh of the same one.
+    readonly property var shown_alert: WeatherState.alerts[Math.min(root.alert_cursor, WeatherState.alerts.length - 1)]
+    readonly property string shown_alert_key: root.bench && root.shown_alert ? [root.shown_alert.event, root.shown_alert.onset, root.shown_alert.area].join("|") : ""
+    onShown_alert_keyChanged: if (root.bench) root.alert_detail_y = 0
+
     // The title hides a value that does not fit, so a long place name is cut short here instead.
     TextMetrics {
         id: location_metrics
@@ -563,8 +568,8 @@ Popup {
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.content_height + (root.on_alerts_tab ? sub_tabs.Layout.preferredHeight + main_column.spacing : 0)
-                // Bench's header says there is no report, in place of the view as well.
-                opacity: root.bench && !WeatherState.has_data ? 0 : 1
+                // Bench's header says there is no report, in place of the view as well. Alerts and air quality load apart from the forecast, so theirs still show.
+                opacity: root.bench && !WeatherState.has_data && !root.on_alerts_tab && !(root.on_air && WeatherState.aq_has_data) ? 0 : 1
 
                 Loader {
                     id: daily_loader

@@ -16,7 +16,9 @@ Item {
     property var on_detail_scroll: function (y) {}
 
     readonly property var alerts: WeatherState.alerts
-    readonly property var selected: root.alerts[Math.max(0, Math.min(root.alerts.length - 1, root.alert_cursor))]
+    // The popup never clamps its cursor, so a shorter list would leave it past the end.
+    readonly property int cursor_index: Math.max(0, Math.min(root.alerts.length - 1, root.alert_cursor))
+    readonly property var selected: root.alerts[root.cursor_index]
     readonly property int row_h: Style.px(28)
 
     function fmt_time(iso) {
@@ -38,6 +40,8 @@ Item {
     }
 
     onAlert_cursorChanged: list.positionViewAtIndex(root.alert_cursor, ListView.Contain)
+    // The popup zeroes this when another alert comes up.
+    onDetail_yChanged: if (root.detail_y === 0) detail.contentY = 0
 
     component Body: BenchText {
         Layout.fillWidth: true
@@ -72,7 +76,7 @@ Item {
 
                 width: ListView.view.width
                 height: root.row_h
-                selected: alert_row.index === root.alert_cursor
+                selected: alert_row.index === root.cursor_index
 
                 RowLayout {
                     anchors.fill: parent
