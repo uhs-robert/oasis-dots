@@ -53,7 +53,7 @@ Item {
     // Nes.SlimePill's 2px edge inset and its slime; the icons follow 2px on and keep 2px off the far edge.
     readonly property int slime_lead: Slimes.SIZE * slime_pixel + 2
     // Looks that replace the pills with their own row or column (a WorkspaceLook each), by workspace_art value.
-    readonly property var looks: ({ lcd: lcd_look, tubes: tubes_look, keycaps: keycaps_look, folders: folders_look, stacks: stacks_look, slider: slider_look, swell: swell_look, spotlight: spotlight_look, tabs: tabs_look, spines: spines_look })
+    readonly property var looks: ({ lcd: lcd_look, tubes: tubes_look, keycaps: keycaps_look, folders: folders_look, stacks: stacks_look, slider: slider_look, swell: swell_look, spotlight: spotlight_look, tabs: tabs_look, spines: spines_look, iris: iris_look })
     readonly property Component look: root.looks[Style.workspace_art] || null
     // Where every plain-pill read comes from: the owning style's pills when a named set is borrowed, a plain round pill in the host's colours when "Pills" is picked over a style whose own look is an art or pill set, else the host itself. Styles with a plain "" look keep their own pills (ring, squares) under "". Style.styles holds each style in the current palette, typed like the Style exports.
     readonly property var pill_tokens: {
@@ -318,6 +318,11 @@ Item {
     Component {
         id: spines_look
         Looks.Spines { host: root }
+    }
+
+    Component {
+        id: iris_look
+        Looks.Iris { host: root }
     }
 
     // A Grid, not a Row, so one tree serves both orientations: a single row, or a single column with every pill centred across it. Horizontal sets rows: 1 and leaves columns at -1; a large columns value adds phantom column spacing.
