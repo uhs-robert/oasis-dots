@@ -11,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 cp -rL "$here/../../.config/quickshell" "$tmp/cfg"
 cp "$here/shell.qml" "$tmp/cfg/shell.qml"
 mkdir -m 700 "$tmp/run" "$tmp/home"
-out="$(env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" QT_QPA_PLATFORM=offscreen RESULT="$tmp/result" timeout 60 qs -p "$tmp/cfg" 2>&1)" || true
+out="$(env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" QT_QPA_PLATFORM=offscreen QS_CANNED_WEATHER=1 RESULT="$tmp/result" timeout 60 qs -p "$tmp/cfg" 2>&1)" || true
 if [[ ! -s "$tmp/result" ]]; then
     echo "colors-preview: no result"
     echo "$out" | tail -30
