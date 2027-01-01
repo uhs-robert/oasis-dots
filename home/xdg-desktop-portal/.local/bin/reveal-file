@@ -70,6 +70,11 @@ detach() {
   if command -v systemd-run >/dev/null 2>&1 && [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/systemd/private ]]; then
     own_scope=(systemd-run --user --scope --quiet --collect --expand-environment=no --slice=app.slice --)
   fi
+  # setsid -f reports success even when there is nothing to run.
+  command -v "$1" >/dev/null 2>&1 || {
+    echo "reveal-file: $1: not found" >&2
+    return 1
+  }
   env --default-signal=INT,QUIT setsid -f "${own_scope[@]}" "$@"
 }
 
