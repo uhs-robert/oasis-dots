@@ -74,11 +74,6 @@ function free_corners(edge, kinds) {
     return corners.filter(c => (c[along] === 0 ? kinds.start : kinds.end) !== "pocket");
 }
 
-// The corner cut a drawer's bracket follows: a pocket end runs flush down the side band, so its far corner is square.
-function bracket_cut(corner, edge, kinds, cut) {
-    return free_corners(edge, kinds).some(c => c[0] === corner[0] && c[1] === corner[1]) ? cut : 0;
-}
-
 // One drawer bracket as a polyline in a w x h frame: an arm along each side, joined by the rim's own corner. `cut` is
 // the corner's size on each side, `kind` and `step` its profile as the drawer rim draws it (Corners.js; a chamfer when
 // missing), `inset` how far the line sits inside the rim and `arm` how long each arm runs from where the corner ends.

@@ -302,10 +302,11 @@ Item {
         anchors.fill: parent
     }
 
-    // A drawer has no FrameTicks, so its brackets are drawn here, inside the reveal's growing clip.
+    // A drawer has no FrameTicks, so its lock-on brackets are drawn here, inside the reveal's growing clip. The OSD hands
+    // over its drawer too, so a style without brackets gets no edge and builds none.
     DrawerBrackets {
         st: root.st
-        edge: root.drawer_edge
+        edge: root.st.frame_ticks === "brackets" ? root.drawer_edge : ""
         kinds: root.drawer_kinds
         bounds: root.drawer_bounds
         cut: root.drawer_cut

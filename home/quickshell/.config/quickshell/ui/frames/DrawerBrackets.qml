@@ -3,8 +3,8 @@ import QtQuick
 import QtQuick.Shapes
 import "OpenEffects.js" as OpenEffects
 
-// Reticle's corner brackets inside a frame drawer, which has no FrameTicks of its own. They sit on the two corners far
-// from the bar, follow the drawer's corner profile, and are where the lock-on settles. Put inside the drawer's reveal
+// Reticle's lock-on brackets inside a frame drawer, which has no FrameTicks of its own. They sit on the two corners far
+// from the bar, follow the drawer's corner profile, and exist only while the lock-on plays. Put inside the drawer's reveal
 // clip, the far edge is the growing one, so they ride it as the drawer opens.
 Item {
     id: root
@@ -12,7 +12,7 @@ Item {
     required property var st
     // The bar edge the drawer hangs from: "top", "bottom", "left" or "right".
     property string edge: ""
-    // The drawer's { start, end } end kinds; a pocket end's corner is square (OpenEffects.bracket_cut).
+    // The drawer's { start, end } end kinds; a pocket end gets no bracket (OpenEffects.free_corners).
     property var kinds: null
     // The drawer body's rect in this item's parent, when it is not the parent's own bounds (a side drawer's body runs
     // the other way from its content frame); null fills the parent.
@@ -41,10 +41,11 @@ Item {
         root.st.lockon_color.b + (root.st.text_strong.b - root.st.lockon_color.b) * root.cool,
         root.st.lockon_color.a + (root.st.text_strong.a - root.st.lockon_color.a) * root.cool)
 
-    visible: root.st.frame_ticks === "brackets" && root.line_color.a > 0
+    // Nothing at rest: the brackets vanish in one step when the lock-on ends.
+    visible: root.lockon < 1 && root.st.frame_ticks === "brackets" && root.line_color.a > 0
 
     Repeater {
-        model: root.st.frame_ticks === "brackets" ? OpenEffects.free_corners(root.edge) : []
+        model: OpenEffects.free_corners(root.edge, root.kinds)
 
         Shape {
             id: corner
@@ -60,7 +61,7 @@ Item {
                 joinStyle: ShapePath.MiterJoin
                 miterLimit: 4
                 PathPolyline {
-                    path: OpenEffects.bracket_path(corner.modelData, root.width, root.height, OpenEffects.bracket_cut(corner.modelData, root.edge, root.kinds, root.cut), root.inset, root.arm, root.corner, root.step).map(p => Qt.point(p[0], p[1]))
+                    path: OpenEffects.bracket_path(corner.modelData, root.width, root.height, root.cut, root.inset, root.arm, root.corner, root.step).map(p => Qt.point(p[0], p[1]))
                 }
             }
         }
