@@ -172,7 +172,7 @@ Item {
             anchors.centerIn: parent
             text: root.key
             color: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : Style.text_accent
-            font.family: Style.number_font
+            font.family: Style.number_segmented && /[A-Za-z]/.test(root.key) ? Style.grid_label_font : Style.number_font
             font.pixelSize: Style.fs(-5)
             font.bold: Style.grid_key_bold
         }
