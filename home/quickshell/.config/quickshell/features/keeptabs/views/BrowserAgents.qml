@@ -1,12 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.core
 import qs.styles.ps2.widgets
 import qs.theme
 import qs.features.popups
+import "BrowserShelves.js" as Shelves
 import "KeeptabsFormat.js" as Fmt
 
-// The Agents tab as the PS2 Browser's memory card screen: the selected session's save-info block over a field of
-// save cubes beside a pulsing rail, four across. Same contract as AgentsView.qml.
+// The Agents tab as the PS2 Browser's memory card screen: the selected session's save-info block and a tally of the
+// states over shelves of save cubes, one per state, beside a pulsing rail. Same contract as AgentsView.qml.
 Item {
     id: root
 
@@ -18,28 +20,22 @@ Item {
     property var on_activate: function (id) {}
     property bool draws_footer: false
 
-    readonly property int columns: 4
+    readonly property int wanted_width: 440
+    readonly property int wanted_height: Style.px(400)
+    readonly property int columns: 6
+    readonly property int line_height: Style.px(58)
+    readonly property int shelf_gap: Style.px(4)
+    readonly property int label_width: Style.px(72)
+    readonly property var counts: Fmt.state_counts(root.sessions)
+    readonly property var shelving: Shelves.layout(root.sessions.map(x => Fmt.group_of(x.state)), Object.keys(root.counts), root.columns)
     readonly property bool moves_across: true
     readonly property bool is_open: Popups.open_name === "keeptabs" && root.visible
     readonly property var current: root.sessions[root.selected] ?? null
     readonly property bool has_context: root.current !== null && root.current.context_pct !== null && root.current.context_pct !== undefined
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
 
-    // h/l step one cell, j/k one row. A row step off the end keeps the column: past the last row it wraps to the top
-    // row, and from above a short last row it clamps to the last session (up from the top row lands on the last
-    // session in that column).
     function nav_target(i, dx, dy) {
-        const n = root.sessions.length;
-        const cols = root.columns;
-        if (n === 0) return 0;
-        if (dx !== 0) return ((i + dx) % n + n) % n;
-        if (dy > 0) {
-            if (i + cols < n) return i + cols;
-            return Math.floor(i / cols) === Math.floor((n - 1) / cols) ? i % cols : n - 1;
-        }
-        if (i >= cols) return i - cols;
-        const last_row_start = Math.floor((n - 1) / cols) * cols;
-        return last_row_start + i < n ? last_row_start + i : last_row_start - cols + i;
+        return Shelves.nav_target(root.shelving, i, dx, dy);
     }
 
     // Session id to its last seen state. The rail pulses when a session already on screen changes state; a session
@@ -57,8 +53,11 @@ Item {
     }
 
     function ensure_visible(i) {
-        cube_grid.positionViewAtIndex(i, GridView.Contain);
+        shelf_view.contentY = Shelves.scroll_to(root.shelving, i, shelf_view.contentY, shelf_view.height, root.line_height, root.shelf_gap);
     }
+
+    // Follows the selection however it moves: not every assignment to it in the popup asks for a scroll.
+    onSelectedChanged: root.ensure_visible(root.selected)
 
     // Token counts read as save sizes: 142k becomes 142 KB.
     function size_text(n) {
@@ -153,11 +152,43 @@ Item {
         }
     }
 
+    // Fixed above the shelves, so a state scrolled out of view still shows its count. A failed pick has none to show.
+    RowLayout {
+        id: tally
+        visible: root.pick_exit === 0
+        anchors.top: info.visible ? info.bottom : parent.top
+        anchors.topMargin: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 4
+        anchors.rightMargin: 4
+        spacing: 0
+
+        Repeater {
+            model: Object.keys(root.counts)
+
+            delegate: Text {
+                required property string modelData
+                readonly property int count: root.counts[modelData]
+                Layout.fillWidth: true
+                // Equal shares, whatever the words are.
+                Layout.preferredWidth: 1
+                horizontalAlignment: Text.AlignHCenter
+                text: modelData.toUpperCase() + "  " + count
+                color: count > 0 ? Fmt.state_color(modelData, root.colors) : root.st.text_dim
+                opacity: count > 0 ? 1 : 0.6
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-4)
+                font.letterSpacing: 1
+            }
+        }
+    }
+
     Item {
         id: field
         visible: root.sessions.length > 0
-        anchors.top: info.bottom
-        anchors.topMargin: 8
+        anchors.top: tally.visible ? tally.bottom : info.bottom
+        anchors.topMargin: 6
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -170,85 +201,149 @@ Item {
             anchors.left: parent.left
         }
 
-        GridView {
-            id: cube_grid
+        Flickable {
+            id: shelf_view
             anchors.fill: parent
+            anchors.leftMargin: rail.width
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: root.sessions
-            currentIndex: root.selected
-            cellWidth: Math.floor(width / root.columns)
-            // Exactly two rows fit; more scroll.
-            cellHeight: Math.floor(height / 2)
+            contentWidth: width
+            contentHeight: Shelves.content_height(root.shelving, root.line_height, root.shelf_gap)
+            onHeightChanged: root.ensure_visible(root.selected)
 
-            delegate: Item {
-                id: cell
-                required property var modelData
-                required property int index
-                readonly property bool is_selected: cell.index === root.selected
-                readonly property string sess_state: cell.modelData.state || "idle"
-                readonly property real cube_size: Math.min(GridView.view.cellWidth * 0.5, GridView.view.cellHeight * 0.5)
+            readonly property real cell_width: Math.floor((width - root.label_width) / root.columns)
 
-                width: GridView.view.cellWidth
-                height: GridView.view.cellHeight
+            Repeater {
+                model: root.shelving.shelves
 
-                Item {
-                    id: bobber
-                    width: parent.width
-                    height: parent.height
+                delegate: Item {
+                    id: shelf
+                    required property var modelData
+                    required property int index
+                    readonly property string group: shelf.modelData.group
 
-                    SequentialAnimation on y {
-                        running: root.is_open && cell.sess_state === "waiting"
-                        loops: Animation.Infinite
-                        NumberAnimation { to: -5; duration: 700; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0; duration: 700; easing.type: Easing.InOutSine }
-                        onRunningChanged: if (!running) bobber.y = 0
+                    y: Shelves.line_top(shelf.modelData.first_line, shelf.index, root.line_height, root.shelf_gap)
+                    width: shelf_view.contentWidth
+                    height: shelf.modelData.line_count * root.line_height
+
+                    Column {
+                        x: 6
+                        y: Shelves.label_offset(shelf.y, shelf.modelData.line_count, shelf_view.contentY, root.line_height) + Style.px(8)
+
+                        Text {
+                            text: shelf.group.toUpperCase()
+                            color: Fmt.state_color(shelf.group, root.colors)
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.fs(-4)
+                            font.letterSpacing: 1
+                        }
+
+                        Text {
+                            text: shelf.modelData.count
+                            color: Theme.fg_strong
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.fs(2)
+                            font.weight: Font.Light
+                        }
                     }
 
-                    SaveCube {
-                        id: cube
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: Math.round((parent.height - cube.height) / 2) - 6
-                        width: cell.cube_size
-                        letter: (cell.modelData.project || cell.modelData.title || "?").charAt(0)
-                        color: Fmt.state_color(cell.modelData.state, root.colors)
-                        selected: cell.is_selected
-                        opacity: cell.sess_state === "idle" ? 0.45 : cell.sess_state === "running" ? 0.8 : 1
+                    // The shelf itself.
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: 1
+                        color: Qt.alpha(Theme.theme_primary_light, 0.16)
+                    }
+                }
+            }
 
-                        transform: Rotation {
-                            id: turn
-                            origin.x: cube.width / 2
-                            origin.y: cube.height / 2
-                            axis { x: 0; y: 1; z: 0 }
+            Repeater {
+                model: root.sessions
 
-                            SequentialAnimation on angle {
-                                running: root.is_open && cell.is_selected
+                delegate: Item {
+                    id: cell
+                    required property var modelData
+                    required property int index
+                    readonly property var place: root.shelving.places[cell.index] ?? ({ shelf: 0, line: 0, column: 0 })
+                    readonly property bool is_selected: cell.index === root.selected
+                    readonly property string sess_state: cell.modelData.state || "idle"
+                    readonly property bool in_view: cell.y + cell.height > shelf_view.contentY && cell.y < shelf_view.contentY + shelf_view.height
+                    // Nothing loops on battery, while hidden or while scrolled out of view.
+                    readonly property bool animates: root.is_open && cell.in_view && PowerSource.on_ac
+
+                    x: root.label_width + cell.place.column * shelf_view.cell_width
+                    y: Shelves.line_top(cell.place.line, cell.place.shelf, root.line_height, root.shelf_gap)
+                    width: shelf_view.cell_width
+                    height: root.line_height
+
+                    Loader {
+                        id: bob
+                        active: cell.animates && cell.sess_state === "waiting"
+                        sourceComponent: Item {
+                            property real lift
+                            SequentialAnimation on lift {
                                 loops: Animation.Infinite
-                                NumberAnimation { to: 28; duration: 2600; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: -28; duration: 5200; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 0; duration: 2600; easing.type: Easing.InOutSine }
-                                onRunningChanged: if (!running) turn.angle = 0
+                                NumberAnimation { to: -5; duration: 700; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 0; duration: 700; easing.type: Easing.InOutSine }
                             }
                         }
                     }
 
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: cube.bottom
-                        anchors.topMargin: 8
-                        text: Fmt.age(cell.modelData.since)
-                        color: cell.is_selected ? Theme.fg_strong : Theme.theme_primary_light
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.fs(-5)
-                        font.letterSpacing: 1.2
+                    Loader {
+                        id: turn
+                        active: cell.animates && cell.is_selected
+                        sourceComponent: Item {
+                            property real angle
+                            SequentialAnimation on angle {
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 28; duration: 2600; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: -28; duration: 5200; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 0; duration: 2600; easing.type: Easing.InOutSine }
+                            }
+                        }
                     }
-                }
 
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.on_select(cell.index);
-                        root.on_activate(cell.modelData.id);
+                    Item {
+                        y: bob.item ? bob.item.lift : 0
+                        width: parent.width
+                        height: parent.height
+
+                        SaveCube {
+                            id: cube
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: Style.px(8)
+                            width: Style.px(28)
+                            letter: (cell.modelData.project || cell.modelData.title || "?").charAt(0)
+                            color: Fmt.state_color(cell.modelData.state, root.colors)
+                            selected: cell.is_selected
+                            opacity: cell.sess_state === "idle" ? 0.45 : cell.sess_state === "running" ? 0.8 : 1
+
+                            transform: Rotation {
+                                origin.x: cube.width / 2
+                                origin.y: cube.height / 2
+                                axis { x: 0; y: 1; z: 0 }
+                                angle: turn.item ? turn.item.angle : 0
+                            }
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: cube.bottom
+                            anchors.topMargin: Style.px(5)
+                            text: Fmt.age(cell.modelData.since)
+                            color: cell.is_selected ? Theme.fg_strong : Theme.theme_primary_light
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.fs(-5)
+                            font.letterSpacing: 1.2
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            root.on_select(cell.index);
+                            root.on_activate(cell.modelData.id);
+                        }
                     }
                 }
             }
