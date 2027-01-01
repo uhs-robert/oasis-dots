@@ -89,6 +89,11 @@ EXPECTED = {
     "hidden mid switch": {"focused": "2", "moves": "1>2", "live": False, "settled": True},
     "look changed": {"cells": "1[a b] 3[]", "focused": "1", "live": False, "settled": True},
     "filled late": {"cells": "1[a b] 2[c] 3[]", "focused": "1", "settled": True},
+    "back in the middle": {"cells": "1[a b] 2[c] 3[]", "previous": "- 1 2", "last_icons": "b c -"},
+    "icons swapped": {"cells": "1[b a] 2[c] 3[]", "last_icons": "a c -"},
+    "came back empty": {"cells": "1[a b] 2[c] 3[] 5[]", "empty": "3 5"},
+    "capped": {"icons_with_room": "2 1 0 4"},
+    "capped goes": {"cells": "1[a b] 2[c] 3[] 6-[p- q- r- s- t- u-]", "icons_with_room": "2 1 0 4"},
 }
 
 
