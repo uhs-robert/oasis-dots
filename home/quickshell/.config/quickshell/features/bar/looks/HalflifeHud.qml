@@ -122,49 +122,59 @@ AnimatedLook {
                     anchors.fill: parent
                     color: cell.flash > 0 ? Qt.alpha(Theme.fg_strong, 0.8 * cell.flash) : Qt.alpha(Theme.fg_core, cell.hovered && !cell.active ? 0.1 : 0)
                 }
+            }
+        }
 
-                AnimatedIcons {
-                    id: icons
-                    readonly property rect spot: root.place(Math.round((cell.len - icons.length) / 2), Math.round((root.pill_across - root.glyph) / 2), icons.length, root.glyph)
-                    cell: cell
-                    x: spot.x
-                    y: spot.y
-                    more_room: 18
-                    more.color: root.readout
-                    more.font.bold: true
+        // Beside the pill, as in it the icons would sit under the cell's click area and drop highlight.
+        Item {
+            z: 2
+            x: window.x + pill.x
+            y: window.y + pill.y
+            width: pill.width
+            height: pill.height
+            opacity: pill.opacity
 
-                    delegate: AnimatedIcon {
-                        id: app
-                        run: icons
+            AnimatedIcons {
+                id: icons
+                readonly property rect spot: root.place(Math.round((cell.len - icons.length) / 2), Math.round((root.pill_across - root.glyph) / 2), icons.length, root.glyph)
+                cell: cell
+                x: spot.x
+                y: spot.y
+                more_room: 18
+                more.color: root.readout
+                more.font.bold: true
 
-                        // How far the icon is in.
-                        readonly property real in_by: Math.min(app.leaving ? root.unit((app.present - root.room_hold) / (1 - root.room_hold)) : app.present, cell.icons_on)
-                        readonly property bool seen: app.in_by > 0 && !app.leaving
-                        // The pickup tint: held, then gone.
-                        readonly property real hot: app.leaving ? 0 : 1 - root.unit((pickup.value - 0.55) / 0.45)
-                        // The HUD colour would not show on the focused fill, which is that colour, so a darker one does.
-                        readonly property bool on_fill: cell.focused || cell.shown
-                        // In from the far side, out the near one.
-                        readonly property real slide: app.leaving ? -(1 - app.in_by) * 6 : (1 - root.unit(app.in_by / 0.45)) * 8
+                delegate: AnimatedIcon {
+                    id: app
+                    run: icons
 
-                        onSeenChanged: if (app.seen) pickup.replay(root.pickup_ms)
+                    // How far the icon is in.
+                    readonly property real in_by: Math.min(app.leaving ? root.unit((app.present - root.room_hold) / (1 - root.room_hold)) : app.present, cell.icons_on)
+                    readonly property bool seen: app.in_by > 0 && !app.leaving
+                    // The pickup tint: held, then gone.
+                    readonly property real hot: app.leaving ? 0 : 1 - root.unit((pickup.value - 0.55) / 0.45)
+                    // The HUD colour would not show on the focused fill, which is that colour, so a darker one does.
+                    readonly property bool on_fill: cell.focused || cell.shown
+                    // In from the far side, out the near one.
+                    readonly property real slide: app.leaving ? -(1 - app.in_by) * 6 : (1 - root.unit(app.in_by / 0.45)) * 8
 
-                        art.visible: app.in_by > 0 && app.room > 0.4
-                        art.opacity: (app.leaving ? app.in_by : root.unit(app.in_by / 0.3)) * (cell.focused ? 1 : 0.85)
-                        // A new icon slides along the bar, an expiring one drifts across it.
-                        art.x: root.vertical === app.leaving ? app.slide : 0
-                        art.y: root.vertical === app.leaving ? 0 : app.slide
-                        art.layer.enabled: app.hot > 0 && pickup.value < 1
-                        art.layer.effect: MultiEffect {
-                            colorization: app.hot
-                            colorizationColor: app.on_fill ? Qt.darker(root.pill_tokens.bar_workspace_focused, 1.4) : root.pill_tokens.bar_workspace_focused
-                            brightness: (app.on_fill ? 0.1 : 0.35) * app.hot
-                        }
+                    onSeenChanged: if (app.seen) pickup.replay(root.pickup_ms)
 
-                        Progress {
-                            id: pickup
-                            live: root.live
-                        }
+                    art.visible: app.in_by > 0 && app.room > 0.4
+                    art.opacity: (app.leaving ? app.in_by : root.unit(app.in_by / 0.3)) * (cell.focused ? 1 : 0.85)
+                    // A new icon slides along the bar, an expiring one drifts across it.
+                    art.x: root.vertical === app.leaving ? app.slide : 0
+                    art.y: root.vertical === app.leaving ? 0 : app.slide
+                    art.layer.enabled: app.hot > 0 && pickup.value < 1
+                    art.layer.effect: MultiEffect {
+                        colorization: app.hot
+                        colorizationColor: app.on_fill ? Qt.darker(root.pill_tokens.bar_workspace_focused, 1.4) : root.pill_tokens.bar_workspace_focused
+                        brightness: (app.on_fill ? 0.1 : 0.35) * app.hot
+                    }
+
+                    Progress {
+                        id: pickup
+                        live: root.live
                     }
                 }
             }
