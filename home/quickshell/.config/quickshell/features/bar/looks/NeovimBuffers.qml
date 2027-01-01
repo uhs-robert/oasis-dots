@@ -74,7 +74,9 @@ AnimatedLook {
         readonly property bool flat_end: cell.lit && cell.is_last
         readonly property bool tipped: !cell.flat_end && (cell.lit || cell.selected_len > 0)
         readonly property real tip_at: cell.block_end + cell.selected_len
-        readonly property color end_fill: !cell.lit ? "transparent" : cell.selected_len > 0 ? cell.selection_fill : cell.cursor_fill
+        // What the island's cap joins. By the apps there are, not by how far the selection has run over them, so the cap
+        // does not change colour halfway.
+        readonly property color end_fill: !cell.lit ? "transparent" : cell.run > 0 ? cell.selection_fill : cell.cursor_fill
 
         look: root
         present_ms: 45 * cell.chars + 40
@@ -166,7 +168,7 @@ AnimatedLook {
             Band {
                 from: cell.block_end
                 to: Math.min(cell.flat_end ? cell.extent : cell.tip_at, cell.extent)
-                fill: cell.selection_fill
+                fill: cell.flat_end ? cell.end_fill : cell.selection_fill
             }
 
             // The powerline tip that ends the selection, or the cursor block of a buffer with nothing selected yet.
