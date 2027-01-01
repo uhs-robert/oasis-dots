@@ -10,6 +10,7 @@ function overrides(t, ctx) {
         grid_caps_scope: "all",
         grid_icons: true,
         grid_select_art: "crt/GridSelectArt.qml",
+        workspace_art: "tubes",
         wait_anim: "pressanykey",
         dir_anim: "flicker",
         weather_header: "bench",

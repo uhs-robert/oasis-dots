@@ -20,9 +20,9 @@ A screen with a side bar has no screen frame (`ScreenFrames.layout_for` returns 
 
 ## Workspace looks
 
-Theme options > Workspaces picks how the `workspaces` module draws (the [theme README](../../theme/README.md) lists the values). LCD Cells (`lcd`, GoldenEye's own) also draws upright in a side bar: numbers stay level and each workspace's apps stack under its number.
+Theme options > Workspaces picks how the `workspaces` module draws (the [theme README](../../theme/README.md) lists the values). LCD Cells (`lcd`, GoldenEye's own) also draws upright in a side bar: numbers stay level and each workspace's apps stack under its number. Picture Tubes (`tubes`, CRT's own) is a small CRT per workspace, lit on screen, dim while it holds windows and dark when empty; in a side bar the tubes stack and grow downward with their apps. It has no numbers, so order tells the workspaces apart.
 
-Code: `features/bar/modules/Workspaces.qml` picks the look and holds the state and actions. Such a look lives in `features/bar/looks/`: a `WorkspaceLook.qml` with a `WorkspaceSlot.qml` per workspace, as in `LcdCells.qml` there, whether or not a style owns it. To add one, write its file there, give it a `Component` and an entry in the module's `looks`, and list its value and label in `theme/Style.qml` and `theme/StyleSchema.js`.
+Code: `features/bar/modules/Workspaces.qml` picks the look and holds the state and actions. Such a look lives in `features/bar/looks/`: a `WorkspaceLook.qml` with a `WorkspaceSlot.qml` per workspace, as in `LcdCells.qml` and `TubeBank.qml` there, whether or not a style owns it. To add one, write its file there, give it a `Component` and an entry in the module's `looks`, and list its value and label in `theme/Style.qml` and `theme/StyleSchema.js`.
 
 ## Screen frame
 

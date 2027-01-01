@@ -15,5 +15,6 @@ Item {
     // What a column may use across a side bar, clear of the island's edges.
     readonly property int column_width: Math.max(20, Math.min(32, root.bar_height - 4))
     readonly property int row_height: Math.min(34, root.bar_height)
-    readonly property int glyph: root.compact ? 13 : 15
+    property int glyph: root.compact ? 13 : 15
+    property int icon_gap: 3
 }

@@ -7,10 +7,10 @@ import qs.core
 import qs.theme
 import qs.ui
 import qs.ui.effects
+import qs.features.bar.looks as Looks
 import qs.styles.ff7.widgets as Ff7
 import qs.styles.gameboy.widgets as Gameboy
 import qs.styles.metroid.widgets as Metroid
-import qs.features.bar.looks as Looks
 import qs.features.bar.neovim as Neovim
 import qs.styles.nes.widgets as Nes
 import qs.styles.oasis.widgets as Oasis
@@ -53,7 +53,7 @@ Item {
     // Nes.SlimePill's 2px edge inset and its slime; the icons follow 2px on and keep 2px off the far edge.
     readonly property int slime_lead: Slimes.SIZE * slime_pixel + 2
     // Looks that replace the pills with their own row or column (a WorkspaceLook each), by workspace_art value.
-    readonly property var looks: ({ lcd: lcd_look })
+    readonly property var looks: ({ lcd: lcd_look, tubes: tubes_look })
     readonly property Component look: root.looks[Style.workspace_art] || null
     // Where every plain-pill read comes from: the owning style's pills when a named set is borrowed, a plain round pill in the host's colours when "Pills" is picked over a style whose own look is an art or pill set, else the host itself. Styles with a plain "" look keep their own pills (ring, squares) under "". Style.styles holds each style in the current palette, typed like the Style exports.
     readonly property var pill_tokens: {
@@ -148,7 +148,14 @@ Item {
 
     readonly property var workspace_by_key: root.workspace_list.reduce((map, w) => { map[root.key_of(w)] = w; return map; }, ({}))
 
-    // Pills are keyed by workspace so a change does not rebuild the whole row.
+    // Pills, and looks that animate, are keyed by workspace so a change does not rebuild the whole row.
+    readonly property alias workspace_keys: pill_keys
+
+    // The fallback covers the moment a key outlives its workspace.
+    function entry_of(key) {
+        return root.workspace_by_key[key] || ({ id: Number(key) || -1, name: key, focused: false, active: false, lastIpcObject: {} });
+    }
+
     ListModel {
         id: pill_keys
     }
@@ -268,6 +275,11 @@ Item {
         Looks.LcdCells { host: root }
     }
 
+    Component {
+        id: tubes_look
+        Looks.TubeBank { host: root }
+    }
+
     // A Grid, not a Row, so one tree serves both orientations: a single row, or a single column with every pill centred across it. Horizontal sets rows: 1 and leaves columns at -1; a large columns value adds phantom column spacing.
     Grid {
         id: row
@@ -315,7 +327,7 @@ Item {
             Rectangle {
                 id: pill
                 required property string ws_key
-                readonly property var modelData: root.workspace_by_key[pill.ws_key] || ({ id: Number(pill.ws_key) || -1, name: pill.ws_key, focused: false, active: false, lastIpcObject: {} })
+                readonly property var modelData: root.entry_of(pill.ws_key)
                 readonly property bool focused: root.is_focused(pill.modelData)
                 readonly property bool active: root.is_active(pill.modelData)
                 readonly property color mark: root.mark_color(pill.modelData)
