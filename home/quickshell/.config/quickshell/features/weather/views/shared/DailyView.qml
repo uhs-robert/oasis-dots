@@ -5,6 +5,7 @@ import qs.ui.frames
 import qs.theme
 import qs.features.weather
 import qs.features.weather.views.battle
+import qs.features.weather.views.bench
 import qs.features.weather.views.lsp
 import qs.features.weather.views.hero
 import qs.features.weather.views.oasis
@@ -71,9 +72,11 @@ Item {
 
     readonly property bool reticle_columns: Style.weather_header === "reticle"
 
+    readonly property bool bench_columns: Style.weather_header === "bench"
+
     readonly property bool custom_column: root.ws_panels || root.tower_columns || root.camera || root.dunes || root.pill_columns
         || root.watch_columns || root.lsp_columns || root.scan_columns || root.battle_columns || root.memcard_columns || root.mode7_columns
-        || root.reticle_columns
+        || root.reticle_columns || root.bench_columns
     // NES: each column in a Dragon Quest window with a cursor on the selected day.
     readonly property bool dq: Style.weather_header === "battle"
     // SNES: columns standing on a Mode 7 floor.
@@ -204,6 +207,14 @@ Item {
             font.pixelSize: Style.fs(-3)
             style: Text.Outline
             styleColor: Style.pal.bg_shadow
+        }
+
+        BenchRule {
+            visible: root.bench_columns
+            readonly property bool more_before: root.first_day > 0
+            readonly property bool more_after: root.first_day + root.fit_days < WeatherState.days.length
+            label: root.window_days.length + " DAY · " + root.sub_names[Math.min(root.sub, root.sub_names.length - 1)].toUpperCase()
+            note: more_before || more_after ? (more_before ? "◀ " : "") + "MORE" + (more_after ? " ▶" : "") : ""
         }
 
         Loader {
@@ -505,6 +516,20 @@ Item {
                         }
                     }
 
+                    Loader {
+                        active: root.bench_columns
+                        anchors.fill: parent
+                        sourceComponent: BenchDayColumn {
+                            sub: root.sub
+                            wind_max: root.wind_max
+                            day: day_col.modelData
+                            label: root.day_label(day_col.modelData, day_col.day_index)
+                            selected: day_col.day_index === root.day_cursor
+                            scale_min: root.week_low
+                            scale_max: root.week_high
+                        }
+                    }
+
                     MouseArea {
                         anchors.fill: parent
                         onClicked: root.on_select(day_col.day_index)
@@ -554,8 +579,18 @@ Item {
             }
         }
 
+        Loader {
+            Layout.fillWidth: true
+            active: root.bench_columns
+            visible: active
+            sourceComponent: BenchDaySummary {
+                day: WeatherState.days[root.day_cursor] || null
+            }
+        }
+
         // Chevrons mark days outside the window; h/l scroll to them.
         RowLayout {
+            visible: !root.bench_columns
             Layout.fillWidth: true
             Layout.topMargin: 4
             spacing: 4
