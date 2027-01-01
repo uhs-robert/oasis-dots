@@ -238,6 +238,8 @@ PATH_SCOPES = [
     ("home/lazygit/*", "install"),
     ("home/tmux/.tmux/scripts/restore.sh", "install"),
     ("home/tmux/tests/*", "install"),
+    # reveal_file.sh runs it.
+    ("home/tmux/.tmux/scripts/tool.sh", "install"),
     ("home/xdg-desktop-portal/*", "install"),
     # hooks: the agent hooks, the owner-test-bar and orchestrator (reviewers) tests. skills: the ship-batch and merge-prs
     # suites, which take minutes where the hook tests take seconds.
@@ -416,7 +418,7 @@ STEPS += discovered("home/quickshell/tests/*.js", "quickshell", "node %s", alway
 STEPS += discovered("home/quickshell/tests/*/run.sh", "quickshell", "bash %s", maybe_needs=("qs", "python3"))
 STEPS += discovered("lib/install/tests/*.sh", "install", "bash %s", "install-", maybe_needs=("jq", "zsh", "gpg"), extra_needs={"install-greeter-stage-zsh": ("jq",)})
 STEPS += discovered("home/agents/tests/*.sh", "install", "bash %s", maybe_needs=("python3",))
-STEPS += discovered("home/xdg-desktop-portal/tests/*.sh", "install", "bash %s")
+STEPS += discovered("home/xdg-desktop-portal/tests/*.sh", "install", "bash %s", maybe_needs=("jq",))
 STEPS += discovered("home/lazygit/tests/*.sh", "install", "bash %s", always_needs=("nvim",))
 STEPS += discovered("home/tmux/tests/*.sh", "install", "bash %s", "tmux-", always_needs=("tmux", "jq", "zsh", "flock", "script", "git"))
 STEPS += discovered(".claude/hooks/tests/*.sh", "hooks", "bash %s", "hook-", always_needs=("jq",), maybe_needs=("tmux", "flock"))

@@ -1,33 +1,32 @@
 #!/usr/bin/env bash
 # The command filemanager1-common runs for org.freedesktop.FileManager1 calls, as Claude Code's ctrl+click on a file
-# link and Firefox's "Show in folder" make them: $1 is ShowFolders, ShowItems or ShowItemProperties, the rest are URIs.
+# link and Firefox's "Show in folder" make them: $1 is ShowFolders, ShowItems or ShowItemProperties, $2 the TERMCMD of
+# its config file or _null_, and the rest the URIs, with file:// already cut off and percent escapes still in.
 # https://www.freedesktop.org/wiki/Specifications/file-manager-interface/
 set -uo pipefail
 
 method=${1-}
-shift
+termcmd=${2-}
+shift 2
+[[ -n $termcmd && $termcmd != _null_ ]] && export TERMCMD="$termcmd"
 
 paths=()
 for uri in "$@"; do
-  case $uri in
-  file://*)
-    path=${uri#file://}
-    path=/${path#*/}
-    # Literal backslashes are doubled first, so %b decodes only the percent escapes.
-    path=${path//\\/\\\\}
-    printf -v path '%b' "${path//\%/\\x}"
-    ;;
-  /*) path=$uri ;;
-  *) continue ;;
-  esac
+  path=${uri#file://}
+  path=${path#localhost}
+  [[ $path == /* ]] || continue
+  # Literal backslashes are doubled first, so %b decodes only the percent escapes.
+  path=${path//\\/\\\\}
+  printf -v path '%b' "${path//\%/\\x}"
   paths+=("$path")
 done
 ((${#paths[@]})) || exit 0
 
-# The service starts with the user session, before Hyprland has published its display to systemd.
+# The service starts with the user session, before Hyprland has published its display to systemd, and with a short PATH
+# that the explorer and its openers would inherit.
 while IFS= read -r line; do
   case $line in
-  WAYLAND_DISPLAY=* | DISPLAY=* | HYPRLAND_INSTANCE_SIGNATURE=*) export "${line?}" ;;
+  WAYLAND_DISPLAY=* | DISPLAY=* | HYPRLAND_INSTANCE_SIGNATURE=* | PATH=/*) export "${line?}" ;;
   esac
 done < <(systemctl --user show-environment 2>/dev/null)
 

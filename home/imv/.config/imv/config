@@ -32,7 +32,7 @@ l = pan -50 0
 # [MISC]
 q = quit
 # Explore: leave imv for the file explorer at this picture, in a tmux pane when one is there.
-e = exec ~/.local/bin/reveal-file --tmux -- "$imv_current_file"; quit
+e = exec ~/.local/bin/reveal-file --tmux -- "$imv_current_file" && imv-msg "$imv_pid" quit
 d = overlay
 t = slideshow +1
 T = slideshow -1

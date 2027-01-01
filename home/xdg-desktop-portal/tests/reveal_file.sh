@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs reveal-file and the FileManager1 wrapper that calls it with hostile names, against stubs for the terminal, Yazi,
 # hyprctl and systemctl, and a private tmux server: every path must arrive at Yazi unchanged and run nothing.
+# The wrapper reads hyprctl's answer with jq.
 # The hostile names are meant literally.
 # shellcheck disable=SC2016
 set -u
@@ -40,6 +41,7 @@ STUB
 stub fake-term <<STUB
 grep SigIgn /proc/\$\$/status >"$work/term.signals"
 printf '%s' "\${WAYLAND_DISPLAY-unset}" >"$work/term.display"
+printf '%s' "\$PATH" >"$work/term.path"
 printf '%s\0' "\$@" >"$work/term.tmp" && mv "$work/term.tmp" "$work/term.args"
 STUB
 cp "$work/bin/fake-term" "$work/state/hypr/bin/term"
@@ -60,8 +62,9 @@ python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])'
 stub hyprctl <<STUB
 printf '{"pid": %s}\n' "\$(cat "$work/focused-pid")"
 STUB
-stub systemctl <<'STUB'
+stub systemctl <<STUB
 printf 'HOME=/nowhere\nWAYLAND_DISPLAY=wayland-9\n'
+[[ -e "$work/no-path" ]] || printf 'PATH=%s\n' "$work/bin:$PATH:/imported/bin"
 STUB
 stub ya <<STUB
 printf '%s ' "\$@" >"$work/ya.args"
@@ -82,7 +85,7 @@ fail() {
   printf 'FAIL %s\n' "$1" >&2
   failures=$((failures + 1))
 }
-reset() { rm -f "$work"/{term,yazi}.{args,display,signals} "$work"/{ya,scope}.args "$work/pwned"; }
+reset() { rm -f "$work"/{term,yazi}.{args,display,signals,path} "$work"/{ya,scope}.args "$work/pwned"; }
 # Bit 2 of the SigIgn mask is SIGINT.
 expect_interruptible() { # $1 case name, $2 signals record
   local mask=''
@@ -148,30 +151,59 @@ else
   fail "window: scope args $(cat "$work/scope.args" 2>/dev/null)"
 fi
 
-# Percent-encoded URIs, through the wrapper with no terminal focused.
+# Through the wrapper with no terminal focused, in the shape the D-Bus service uses: the method, TERMCMD or _null_, then
+# each URI without its file:// and still percent-encoded.
 echo $$ >"$work/focused-pid"
 reset
-"$wrapper" ShowItems 'file:///x/a%20b%27%22%24%28c%29%3B.png' '' 'https://example.com/y'
-expect "uri: percent escapes" "$work/term.args" -e yazi -- "/x/a b'\"\$(c);.png"
+"$wrapper" ShowItems _null_ '/x/a%20b%27%22%24%28c%29%3B.png'
+expect "uri: a space and shell characters" "$work/term.args" -e yazi -- "/x/a b'\"\$(c);.png"
 reset
-"$wrapper" ShowItems 'file://localhost/x/%2Dd/%5Cn%25' 'file:///x/caf%C3%A9'
-expect "uri: localhost, backslash, UTF-8, two items" "$work/term.args" -e yazi -- '/x/-d/\n%' '/x/café'
+"$wrapper" ShowItems _null_ '/x/caf%C3%A9'
+expect "uri: a non-ASCII name" "$work/term.args" -e yazi -- '/x/café'
 reset
-"$wrapper" ShowFolders "file://$work/files/a%20folder"
+"$wrapper" ShowItems _null_ '/x/50%25%2541' '/x/%5Cn'
+expect "uri: a literal % and backslash, two items" "$work/term.args" -e yazi -- '/x/50%%41' '/x/\n'
+reset
+"$wrapper" ShowItems _null_ 'localhost/x/%2Dd' 'https://example.com/y'
+expect "uri: localhost host, web link dropped" "$work/term.args" -e yazi -- '/x/-d'
+reset
+"$wrapper" ShowItems _null_ 'file:///x/a%20b'
+expect "uri: a file:// left on" "$work/term.args" -e yazi -- '/x/a b'
+reset
+"$wrapper" ShowFolders _null_ "$work/files/a%20folder"
 expect "uri: a folder" "$work/term.args" -e yazi -- "$work/files/a folder"
 if [[ $(cat "$work/term.display") == wayland-9 ]]; then
   ok "no WAYLAND_DISPLAY: imported from systemd"
 else
   fail "no WAYLAND_DISPLAY: terminal saw $(cat "$work/term.display")"
 fi
+if [[ $(cat "$work/term.path") == *:/imported/bin ]]; then
+  ok "PATH: imported from systemd"
+else
+  fail "PATH: terminal saw $(cat "$work/term.path")"
+fi
 reset
-"$wrapper" ShowItemProperties 'file:///x/a'
+touch "$work/no-path"
+"$wrapper" ShowItems _null_ /x/a
+expect "PATH: none published, still opens" "$work/term.args" -e yazi -- /x/a
+rm "$work/no-path"
+reset
+"$wrapper" ShowItems "$work/bin/fake-term --flag" /x/a
+expect "TERMCMD from the service config is the terminal" "$work/term.args" --flag yazi -- /x/a
+reset
+"$wrapper" ShowItemProperties _null_ /x/a
 await "$work/term.args"
 id=$(tr '\0' '\n' <"$work/term.args" | sed -n '/^--client-id$/{n;p}')
 if [[ -n $id && $(cat "$work/ya.args" 2>/dev/null) == "emit-to $id spot " ]]; then
   ok "properties: spot sent to that Yazi"
 else
   fail "properties: id '$id', ya got $(cat "$work/ya.args" 2>/dev/null)"
+fi
+# The imv key quits only when this succeeds.
+if XDG_STATE_HOME="$work/none" TERMINAL="$work/no-such-terminal" "$reveal" -- /x/a 2>/dev/null; then
+  fail "no terminal: reported success"
+else
+  ok "no terminal: reports failure"
 fi
 
 if [[ -z $real_tmux ]] || ! command -v script >/dev/null; then
@@ -245,12 +277,12 @@ close_new_panes
 
 echo "$kitty_pid" >"$work/focused-pid"
 reset
-"$wrapper" ShowItems "file://$work/files/ends%3B"
+"$wrapper" ShowItems _null_ "$work/files/ends%3B"
 expect "wrapper: focused terminal gets a pane" "$work/yazi.args" -- "$work/files/ends;"
 close_new_panes
 echo $$ >"$work/focused-pid"
 reset
-"$wrapper" ShowItems "file://$work/files/ends%3B"
+"$wrapper" ShowItems _null_ "$work/files/ends%3B"
 expect "wrapper: another app gets a window" "$work/term.args" -e yazi -- "$work/files/ends;"
 
 [[ $failures -eq 0 ]]
