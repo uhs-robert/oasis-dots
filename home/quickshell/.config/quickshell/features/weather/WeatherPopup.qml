@@ -18,7 +18,6 @@ import qs.features.weather.views.shared
 import qs.features.weather.views.status
 import qs.features.weather.views.towers
 import qs.features.weather.views.watch
-import qs.features.weather.views.weatherstar
 import qs.features.weather.views.wttr
 import qs.features.bar
 import qs.features.popups
@@ -160,8 +159,6 @@ Popup {
         towers: { prefix: "Tower", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
         watch: { prefix: "Watch", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
-
-        weatherstar: { prefix: "Ws", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
         wttr: { prefix: "Wttr", views: ["Hourly", "SunMoon", "Air", "Alerts"] }
     })
@@ -347,7 +344,7 @@ Popup {
                 Layout.fillWidth: true
                 active: Style.weather_header !== ""
                 visible: active
-                sourceComponent: ({ scope: scope_header, watch: watch_header, memcard: memcard_header, battle: battle_header, mode7: mode7_header, wttr: wttr_header, weatherstar: ws_header, towers: towers_header, scan: scan_header, hev: hev_header, pokedex: dex_header, status: status_header, oasis: oasis_header, hero: hero_header, lsp: lsp_header, reticle: reticle_header, bench: bench_header })[Style.weather_header]
+                sourceComponent: ({ scope: scope_header, watch: watch_header, memcard: memcard_header, battle: battle_header, mode7: mode7_header, wttr: wttr_header, towers: towers_header, scan: scan_header, hev: hev_header, pokedex: dex_header, status: status_header, oasis: oasis_header, hero: hero_header, lsp: lsp_header, reticle: reticle_header, bench: bench_header })[Style.weather_header]
 
                 Component {
                     id: scope_header
@@ -377,11 +374,6 @@ Popup {
                 Component {
                     id: wttr_header
                     WttrHeader {}
-                }
-
-                Component {
-                    id: ws_header
-                    WsHeader {}
                 }
 
                 Component {

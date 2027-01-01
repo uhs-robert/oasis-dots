@@ -103,8 +103,6 @@ Popup {
 
         watch: { prefix: "Board", views: ["Agents", "Usage"] },
 
-        weatherstar: { prefix: "Observations", views: ["Agents", "Usage"] },
-
         wttr: { prefix: "Htop", views: ["Agents", "Usage"] }
     })
 
