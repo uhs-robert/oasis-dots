@@ -50,12 +50,13 @@ Item {
     property bool open_running: false
     // How far an effect that covers only the panel's inner screen sits in from the frame's outer edge.
     property real open_inset: 0
-    // A drawer's bar edge and the cut of its free corners, for the lock-on brackets it draws itself.
-    property string drawer_edge: ""
-    property real drawer_cut: 0
-    property string drawer_corner: "chamfer"
-    property real drawer_step: 1
-    property var drawer_kinds: null
+    // A drawer's bar edge, end kinds and free-corner profile, read off its shape for the brackets and the open effect.
+    readonly property var drawer_layout: root.drawer && root.drawer_shape ? root.drawer_shape.layout : null
+    readonly property string drawer_edge: root.drawer_layout ? root.drawer_layout.edge : ""
+    readonly property real drawer_cut: root.drawer_layout ? root.drawer_layout.radius_eff : 0
+    readonly property string drawer_corner: root.drawer_layout ? root.drawer_layout.corner : "chamfer"
+    readonly property real drawer_step: root.drawer_layout ? root.drawer_layout.radius_step : 1
+    readonly property var drawer_kinds: root.drawer_layout ? ({ start: root.drawer_layout.start_kind, end: root.drawer_layout.end_kind }) : null
     // The drawer body's rect in this frame, for the brackets, when the frame is not the body (a side drawer).
     property var drawer_bounds: null
     // The panel grows upward from a bottom bar, which a directional effect follows.
@@ -300,10 +301,10 @@ Item {
         anchors.fill: parent
     }
 
-    // A drawer has no FrameTicks, so its lock-on brackets are drawn here, inside the reveal's growing clip.
+    // A drawer has no FrameTicks, so its brackets are drawn here, inside the reveal's growing clip.
     DrawerBrackets {
         st: root.st
-        edge: root.drawer ? root.drawer_edge : ""
+        edge: root.drawer_edge
         kinds: root.drawer_kinds
         bounds: root.drawer_bounds
         cut: root.drawer_cut

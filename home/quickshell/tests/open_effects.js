@@ -62,7 +62,14 @@ t("the drawer brackets sit on the two corners far from the bar", () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(O.free_corners(""))), []);
 });
 
-t("a pocket end gets no bracket, a fillet end keeps its", () => {
+t("a drawer brackets both far corners, and a pocket end's is square", () => {
+  const cuts = kinds => O.free_corners("top").map(c => O.bracket_cut(c, "top", kinds, 12));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cuts({ start: "fillet", end: "fillet" }))), [12, 12]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cuts({ start: "pocket", end: "fillet" }))), [0, 12]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cuts({ start: "fillet", end: "pocket" }))), [12, 0]);
+});
+
+t("a pocket end's far corner is not a free one, a fillet end's is", () => {
   const plain = v => JSON.parse(JSON.stringify(v));
   const fillets = { start: "fillet", end: "fillet" };
   assert.deepStrictEqual(plain(O.free_corners("top", fillets)), plain(O.free_corners("top")));
@@ -108,22 +115,18 @@ t("a pixel corner with a step of 0, NaN or undefined still ends, with a finite s
   }
 });
 
-t("the which-key HUD and the popup both hand their drawer's edge and corner profile to the frame", () => {
-  for (const rel of ["features/popups/WhichKey.qml", "features/popups/frames/Popup.qml"]) {
-    const src = read(rel);
-    assert.match(src, /drawer_edge: root\.drawer \? /, rel);
-    assert.match(src, /drawer_cut: root\.drawer \? \w+\.\w*layout\.radius_eff : 0/, rel);
-    assert.match(src, /drawer_corner: \w+\.\w*layout\.corner/, rel);
-    assert.match(src, /drawer_step: \w+\.\w*layout\.radius_step/, rel);
+t("every StyledFrame host hands it the drawer's shape", () => {
+  for (const rel of ["features/popups/WhichKey.qml", "features/popups/frames/Popup.qml", "features/osd/Osd.qml"]) {
+    assert.match(read(rel), /drawer_shape: (scaffold\.shape|drawer_loader\.item)\n/, rel);
   }
 });
 
-t("the drawer brackets exist only while lock-on plays, inside the drawer's frame", () => {
+t("the drawer brackets stay at rest, inside the drawer's frame", () => {
   const brackets = read("ui/frames/DrawerBrackets.qml");
-  assert.match(brackets, /visible: root\.lockon < 1 && root\.st\.frame_ticks === "brackets"/);
+  assert.match(brackets, /visible: root\.st\.frame_ticks === "brackets" && root\.line_color\.a > 0\n/);
   assert.match(brackets, /strokeWidth: 1\.5/);
   const frame = read("features/popups/frames/StyledFrame.qml");
-  assert.match(frame, /DrawerBrackets \{(?:(?!visible)[^}])*edge: root\.drawer \? root\.drawer_edge : ""[^}]*lockon: root\.lockon/, "no visible binding of its own: it would override the item's rest rule");
+  assert.match(frame, /DrawerBrackets \{(?:(?!visible)[^}])*edge: root\.drawer_edge[^}]*lockon: root\.lockon/, "no visible binding of its own: it would override the item's rule");
   assert.ok(frame.indexOf("DrawerBrackets {") < frame.indexOf("OpenFx {"), "under the effect host");
 });
 

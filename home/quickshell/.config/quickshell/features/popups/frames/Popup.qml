@@ -928,11 +928,6 @@ PanelWindow {
             clear_border: root.st.border_title
             drawer: root.drawer
             drawer_shape: drawer_loader.item
-            drawer_edge: root.drawer ? root.edge : ""
-            drawer_cut: root.drawer ? root.drawer_layout.radius_eff : 0
-            drawer_corner: root.drawer_layout.corner
-            drawer_step: root.drawer_layout.radius_step
-            drawer_kinds: root.drawer ? root.drawer_kinds : null
             drawer_bounds: root.drawer && root.beside ? Qt.rect(0, 0, frame.width, root.drawer_body.height) : null
             visor_top_cut: root.top_radius > 0 || root.frame_rises || root.beside ? 6 : 0
             sheen_on: root.floating
