@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import "Retained.js" as Retained
+import "Switching.js" as Switching
 
 // Base of a style's animated look: a SwitchingLook whose workspaces and windows stay until they have animated out. Its
 // delegate is an AnimatedCell holding an AnimatedIcons run. How to write one: "Adding an animated look" in ../README.md.
@@ -46,6 +47,20 @@ SwitchingLook {
     // For art that travels to the focused cell. Sent just before `focused_cell` changes, so where that art is now can
     // still be read. `from` is null when the focus comes from another monitor.
     signal focus_moved(Item from, Item to)
+
+    // `value` held between 0 and 1, which cuts a stage out of a progress value.
+    function unit(value) {
+        return Switching.clamp(value, 0, 1);
+    }
+
+    function out_cubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    // A point given along and across the bar. `place` turns a rectangle.
+    function point(along, across) {
+        return root.vertical ? Qt.point(across, along) : Qt.point(along, across);
+    }
 
     function is_leaving(key) {
         return held.is_leaving(key);

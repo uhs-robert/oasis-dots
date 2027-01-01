@@ -28,6 +28,8 @@ AnimatedLook {
     // The row makes room at once and gives it up when the icon has fed out.
     room_ms: 0
     room_hold: 0
+    gain_ms: 160
+    loss_ms: 280
 
     FontMetrics {
         id: metrics
@@ -54,8 +56,8 @@ AnimatedLook {
         readonly property int cells: Math.max(1, Math.round((cell.full + cell.before) / root.edge))
         readonly property int printed: cell.present >= 1 ? cell.full + cell.before : Math.min(cell.full + cell.before, Math.ceil(cell.present * cell.cells) * root.edge)
         // How strongly a key that lost the focus still glows, and how far out the brackets of the new one stand.
-        property real glow: 0
-        property real spread: 0
+        readonly property real glow: cell.focused ? 0 : 0.7 * Math.pow(1 - cell.lost, 2)
+        readonly property real spread: cell.focused ? 3 * Math.pow(1 - cell.gained, 3) : 0
         property bool ringing: false
         // Shown elsewhere holds its block; otherwise it is the focus, or what is left of it.
         readonly property real lit: cell.focused || cell.shown ? 1 : cell.glow
@@ -65,46 +67,6 @@ AnimatedLook {
         look: root
         extent: cell.printed
         body: root.place(cell.before, (root.thick - root.key_depth) / 2, cell.full, root.key_depth)
-
-        onFocusedChanged: {
-            lit_up.stop();
-            lit_down.stop();
-            cell.spread = 0;
-            cell.glow = 0;
-            if (!root.live) return;
-            if (cell.focused) lit_up.start();
-            else lit_down.start();
-        }
-        Component.onCompleted: if (cell.focused && root.live) lit_up.start()
-
-        Connections {
-            target: root
-            function onLiveChanged() {
-                if (root.live) return;
-                lit_up.complete();
-                lit_down.complete();
-            }
-        }
-
-        NumberAnimation {
-            id: lit_up
-            target: cell
-            property: "spread"
-            from: 3
-            to: 0
-            duration: 160
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            id: lit_down
-            target: cell
-            property: "glow"
-            from: 0.7
-            to: 0
-            duration: 280
-            easing.type: Easing.OutQuad
-        }
 
         // The bell: two flashes, then quiet.
         Loader {

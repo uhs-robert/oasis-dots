@@ -12,14 +12,6 @@ AnimatedLook {
     readonly property int between: 8
     readonly property color alarm: Theme.theme_label
 
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
-
-    function out_cubic(t) {
-        return 1 - Math.pow(1 - t, 3);
-    }
-
     thick: root.pill
     glyph: root.tight ? 16 : 19
     icon_gap: 4
@@ -60,11 +52,7 @@ AnimatedLook {
             if (cell.focused) pick_progress.replay(430);
             else pick_progress.land();
         }
-        // The base has set `empty` by now, which started a run from a block that would override the value.
-        Component.onCompleted: {
-            fill_progress.stop();
-            fill_progress.value = cell.count === 0 ? 0 : 1;
-        }
+        Component.onCompleted: fill_progress.rest_at(cell.empty ? 0 : 1)
 
         Progress { id: fill_progress; live: root.live }
         Progress { id: pick_progress; live: root.live }

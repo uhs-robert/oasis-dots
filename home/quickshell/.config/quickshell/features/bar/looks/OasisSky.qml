@@ -24,14 +24,6 @@ AnimatedLook {
     // The shooting star has arrived.
     signal landed()
 
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
-
-    function out_cubic(t) {
-        return 1 - Math.pow(1 - t, 3);
-    }
-
     function out_back(t) {
         const overshoot = 1.9;
         return 1 + (overshoot + 1) * Math.pow(t - 1, 3) + overshoot * Math.pow(t - 1, 2);
@@ -39,11 +31,6 @@ AnimatedLook {
 
     function blend(a, b, t) {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
-    }
-
-    // A point given along and across the bar.
-    function point(along, across) {
-        return root.vertical ? Qt.point(across, along) : Qt.point(along, across);
     }
 
     function along_of(at) {

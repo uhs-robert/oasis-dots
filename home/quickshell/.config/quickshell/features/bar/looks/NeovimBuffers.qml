@@ -76,11 +76,6 @@ AnimatedLook {
         readonly property real tip_at: cell.block_end + cell.selected_len
         readonly property color end_fill: !cell.lit ? "transparent" : cell.selected_len > 0 ? cell.selection_fill : cell.cursor_fill
 
-        // A point or a box given along and across the bar.
-        function point(along, across) {
-            return root.vertical ? Qt.point(across, along) : Qt.point(along, across);
-        }
-
         look: root
         present_ms: 45 * cell.chars + 40
         extent: cell.typing ? cell.typed_end + label_metrics.digit + 2 : cell.present >= 1 ? cell.full : 0
@@ -133,7 +128,7 @@ AnimatedLook {
                     strokeWidth: -1
                     fillColor: Style.island_fill(wedge.fill)
                     PathPolyline {
-                        path: wedge.points.concat([wedge.points[0]]).map(p => cell.point(p[0], p[1]))
+                        path: wedge.points.concat([wedge.points[0]]).map(p => root.point(p[0], p[1]))
                     }
                 }
             }

@@ -26,10 +26,6 @@ AnimatedLook {
         return "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='" + d + "' fill='#fff'/></svg>");
     })
 
-    function unit(value) {
-        return Switching.clamp(value, 0, 1);
-    }
-
     thick: root.vertical ? root.column_width : root.row_height
     glyph: root.compact ? 15 : 17
     icon_gap: 2
@@ -92,14 +88,9 @@ AnimatedLook {
             }
         }
 
-        // Cuts the art to the room along the bar while it opens. Not the cell, whose click area a clip would cut too.
-        Item {
-            readonly property int overhang: 14
-            x: root.vertical ? -overhang : 0
-            y: root.vertical ? 0 : -overhang
-            width: cell.width + (root.vertical ? 2 * overhang : 0)
-            height: cell.height + (root.vertical ? 0 : 2 * overhang)
-            clip: cell.present < 1
+        CellClip {
+            cell: cell
+            overhang: 14
 
             Item {
                 x: -parent.x
