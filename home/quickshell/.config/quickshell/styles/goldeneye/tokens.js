@@ -15,7 +15,7 @@ function overrides(t, ctx) {
         }),
         grid_clock_art: "goldeneye/GridClockArt.qml",
         osd_layout: "watch",
-        workspace_art: "dial",
+        workspace_art: "lcd",
         wait_anim: "transmission",
         dir_anim: "flicker",
         done_anim: "lcd",
