@@ -61,6 +61,9 @@ Singleton {
     property bool alerts_has_data: false
     property string alerts_error: ""
 
+    // Set by test bars (the shadow skill, the Quickshell tests): the fixture stands in for every fetch and for the cache.
+    readonly property bool canned: Quickshell.env("QS_CANNED_WEATHER") === "1"
+
     // A fixture overlaid for testing (WeatherIpc, scripts/render-weather). While set, refresh() does nothing so a
     // fetch cannot wipe it, and the real values wait in preview_saved for preview_off().
     property string preview_name: ""
@@ -176,7 +179,8 @@ Singleton {
 
     FileView {
         id: cache_file
-        path: root.cache_dir + "/weather.json"
+        // A test bar may inherit a real cache dir; with no path it can neither read nor write the cache.
+        path: root.canned ? "" : root.cache_dir + "/weather.json"
         blockLoading: true
         watchChanges: false
         onLoaded: {
@@ -226,6 +230,11 @@ Singleton {
     // A non-forced call within min_refresh_gap_ms of the last success is a no-op.
     function refresh(force) {
         if (root.preview_name !== "") return;
+        // The one gate before start_fetch(), so no trigger (timer, settings, popup, coming online) can request anything.
+        if (root.canned) {
+            root.show_canned();
+            return;
+        }
         if (root.offline) {
             if (force) root.pending_force = true;
             return;
@@ -238,6 +247,16 @@ Singleton {
         root.last_attempt_ms = now;
         root.fetch_key = JSON.stringify(root.settings);
         root.start_fetch();
+    }
+
+    function show_canned() {
+        Fixture.apply("base", root, true, Date.now());
+        root.location_name = root.settings.location_name || root.location_name;
+        // The moon times are computed here from the coordinates, not fetched.
+        root.lat = root.parse_num(root.settings.latitude, 0);
+        root.lon = root.parse_num(root.settings.longitude, 0);
+        // Keeps the minute timer from rebuilding the data more often than a real bar refetches it.
+        root.last_success_ms = Date.now();
     }
 
     function start_fetch() {

@@ -179,6 +179,7 @@ def run_qs(scenario, root, cfg, seed=None):
     env = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}
     env.update(
         QT_QPA_PLATFORM="offscreen",
+        QS_CANNED_WEATHER="1",
         SCENARIO=scenario,
         XDG_STATE_HOME=state,
         XDG_RUNTIME_DIR=os.path.join(root, "run"),
@@ -258,7 +259,7 @@ def scenario_ipc(root, cfg):
     for name in ("state", "run", "home"):
         os.makedirs(os.path.join(root, name), mode=0o700, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}
-    env.update(QT_QPA_PLATFORM="offscreen", SCENARIO="ipc", XDG_STATE_HOME=os.path.join(root, "state"), XDG_RUNTIME_DIR=os.path.join(root, "run"), HOME=os.path.join(root, "home"))
+    env.update(QT_QPA_PLATFORM="offscreen", QS_CANNED_WEATHER="1", SCENARIO="ipc", XDG_STATE_HOME=os.path.join(root, "state"), XDG_RUNTIME_DIR=os.path.join(root, "run"), HOME=os.path.join(root, "home"))
     proc = start(["qs", "-p", cfg], env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def call(*args):

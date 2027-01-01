@@ -234,6 +234,8 @@ set_env() {
     DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus"
     HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_CRASHREPORTER=1
     LIBSEAT_BACKEND=seatd SEATD_SOCK="$runtime/no-seatd.sock")
+  # Canned weather, so shadows spend none of the weather services' quota.
+  [[ -n ${SHADOW_REAL_WEATHER:-} ]] || shadow_env+=(QS_CANNED_WEATHER=1)
   # A published clock must not name the owner's timezone.
   ! clean_run || shadow_env+=(TZ=UTC)
 }
