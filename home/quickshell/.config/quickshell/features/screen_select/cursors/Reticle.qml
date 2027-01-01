@@ -28,8 +28,8 @@ Item {
     readonly property color ink_40: Qt.alpha(Style.text_fg, 0.4)
     // Past the right or top edge the tag swaps sides so it stays on screen.
     readonly property bool tag_left: root.cx + root.half + 8 + tag.width > root.width
-    readonly property int tag_y: root.survey ? root.cy - root.half - tag.height - 2 : root.cy - root.box + 2
-    readonly property bool tag_below: root.survey ? root.tag_y < 0 : root.cy - root.box - 4 < 0
+    readonly property int tag_y: root.survey ? root.cy - root.half - tag.height - 2 : root.cy - root.half - 16
+    readonly property bool tag_below: root.survey ? root.tag_y < 0 : root.cy - root.half - 22 < 0
 
     function pad4(v) {
         const n = Math.round(v);
