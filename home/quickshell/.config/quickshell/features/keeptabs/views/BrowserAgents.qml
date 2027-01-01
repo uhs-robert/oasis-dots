@@ -22,10 +22,20 @@ Item {
 
     readonly property int wanted_width: 440
     readonly property int wanted_height: Style.px(400)
-    readonly property int columns: 6
-    readonly property int line_height: Style.px(58)
+    // The sizes are the design's until a larger Text size outgrows them, and then a line holds fewer cubes.
+    readonly property int cube_top: Style.px(8)
+    readonly property int cube_size: Style.px(28)
+    readonly property int age_gap: Style.px(5)
+    readonly property int label_x: 6
+    readonly property var state_words: Object.keys(root.counts).map(x => x.toUpperCase())
+    readonly property int label_width: Math.max(Style.px(72), root.label_x * 2 + Math.max(...root.state_words.map(x => root.text_width(small_metrics, x))))
+    readonly property int cell_min: Math.max(Style.px(40), root.text_width(age_metrics, "00m") + Style.px(8))
+    // Six until the view has a width.
+    readonly property int columns: root.width > 0 ? Math.max(1, Math.min(6, Math.floor((root.width - rail.width - root.label_width) / root.cell_min))) : 6
+    readonly property int line_height: Math.max(Style.px(58),
+        root.cube_top + root.cube_size + root.age_gap + Math.ceil(age_metrics.height) + Style.px(3),
+        root.cube_top + Math.ceil(small_metrics.height) + Math.ceil(count_metrics.height) + Style.px(3))
     readonly property int shelf_gap: Style.px(4)
-    readonly property int label_width: Style.px(72)
     readonly property var counts: Fmt.state_counts(root.sessions)
     readonly property var shelving: Shelves.layout(root.sessions.map(x => Fmt.group_of(x.state)), Object.keys(root.counts), root.columns)
     readonly property bool moves_across: true
@@ -33,6 +43,11 @@ Item {
     readonly property var current: root.sessions[root.selected] ?? null
     readonly property bool has_context: root.current !== null && root.current.context_pct !== null && root.current.context_pct !== undefined
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
+
+    // Calling advanceWidth alone binds to nothing; reading height first re-measures when the font changes.
+    function text_width(metrics, text) {
+        return metrics.height > 0 ? Math.ceil(metrics.advanceWidth(text)) : 0;
+    }
 
     function nav_target(i, dx, dy) {
         return Shelves.nav_target(root.shelving, i, dx, dy);
@@ -59,6 +74,13 @@ Item {
     // Follows the selection however it moves: not every assignment to it in the popup asks for a scroll.
     onSelectedChanged: root.ensure_visible(root.selected)
 
+    property int laid_columns: 6
+    onShelvingChanged: {
+        if (root.columns === root.laid_columns) return;
+        root.laid_columns = root.columns;
+        root.ensure_visible(root.selected);
+    }
+
     // Token counts read as save sizes: 142k becomes 142 KB.
     function size_text(n) {
         return Fmt.fmt_tokens(n).replace(/k$/, " KB").replace(/M$/, " MB");
@@ -77,6 +99,28 @@ Item {
         id: title_metrics
         font.family: root.st.font_family
         font.pixelSize: root.st.fs(-1)
+    }
+
+    // The state words and tally.
+    FontMetrics {
+        id: small_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-4)
+        font.letterSpacing: 1
+    }
+
+    FontMetrics {
+        id: count_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(2)
+        font.weight: Font.Light
+    }
+
+    FontMetrics {
+        id: age_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-5)
+        font.letterSpacing: 1.2
     }
 
     Item {
@@ -153,8 +197,11 @@ Item {
     }
 
     // Fixed above the shelves, so a state scrolled out of view still shows its count. A failed pick has none to show.
-    RowLayout {
+    GridLayout {
         id: tally
+        readonly property real entry_width: Math.max(...root.state_words.map(x => root.text_width(small_metrics, x + "  00")))
+        // Two by two once four across would run together.
+        columns: tally.width > 0 && tally.width < tally.entry_width * 4 ? 2 : 4
         visible: root.pick_exit === 0
         anchors.top: info.visible ? info.bottom : parent.top
         anchors.topMargin: 8
@@ -162,7 +209,8 @@ Item {
         anchors.right: parent.right
         anchors.leftMargin: 4
         anchors.rightMargin: 4
-        spacing: 0
+        columnSpacing: 0
+        rowSpacing: 0
 
         Repeater {
             model: Object.keys(root.counts)
@@ -227,8 +275,8 @@ Item {
                     height: shelf.modelData.line_count * root.line_height
 
                     Column {
-                        x: 6
-                        y: Shelves.label_offset(shelf.y, shelf.modelData.line_count, shelf_view.contentY, root.line_height) + Style.px(8)
+                        x: root.label_x
+                        y: Shelves.label_offset(shelf.y, shelf.modelData.line_count, shelf_view.contentY, root.line_height) + root.cube_top
 
                         Text {
                             text: shelf.group.toUpperCase()
@@ -311,8 +359,8 @@ Item {
                         SaveCube {
                             id: cube
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: Style.px(8)
-                            width: Style.px(28)
+                            y: root.cube_top
+                            width: root.cube_size
                             letter: (cell.modelData.project || cell.modelData.title || "?").charAt(0)
                             color: Fmt.state_color(cell.modelData.state, root.colors)
                             selected: cell.is_selected
@@ -329,7 +377,7 @@ Item {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: cube.bottom
-                            anchors.topMargin: Style.px(5)
+                            anchors.topMargin: root.age_gap
                             text: Fmt.age(cell.modelData.since)
                             color: cell.is_selected ? Theme.fg_strong : Theme.theme_primary_light
                             font.family: root.st.font_family

@@ -77,6 +77,25 @@ assert.strictEqual(scroll(long_plan, 0, 300), 0);
 // A view that is not laid out yet does not move.
 assert.strictEqual(scroll(long_plan, 38, 0, 0), 0);
 
+// It moves as little as possible: not at all for a line already in view, and only until a line below is flush with
+// the bottom. Session 3 is on the second shelf's first line.
+const second = shelves.line_top(1, 1, line, gap);
+assert.strictEqual(scroll(long_plan, 3, second - 20), second - 20);
+assert.strictEqual(scroll(long_plan, 3, 0, second + line - 1), 0 + 1);
+
+// j and k keep the column and clamp at any number of cubes per line.
+for (let columns = 1; columns <= 7; columns++) {
+  const p = plan_of(long, columns);
+  p.places.forEach((place, i) => {
+    assert.strictEqual(p.lines[place.line][place.column], i);
+    for (const dy of [1, -1]) {
+      const to = p.places[shelves.nav_target(p, i, 0, dy)];
+      assert.strictEqual(to.line, (place.line + dy + p.lines.length) % p.lines.length);
+      assert.strictEqual(to.column, Math.min(place.column, p.lines[to.line].length - 1));
+    }
+  });
+}
+
 // The label follows the scroll down a wrapped shelf and stops on its last line.
 assert.strictEqual(shelves.label_offset(100, 3, 0, line), 0);
 assert.strictEqual(shelves.label_offset(100, 3, 130, line), 30);
