@@ -120,25 +120,25 @@ Item {
             color: Qt.alpha(Theme.fg_core, root.lit ? 0.45 : 0.22)
         }
 
-        // Lost vertical hold: a bar rolling down the picture of a tube whose window wants attention. It rests across
-        // the middle on battery.
-        Rectangle {
-            id: roll
-            property real travel: 0
-            visible: root.attention
-            x: 1
-            y: roll_animation.running ? -roll.height + roll.travel * (glass.height + roll.height) : (glass.height - roll.height) / 2
-            width: glass.width - 2
-            height: 4
-            color: Qt.alpha(Theme.theme_label, 0.55)
+        // Lost vertical hold: a bar rolling down the picture of a tube whose window wants attention. On battery the red
+        // bezel alone says so.
+        Loader {
+            active: root.attention && PowerSource.on_ac && !!root.Window.window && root.Window.window.visible
+            sourceComponent: Rectangle {
+                id: roll
+                property real travel
+                x: 1
+                y: -roll.height + roll.travel * (glass.height + roll.height)
+                width: glass.width - 2
+                height: 4
+                color: Qt.alpha(Theme.theme_label, 0.55)
 
-            NumberAnimation on travel {
-                id: roll_animation
-                running: root.attention && PowerSource.on_ac && !!root.Window.window && root.Window.window.visible
-                from: 0
-                to: 1
-                duration: 1100
-                loops: Animation.Infinite
+                NumberAnimation on travel {
+                    from: 0
+                    to: 1
+                    duration: 1100
+                    loops: Animation.Infinite
+                }
             }
         }
     }
