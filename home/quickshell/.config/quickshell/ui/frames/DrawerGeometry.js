@@ -141,6 +141,14 @@ function stroke_path(lay, d) {
     return Outlines.inset(outline_path(lay), d);
 }
 
+// The material inside a line `d` px in from the outline, closed across the attached side: where a texture over the
+// content stays clear of the rim and inset line and still reaches the mouth.
+function content_loop(lay, d) {
+    const line = stroke_path(lay, d);
+    const first = line[0], last = line[line.length - 1];
+    return [[first[0], 0]].concat(line, [[last[0], 0], [first[0], 0]]);
+}
+
 // The frame as the affine [a, b, c, d, tx, ty] taking a drawer point (u, v) to (a u + c v + tx, b u + d v + ty) in the
 // window.
 function drawer_affine(lay) {

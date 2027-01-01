@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Hyprland
 import qs.theme
-import qs.ui.effects
 import "DrawerGeometry.js" as Drawer
 
 // A drawer's shape (DrawerGeometry.js) in the screen frame's material: the fill and the frame's rim and inset line
@@ -34,6 +33,8 @@ Item {
     property real inset_gap: Style.bar_inset_gap
     property real inset_width: Style.bar_inset_width
     property color inset_color: Style.screen_frame_inset_color(root.focused)
+    // How far in from the drawer's outline the rim and inset line reach.
+    readonly property real line_depth: Math.max(root.rim_width, root.inset_gap + root.inset_width)
     Behavior on rim_color {
         ColorAnimation { duration: 200 }
     }
@@ -93,54 +94,15 @@ Item {
         }
     }
 
-    // The bands' texture (ScreenFrame), cut to the fill row by row since the fill is not a rectangle. Under the lines.
-    // It tiles from its own origin, so it starts up to one 4 px tile before the drawer to take the phase.
-    Item {
-        width: root.layout.surface.width
-        height: root.layout.surface.height
-        transform: Matrix4x4 { matrix: root.texture_matrix }
-
-        Loader {
-            id: dither_layer
-            readonly property real shift_x: root.texture_phase.dither_x
-            readonly property real shift_y: root.texture_phase.dither_y
-            x: -shift_x
-            y: -shift_y
-            width: root.layout.surface.width + shift_x
-            height: root.layout.surface.height + shift_y
-            active: Style.dither.a > 0
-            sourceComponent: Dither {
-                row_span: (y0, y1) => {
-                    const spans = Drawer.fill_row_spans(root.texture_points, y0 - dither_layer.shift_y, y1 - dither_layer.shift_y);
-                    return spans.map(s => ({ x: s.x + dither_layer.shift_x, w: s.w }));
-                }
-                color: Style.island_fill(Qt.alpha(Style.dither, Math.min(1, Style.dither.a * 2.2)))
-            }
-        }
-
-        Repeater {
-            id: scanlines
-            readonly property var segments: {
-                if (Style.bar_scanline_color.a <= 0) return [];
-                const pieces = [];
-                for (let y = root.texture_phase.first_scanline; y < root.layout.surface.height; y += root.scanline_period) {
-                    for (const s of Drawer.fill_row_spans(root.texture_points, y, y + 1))
-                        pieces.push({ x: s.x, y: y, w: s.w });
-                }
-                return pieces;
-            }
-            model: scanlines.segments.length
-
-            Rectangle {
-                required property int index
-                readonly property var segment: scanlines.segments[index]
-                x: segment.x
-                y: segment.y
-                width: segment.w
-                height: 1
-                color: Style.island_fill(Style.bar_scanline_color)
-            }
-        }
+    // The bands' texture (ScreenFrame). Under the lines.
+    DrawerTexture {
+        layout: root.layout
+        loop: root.texture_points
+        matrix: root.texture_matrix
+        phase: root.texture_phase
+        period: root.scanline_period
+        dither_color: Style.island_fill(Qt.alpha(Style.dither, Math.min(1, Style.dither.a * 2.2)))
+        scanline_color: Style.island_fill(Style.bar_scanline_color)
     }
 
     Item {

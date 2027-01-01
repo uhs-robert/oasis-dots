@@ -3,6 +3,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import qs.ui.effects
 import qs.ui.frames
+import "../../../ui/frames/DrawerGeometry.js" as Drawer
 import "../../../ui/frames/PanelCuts.js" as Cuts
 import "../../../ui/frames/FrameOutline.js" as Outline
 
@@ -36,8 +37,11 @@ Item {
     property bool sheen_on: root.st.frame_float > 0
     property color tint_color: root.st.pal.primary_light
     property bool device: false
-    // The surface is a frame drawer, whose fill and rim are drawn under it: every layer that paints a panel fill, an outer border or glow, or a dither/scanline texture stays off; content decor stays.
+    // The surface is a frame drawer, whose fill and rim are drawn under it: every layer that paints a panel fill or an outer
+    // border or glow stays off; content decor and the texture over the content stay.
     property bool drawer: false
+    // The DrawerShape drawn under a drawer's content, laid out in the window; null otherwise.
+    property var drawer_shape: null
     // A popup's lock-on (1 is settled): the brackets contract and the content fades in over lockon_content.
     property real lockon: 1
     property real lockon_content: 1
@@ -250,7 +254,7 @@ Item {
         }
     }
 
-    // A drawer's own texture is DrawerShape's, tiled from the frame's origin; this one tiles from the panel's.
+    // Tiles from the panel's corner, which in a drawer would move with it and miss the fill's rows.
     Item {
         visible: !root.drawer
         anchors.fill: parent
@@ -271,6 +275,23 @@ Item {
             top_right_radius: root.inner_top_right_radius
             bottom_left_radius: root.inner_bottom_left_radius
             bottom_right_radius: root.inner_bottom_right_radius
+        }
+    }
+
+    // A drawer's panel texture. Its shape is laid out in the window and this frame rides the drawer's far edge inside the
+    // reveal, so it is placed back at the window's origin.
+    Loader {
+        active: root.drawer && !!root.drawer_shape && (root.st.dither.a > 0 || (root.st.scanlines && root.st.frame_octagon <= 0))
+        x: root.parent ? -(root.parent.x + root.x) : 0
+        y: root.parent ? -(root.parent.y + root.y) : 0
+        sourceComponent: DrawerTexture {
+            layout: root.drawer_shape.layout
+            loop: Drawer.texture_loop(layout, Drawer.content_loop(layout, root.drawer_shape.line_depth))
+            matrix: root.drawer_shape.texture_matrix
+            phase: root.drawer_shape.texture_phase
+            period: root.drawer_shape.scanline_period
+            dither_color: root.st.dither
+            scanline_color: root.st.scanlines && root.st.frame_octagon <= 0 ? root.st.scanline_color : "transparent"
         }
     }
 

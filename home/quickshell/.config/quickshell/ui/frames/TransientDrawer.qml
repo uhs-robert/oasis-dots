@@ -90,6 +90,8 @@ Item {
         }
     }
 
+    // The drawn DrawerShape, for a host that textures its content over it; null while floating.
+    readonly property var shape: shape_loader.item
     property alias open_anim: opening
     property alias close_anim: closing
 
@@ -109,6 +111,7 @@ Item {
     }
 
     Loader {
+        id: shape_loader
         active: root.active
         sourceComponent: DrawerShape {
             layout: root.layout
