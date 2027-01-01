@@ -8,9 +8,14 @@ function state_color(state, colors) {
     return colors.text_dim;
 }
 
+// A session this full is about to run out of context.
+function context_hot(pct) {
+    return pct >= 85;
+}
+
 // Below 60% the primary color, 60-85% a warning, above that an error.
 function context_bar_color(pct, colors) {
-    if (pct >= 85) return colors.error;
+    if (context_hot(pct)) return colors.error;
     if (pct >= 60) return colors.warning;
     return colors.text_primary;
 }

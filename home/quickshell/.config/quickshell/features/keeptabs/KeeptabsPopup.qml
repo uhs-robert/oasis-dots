@@ -101,7 +101,7 @@ Popup {
 
         towers: { prefix: "Browser", views: ["Agents", "Usage"] },
 
-        watch: { prefix: "Mission", views: ["Agents", "Usage"] },
+        watch: { prefix: "Board", views: ["Agents", "Usage"] },
 
         weatherstar: { prefix: "Observations", views: ["Agents", "Usage"] },
 
