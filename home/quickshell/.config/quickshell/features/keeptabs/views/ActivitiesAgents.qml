@@ -22,6 +22,18 @@ Item {
 
     readonly property var counts: Fmt.state_counts(root.sessions)
     readonly property var state_words: ({ waiting: "Waiting", done: "Done", running: "Running", idle: "Idle" })
+    // The chips share one row while their labels fit it, and wrap at large text sizes.
+    readonly property var chip_widths: Object.keys(root.state_words).map(state => root.chip_width(root.counts[state] + " " + root.state_words[state]))
+    readonly property int chip_columns: {
+        if (root.chip_widths.reduce((sum, width) => sum + width, 3 * tally.columnSpacing) <= tally.width) return 4;
+        return 2 * Math.max(...root.chip_widths) + tally.columnSpacing <= tally.width ? 2 : 1;
+    }
+
+    function chip_width(label) {
+        // Reading metrics.font makes the width rebind when the family or size changes.
+        return metrics.font.pixelSize > 0 ? Math.ceil(metrics.advanceWidth(label)) + 12 : 0;
+    }
+
     readonly property bool animate: root.visible && Popups.open_name === "keeptabs"
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
 
@@ -45,14 +57,22 @@ Item {
         font.pixelSize: root.st.fs(-2)
     }
 
-    RowLayout {
+    FontMetrics {
+        id: metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-3)
+        font.bold: true
+    }
+
+    GridLayout {
         id: tally
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Style.px(22)
         visible: root.sessions.length > 0
-        spacing: 6
+        columns: root.chip_columns
+        columnSpacing: 6
+        rowSpacing: 4
 
         Repeater {
             model: Object.keys(root.state_words)
@@ -65,7 +85,7 @@ Item {
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: chip_text.implicitWidth + 12
-                Layout.fillHeight: true
+                Layout.preferredHeight: Math.max(Style.px(22), chip_text.implicitHeight + 2)
                 radius: height / 2
                 color: chip.count > 0 ? Qt.alpha(chip.accent, 0.2) : "transparent"
                 border.width: chip.count > 0 ? 0 : 1
@@ -106,9 +126,10 @@ Item {
             Item {
                 visible: entry.rule !== null
                 width: parent.width
-                height: Style.px(20)
+                height: Math.max(Style.px(20), heading.implicitHeight)
 
                 Text {
+                    id: heading
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -2

@@ -82,12 +82,19 @@ Item {
         font.pixelSize: root.st.fs(-2)
     }
 
+    FontMetrics {
+        id: count_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-1)
+        font.weight: Font.DemiBold
+    }
+
     RowLayout {
         id: tally
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Style.px(20)
+        height: Math.max(Style.px(20), Math.ceil(count_metrics.height))
         visible: root.sessions.length > 0
         spacing: 0
 
