@@ -71,7 +71,7 @@ function overrides(t, ctx) {
         bar_separator: "tick",
         screen_frame: true,
         screen_frame_corners: "chamfer",
-        corner_default_drawn: true,
+        corner_default_applies: true,
         bar_island_shape: "watch",
         bar_clock_font: Watch.digit_font,
         watch_colors: "Theme",

@@ -64,7 +64,7 @@ RowsSection {
             toast_enter: "How notification toasts arrive, from any style.",
             dir_anim: "How the bar's Directory module shows a new app or path, from any style.",
             screen_frame: "Bands in the bar's colour round the rest of the screen, joined to the bar. Window borders and gaps follow it; Settings > Style says whether a lone window sits flush against it.",
-            corner_style: "The shape of the screen's corners, with the frame on or off: the frame's hole, popups, a floating strip's ends and Hyprland and Firefox window corners (Pixel's windows are chamfered). Firefox and yazi read it at start-up.",
+            corner_style: "The shape of the screen's corners, with the frame on or off: the frame's hole, popups, a floating strip's ends and Hyprland and Firefox window corners (Pixel's windows are chamfered). Firefox and yazi read it at start-up. With the frame off, window corners change once you pick one, or from the start on Oasis, Neovim, GoldenEye and Reticle.",
             bar_island_shape: "The outline of the bar's islands, one strip across the full bar, or a floating strip set in from the screen edge, from any style, drawn in your palette.",
             bar_island_opacity: "How see-through the bar islands' (or the strip's) backgrounds are; text, icons and borders stay solid.",
             workspace_art: "The bar's workspace indicator, from any style, drawn in your palette.",
