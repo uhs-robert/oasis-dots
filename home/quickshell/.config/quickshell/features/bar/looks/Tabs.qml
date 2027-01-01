@@ -14,6 +14,8 @@ SwitchingLook {
 
         // The group's top in a row while the tab is low; the tab starts 3 px above it and both rise together.
         readonly property int rest_y: root.thick - root.glyph - 2
+        // The far side of the tab: its top in a row, its width from the screen edge in a column.
+        readonly property real crown: root.vertical ? root.mix(root.thick - 7, root.thick - 1, cell.near) : root.mix(cell.rest_y - 3, 1, cell.near)
 
         look: root
         extent: cell.unit_length + (root.vertical ? 10 : 14)
@@ -35,13 +37,11 @@ SwitchingLook {
             // Runs `past` px beyond the edge, so only the far corners are round.
             CellBody {
                 readonly property int past: 8
-                // The far side of the tab: its top in a row, its width from the screen edge in a column.
-                readonly property real crown: root.mix(cell.rest_y - 3, 1, cell.near)
-                readonly property real reach_out: root.mix(root.thick - 7, root.thick - 1, cell.near) + cell.foot + past
+                readonly property real reach_out: cell.crown + cell.foot + past
                 x: !root.vertical ? 0 : root.mirrored ? edge.width + past - width : -past
-                y: root.vertical ? 0 : crown
+                y: root.vertical ? 0 : cell.crown
                 width: root.vertical ? reach_out : edge.width
-                height: root.vertical ? edge.height : edge.height - crown + past
+                height: root.vertical ? edge.height : edge.height - cell.crown + past
                 radius: 7
                 tint: 0.4 * cell.glow
                 lit: cell.glow
@@ -51,9 +51,9 @@ SwitchingLook {
             }
         }
 
-        // Along the far side of the raised tab, where it ends up: the tab rises to meet it.
+        // Along the far side of the tab, riding it up.
         Rectangle {
-            readonly property rect spot: root.vertical ? root.place(6, root.thick - 3, cell.extent - 12, 2) : root.place(7, 1, cell.extent - 14, 2)
+            readonly property rect spot: root.vertical ? root.place(6, cell.crown - 2, cell.extent - 12, 2) : root.place(7, cell.crown, cell.extent - 14, 2)
             x: spot.x
             y: spot.y
             width: spot.width
