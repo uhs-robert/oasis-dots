@@ -8,8 +8,8 @@ import qs.ui.scroll
 import "../../../ui/scroll/ScrollCue.js" as Cue
 import "KeeptabsFormat.js" as Fmt
 
-// The Agents tab as caravan cards: one oasis card per session, a sky glyph for its state and the context
-// as a horizon meter with a sun at the level. The contract is AgentsView's.
+// The Agents tab as caravan cards: a sky glyph and count per state, then one oasis card per session with its
+// state's glyph and the context as a horizon meter with a sun at the level. The contract is AgentsView's.
 Item {
     id: root
 
@@ -20,8 +20,15 @@ Item {
     property var on_select: function (i) {}
     property var on_activate: function (id) {}
     property bool draws_footer: false
+    // The popup's usual height plus the count strip, so four cards still fit under it.
+    readonly property real wanted_height: Style.px(300) + session_list.anchors.topMargin
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
+    readonly property var counts: Fmt.state_counts(root.sessions)
+
+    function glyph_tone(state, sand) {
+        return state === "done" ? sand : state === "running" ? root.st.text_primary : root.st.text_dim;
+    }
 
     function ensure_visible(i) {
         session_list.positionViewAtIndex(i, ListView.Contain);
@@ -75,9 +82,58 @@ Item {
         font.pixelSize: root.st.fs(-2)
     }
 
+    RowLayout {
+        id: tally
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: Style.px(20)
+        visible: root.sessions.length > 0
+        spacing: 0
+
+        Repeater {
+            model: Object.keys(Fmt.state_counts([]))
+
+            Item {
+                id: cell
+                required property string modelData
+                readonly property int count: root.counts[cell.modelData]
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.fillHeight: true
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 7
+
+                    SkyGlyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: glyph_size
+                        height: glyph_size
+                        opacity: cell.count > 0 ? 1 : 0.5
+                        mood: cell.modelData
+                        sand: Theme.theme_secondary
+                        tone: root.glyph_tone(cell.modelData, Theme.theme_secondary)
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: cell.count
+                        color: cell.count > 0 ? Fmt.state_color(cell.modelData, root.colors) : root.st.text_dim
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-1)
+                        font.weight: Font.DemiBold
+                    }
+                }
+            }
+        }
+    }
+
     ListView {
         id: session_list
         anchors.fill: parent
+        anchors.topMargin: tally.height + 4
         visible: root.sessions.length > 0
         clip: true
         spacing: 4
@@ -113,7 +169,7 @@ Item {
                     SkyGlyph {
                         mood: card.modelData.state || "idle"
                         sand: card.sand
-                        tone: card.modelData.state === "done" ? card.sand : card.modelData.state === "running" ? root.st.text_primary : root.st.text_dim
+                        tone: root.glyph_tone(card.modelData.state, card.sand)
                     }
 
                     Text {
