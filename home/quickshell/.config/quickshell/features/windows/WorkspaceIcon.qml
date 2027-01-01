@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs.features.popups
 
@@ -30,7 +31,8 @@ Item {
     readonly property string live_title: root.toplevel ? root.toplevel.title : ""
     readonly property string live_icon: root.toplevel ? WindowState.icon_for(root.toplevel) : ""
 
-    readonly property bool dragging: drag_handler.active
+    // Not the handler's `active`, which stays true after a cancel until the button is let go.
+    readonly property bool dragging: ghost.Drag.active
 
     function latch() {
         if (!root.toplevel) return;
@@ -43,7 +45,24 @@ Item {
     onLive_titleChanged: root.latch()
     onLive_iconChanged: root.latch()
     Component.onCompleted: root.latch()
-    onInertChanged: if (root.inert) Tooltip.hide(root)
+    // A DropArea that is never told a drag over it ended refuses every later one.
+    Component.onDestruction: ghost.Drag.cancel()
+    onInertChanged: {
+        if (!root.inert) return;
+        Tooltip.hide(root);
+        // Disabling the DragHandler leaves it active, so an icon revived before the release would still be dropped.
+        ghost.Drag.cancel();
+    }
+
+    // Hyprland releases the button when a window opens or closes, which would drop the icon wherever the pointer is.
+    // The list changes first, and a drop after the cancel does nothing.
+    Connections {
+        target: Hyprland.toplevels
+        enabled: drag_handler.active
+        function onValuesChanged() {
+            ghost.Drag.cancel();
+        }
+    }
 
     width: root.glyph
     height: root.glyph
