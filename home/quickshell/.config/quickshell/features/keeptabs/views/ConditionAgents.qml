@@ -206,6 +206,8 @@ Item {
 
             Text {
                 Layout.fillWidth: true
+                // At the 340 px popup width, two-digit counts leave no room and the word would paint under them.
+                opacity: width >= implicitWidth ? 1 : 0
                 text: "PARTY"
                 color: Theme.theme_primary_light
                 font.family: root.st.font_family
