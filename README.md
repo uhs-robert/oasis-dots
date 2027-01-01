@@ -45,7 +45,7 @@ Oasis brings Vim to Hyprland with [HyprVim](https://github.com/uhs-robert/hyprvi
 Even the screenshot/video recorder/color picker can be steered with nothing but your keyboard.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/region-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/region-ps1.webp" width="100%" alt="The PS1 region selector, steered with hjkl, with its zoom scope"></a>
+  <a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/region-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/region-ps1.webp" width="100%" alt="The PS1 region selector, steered with hjkl, with its zoom scope"></a>
   <br><em><strong>Screenshot region selector:</strong> move, anchor and resize with <code>hjkl</code>, zoom with <code>i</code>/<code>o</code></em>
 </p>
 
@@ -55,8 +55,8 @@ Learn the keybinds like you do in NeoVim with which-key upon submap entry. Searc
 
 <table>
   <tr>
-    <td align="center" width="34%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/whichkey-leader.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/whichkey-leader.webp" width="100%" alt="Which-key"></a><br><strong>Which-key</strong><br><em>Submaps list their keys (PSX style)</em></td>
-    <td align="center" width="66%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/picker-keybinds.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/picker-keybinds.webp" width="100%" alt="Keybind executor"></a><br><strong>Keybind Search/Run</strong><br><em><code>SUPER + /</code> fuzzy-searches binds in the mode you are in and runs the one you pick</em></td>
+    <td align="center" width="34%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/whichkey-leader.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/whichkey-leader.webp" width="100%" alt="Which-key"></a><br><strong>Which-key</strong><br><em>Submaps list their keys (PSX style)</em></td>
+    <td align="center" width="66%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/picker-keybinds.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/picker-keybinds.webp" width="100%" alt="Keybind executor"></a><br><strong>Keybind Search/Run</strong><br><em><code>SUPER + /</code> fuzzy-searches binds in the mode you are in and runs the one you pick</em></td>
   </tr>
 </table>
 
@@ -66,10 +66,10 @@ And control Hyprland via `:`, like Vim's **Command Mode**:
 
 <table>
   <tr>
-    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/prompt-menu.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/prompt-menu.webp" width="100%" alt="HyprVim command prompt with fuzzy menu"></a><br/><p align="center">HyprVim Command Mode with fuzzy completion</p></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/prompt-menu.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/prompt-menu.webp" width="100%" alt="HyprVim command prompt with fuzzy menu"></a><br/><p align="center">HyprVim Command Mode with fuzzy completion</p></td>
   </tr>
   <tr>
-    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/prompt-args.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/prompt-args.webp" width="100%" alt="HyprVim command prompt with argument hints"></a><br/><p align="center">Includes flag hints to teach arguments as you use</p></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/prompt-args.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/prompt-args.webp" width="100%" alt="HyprVim command prompt with argument hints"></a><br/><p align="center">Includes flag hints to teach arguments as you use</p></td>
   </tr>
 </table>
 
@@ -102,7 +102,7 @@ Just a few example bars:
 <table>
   <tr>
     <td width="15%" align="center"><strong>Oasis</strong><br><em>Default</em></td>
-    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-oasis.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-oasis.webp" width="100%" alt="Oasis bar"></a></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-oasis.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-oasis.webp" width="100%" alt="Oasis bar"></a></td>
   </tr>
   <tr>
     <td width="15%" align="center"><strong>Modern</strong><br><em>Rounded</em></td>
@@ -110,7 +110,7 @@ Just a few example bars:
   </tr>
   <tr>
     <td width="15%" align="center"><strong>Neovim</strong><br><em>Lualine-style</em></td>
-    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-neovim.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-neovim.webp" width="100%" alt="Neovim bar"></a></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-neovim.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-neovim.webp" width="100%" alt="Neovim bar"></a></td>
   </tr>
   <tr>
     <td width="15%" align="center"><strong>Metroid</strong><br><em>Combat visor</em></td>
@@ -118,11 +118,11 @@ Just a few example bars:
   </tr>
   <tr>
     <td width="15%" align="center"><strong>PSX</strong><br><em>Retro PSX</em></td>
-    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-ps1.webp" width="100%" alt="PSX bar"></a></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-ps1.webp" width="100%" alt="PSX bar"></a></td>
   </tr>
   <tr>
     <td width="15%" align="center"><strong>Reticle</strong><br><em>Quiet instrument</em></td>
-    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-reticle.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/bar-reticle.webp" width="100%" alt="Reticle bar"></a></td>
+    <td><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-reticle.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/bar-reticle.webp" width="100%" alt="Reticle bar"></a></td>
   </tr>
 </table>
 
@@ -132,9 +132,9 @@ Just a few example weather modules:
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-nes.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-nes.webp" width="100%" alt="NES weather"></a><br><strong>NES</strong><br><em>Dragon Quest bars</em></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-ff7.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-ff7.webp" width="100%" alt="FF7 weather"></a><br><strong>FF7</strong><br><em>Materia orbs</em></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-halflife.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-halflife.webp" width="100%" alt="Half-Life weather"></a><br><strong>Half-Life</strong><br><em>HEV suit readout</em></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-nes.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-nes.webp" width="100%" alt="NES weather"></a><br><strong>NES</strong><br><em>Dragon Quest bars</em></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-ff7.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-ff7.webp" width="100%" alt="FF7 weather"></a><br><strong>FF7</strong><br><em>Materia orbs</em></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-halflife.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-halflife.webp" width="100%" alt="Half-Life weather"></a><br><strong>Half-Life</strong><br><em>HEV suit readout</em></td>
   </tr>
 </table>
 
@@ -143,27 +143,27 @@ Just a few example weather modules:
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-oasis.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-oasis.webp" width="100%" alt="Oasis"></a><br><strong>Oasis</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-modern.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-modern.webp" width="100%" alt="Modern"></a><br><strong>Modern</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-neovim.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-neovim.webp" width="100%" alt="Neovim"></a><br><strong>Neovim</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-oasis.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-oasis.webp" width="100%" alt="Oasis"></a><br><strong>Oasis</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-modern.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-modern.webp" width="100%" alt="Modern"></a><br><strong>Modern</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-neovim.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-neovim.webp" width="100%" alt="Neovim"></a><br><strong>Neovim</strong></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-terminal.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-terminal.webp" width="100%" alt="Terminal"></a><br><strong>Terminal</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-crt.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-crt.webp" width="100%" alt="CRT"></a><br><strong>CRT</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-gameboy.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-gameboy.webp" width="100%" alt="Game Boy"></a><br><strong>Game Boy</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-terminal.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-terminal.webp" width="100%" alt="Terminal"></a><br><strong>Terminal</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-crt.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-crt.webp" width="100%" alt="CRT"></a><br><strong>CRT</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-gameboy.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-gameboy.webp" width="100%" alt="Game Boy"></a><br><strong>Game Boy</strong></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-snes.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-snes.webp" width="100%" alt="SNES"></a><br><strong>SNES</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-ps1.webp" width="100%" alt="PSX"></a><br><strong>PSX</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-goldeneye.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-goldeneye.webp" width="100%" alt="GoldenEye"></a><br><strong>GoldenEye</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-snes.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-snes.webp" width="100%" alt="SNES"></a><br><strong>SNES</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-ps1.webp" width="100%" alt="PSX"></a><br><strong>PSX</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-goldeneye.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-goldeneye.webp" width="100%" alt="GoldenEye"></a><br><strong>GoldenEye</strong></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-ps2.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-ps2.webp" width="100%" alt="PS2"></a><br><strong>PS2</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-tie.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-tie.webp" width="100%" alt="TIE Fighter"></a><br><strong>TIE Fighter</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-metroid.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-metroid.webp" width="100%" alt="Metroid"></a><br><strong>Metroid</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-ps2.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-ps2.webp" width="100%" alt="PS2"></a><br><strong>PS2</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-tie.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-tie.webp" width="100%" alt="TIE Fighter"></a><br><strong>TIE Fighter</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-metroid.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-metroid.webp" width="100%" alt="Metroid"></a><br><strong>Metroid</strong></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-reticle.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/weather-reticle.webp" width="100%" alt="Reticle"></a><br><strong>Reticle</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-reticle.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/weather-reticle.webp" width="100%" alt="Reticle"></a><br><strong>Reticle</strong></td>
   </tr>
 </table>
 
@@ -175,9 +175,9 @@ The volume mixer in three styles:
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/volume-oasis.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/volume-oasis.webp" width="100%" alt="Oasis"></a><br><strong>Oasis</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/volume-crt.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/volume-crt.webp" width="100%" alt="CRT"></a><br><strong>CRT</strong></td>
-    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/volume-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/volume-ps1.webp" width="100%" alt="PSX"></a><br><strong>PSX</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/volume-oasis.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/volume-oasis.webp" width="100%" alt="Oasis"></a><br><strong>Oasis</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/volume-crt.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/volume-crt.webp" width="100%" alt="CRT"></a><br><strong>CRT</strong></td>
+    <td align="center" width="33%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/volume-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/volume-ps1.webp" width="100%" alt="PSX"></a><br><strong>PSX</strong></td>
   </tr>
 </table>
 
@@ -187,12 +187,12 @@ Styles influence every popup. Each card below shows a different popup and a diff
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-settings-crt.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-settings-crt.webp" width="100%" alt="Settings"></a><br><strong>Settings (CRT)</strong><br><em>Settings menu: styles, colors, bar, displays, apps, power, etc</em></td>
-    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-overview-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-overview-ps1.webp" width="100%" alt="Workspace overview"></a><br><strong>Workspace Overview (PSX)</strong><br><em>Monitors and workspaces selected via Metal Gear scope</em></td>
+    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-settings-crt.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-settings-crt.webp" width="100%" alt="Settings"></a><br><strong>Settings (CRT)</strong><br><em>Settings menu: styles, colors, bar, displays, apps, power, etc</em></td>
+    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-overview-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-overview-ps1.webp" width="100%" alt="Workspace overview"></a><br><strong>Workspace Overview (PSX)</strong><br><em>Monitors and workspaces selected via Metal Gear scope</em></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-calendar-gameboy.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-calendar-gameboy.webp" width="100%" alt="Calendar"></a><br><strong>Calendar (Gameboy)</strong><br><em>Calendar inside a Game Boy screen with time zones</em></td>
-    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-notifications-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2026-12/tour-notifications-ps1.webp" width="100%" alt="Notifications"></a><br><strong>Notifications (PSX)</strong><br><em>History with Do Not Disturb, filters and inline actions like Join, Open and Focus</em></td>
+    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-calendar-gameboy.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-calendar-gameboy.webp" width="100%" alt="Calendar"></a><br><strong>Calendar (Gameboy)</strong><br><em>Calendar inside a Game Boy screen with time zones</em></td>
+    <td align="center" width="50%"><a href="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-notifications-ps1.webp"><img src="https://raw.githubusercontent.com/uhs-robert/oasis-dots/assets/docs/2027-01/tour-notifications-ps1.webp" width="100%" alt="Notifications"></a><br><strong>Notifications (PSX)</strong><br><em>History with Do Not Disturb, filters and inline actions like Join, Open and Focus</em></td>
   </tr>
 </table>
 
