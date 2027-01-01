@@ -1,4 +1,5 @@
 import QtQuick
+import qs.core
 import qs.theme
 import "Switching.js" as Switching
 
@@ -43,7 +44,8 @@ WorkspaceLook {
     readonly property color marker_fill: root.marked_focused ? Theme.theme_primary : Qt.tint(Theme.bg_surface, Qt.alpha(Theme.theme_primary, root.marker_strength))
     readonly property color marker_ink: root.marked_focused ? Theme.bg_core : Theme.fg_strong
 
-    readonly property bool live: root.visible && !!root.Window.window && root.Window.window.visible
+    // Whether a switch may animate: on AC and on screen. Otherwise it lands at once, a running one too.
+    readonly property bool live: PowerSource.on_ac && root.visible && !!root.Window.window && root.Window.window.visible
 
     property int revision: 0
     readonly property var layout: {
