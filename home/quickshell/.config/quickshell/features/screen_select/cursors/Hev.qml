@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.ui.frames
 import qs.features.screenshot
 
 // Half-Life's zoom pointer: HEV corner brackets round the sampled square and a VGUI tag above it with the zoom level on a leaning cell gauge.
@@ -20,7 +21,6 @@ Item {
     readonly property int half: Math.max(root.clear + 3, 14)
     readonly property int arm: Math.max(7, Math.min(18, Math.round(root.half * 0.45)))
     readonly property color ink: Style.caret_color
-    readonly property color casing: Qt.alpha(Theme.bg_shadow, 0.85)
     readonly property int level: Screenshot.zoom_levels.indexOf(Screenshot.zoom) + 1
     // With no room above, or near the bottom edge where the loupe flips above, the tag goes beside the square: the loupe never reaches there.
     // The 100px overestimates the loupe's frame and gap, and a false positive only moves the tag early.
@@ -28,41 +28,15 @@ Item {
 
     visible: Style.zoom_skin === "hev" && root.shown && !root.target_mode
 
-    // Casings first, so no casing covers another bracket's ink where two arms meet.
-    Repeater {
-        model: [1, 0]
-
-        Repeater {
-            id: pass
-            required property int modelData
-            model: [[-1, -1], [1, -1], [-1, 1], [1, 1]]
-
-            Item {
-                id: corner
-                required property var modelData
-                readonly property int sx: corner.modelData[0]
-                readonly property int sy: corner.modelData[1]
-                readonly property int px: root.cx + corner.sx * root.half
-                readonly property int py: root.cy + corner.sy * root.half
-                readonly property int grow: pass.modelData
-
-                Rectangle {
-                    x: (corner.sx < 0 ? corner.px - 1 : corner.px - root.arm + 1) - corner.grow
-                    y: corner.py - 1 - corner.grow
-                    width: root.arm + 2 * corner.grow
-                    height: 2 + 2 * corner.grow
-                    color: corner.grow ? root.casing : root.ink
-                }
-
-                Rectangle {
-                    x: corner.px - 1 - corner.grow
-                    y: (corner.sy < 0 ? corner.py - 1 : corner.py - root.arm + 1) - corner.grow
-                    width: 2 + 2 * corner.grow
-                    height: root.arm + 2 * corner.grow
-                    color: corner.grow ? root.casing : root.ink
-                }
-            }
-        }
+    CasedBrackets {
+        x: root.cx - root.half - 1
+        y: root.cy - root.half - 1
+        width: root.half * 2 + 2
+        height: width
+        arm: root.arm
+        ink: root.ink
+        casing: Qt.alpha(Theme.bg_shadow, 0.85)
+        cased: true
     }
 
     Rectangle {

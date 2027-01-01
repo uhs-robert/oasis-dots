@@ -7,14 +7,15 @@ Item {
 
     property color ink
     property bool cased: false
-    readonly property int arm: 10
+    property color casing: Qt.alpha(Theme.bg_shadow, 0.8)
+    property int arm: 10
     readonly property int thickness: 2
 
     CornerBrackets {
         visible: root.cased
         anchors.fill: parent
         anchors.margins: -1
-        color: Qt.alpha(Theme.bg_shadow, 0.8)
+        color: root.casing
         inset: 0
         arm: root.arm + 2
         thickness: root.thickness + 2
