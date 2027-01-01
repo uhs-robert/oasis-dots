@@ -674,7 +674,7 @@ for (const [s, e] of KINDS) {
     return [loop.every(p => p[0] >= b.u && p[0] <= b.u + b.w && p[1] >= b.v && p[1] <= b.v + b.d), Math.abs(loop_area(loop) - (b.w * b.d - free * r * r * corner_gap)) < chord_slack(lay)];
   }, [true, true]]);
 }
-// A popup's body is textured once, over its content: the texture under it keeps the strip, fillets and rim margin only.
+// A popup's body is dithered once, over its content: the dither under it keeps the strip, fillets and rim margin only.
 for (const edge of ["top", "left"]) {
   cases.push(["fill_outside_content (" + edge + "): keeps the cover strip, fillet and rim margin, leaves the body", () => {
     const lay = lay_of({ edge: edge, start_kind: "pocket" }), b = lay.body, half = b.v + b.d / 2;

@@ -32,8 +32,9 @@ Item {
     property real window_width: 0
     property real window_height: 0
 
-    // DrawerShape.popup.
+    // DrawerShape.popup and DrawerShape.glow_fit_height.
     property bool popup: false
+    property bool glow_fit_height: true
 
     // How far the drawer has grown, 0 to 1. The default `extent` follows it; a host that sizes the drawer in pixels
     // sets `extent` and leaves it alone.
@@ -123,6 +124,7 @@ Item {
             texture_origin: root.texture_origin
             frame: root.screen_frame
             popup: root.popup
+            glow_fit_height: root.glow_fit_height
         }
     }
 }
