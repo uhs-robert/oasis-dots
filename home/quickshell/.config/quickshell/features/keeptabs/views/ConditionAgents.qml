@@ -26,6 +26,7 @@ Item {
     // The traces scroll only while the popup shows this tab and the machine is on mains power, as the bar's other
     // loops do; on battery they stand still.
     readonly property bool animating: Popups.open_name === "keeptabs" && root.visible && PowerSource.on_ac
+    readonly property var counts: Fmt.state_counts(root.sessions)
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_fg, text_dim: root.st.text_dim })
 
     function condition(state) {
@@ -195,14 +196,38 @@ Item {
         }
 
         // --- Party: every session ---
-        Text {
+        RowLayout {
+            Layout.fillWidth: true
             Layout.topMargin: 2
+            // Lines the last count up with the rows' condition words.
+            Layout.rightMargin: 8
             visible: root.sessions.length > 0
-            text: "PARTY"
-            color: Theme.theme_primary_light
-            font.family: root.st.font_family
-            font.pixelSize: root.st.fs(-5)
-            font.letterSpacing: 3
+            spacing: 10
+
+            Text {
+                Layout.fillWidth: true
+                text: "PARTY"
+                color: Theme.theme_primary_light
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-5)
+                font.letterSpacing: 3
+            }
+
+            Repeater {
+                model: Object.keys(root.counts)
+
+                Text {
+                    required property string modelData
+                    readonly property var cond: root.condition(modelData)
+
+                    text: cond.word + " " + root.counts[modelData]
+                    color: cond.color
+                    opacity: root.counts[modelData] > 0 ? 1 : 0.35
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-5)
+                    font.bold: true
+                }
+            }
         }
 
         // Holds the cue beside the list, since a layout would not let it lay itself over the list.
