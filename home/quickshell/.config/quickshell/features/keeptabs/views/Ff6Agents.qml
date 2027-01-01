@@ -98,16 +98,25 @@ Item {
         text: "100%"
     }
 
-    // Looping 0..1 clock for the blink of a waiting agent; stopped while the popup is closed and on battery, where
-    // the blink holds its lit frame.
-    property real phase: 0
-    readonly property bool flash_on: !PowerSource.on_ac || Math.floor(root.phase * 4) % 2 === 0
-    NumberAnimation on phase {
-        running: root.open && PowerSource.on_ac && root.sessions.some(s => s.state === "waiting")
-        from: 0
-        to: 1
-        duration: 2400
-        loops: Animation.Infinite
+    // The blink of a waiting agent. The loader drops its loop when the popup or tab goes, on battery and when nothing
+    // waits; the clock then reads 0, the lit frame.
+    readonly property real phase: blink.item ? blink.item.phase : 0
+    readonly property bool flash_on: Math.floor(root.phase * 4) % 2 === 0
+
+    Loader {
+        id: blink
+        active: root.open && PowerSource.on_ac && root.sessions.some(s => s.state === "waiting")
+
+        sourceComponent: Item {
+            property real phase: 0
+
+            NumberAnimation on phase {
+                from: 0
+                to: 1
+                duration: 2400
+                loops: Animation.Infinite
+            }
+        }
     }
 
     Snes.SnesWindow {
@@ -132,6 +141,8 @@ Item {
             model: root.sessions
             currentIndex: root.selected
             boundsBehavior: Flickable.StopAtBounds
+            // Another tab shrinks this list, which would leave the selected row clipped on the way back.
+            onHeightChanged: Qt.callLater(root.ensure_visible, root.selected)
 
             delegate: Item {
                 id: member
@@ -309,15 +320,35 @@ Item {
                 anchors.margins: root.pad
                 spacing: 4
 
-                Text {
+                RowLayout {
                     width: parent.width
-                    elide: Text.ElideRight
-                    text: root.current ? (root.current.project || "") + " · " + (root.current.where || "") : ""
-                    color: Theme.fg_strong
-                    style: Text.Raised
-                    styleColor: Style.text_shadow
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-3)
+                    spacing: 0
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: Math.ceil(implicitWidth)
+                        elide: Text.ElideRight
+                        text: root.current ? root.current.project || "" : ""
+                        color: Theme.fg_strong
+                        style: Text.Raised
+                        styleColor: Style.text_shadow
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-3)
+                    }
+
+                    Text {
+                        text: root.current ? " · " + (root.current.where || "") : ""
+                        color: Theme.fg_strong
+                        style: Text.Raised
+                        styleColor: Style.text_shadow
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-3)
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
                 }
 
                 Text {
