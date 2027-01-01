@@ -26,9 +26,52 @@ Six more belong to no style and any style can pick them, each drawing a row or, 
 
 On the same terms: Tabs (a tab growing from the bar's edge, or the screen edge in a side bar), Spines (a case with the number on its spine, which floods with colour), Iris (a ring that closes, travels and opens round the new group), Podium (a base under each group, which rises under the one on screen), Tide (a glass that fills from the bottom).
 
-Code: `features/bar/modules/Workspaces.qml` picks the look and holds the state and actions. Such a look lives in `features/bar/looks/`: a `WorkspaceLook.qml` with a `WorkspaceSlot.qml` per workspace, as in `LcdCells.qml` and `TubeBank.qml` there, whether or not a style owns it. To add one, write its file there, give it a `Component` and an entry in the module's `looks`, and list its value and label in `theme/Style.qml` and `theme/StyleSchema.js`. A look that animates must repeat the keyed list (the module's `workspace_keys`, each entry read with `entry_of()`): the plain `workspaces` list rebuilds its delegates on every update and cuts their animations. A look with a marker that travels on a switch is a `SwitchingLook.qml` with a `SwitchingCell.qml` per workspace: the look states each cell's `extent` along the bar and draws everything as a function of `pos`, the marker's fractional place in the list, and of each cell's `open`, which only the workspaces being left and entered change; the arithmetic is `Switching.js` (tested by `tests/workspace_switching.js`). `IconRun.qml` is the capped icon run, `CellNumber.qml` the number and `CellBody.qml` the tinted body.
+Boxed Cells (`cells`, Reticle's own) is an outlined box per workspace. Corner brackets fly to the focused box and close onto it, a hairline draws each icon as its window opens and wipes it as it closes, and a line sweeps a box whose window wants attention. It draws upright in a side bar too, its motion also plays on battery except for that sweep, and the "+N" rule is the same.
 
-App icons are keyed by window address (`WorkspaceCell.addresses` in a `ScriptModel`), so an icon outlives every other window's change; never repeat `toplevels`. A look whose icons or workspaces animate out repeats a `RetainedKeys.qml` instead, which keeps a key for `leave_ms` after it goes (the list logic is `Retained.js`, tested by `tests/retained_keys.js`): one over `addresses` in each cell, its icons' `leaving` set from `is_leaving()`, and one over the workspace keys in the look itself, with `order: Retained.workspace_order`. A workspace's `leave_ms` must be longer than its icons' by a margin (the test uses 50 ms): with equal times the cell can go a frame early and cut their animation short.
+Code: `features/bar/modules/Workspaces.qml` picks the look and holds the state and actions. Such a look lives in `features/bar/looks/`: a `WorkspaceLook.qml` with a `WorkspaceSlot.qml` per workspace, as in `LcdCells.qml` and `TubeBank.qml` there, whether or not a style owns it. To add one, write its file there, give it a `Component` and an entry in the module's `looks`, and list its value and label in `theme/Style.qml` and `theme/StyleSchema.js`. A look that animates must repeat the keyed list (the module's `workspace_keys`, a `KeyedModel.qml`, each entry read with `entry_of()`): the plain `workspaces` list rebuilds its delegates on every update and cuts their animations. A style's animated look is an `AnimatedLook.qml`, described below. A look with a marker that travels on a switch is a `SwitchingLook.qml` with a `SwitchingCell.qml` per workspace: the look states each cell's `extent` along the bar and draws everything as a function of `pos`, the marker's fractional place in the list, and of each cell's `open`, which only the workspaces being left and entered change; the arithmetic is `Switching.js` (tested by `tests/workspace_switching.js`). `IconRun.qml` is the capped icon run, `CellNumber.qml` the number and `CellBody.qml` the tinted body.
+
+App icons are keyed by window address (`WorkspaceCell.addresses` in a `ScriptModel`), so an icon outlives every other window's change; never repeat `toplevels`. A look whose icons or workspaces animate out repeats a `RetainedKeys.qml` instead, which keeps a key for `leave_ms` after it goes (the list logic is `Retained.js`, tested by `tests/retained_keys.js`): one over `addresses` in each cell, its icons' `leaving` set from `is_leaving()`, and one over the workspace keys in the look itself, with `order: Retained.workspace_order`. A workspace's `leave_ms` must be longer than its icons' by a margin (the test uses 50 ms): with equal times the cell can go a frame early and cut their animation short. An animated look gets both lists and their leave times from its base.
+
+### Adding an animated look
+
+Each style with an animated look has one file in `features/bar/looks/`, already listed in `Workspaces.qml`. A file that is only a `PendingLook` is not built yet, and the module draws the art its `stand_in` names. To build it, replace the whole file; nothing else needs an edit. Leave the old drawing in `Workspaces.qml` until every look that uses it is built. `ReticleCells.qml` is the example to copy from, and the comments in the base files say what each property means.
+
+```qml
+AnimatedLook {
+    id: root
+    glyph: 16
+    icon_gap: 6
+    cell_ms: 440; icon_ms: 300; room_ms: 140; gain_ms: 200; loss_ms: 260
+
+    delegate: AnimatedCell {
+        id: cell
+        look: root
+        extent: 8 + icons.length + 12
+        body: root.place(8, 0, icons.length + 12, root.thick)
+
+        // the art, then
+        AnimatedIcons {
+            id: icons
+            cell: cell
+            delegate: AnimatedIcon { run: icons }
+        }
+    }
+
+    // one item for the whole row, if any
+}
+```
+
+- Layout: give each cell its `extent` along the bar, with its gap inside it so the cell can grow from nothing, and the look its `thick` across it. `place(along, across, length, depth)` turns a rectangle for a side bar; also test `vertical` where a drawing differs. `body` is what lights under a dragged window.
+- Workspaces: `present` runs 0 to 1 as one appears and back as it goes. Cut it into stages with plain functions, so a reversal needs no state.
+- Switches: `gained` and `lost` run 0 to 1 since the focus came or went, and rest at 1. `lit` runs toward the focus and back, for a state that turns round halfway, in `lit_ms` and `unlit_ms`. Draw the focused state from `focused` in the first frame and use these for the flourish. Set `raised: cell.active` where a workspace shown without the focus keeps the open form.
+- Travelling art: `focus_moved(from, to)` is sent once per switch, when both cells exist, and not when the focus leaves for another monitor.
+- Icons: `icon.present` and `icon.room` in the same way, `icon.arriving` for a window that has just opened, `icon.art` to move, clip or fade, and `icon.icon` for the `WorkspaceIcon` and its tint, opacity and `glyph` (smaller than the look's where it stands in a socket; give it the socket's `width` and `height` to keep the whole socket clickable). `icons.icon_at(i)` finds one, for a link or a seam between two. `room_step` and `room_easing` suit pixel styles. `cell.window_opened` is for a cell that reacts.
+- Alert: `attention` is the still form. Put the loop in a `Loader` with `active: cell.alert_live`, which needs AC and the bar on screen.
+- Other states: pick colors with `cell.tone({ attention, mark, focused, shown, hovered, empty, rest })`, which ranks them the same way in every look. Keep what the style drew before for hover, special workspaces and a shown one. Clicks, drops and hover come with the cell. Use `cell.empty`, not `count`, to choose the empty drawing.
+- One-shots of your own: a `Progress` with `live: root.live`, started with `replay()` in a change handler. Avoid a `Behavior` whose `enabled` or `duration` reads the state that changed, which can draw a wrong first frame. `sequence.complete()` from `onLiveChanged` lands a longer animation when the bar hides.
+- TIE, Half-Life and Modern read the `bar_workspace_*` tokens from `root.pill_tokens`, since another style may have borrowed the look. NeoVim sets `lualine_fill`.
+
+`tests/animated_looks/` plays the awkward timings at the base: fast switches, a focused workspace that closes, an alert in the middle of a switch, the bar hiding.
 
 ## Screen frame
 
