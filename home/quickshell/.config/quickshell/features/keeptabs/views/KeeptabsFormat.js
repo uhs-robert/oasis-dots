@@ -27,6 +27,19 @@ function fmt_tokens(n) {
     return String(n);
 }
 
+function has_context(s) {
+    return s.context_pct !== null && s.context_pct !== undefined;
+}
+
+// 0 when unknown, so a gauge stays empty.
+function context_used_pct(s) {
+    return has_context(s) ? Math.max(0, Math.min(100, s.context_pct)) : 0;
+}
+
+function context_tokens(s) {
+    return has_context(s) ? fmt_tokens(s.context_used) + "/" + fmt_tokens(s.context_window) : "--/--";
+}
+
 function age(since) {
     const s = Math.floor(Date.now() / 1000) - since;
     if (s < 60) return s + "s";
