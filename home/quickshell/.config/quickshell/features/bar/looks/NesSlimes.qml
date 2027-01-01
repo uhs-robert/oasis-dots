@@ -16,7 +16,7 @@ AnimatedLook {
     readonly property int apart: 8
     readonly property int pill: Math.min(30, root.thick)
     // A frame is [pose, lift in sprite pixels]; pose 1 is squashed, 2 stretched.
-    readonly property var hop: [[1, 0], [2, 1], [0, 2], [0, 3], [0, 3], [0, 2], [2, 1], [1, 0]]
+    readonly property var hop: [[1, 0], [2, 1], [0, 2], [0, 2], [0, 2], [0, 2], [2, 1], [1, 0]]
     readonly property var drop: [[2, 8], [2, 5], [2, 2], [1, 0], [1, 0], [0, 1], [0, 0]]
 
     function colors(body, shine) {
@@ -69,11 +69,12 @@ AnimatedLook {
         body: root.place(root.apart / 2, 0, cell.content, root.thick)
 
         onFocusedChanged: {
-            if (cell.focused) cell.play(root.hop.concat(root.hop));
+            // Gated so the cells a bar starts with, or a style change brings, show no entrance.
+            if (root.live && cell.focused) cell.play(root.hop.concat(root.hop));
             else if (!cell.alert_live) hopping.land();
         }
         onAlert_liveChanged: if (!cell.alert_live && !cell.focused) hopping.land()
-        onSlime_inChanged: if (cell.slime_in && !cell.leaving) cell.play(root.drop)
+        onSlime_inChanged: if (root.live && cell.slime_in && !cell.leaving) cell.play(root.drop)
         onWindow_opened: if (!hopping.running) cell.play(root.hop)
 
         Progress {
@@ -112,7 +113,7 @@ AnimatedLook {
                     visible: cell.slime_in || cell.leaving
                     x: root.vertical ? Math.round((pill.width - root.slime) / 2) : root.pixel
                     // Feet just above the underline on a row.
-                    y: (root.vertical ? 2 + root.slime : pill.height - 4 - root.pixel) - height - cell.lift * root.pixel
+                    y: (root.vertical ? 2 + root.slime : pill.height - 4) - height - cell.lift * root.pixel
                     pixel: root.pixel
                     colors: cell.attention ? root.colors(Style.pal.red, Style.pal.bright_red)
                         : cell.empty ? root.colors(Style.pal.fg_muted, Style.pal.fg_dim)
@@ -130,6 +131,16 @@ AnimatedLook {
                     width: root.vertical ? root.slime : pill.width
                     height: 2
                     color: cell.special ? cell.mark : cell.focused ? Style.pal.yellow : Style.pal.blue
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.fg_core
+                    opacity: cell.hovered && !cell.focused && !cell.shown ? 0.1 : 0
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: 150 }
+                    }
                 }
             }
         }
