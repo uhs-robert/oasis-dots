@@ -93,7 +93,7 @@ Item {
         active: root.animating && root.sessions.some(s => s.state === "waiting")
 
         sourceComponent: Item {
-            property real level: 0
+            property real level
 
             SequentialAnimation on level {
                 loops: Animation.Infinite
