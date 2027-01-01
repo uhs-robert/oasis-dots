@@ -65,6 +65,8 @@ AnimatedLook {
         Component.onCompleted: {
             lift.value = cell.focused ? 1 : 0;
             wide.value = cell.focused ? 1 : 0;
+            // The base has just set `empty`, whose handler has a run under way.
+            capsule.stop();
             capsule.value = cell.is_dot ? 0 : 1;
             hover.value = 0;
         }

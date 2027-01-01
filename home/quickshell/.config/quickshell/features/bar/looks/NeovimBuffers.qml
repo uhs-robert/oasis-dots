@@ -22,10 +22,6 @@ AnimatedLook {
     readonly property color wrong: Theme.red
 
     readonly property string fill_key: !root.vertical && root.host.bar_edge ? LualineState.key_of(root.host.screen_name, root.host.bar_edge) : ""
-    readonly property color first_fill: {
-        const cell = root.cell_at(0);
-        return cell ? cell.start_fill : "transparent";
-    }
     readonly property color last_fill: {
         const cell = root.cell_at(root.cell_count - 1);
         return cell ? cell.end_fill : "transparent";
@@ -33,12 +29,13 @@ AnimatedLook {
 
     function publish() {
         if (root.fill_key === "") return;
-        LualineState.set_first_fill(root.fill_key, root.first_fill);
+        // The first buffer starts on its chevron, so the mode chip's arrow draws over the bar's own fill. A cursor
+        // block there would share the chip's colour and swallow the arrow.
+        LualineState.set_first_fill(root.fill_key, Qt.rgba(0, 0, 0, 0));
         LualineState.set_last_fill(root.fill_key, root.last_fill);
     }
 
     onFill_keyChanged: root.publish()
-    onFirst_fillChanged: root.publish()
     onLast_fillChanged: root.publish()
     // The mode chip and the island cap keep reading these after the look is gone.
     Component.onDestruction: {
@@ -79,13 +76,11 @@ AnimatedLook {
         readonly property real selected_len: cell.hover_lit || selection.value >= 1 ? cell.run : Math.min(cell.selected * root.step, cell.run)
         readonly property color cursor_fill: cell.hover_lit ? root.hover_fill : cell.special ? cell.mark : root.accent
         readonly property color selection_fill: cell.hover_lit ? root.hover_fill : root.visual
-        readonly property bool is_first: cell.index === 0
         readonly property bool is_last: cell.index === root.cell_count - 1
         // The last buffer, lit, runs flat into the island's cap.
         readonly property bool flat_end: cell.lit && cell.is_last
         readonly property bool tipped: !cell.flat_end && (cell.lit || cell.selected_len > 0)
         readonly property real tip_at: cell.block_end + cell.selected_len
-        readonly property color start_fill: cell.lit ? cell.cursor_fill : "transparent"
         readonly property color end_fill: !cell.lit ? "transparent" : cell.selected_len > 0 ? cell.selection_fill : cell.cursor_fill
 
         // A point or a box given along and across the bar.
@@ -157,20 +152,20 @@ AnimatedLook {
             anchors.fill: parent
 
             Band {
-                visible: cell.lit && (cell.is_first || root.notch === 0)
+                visible: cell.lit && root.notch === 0
                 from: 0
                 to: Math.min(cell.block_end, cell.extent)
                 fill: cell.cursor_fill
             }
 
             Wedge {
-                active: cell.lit && !cell.is_first && root.notch > 0 && cell.extent >= cell.block_end
+                active: cell.lit && root.notch > 0 && cell.extent >= cell.block_end
                 points: [[0, 0], [cell.block_end, 0], [cell.block_end, root.thick], [0, root.thick], [root.notch, root.thick / 2]]
                 fill: cell.cursor_fill
             }
 
             Wedge {
-                active: Style.islands_translucent && cell.lit && !cell.is_first && root.notch > 0 && cell.extent >= cell.block_end
+                active: Style.islands_translucent && cell.lit && root.notch > 0 && cell.extent >= cell.block_end
                 points: [[0, 0], [root.notch, root.thick / 2], [0, root.thick]]
                 fill: Style.bar_side_bg
             }
