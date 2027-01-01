@@ -23,6 +23,9 @@ Item {
     readonly property real reach: Math.max(0, (root.look.bar_height - (root.look.vertical ? root.width : root.height)) / 2)
     // How far the click and drop areas run into the gap on either side, along the bar.
     property real reach_along: 0
+    // What takes and lights under a dragged window, for art that does not fill the reach. Null is all of the reach.
+    property var body: null
+    property real body_radius: 0
 
     // On the slot itself, so it still sees the pointer over an icon; the one below covers the reach.
     HoverHandler {
@@ -46,9 +49,16 @@ Item {
             id: edge_hover
         }
 
-        Repeater {
-            model: [{ workspace_id: root.modelData.id, slot_radius: 0 }]
-            delegate: root.look.host.row_drop_target
+        Item {
+            x: root.body ? root.body.x - parent.x : 0
+            y: root.body ? root.body.y - parent.y : 0
+            width: root.body ? root.body.width : parent.width
+            height: root.body ? root.body.height : parent.height
+
+            Repeater {
+                model: [{ workspace_id: root.modelData.id, slot_radius: root.body_radius }]
+                delegate: root.look.host.row_drop_target
+            }
         }
     }
 }

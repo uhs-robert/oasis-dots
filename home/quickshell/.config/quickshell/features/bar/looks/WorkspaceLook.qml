@@ -17,4 +17,9 @@ Item {
     readonly property int row_height: Math.min(34, root.bar_height)
     property int glyph: root.compact ? 13 : 15
     property int icon_gap: 3
+    // The bar_workspace_* and pill tokens of the style whose set is picked, for a look drawn from them: another style
+    // may have borrowed it.
+    readonly property var pill_tokens: root.host.pill_tokens
+    // Set by a look that draws the lualine fills behind itself.
+    property bool lualine_fill: false
 }
