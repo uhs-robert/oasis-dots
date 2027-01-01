@@ -32,7 +32,7 @@ Every popup uses the same keys. `?` shows the full list for the popup you're in.
 | ---------------- | ---------------------------------------- |
 | `Tab` / `Shift + Tab` | Next / previous tab                 |
 | `1`-`9`          | Jump to a tab                            |
-| `[` / `]`        | Previous / next sub-view at the bottom   |
+| `[` / `]`        | Previous / next sub-view at the bottom (KeepTabs: state section) |
 | `j` / `k`        | Move down / up                           |
 | `h` / `l`        | Change a value, or move left / right     |
 | `gg` / `G`       | First / last row                         |
@@ -42,7 +42,7 @@ Every popup uses the same keys. `?` shows the full list for the popup you're in.
 | `?`              | Key help                                 |
 | `q` / `Esc`      | Close                                    |
 
-A popup with only one level of views answers both `Tab` and `[`/`]`. In the clock popup, `Tab` and `[`/`]` cycle the time zones. `h`/`l` and `j`/`k` move the cursor by a day and a week, `Shift` + `h`/`l`/`j`/`k` by a month and a year; `Enter` opens the cursor day's events, `n`/`N` jump between days with events, `o` and `e` open Calendar and `c` creates an event (see [Clock and calendar](../clock/README.md)).
+A popup with only one level of views answers both `Tab` and `[`/`]`, except KeepTabs, where `[`/`]` jump between state sections of the agent list and do nothing on Usage. In the clock popup, `Tab` and `[`/`]` cycle the time zones. `h`/`l` and `j`/`k` move the cursor by a day and a week, `Shift` + `h`/`l`/`j`/`k` by a month and a year; `Enter` opens the cursor day's events, `n`/`N` jump between days with events, `o` and `e` open Calendar and `c` creates an event (see [Clock and calendar](../clock/README.md)).
 
 Console styles draw controller buttons in place of keys in the footers and help. Each console is one entry in `ui/keys/KeyHints.js` (`controllers`): the path of its button component (`<console>/File.qml`, under `styles/<console>/widgets/`) and the key to button map. A button component is an `Item` with `button` (a name from the map), `size` and, for the Game Boy shades, `shades`.
 
