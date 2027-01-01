@@ -7,8 +7,9 @@ import "Retained.js" as Retained
 // `modelData` is the key, `is_leaving(modelData)` says which way to animate, and `live` at creation says whether to
 // animate in at all.
 //
-// The leave-time rule: a workspace's `leave_ms` must be at least its icons'. The cell holds the icons' list, so a cell
-// that goes first cuts their leave short.
+// The leave-time rule: a workspace's `leave_ms` must be longer than its icons', by a margin such as the 50 ms in
+// tests/retained_keys.js. The cell holds the icons' list, so a cell that goes first cuts their leave short, and with
+// equal times its timer can fire a frame before theirs.
 //
 // A look holds its own workspace list. One that outlived a change of look would have `live` set already, and every cell
 // of the new look would play its entrance.
