@@ -8,7 +8,8 @@ import qs.features.popups
 import "KeeptabsFormat.js" as Fmt
 
 // The Agents tab as the FF7 main menu: a party window of sessions (LV = time in state, HP = context left,
-// Limit bar = context used) with the Location and Time windows of the selected one below it.
+// Limit bar = context used). Below it, the Location window describes the selected one and the window where the game
+// shows Time and Gil counts the sessions in each state.
 // The contract is in AgentsView.qml.
 Item {
     id: root
@@ -22,7 +23,17 @@ Item {
     property bool draws_footer: false
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
-    readonly property int visible_rows: 3
+    readonly property int wanted_width: 440
+    // Six rows at the default text size; larger text fits fewer rather than growing the popup further.
+    readonly property int visible_rows: 6
+    readonly property real min_row_height: Math.max(Style.px(46), Math.ceil(title_metrics.height + stat_metrics.height) + 2)
+    readonly property real wanted_height: Math.min(Style.px(440), root.visible_rows * root.min_row_height + 2 * root.pad + root.window_gap + root.bottom_height)
+    readonly property var counts: Fmt.state_counts(root.sessions)
+    // Large text leaves the Location window too narrow beside the counts, so the counts go under it.
+    readonly property bool stacked: count_grid.implicitWidth + 2 * root.pad > root.width * 0.55
+    readonly property real location_height: Math.max(Style.px(56), location_column.implicitHeight + 2 * root.pad)
+    readonly property real counts_height: count_grid.implicitHeight + 2 * root.pad
+    readonly property real bottom_height: root.stacked ? root.location_height + root.window_gap + root.counts_height : Math.max(root.location_height, root.counts_height)
     readonly property int window_gap: 6
     readonly property int pad: 8
     readonly property bool animating: root.visible && Popups.open_name === "keeptabs"
@@ -50,6 +61,37 @@ Item {
         return (state || "idle").toUpperCase();
     }
 
+    FontMetrics {
+        id: title_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-1)
+    }
+
+    FontMetrics {
+        id: stat_metrics
+        font.family: root.st.font_family
+        font.pixelSize: root.st.fs(-3)
+    }
+
+    // The widest values a row's second line holds, so the bars line up from row to row.
+    TextMetrics {
+        id: lv_widest
+        font: stat_metrics.font
+        text: "LV 88m"
+    }
+
+    TextMetrics {
+        id: hp_widest
+        font: stat_metrics.font
+        text: "888k/888k"
+    }
+
+    TextMetrics {
+        id: pct_widest
+        font: stat_metrics.font
+        text: "100%"
+    }
+
     SequentialAnimation on flash {
         running: root.animating && root.sessions.some(s => s.state === "waiting")
         loops: Animation.Infinite
@@ -63,7 +105,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: bottom_row.top
+        anchors.bottom: bottom_area.top
         anchors.bottomMargin: root.window_gap
 
         ListView {
@@ -87,7 +129,9 @@ Item {
                 readonly property color text_color: member.idle ? root.st.text_dim : root.st.text_fg
 
                 width: party_list.width
-                height: party_list.height / root.visible_rows
+                height: party_list.height / Math.max(1, Math.floor(party_list.height / root.min_row_height))
+                // Large text has no room for both halves of HP, so only the HP left stays.
+                readonly property bool compact: lv_widest.advanceWidth + hp_widest.advanceWidth + pct_widest.advanceWidth > member.width * 0.5
 
                 Rectangle {
                     anchors.fill: parent
@@ -106,12 +150,12 @@ Item {
                 }
 
                 ColumnLayout {
-                    anchors.fill: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: 22
                     anchors.rightMargin: 6
-                    anchors.topMargin: 3
-                    anchors.bottomMargin: 3
-                    spacing: 1
+                    spacing: 0
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -141,6 +185,7 @@ Item {
                         spacing: 6
 
                         Text {
+                            Layout.preferredWidth: lv_widest.advanceWidth
                             text: "LV " + Fmt.age(member.modelData.since)
                             color: member.text_color
                             font.family: root.st.font_family
@@ -155,7 +200,8 @@ Item {
                         }
 
                         Text {
-                            text: root.hp_text(member.modelData)
+                            Layout.preferredWidth: member.compact ? implicitWidth : hp_widest.advanceWidth
+                            text: member.compact ? root.hp_text(member.modelData).split("/")[0] : root.hp_text(member.modelData)
                             color: member.pct >= 85 ? Style.pal.warning : member.text_color
                             font.family: root.st.font_family
                             font.pixelSize: root.st.fs(-3)
@@ -163,16 +209,12 @@ Item {
 
                         AtbBar {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             Layout.alignment: Qt.AlignVCenter
                             implicitHeight: 5
                             value: member.ctx ? 1 - member.pct / 100 : 0
                             opacity: member.idle ? 0.5 : 1
                         }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
 
                         Text {
                             text: "LIMIT"
@@ -183,6 +225,7 @@ Item {
 
                         AtbBar {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             Layout.alignment: Qt.AlignVCenter
                             implicitHeight: 5
                             ticks: true
@@ -193,7 +236,7 @@ Item {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.px(30)
+                            Layout.preferredWidth: pct_widest.advanceWidth
                             horizontalAlignment: Text.AlignRight
                             text: member.ctx ? member.modelData.context_pct + "%" : "--"
                             color: member.text_color
@@ -214,21 +257,27 @@ Item {
         }
     }
 
-    RowLayout {
-        id: bottom_row
+    GridLayout {
+        id: bottom_area
         visible: root.sessions.length > 0
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: Style.px(56)
-        spacing: root.window_gap
+        height: root.bottom_height
+        columns: root.stacked ? 1 : 2
+        columnSpacing: root.window_gap
+        rowSpacing: root.window_gap
 
         Ff7.Ff7Window {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: root.location_height
 
             Column {
-                anchors.fill: parent
+                id: location_column
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: root.pad
                 spacing: 2
 
@@ -249,34 +298,62 @@ Item {
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-3)
                 }
+
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: root.current ? (root.current.agent || "claude") + " · " + Fmt.age(root.current.since) : ""
+                    color: root.st.text_dim
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-3)
+                }
             }
         }
 
         Ff7.Ff7Window {
-            Layout.preferredWidth: Style.px(96)
+            Layout.fillWidth: root.stacked
             Layout.fillHeight: true
+            Layout.preferredWidth: count_grid.implicitWidth + 2 * root.pad
+            Layout.preferredHeight: root.counts_height
 
-            Column {
+            // Two states a line, each a label with its number at the right, as the game sets out Time and Gil.
+            GridLayout {
+                id: count_grid
                 anchors.fill: parent
                 anchors.margins: root.pad
-                spacing: 2
+                columns: 2
+                columnSpacing: 14
+                rowSpacing: 2
 
-                Text {
-                    width: parent.width
-                    elide: Text.ElideRight
-                    text: root.current ? (root.current.agent || "claude") : ""
-                    color: root.st.text_fg
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-2)
-                }
+                Repeater {
+                    model: Object.keys(root.counts)
 
-                Text {
-                    width: parent.width
-                    elide: Text.ElideRight
-                    text: root.current ? Fmt.age(root.current.since) : ""
-                    color: root.st.text_dim
-                    font.family: root.st.font_family
-                    font.pixelSize: root.st.fs(-3)
+                    RowLayout {
+                        id: count_cell
+                        required property string modelData
+                        Layout.fillWidth: true
+                        spacing: 8
+                        opacity: root.counts[count_cell.modelData] > 0 ? 1 : 0.55
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.state_label(count_cell.modelData)
+                            color: Fmt.state_color(count_cell.modelData, root.colors)
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.fs(-4)
+                            font.bold: true
+                        }
+
+                        Text {
+                            // Room for two digits, so the window keeps its width as counts change.
+                            Layout.preferredWidth: pct_widest.advanceWidth / 2
+                            horizontalAlignment: Text.AlignRight
+                            text: root.counts[count_cell.modelData]
+                            color: root.st.text_fg
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.fs(-3)
+                        }
+                    }
                 }
             }
         }
