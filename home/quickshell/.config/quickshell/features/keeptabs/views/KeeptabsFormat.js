@@ -68,3 +68,12 @@ function rule_for(sessions, i) {
     if (i > 0 && group_of(sessions[i - 1].state) === group) return null;
     return { label: group_names[group] + " · " + state_counts(sessions)[group], group: group };
 }
+
+// The first row of the section `step` sections away from row i's, wrapping. Sections are the runs rule_for puts a
+// rule above, so a state with no sessions has none.
+function section_jump(sessions, i, step) {
+    const starts = sessions.map((_, row) => row).filter(row => rule_for(sessions, row) !== null);
+    if (starts.length === 0) return i;
+    const current = starts.filter(row => row <= i).length - 1;
+    return starts[(current + step + starts.length) % starts.length];
+}
