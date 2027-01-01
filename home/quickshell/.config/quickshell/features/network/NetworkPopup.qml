@@ -132,7 +132,8 @@ Popup {
         root.dns_edit_mode = false;
         root.current_sub = 0;
         root.status_text = "";
-        root.cursor_anchor = null;
+        // The opening scan reorders the list, so the top row is anchored before it.
+        root.cursor_anchor = Rows.cursor_key(root.nav_rows, 0);
         root.start_scan();
         root.refresh_ip();
     }
