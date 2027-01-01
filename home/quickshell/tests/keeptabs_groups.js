@@ -1,4 +1,5 @@
-// Runs the Job console grouping in KeeptabsFormat.js under node: which rows carry a section rule, and its label.
+// Runs the Job console grouping in KeeptabsFormat.js under node: which rows carry a section rule, its label, and
+// the count per state.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -7,8 +8,8 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/keeptabs/views/KeeptabsFormat.js"), "utf8");
 const context = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { rule_for };", context);
-const { rule_for } = context.api;
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { rule_for, state_counts, group_label };", context);
+const { rule_for, state_counts, group_label } = context.api;
 
 const rules = (...states) => {
   const sessions = states.map(state => ({ state }));
@@ -25,6 +26,12 @@ const cases = [
   ["unknown and missing states count as idle", () => rules("idle", "paused", undefined), ["IDLE · 3", null, null]],
   ["only the waiting rule is marked", () => ["waiting", "done"].map(state => rule_for([{ state }], 0).waiting), [true, false]],
   ["out of range has no rule", () => [rule_for([], 0), rule_for([{ state: "done" }], 1)], [null, null]],
+  ["no sessions leaves every state at zero, in list order", () => Object.entries(state_counts([])),
+    [["waiting", 0], ["done", 0], ["running", 0], ["idle", 0]]],
+  ["counts follow the grouping rules, unknown and missing as idle", () => state_counts(["waiting", "done", "done", "paused", undefined].map(state => ({ state }))),
+    { waiting: 1, done: 2, running: 0, idle: 2 }],
+  ["a two digit count", () => state_counts(Array.from({ length: 12 }, () => ({ state: "running" }))).running, 12],
+  ["a state's label is its group's", () => ["waiting", "paused"].map(group_label), ["NEEDS YOU", "IDLE"]],
 ];
 
 let failed = 0;

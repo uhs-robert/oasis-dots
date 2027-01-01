@@ -4,10 +4,11 @@ import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
 import qs.ui.gauges
+import qs.ui.grid
 import "KeeptabsFormat.js" as Fmt
 
-// The Job console Agents tab: sessions under a section rule per state, each on two fixed lines. Inputs and callbacks
-// are the contract in AgentsView.qml.
+// The Job console Agents tab: a count per state, then the sessions under a section rule per state, each on two fixed
+// lines. Inputs and callbacks are the contract in AgentsView.qml.
 Item {
     id: root
 
@@ -20,10 +21,8 @@ Item {
     property bool draws_footer: false
 
     readonly property int wanted_width: 440
-    readonly property int wanted_height: Style.px(420)
-    readonly property int waiting_count: root.sessions.filter(x => x.state === "waiting").length
-    readonly property string title_value: root.waiting_count > 0 ? root.waiting_count + " WAITING" : ""
-    readonly property color title_value_color: Style.pal.error
+    readonly property int wanted_height: Style.px(480)
+    readonly property var counts: Fmt.state_counts(root.sessions)
 
     readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
     readonly property int percent_width: Style.px(36)
@@ -32,8 +31,55 @@ Item {
         session_list.positionViewAtIndex(i, ListView.Contain);
     }
 
+    Row {
+        id: tally
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Style.px(54)
+        spacing: 6
+
+        Repeater {
+            // The states rather than `counts`, so a refresh keeps the cells.
+            model: Object.keys(Fmt.state_counts([]))
+
+            GridTile {
+                id: cell
+                required property string modelData
+                readonly property int count: root.counts[cell.modelData]
+                readonly property bool alerting: cell.modelData === "waiting" && cell.count > 0
+                readonly property color tone: cell.alerting ? Style.pal.error : cell.count > 0 ? root.st.text_fg : root.st.text_muted
+
+                width: (tally.width - tally.spacing * 3) / 4
+                height: tally.height
+                kind: "reading"
+                line_color: cell.alerting ? Style.pal.error : cell.base_line
+                opacity: cell.count > 0 ? 1 : 0.6
+
+                Column {
+                    anchors.centerIn: parent
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: cell.count
+                        color: cell.tone
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(8)
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Fmt.group_label(cell.modelData)
+                        color: cell.tone
+                        font.family: root.st.font_family
+                        font.pixelSize: root.st.fs(-4)
+                    }
+                }
+            }
+        }
+    }
+
     Text {
-        anchors.centerIn: parent
+        anchors.centerIn: session_list
         visible: root.sessions.length === 0
         text: root.pick_exit === 0 ? "NO AGENT SESSIONS" : root.pick_exit === 127 ? "KEEPTABS-PICK NOT AVAILABLE" : "KEEPTABS-PICK FAILED"
         color: root.pick_exit === 0 ? root.st.text_muted : Style.pal.error
@@ -43,7 +89,11 @@ Item {
 
     ListView {
         id: session_list
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: tally.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: 6
         visible: root.sessions.length > 0
         clip: true
         spacing: 2

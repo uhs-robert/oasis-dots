@@ -15,7 +15,8 @@ Item {
     property var st: Style
     property bool draws_footer: false
 
-    readonly property int wanted_height: Style.px(420)
+    // ConsoleAgents' height, so switching tabs never resizes the popup.
+    readonly property int wanted_height: Style.px(480)
     readonly property string title_value: root.rows.length === 0 ? "" : ClaudeUsageState.loading ? "LOADING" : "UPDATED " + TimeFormat.format(new Date(ClaudeUsageState.updated)).toUpperCase()
     readonly property color title_value_color: root.st.section_fg
 
