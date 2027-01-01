@@ -674,6 +674,22 @@ for (const [s, e] of KINDS) {
     return [loop.every(p => p[0] >= b.u && p[0] <= b.u + b.w && p[1] >= b.v && p[1] <= b.v + b.d), Math.abs(loop_area(loop) - (b.w * b.d - free * r * r * corner_gap)) < chord_slack(lay)];
   }, [true, true]]);
 }
+// A popup's body is textured once, over its content: the texture under it keeps the strip, fillets and rim margin only.
+for (const edge of ["top", "left"]) {
+  cases.push(["fill_outside_content (" + edge + "): keeps the cover strip, fillet and rim margin, leaves the body", () => {
+    const lay = lay_of({ edge: edge, start_kind: "pocket" }), b = lay.body, half = b.v + b.d / 2;
+    const loop = D.texture_loop(lay, D.fill_outside_content(lay, D.fill_loop(lay), 5));
+    const m = D.drawer_affine(lay);
+    // The spans are rows in the texture frame: window rows on a side edge, drawer rows otherwise.
+    const textured = p => {
+      const q = edge === "left" ? apply(m, p) : p;
+      return D.fill_row_spans(loop, q[1] - 0.5, q[1] + 0.5).some(s => q[0] >= s.x && q[0] <= s.x + s.w);
+    };
+    const mid = b.u + b.w / 2;
+    return [textured([mid, lay.cover / 2]), textured([mid, half]), textured([mid, b.v + 2]), textured([mid, b.v + b.d - 2]), textured([b.u + b.w - 2, half]), textured([b.u + 2, half])];
+  }, [true, false, false, true, true, false]]);
+}
+
 let failed = 0;
 for (const [name, fn, expected] of cases) {
   try {

@@ -11,6 +11,9 @@ Item {
     // The drawer's layout, for the surface the tiles cover; `loop` and `matrix` are in DrawerShape's texture frame.
     required property var layout
     required property var loop
+    // Each defaults to `loop`.
+    property var dither_loop: root.loop
+    property var scanline_loop: root.loop
     required property var matrix
     // Drawer.texture_phase, so the tiles run on from the screen frame's across the join.
     required property var phase
@@ -34,7 +37,7 @@ Item {
         active: root.dither_color.a > 0
         sourceComponent: Dither {
             row_span: (y0, y1) => {
-                const spans = Drawer.fill_row_spans(root.loop, y0 - dither_layer.shift_y, y1 - dither_layer.shift_y);
+                const spans = Drawer.fill_row_spans(root.dither_loop, y0 - dither_layer.shift_y, y1 - dither_layer.shift_y);
                 return spans.map(s => ({ x: s.x + dither_layer.shift_x, w: s.w }));
             }
             color: root.dither_color
@@ -47,7 +50,7 @@ Item {
             if (root.scanline_color.a <= 0) return [];
             const pieces = [];
             for (let y = root.phase.first_scanline; y < root.height; y += root.period) {
-                for (const s of Drawer.fill_row_spans(root.loop, y, y + 1))
+                for (const s of Drawer.fill_row_spans(root.scanline_loop, y, y + 1))
                     pieces.push({ x: s.x, y: y, w: s.w });
             }
             return pieces;
