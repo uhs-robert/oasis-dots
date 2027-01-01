@@ -65,6 +65,13 @@ WorkspaceLook {
     readonly property real marker_start: Switching.at(root.layout.offsets, root.pos)
     readonly property real marker_length: Switching.at(root.layout.extents, root.pos)
 
+    // How far each cell is open. Apart from `near`, which every workspace passed over reaches, so that only the ones
+    // being left and entered change size and the row's length moves one way.
+    property var open_from: ({})
+    function open_of(key) {
+        return Switching.mix(root.open_from[key] || 0, key === root.to_key ? 1 : 0, root.eased);
+    }
+
     function near(index) {
         return Switching.near(root.pos, index);
     }
@@ -112,6 +119,15 @@ WorkspaceLook {
         const next = Switching.retarget({ from: root.from_pos, to: root.to_index, key: root.to_key, keys: root.listed_keys, t: root.t }, keys, root.marked_key, root.live);
         root.retargeted(next);
         if (next.restart || next.t >= 1) switch_run.stop();
+        // A switch that interrupts another starts from however far each cell had got.
+        if (next.restart) {
+            const open = {};
+            for (let i = 0; i < cells.count; i++) {
+                const cell = cells.itemAt(i);
+                if (cell) open[cell.ws_key] = cell.open;
+            }
+            root.open_from = open;
+        }
         root.from_pos = next.from;
         root.to_index = next.to;
         root.to_key = next.key;

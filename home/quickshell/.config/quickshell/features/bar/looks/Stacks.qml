@@ -81,7 +81,7 @@ SwitchingLook {
 
             cell: cell
             underlay: root.plate_art
-            gap: root.mix(root.plate - 5, root.plate + 2, cell.near) - root.glyph
+            gap: root.mix(root.plate - 5, root.plate + 2, cell.open) - root.glyph
             // The mark's room counts from the last plate's edge, past the icon's inset.
             more_size: root.vertical ? 12 - cell.inset : Math.max(15, Math.ceil(run.more_width) + 3) - cell.inset
             x: root.vertical ? root.across(root.thick - root.plate + cell.inset, root.glyph) : cell.lead + cell.inset

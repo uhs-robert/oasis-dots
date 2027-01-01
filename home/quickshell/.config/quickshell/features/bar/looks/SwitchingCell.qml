@@ -9,6 +9,7 @@ WorkspaceCell {
     property real extent: 0
     // 1 under the marker, 0 away from it.
     readonly property real near: root.look.near(root.index)
+    readonly property real open: root.look.open_of(root.ws_key)
     // `near` for colour: weaker on a monitor that does not have the focus.
     readonly property real glow: root.near * root.look.marker_strength
     readonly property real offset: root.look.layout.offsets[root.index] || 0

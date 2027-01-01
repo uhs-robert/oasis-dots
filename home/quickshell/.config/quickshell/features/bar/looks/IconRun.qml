@@ -9,7 +9,7 @@ Item {
     id: root
 
     required property Item cell
-    property real open: root.cell.near
+    property real open: root.cell.open
     property real size: root.cell.look.glyph
     property real gap: root.cell.look.icon_gap
     property int cap: 4
