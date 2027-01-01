@@ -19,8 +19,8 @@ SwitchingLook {
         readonly property bool folds: cell.count > 2
         // Opening takes two steps so no icon crosses another: the tile lengthens while each grid row (a column, in a
         // column bar) slides to its place, then the other one joins it as the icons grow.
-        readonly property real lengthen: Math.min(1, cell.near * 2)
-        readonly property real join: Math.max(0, cell.near * 2 - 1)
+        readonly property real lengthen: Math.min(1, cell.open * 2)
+        readonly property real join: Math.max(0, cell.open * 2 - 1)
         readonly property real pad: (root.thick - root.glyph) / 2
         readonly property real open_length: cell.count ? run.lengths.full + 10 : root.thick
         readonly property real closed_length: !cell.count ? (root.vertical ? 6 : 14) : !cell.folds ? cell.open_length : root.folded + (cell.count > 4 ? run.more_size : 0)
@@ -58,7 +58,7 @@ SwitchingLook {
 
         CellBody {
             id: tile
-            readonly property real thickness: cell.count ? root.thick : root.mix(14, root.thick, cell.near)
+            readonly property real thickness: cell.count ? root.thick : root.mix(14, root.thick, cell.open)
             x: root.vertical ? 0 : cell.lead
             y: root.vertical ? cell.lead : (root.thick - thickness) / 2
             width: root.vertical ? root.thick : cell.tile_length
@@ -114,7 +114,7 @@ SwitchingLook {
             fade: index => index < 4 ? 1 : Math.max(0, Math.min(cell.join, (cell.tile_length - 5 - index * run.step) / root.glyph))
             // The mark follows the grid, and goes before the sliding icons reach it.
             more_spot: () => root.vertical ? Qt.rect(0, root.folded - 2, root.thick, run.more_size) : Qt.rect(root.folded - 2, 0, run.more_size, root.thick)
-            more_opacity: Math.max(0, 1 - cell.near * 4)
+            more_opacity: Math.max(0, 1 - cell.open * 4)
         }
 
         AttentionDot {
