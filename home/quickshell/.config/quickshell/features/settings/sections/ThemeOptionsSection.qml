@@ -53,7 +53,7 @@ RowsSection {
             watch_colors: "Theme tints the watch from your palette. Classic is the fixed lock-skin green.",
             picker_skin: "Screenshot picker cursor, loupe and targets, from any style, in your palette. Reticle also draws the toolbar and the click hints.",
             overview_skin: "Overview extras: Night Vision's counter, tint and lock-on, MGS1 Scope's reticle, or Reticle's memory-card slots.",
-            osd_layout: "Volume and brightness OSD. Watch Dial also adds dials to Volume and Battery.",
+            osd_layout: "Volume and brightness OSD. Health Bar also adds watch dials to Volume and Battery.",
             weather_header: "Weather header and Daily view, from any style, drawn in your palette.",
             grid_layout: "Start, calendar, volume, battery, system and Bluetooth popups, the power prompt and the tray, as boxed tiles in the style's own frame, fonts and palette. Style default keeps what the style draws; Lists keeps the plain lists. The calendar draws its card clock with the tiles. Console styles show the tiles instead of their own views while it is on.",
             tray_layout: "The tray popup as a list or as a grid of boxed icons, in the style's own frame look. Follow popup grid draws it wherever the Popup grid is on.",
