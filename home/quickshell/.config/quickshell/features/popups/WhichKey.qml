@@ -279,6 +279,7 @@ PanelWindow {
             x: root.drawer ? 0 : root.shadow_pad
             y: root.drawer ? (root.from_bottom ? 0 : reveal.height - root.panel_height) : root.shadow_pad + root.float_top
             drawer: root.drawer
+            drawer_shape: scaffold.shape
             drawer_edge: root.drawer ? scaffold.attached_edge : ""
             drawer_cut: root.drawer ? scaffold.layout.radius_eff : 0
             drawer_corner: scaffold.layout.corner

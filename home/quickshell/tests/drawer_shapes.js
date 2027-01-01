@@ -656,6 +656,15 @@ cases.push(["a flipped drawer's dither rows mirror the frame's for every origin 
   ]]);
 }
 
+// The texture over a drawer's content: it has to reach the mouth and stay off the rim and inset line on the other sides.
+for (const [name, corner] of [["round", "round"], ["chamfer", "chamfer"], ["pixel", "pixel"]]) {
+  cases.push(["content_loop (" + name + "): reaches the attached edge, and keeps the line depth from the sides and far edge", () => {
+    const lay = lay_of({ corner: corner, step: 4 });
+    const loop = D.content_loop(lay, 5), b = lay.body, far = b.v + b.d, mid = b.u + b.w / 2, half = b.v + b.d / 2;
+    const inside = p => in_polygon(p, loop);
+    return [inside([mid, 0.5]), inside([mid, lay.cover + 0.5]), inside([b.u + 6, half]), inside([b.u + 4, half]), inside([b.u + b.w - 4, half]), inside([mid, far - 6]), inside([mid, far - 4]), inside([b.u + 5.5, far - 5.5])];
+  }, [true, true, true, false, false, true, false, false]]);
+}
 
 let failed = 0;
 for (const [name, fn, expected] of cases) {

@@ -817,6 +817,7 @@ PanelWindow {
     }
 
     Loader {
+        id: drawer_loader
         active: root.drawer
         opacity: root.swap_fade
         // Its fillets draw at zero depth: a pre-mapped window shows nothing.
@@ -926,6 +927,7 @@ PanelWindow {
             clear_fill: root.device || root.st.border_title
             clear_border: root.st.border_title
             drawer: root.drawer
+            drawer_shape: drawer_loader.item
             drawer_edge: root.drawer ? root.edge : ""
             drawer_cut: root.drawer ? root.drawer_layout.radius_eff : 0
             drawer_corner: root.drawer_layout.corner

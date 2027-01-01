@@ -399,6 +399,7 @@ PanelWindow {
             // A drawer cannot fade: the frame and its fillets would show through.
             opacity: root.drawer ? 1 : root.reveal
             drawer: root.drawer
+            drawer_shape: scaffold.shape
             readonly property real natural_width: Math.max(body.implicitWidth + pad_x * 2, title_tab.visible ? title_tab.width + Style.inset_pad * 2 : 0)
             readonly property real natural_height: header_height + body.implicitHeight + pad_y * 2 + Style.slant_room
             width: root.drawer && !root.vertical ? scaffold.body.width : frame.natural_width
