@@ -125,6 +125,15 @@ function hole_fill_loop(lay) {
     return without_repeats(first.concat(hole, last, [first[0]]));
 }
 
+// The body alone as a closed loop: what a popup's own panel art may paint, clear of the cover strip, fillets and pockets.
+function body_loop(lay) {
+    const c = lay.cover, far = c + lay.body.d, r = lay.radius_eff, k = lay.corner, rs = lay.radius_step;
+    const left = lay.start_room, right = lay.length - lay.end_room;
+    const start = lay.start_kind === "pocket" ? [[left, c], [left, far]] : [[left, c]].concat(Corners.corner_points(k, r, rs, left + r, far - r, 180, 90));
+    const end = lay.end_kind === "pocket" ? [[right, far], [right, c]] : Corners.corner_points(k, r, rs, right - r, far - r, 90, 0).concat([[right, c]]);
+    return without_repeats(start.concat(end, [[left, c]]));
+}
+
 // The line round the material against the hole, open on the attached side. It runs LEAD px on past each end along the
 // frame's own line, so it overlaps that line's rim.
 function outline_path(lay) {
@@ -356,7 +365,11 @@ function texture_affine(lay) {
 
 // A loop of drawer points in the frame texture_affine lays the textures out in.
 function texture_loop(lay, loop) {
-    if (!is_vertical(lay.edge)) return loop;
+    return is_vertical(lay.edge) ? window_loop(lay, loop) : loop;
+}
+
+// A loop of drawer points in window coordinates.
+function window_loop(lay, loop) {
     const m = drawer_affine(lay);
     return loop.map(p => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]);
 }

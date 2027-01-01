@@ -5,8 +5,8 @@ import qs.theme
 import "DrawerGeometry.js" as Drawer
 
 // A drawer's shape (DrawerGeometry.js) in the screen frame's material: the fill and the frame's rim and inset line
-// round it, open on the attached side. It draws nothing outside its surface and nothing inside the body but the fill
-// and the frame's dither and scanlines on it.
+// round it, open on the attached side. It draws nothing outside its surface and nothing inside the body but the fill,
+// a popup's panel art and the frame's dither and scanlines on them.
 Item {
     id: root
 
@@ -26,6 +26,9 @@ Item {
     // Where the drawer's rows lie in the screen frame's canonical frame (Drawer.texture_origin); the dither and
     // scanlines tile from there so they run on from the bands across the join.
     property var texture_origin: ({ x: 0, y: 0, flipped: false })
+    // A popup's drawer, not a toast's or the submap hint bar's: the body takes the style's top glow (CRT) or window
+    // gradient (FF7).
+    property bool popup: false
     // How far from the attached edge the rim and inset line run, for a body that draws its own edge; negative for all.
     property real lines_depth: -1
     property int rim_width: Style.bar_border_width
@@ -45,6 +48,8 @@ Item {
     readonly property var fill_points: (root.translucent ? Drawer.hole_fill_loop(root.layout) : Drawer.fill_loop(root.layout))
     // The fill as the textures lay it out: in the drawer's frame, but in window coordinates on a side edge so the
     // scanlines stay horizontal like the frame's.
+    readonly property bool gradient_on: root.popup && Style.window_gradient.length > 0
+    readonly property var body_points: Drawer.window_loop(root.layout, Drawer.body_loop(root.layout)).map(p => Qt.point(p[0], p[1]))
     readonly property var texture_points: Drawer.texture_loop(root.layout, root.fill_points)
     readonly property var drawer_matrix: root.matrix_of(Drawer.drawer_affine(root.layout))
     readonly property var texture_matrix: root.matrix_of(Drawer.texture_affine(root.layout))
@@ -77,8 +82,12 @@ Item {
                 strokeWidth: -1
                 fillColor: root.fill_color
                 fillGradient: root.strip_thickness > 0 ? shade : null
-                PathPolyline {
-                    path: root.fill_points.map(p => Qt.point(p[0], p[1]))
+                // A translucent gradient must not lie on a translucent fill, so the fill leaves the body to it (odd-even).
+                PathMultiline {
+                    paths: {
+                        const fill = [root.fill_points.map(p => Qt.point(p[0], p[1]))];
+                        return root.translucent && root.gradient_on ? fill.concat([Drawer.body_loop(root.layout).map(p => Qt.point(p[0], p[1]))]) : fill;
+                    }
                 }
             }
 
@@ -90,6 +99,62 @@ Item {
                 color: root.fill_color
                 thickness: root.strip_thickness
                 offset: root.strip_thickness - root.layout.cover
+            }
+        }
+    }
+
+    // Both are laid out in window coordinates, so they stay upright on every edge.
+    Loader {
+        active: root.gradient_on
+        sourceComponent: Shape {
+            id: window_gradient
+            // WindowGradient's CSS 135deg line across the body.
+            readonly property rect box: root.body_rect
+            readonly property real reach: (box.width + box.height) / 4
+            readonly property real mid_x: box.x + box.width / 2
+            readonly property real mid_y: box.y + box.height / 2
+            function stop(i) {
+                return Style.window_gradient[Math.min(i, Style.window_gradient.length - 1)];
+            }
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    x1: window_gradient.mid_x - window_gradient.reach
+                    y1: window_gradient.mid_y - window_gradient.reach
+                    x2: window_gradient.mid_x + window_gradient.reach
+                    y2: window_gradient.mid_y + window_gradient.reach
+                    GradientStop { position: window_gradient.stop(0)[0]; color: Style.island_fill(window_gradient.stop(0)[1]) }
+                    GradientStop { position: window_gradient.stop(1)[0]; color: Style.island_fill(window_gradient.stop(1)[1]) }
+                    GradientStop { position: window_gradient.stop(2)[0]; color: Style.island_fill(window_gradient.stop(2)[1]) }
+                }
+                PathPolyline { path: root.body_points }
+            }
+        }
+    }
+
+    Loader {
+        active: root.popup && Style.frame_glow.a > 0
+        sourceComponent: Shape {
+            id: glow
+            readonly property rect box: root.body_rect
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: -1
+                // StyledFrame's top glow, fading out where that one reaches its frame colour.
+                fillGradient: RadialGradient {
+                    centerX: glow.box.x + glow.box.width / 2
+                    centerY: glow.box.y
+                    focalX: centerX
+                    focalY: centerY
+                    centerRadius: Math.max(glow.box.width * 0.6, Math.min(glow.box.height, 420))
+                    focalRadius: 0
+                    GradientStop { position: 0; color: Style.island_fill(Style.frame_glow) }
+                    GradientStop { position: 0.72; color: Qt.alpha(Style.frame_glow, 0) }
+                }
+                PathPolyline { path: root.body_points }
             }
         }
     }

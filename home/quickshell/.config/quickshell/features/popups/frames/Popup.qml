@@ -828,6 +828,7 @@ PanelWindow {
             translucent: root.drawer_translucent
             texture_origin: root.drawer_texture_origin
             frame: root.screen_frame
+            popup: true
             // The handheld shell's own edge is enough round the body.
             lines_depth: root.device ? Drawer.mouth_depth(root.drawer_layout) : -1
         }
