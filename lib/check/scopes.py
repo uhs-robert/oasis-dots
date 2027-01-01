@@ -477,6 +477,7 @@ SHELL_GROUPS = {
         "home/tmux/tests/*.sh",
         "home/xdg-desktop-portal/.config/*/yazi-wrapper.sh",
         "home/xdg-desktop-portal/tests/*.sh",
+        "home/xdg-desktop-portal/.local/bin/reveal-file",
         "lib/check/*.sh",
         "lib/check/steps/*.sh",
         "lib/check/tests/*.sh",

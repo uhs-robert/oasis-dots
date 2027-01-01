@@ -1,46 +1,50 @@
 #!/usr/bin/env bash
+# The command filemanager1-common runs for org.freedesktop.FileManager1 calls, as Claude Code's ctrl+click on a file
+# link and Firefox's "Show in folder" make them: $1 is ShowFolders, ShowItems or ShowItemProperties, the rest are URIs.
+# https://www.freedesktop.org/wiki/Specifications/file-manager-interface/
+set -uo pipefail
 
-# $1 = BDUS_METHOD Can be:
-#
-# ShowFolders assumes that the specified URIs are folders; the file manager is supposed to show a window with the contents of each folder. Calling this method with file:///etc as the single element in the array of URIs will cause the file manager to show the contents of /etc as if the user had navigated to it. The behavior for more than one element is left up to the implementation; commonly, multiple windows will be shown, one for each folder.
-#
-# ShowItems doesn't make any assumptions as to the type of the URIs. The file manager is supposed to select the passed items within their respective parent folders. Calling this method on file:///etc as the single element in the array of URIs will cause the file manager to show a file listing for "/", with "etc" highlighted. The behavior for more than one element is left up to the implementation.
-#
-# ShowItemProperties should cause the file manager to show a "properties" window for the specified URIs. For local Unix files, these properties can be the file permissions, icon used for the files, and other metadata.
+method=${1-}
+shift
 
-# Read more here: https://www.freedesktop.org/wiki/Specifications/file-manager-interface/
+paths=()
+for uri in "$@"; do
+  case $uri in
+  file://*)
+    path=${uri#file://}
+    path=/${path#*/}
+    # Literal backslashes are doubled first, so %b decodes only the percent escapes.
+    path=${path//\\/\\\\}
+    printf -v path '%b' "${path//\%/\\x}"
+    ;;
+  /*) path=$uri ;;
+  *) continue ;;
+  esac
+  paths+=("$path")
+done
+((${#paths[@]})) || exit 0
 
-BDUS_METHOD="$1"
-shift 1 # skip BDUS_METHOD
-declare -a item
+# The service starts with the user session, before Hyprland has published its display to systemd.
+while IFS= read -r line; do
+  case $line in
+  WAYLAND_DISPLAY=* | DISPLAY=* | HYPRLAND_INSTANCE_SIGNATURE=*) export "${line?}" ;;
+  esac
+done < <(systemctl --user show-environment 2>/dev/null)
 
-quote_string() {
-  local input="$1"
-  echo "'${input//\'/\'\\\'\'}'"
+# By process name, which a --class override does not change.
+terminal_focused() {
+  local pid name
+  pid=$(hyprctl -j activewindow 2>/dev/null | jq -r '.pid // empty' 2>/dev/null)
+  [[ -n $pid ]] && { read -r name <"/proc/$pid/comm"; } 2>/dev/null || return 1
+  case $name in
+  kitty | foot | ghostty | alacritty | wezterm-gui | xterm | konsole) return 0 ;;
+  *) return 1 ;;
+  esac
 }
 
-# decode url string + add quote
-for arg in "$@"; do
-  decoded_arg=$(printf '%b' "${arg//%/\\x}")
-  decoded_arg="${decoded_arg#file://}"
-  item+=("$(quote_string "$decoded_arg")")
-done
+# A click in a terminal gets a tmux pane; one from a browser or another app gets its own window.
+options=(--window)
+terminal_focused && options=(--tmux)
+[[ $method == ShowItemProperties ]] && options+=(--properties)
 
-cmd="/usr/bin/yazi"
-termcmd="${TERMCMD:-/usr/bin/kitty --class yazi}"
-
-case "$BDUS_METHOD" in
-# Since yazi can handle both files, folders
-"ShowFolders" | "ShowItems")
-  eval "$termcmd -- $cmd ${item[*]}" &
-  disown
-  ;;
-"ShowItemProperties")
-  YAZI_ID=999999
-  eval "$termcmd -- $cmd --client-id $YAZI_ID ${item[*]}" &
-  disown
-  # Increase this if yazi take too long to load
-  sleep 0.5
-  ya emit-to $YAZI_ID spot
-  ;;
-esac
+exec "$HOME/.local/bin/reveal-file" "${options[@]}" -- "${paths[@]}"
