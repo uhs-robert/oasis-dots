@@ -55,6 +55,9 @@ ColumnLayout {
     }
     readonly property int highlighted: root.results[root.cursor] ? root.results[root.cursor].index : -1
     readonly property int first_shown: Math.max(0, Math.min(root.cursor - Math.floor(root.window_size / 2), root.results.length - root.window_size))
+    readonly property var page: root.results.slice(root.first_shown, root.first_shown + root.window_size)
+    // Rows of `page` under a heading: its first, so a page starting midway through a group still names it, and each change of group.
+    readonly property var heading_rows: root.has_headings ? root.page.map((r, i) => i).filter(i => i === 0 || root.groups[root.page[i].index] !== root.groups[root.page[i - 1].index]) : []
 
     signal picked(int index)
     signal closed
@@ -259,23 +262,22 @@ ColumnLayout {
         spacing: root.spacing
 
         Repeater {
-            model: root.results.slice(root.first_shown, root.first_shown + root.window_size)
+            model: root.page
 
             ColumnLayout {
                 id: row_slot
                 required property int index
                 required property var modelData
                 readonly property int at: root.first_shown + row_slot.index
-                readonly property string group: root.has_headings ? root.groups[row_slot.modelData.index] || "" : ""
 
                 Layout.fillWidth: true
                 spacing: 0
 
                 Heading {
-                    visible: row_slot.group !== "" && (row_slot.at === 0 || root.groups[root.results[row_slot.at - 1].index] !== row_slot.group)
+                    visible: root.heading_rows.indexOf(row_slot.index) >= 0
                     Layout.fillWidth: true
                     topPadding: row_slot.index === 0 ? 0 : root.heading_gap
-                    label: row_slot.group
+                    label: root.groups[row_slot.modelData.index] || ""
                 }
 
                 MenuRow {
@@ -347,6 +349,12 @@ ColumnLayout {
             font.pixelSize: root.st.fs(-2)
         }
 
+        // Stands in for the headings this page lacks, so the counter holds still as the page crosses into the next group.
+        Item {
+            visible: root.has_headings
+            Layout.preferredHeight: Math.max(0, root.group_count - root.heading_rows.length) * (heading_probe.implicitHeight + root.heading_gap)
+        }
+
         Text {
             id: counter_text
             visible: root.results.length > root.window_size
@@ -356,6 +364,11 @@ ColumnLayout {
             color: root.st.text_dim
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-3)
+        }
+
+        // On the opening frame the list can be taller than its rows until the pane settles; without this the rows spread apart.
+        Item {
+            Layout.fillHeight: true
         }
     }
 }
