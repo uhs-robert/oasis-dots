@@ -11,7 +11,8 @@ Item {
 
     readonly property var toplevels: root.look.host.windows_on(root.modelData)
     readonly property int count: root.toplevels.length
-    readonly property real icons_length: root.look.icons_length(root.count, root.glyph)
+    // Worked out rather than read off `icons`, so a look's sizes are right before the positioner has run.
+    readonly property real icons_length: root.count ? root.count * root.glyph + (root.count - 1) * icons_grid.spacing : 0
     readonly property bool focused: root.look.host.is_focused(root.modelData)
     readonly property bool active: root.look.host.is_active(root.modelData)
     readonly property bool attention: root.look.host.is_attention(root.modelData)
@@ -62,7 +63,7 @@ Item {
         z: 2
         columns: root.look.vertical ? 1 : -1
         rows: root.look.vertical ? -1 : 1
-        spacing: root.look.icon_gap
+        spacing: 3
 
         Repeater {
             model: root.toplevels
