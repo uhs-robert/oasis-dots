@@ -13,7 +13,7 @@ AnimatedLook {
     readonly property int depth: root.compact ? 2 : 3
     readonly property int rise: 3
     // The height of the pointed ends of an upright slab's top face.
-    readonly property int point: 7
+    readonly property int tip: 7
     readonly property int column: Math.min(30, root.thick)
     readonly property int between: 6
 
@@ -27,7 +27,8 @@ AnimatedLook {
     })
 
     thick: root.vertical ? root.column_width : root.row_height
-    glyph: root.compact ? 15 : 17
+    // A row shrinks the units on a short bar, such as one that borrows this look, so a lifted slab keeps them on it.
+    glyph: Math.min(root.compact ? 15 : 17, root.vertical ? root.column : root.thick - 10)
     icon_gap: 2
     cell_ms: 480
     icon_ms: 260
@@ -43,7 +44,7 @@ AnimatedLook {
         id: cell
 
         readonly property int run: Math.round(icons.length)
-        readonly property int content: root.vertical ? (cell.empty ? 2 * root.point : cell.run + 8) + root.depth + root.rise : cell.empty ? 2 * root.face + 4 : cell.run + root.face + 6
+        readonly property int content: root.vertical ? (cell.empty ? 2 * root.tip : cell.run + 8) + root.depth + root.rise : cell.empty ? 2 * root.face + 4 : cell.run + root.face + 6
         // A slab loads the way the console drew one: wireframe, top face, sides, then its units.
         readonly property real laid: root.unit(cell.present / 0.3)
         readonly property int built: cell.present < 0.38 ? 0 : cell.present < 0.5 ? 1 : 2
@@ -55,7 +56,8 @@ AnimatedLook {
         readonly property real spread: !cell.gridded && grid_progress.value <= 0 ? 0 : Math.max(0.5, Math.ceil(grid_progress.value * 4) / 4)
         // The slab and its units give a pixel as a new unit lands.
         readonly property int dip: land_progress.value < 1 && land_progress.value * 260 >= 190 ? 1 : 0
-        readonly property real pulse: breathing.item ? breathing.item.pulse : 1
+        // In steps, so the bar repaints on a step and not on every frame.
+        readonly property real pulse: breathing.item ? Math.round(breathing.item.pulse * 6) / 6 : 1
         readonly property color grid_color: cell.attention ? Theme.red : cell.special ? cell.mark : Theme.blue
 
         look: root
@@ -106,7 +108,7 @@ AnimatedLook {
                     face: root.face
                     depth: root.depth
                     rise: root.rise
-                    point: root.point
+                    point: root.tip
                     empty: cell.empty
                     hovered: cell.hovered && !cell.active
                     lift: cell.lift
@@ -134,8 +136,8 @@ AnimatedLook {
         AnimatedIcons {
             id: icons
 
-            // The units' feet are on the middle of the top face.
-            readonly property int stand: root.vertical ? root.between / 2 + root.rise + 4 : root.thick - 2 - root.depth - root.face + root.face / 2 + 1 - root.glyph
+            // The units' feet are on the middle of the top face, or lower where the lift would take them off a short bar.
+            readonly property int stand: root.vertical ? root.between / 2 + root.rise + 4 : Math.max(root.rise, root.thick - 2 - root.depth - root.face + root.face / 2 + 1 - root.glyph)
 
             cell: cell
             x: root.vertical ? Math.round((root.thick - root.glyph) / 2) : root.between / 2 + Math.round((cell.content - cell.run) / 2)
@@ -163,7 +165,7 @@ AnimatedLook {
                 readonly property int hop: !cell.focused || app.since < 0 || app.since >= 140 ? 0 : app.since < 50 ? -2 : app.since < 100 ? -3 : -1
 
                 art.visible: app.p > 0.02 && app.room > 0.5
-                art.y: app.fall + app.hop
+                art.y: app.fall + Math.max(app.hop, -icons.y)
                 art.opacity: !app.going && app.p < 0.35 ? 0.5 : cell.focused ? 1 : 0.8
                 art.layer.enabled: app.level < 4
                 art.layer.effect: MultiEffect {
@@ -195,7 +197,7 @@ AnimatedLook {
             readonly property real t: bang_progress.value * 230
             visible: cell.attention
             x: root.vertical ? slab.x + slab.width - 9 : root.between / 2 + cell.content - 11
-            y: root.vertical ? -1 : icons.stand - 6
+            y: root.vertical ? -1 : Math.max(-1, icons.stand - 6)
             z: 3
             text: "!"
             color: Theme.red
