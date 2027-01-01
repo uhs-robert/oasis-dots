@@ -8,8 +8,8 @@ import qs.features.popups
 import "KeeptabsFormat.js" as Fmt
 
 // The Agents tab as the FF6 battle screen, in the layout of the FF7 view: a party window of sessions (LV = time in
-// state, HP = context left, with its gauge and percentage), and below it a window that describes the selected one
-// beside a count per state.
+// state, then the context used as tokens, gauge and percentage), and below it a window that describes the selected
+// one beside a count per state.
 // Inputs and callbacks are the contract in AgentsView.qml.
 Item {
     id: root
@@ -41,19 +41,10 @@ Item {
     readonly property int arrow_room: Math.max(root.pad, Math.ceil(arrow_metrics.tightBoundingRect.height) + 4)
     readonly property bool open: root.visible && Popups.open_name === "keeptabs"
     readonly property var current: root.sessions[root.selected] || null
+    readonly property var colors: ({ error: Style.pal.error, warning: Style.pal.warning, text_primary: Theme.fg_strong })
 
     function ensure_visible(i) {
         party_list.positionViewAtIndex(i, ListView.Contain);
-    }
-
-    function has_context(s) {
-        return s.context_pct !== null && s.context_pct !== undefined;
-    }
-
-    // HP is the context left.
-    function hp_text(s) {
-        if (!root.has_context(s)) return "--/--";
-        return Fmt.fmt_tokens(Math.max(0, s.context_window - s.context_used)) + "/" + Fmt.fmt_tokens(s.context_window);
     }
 
     // The battle word for a state, as the rows and the counts spell it.
@@ -88,7 +79,7 @@ Item {
     }
 
     TextMetrics {
-        id: hp_widest
+        id: tokens_widest
         font: stat_metrics.font
         text: "888k/888k"
     }
@@ -147,17 +138,18 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool is_selected: member.index === root.selected
-                readonly property bool ctx: root.has_context(member.modelData)
+                readonly property bool ctx: Fmt.has_context(member.modelData)
                 readonly property bool waiting: member.modelData.state === "waiting"
-                readonly property bool asleep: member.modelData.state !== "waiting" && member.modelData.state !== "running" && member.modelData.state !== "done"
-                readonly property real used_pct: member.ctx ? Math.max(0, Math.min(100, member.modelData.context_pct)) : 0
-                readonly property real left_pct: member.ctx ? 100 - member.used_pct : 0
+                readonly property bool asleep: Fmt.group_of(member.modelData.state) === "idle"
+                readonly property real used_pct: Fmt.context_used_pct(member.modelData)
                 readonly property color text_color: member.asleep ? Theme.fg_dim : Theme.fg_strong
+                // The context figures and bar: the row's own color until the context runs high.
+                readonly property color level_color: Fmt.context_bar_color(member.used_pct, Object.assign({}, root.colors, { text_primary: member.text_color }))
 
                 width: party_list.width
                 height: party_list.height / Math.max(1, Math.floor(party_list.height / root.min_row_height))
-                // Large text has no room for both halves of HP, so only the HP left stays.
-                readonly property bool compact: root.lv_width + hp_widest.advanceWidth + pct_widest.advanceWidth > member.width * 0.55
+                // Large text has no room for the window size, so only the tokens used stay.
+                readonly property bool compact: root.lv_width + tokens_widest.advanceWidth + pct_widest.advanceWidth > member.width * 0.55
 
                 Rectangle {
                     anchors.fill: parent
@@ -226,18 +218,9 @@ Item {
                         }
 
                         Text {
-                            text: "HP"
-                            color: Theme.theme_primary_light
-                            style: Text.Raised
-                            styleColor: Style.text_shadow
-                            font.family: root.st.font_family
-                            font.pixelSize: root.st.fs(-5)
-                        }
-
-                        Text {
-                            Layout.preferredWidth: member.compact ? implicitWidth : hp_widest.advanceWidth
-                            text: member.compact ? root.hp_text(member.modelData).split("/")[0] : root.hp_text(member.modelData)
-                            color: Fmt.context_hot(member.used_pct) ? Style.pal.warning : member.text_color
+                            Layout.preferredWidth: member.compact ? implicitWidth : tokens_widest.advanceWidth
+                            text: member.compact ? Fmt.context_tokens(member.modelData).split("/")[0] : Fmt.context_tokens(member.modelData)
+                            color: member.level_color
                             style: Text.Raised
                             styleColor: Style.text_shadow
                             font.family: Style.number_font
@@ -249,17 +232,18 @@ Item {
                             Layout.alignment: Qt.AlignVCenter
                             implicitHeight: 6
                             dim: member.asleep
-                            // A sliver stays when nothing is left, so run out does not look like unknown.
-                            value: member.ctx ? Math.max(0.02, member.left_pct / 100) : 0
-                            // Nearly out, the whole fill turns to the hot color.
-                            hot_from: Fmt.context_hot(member.used_pct) ? 0 : 1
+                            value: member.used_pct / 100
+                            // Past the shared warning point the whole fill takes its color, not only a tip.
+                            hot_from: Qt.colorEqual(member.level_color, member.text_color) ? 1 : 0
+                            hot_color: member.level_color
+                            opacity: member.asleep ? 0.5 : 1
                         }
 
                         Text {
                             Layout.preferredWidth: pct_widest.advanceWidth
                             horizontalAlignment: Text.AlignRight
-                            text: member.ctx ? Math.round(member.left_pct) + "%" : "--"
-                            color: member.text_color
+                            text: member.ctx ? member.modelData.context_pct + "%" : "--"
+                            color: member.level_color
                             style: Text.Raised
                             styleColor: Style.text_shadow
                             font.family: Style.number_font
@@ -339,7 +323,7 @@ Item {
                 Text {
                     width: parent.width
                     elide: Text.ElideRight
-                    text: root.current && root.has_context(root.current) ? "Context used " + Fmt.fmt_tokens(root.current.context_used) + " (" + root.current.context_pct + "%)" : "Context unknown"
+                    text: root.current && Fmt.has_context(root.current) ? "Context " + Fmt.context_tokens(root.current) + " (" + root.current.context_pct + "%)" : "Context unknown"
                     color: Theme.theme_primary_light
                     style: Text.Raised
                     styleColor: Style.text_shadow
