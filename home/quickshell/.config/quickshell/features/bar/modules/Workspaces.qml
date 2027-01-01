@@ -11,6 +11,7 @@ import qs.styles.ff7.widgets as Ff7
 import qs.styles.gameboy.widgets as Gameboy
 import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.metroid.widgets as Metroid
+import qs.features.bar.looks as Looks
 import qs.features.bar.neovim as Neovim
 import qs.styles.nes.widgets as Nes
 import qs.styles.oasis.widgets as Oasis
@@ -30,7 +31,7 @@ Item {
     property string screen_name: ""
     property bool compact: false
     property int bar_height: 30
-    // Set by Bar.qml on a left or right bar: the pills stack as a column. The art styles that draw their own row (listed below) fall back to the plain pill column, since they have no vertical art.
+    // Set by Bar.qml on a left or right bar: the pills stack as a column. The arts below marked `!root.vertical` have no upright drawing and fall back to it.
     property bool vertical: false
     // Set by Bar.qml: the edge of the bar this sits on, which keys the buffer line's fills in LualineState. Empty until then.
     property string bar_edge: ""
@@ -41,8 +42,6 @@ Item {
     readonly property bool map: !root.vertical && Style.workspace_art === "map"
     // Pokemon party: a Poke Ball per workspace, the shown ones open into a party box under a cursor, the active app hopping.
     readonly property bool party: !root.vertical && Style.workspace_art === "party"
-    // GoldenEye watch dial: workspace ticks on one arc replace the pills.
-    readonly property bool dial: !root.vertical && Style.workspace_art === "dial"
     // Oasis night sky: a star per workspace on a low constellation, apps under their star.
     readonly property bool stars: !root.vertical && Style.workspace_art === "constellation"
     // Dragon Quest slime party: a slime leads each workspace's apps, a crowned king on the focused one.
@@ -54,6 +53,9 @@ Item {
     readonly property int slime_pixel: small_art ? 1 : 2
     // Nes.SlimePill's 2px edge inset and its slime; the icons follow 2px on and keep 2px off the far edge.
     readonly property int slime_lead: Slimes.SIZE * slime_pixel + 2
+    // Looks that replace the pills with their own row or column (a WorkspaceLook each), by workspace_art value.
+    readonly property var looks: ({ lcd: lcd_look, rail: rail_look })
+    readonly property Component look: root.looks[Style.workspace_art] || null
     // Where every plain-pill read comes from: the owning style's pills when a named set is borrowed, a plain round pill in the host's colours when "Pills" is picked over a style whose own look is an art or pill set, else the host itself. Styles with a plain "" look keep their own pills (ring, squares) under "". Style.styles holds each style in the current palette, typed like the Style exports.
     readonly property var pill_tokens: {
         const art = Style.workspace_art;
@@ -134,6 +136,10 @@ Item {
     function open_workspace(ws) {
         if (Special.is_special(ws.name)) root.eval_in_place(Special.toggle_lua(ws.name, root.screen_name));
         else Hyprland.dispatch("hl.dsp.focus({ workspace = '" + ws.id + "' })");
+    }
+
+    function windows_on(ws) {
+        return WindowState.windows_on(ws);
     }
 
     // By name for a special workspace, since Quickshell gives them all the id -1.
@@ -238,28 +244,34 @@ Item {
         height: row.height + 4
     }
 
-    // The icon the dial and constellation repeat per window; each widget sets its own glyph size.
-    Component {
-        id: dial_icon
-
-        WorkspaceIcon {
-            host: root
-            workspace_id: modelData.workspace.id
-        }
-    }
-
     // Fills the slot's Item; the Repeater's one-entry model supplies workspace_id and slot_radius as required properties.
-    component DialDropTarget: WorkspaceDropTarget {
+    component RowDropTarget: WorkspaceDropTarget {
         required property real slot_radius
 
         anchors.fill: parent
         radius: slot_radius
     }
 
-    Component {
-        id: dial_drop_target
+    // The icon the looks and the constellation repeat per window; each sets its own glyph size.
+    readonly property Component row_icon: Component {
+        WorkspaceIcon {
+            host: root
+            workspace_id: modelData.workspace.id
+        }
+    }
 
-        DialDropTarget {}
+    readonly property Component row_drop_target: Component {
+        RowDropTarget {}
+    }
+
+    Component {
+        id: lcd_look
+        Goldeneye.LcdCells { host: root }
+    }
+
+    Component {
+        id: rail_look
+        Looks.SightRail { host: root }
     }
 
     // A Grid, not a Row, so one tree serves both orientations: a single row, or a single column with every pill centred across it. Horizontal sets rows: 1 and leaves columns at -1; a large columns value adds phantom column spacing.
@@ -273,16 +285,9 @@ Item {
         spacing: root.materia ? (root.compact ? 10 : 12) : root.doors ? 2 : root.map ? 8 : root.slots || root.party || root.cells ? 6 : root.pill_tokens.bar_workspace_gap > 0 ? root.pill_tokens.bar_workspace_gap - (root.compact ? 2 : 0) : root.compact ? 6 : 8
 
         Loader {
-            active: root.dial
+            active: !!root.look
             visible: active
-            sourceComponent: Goldeneye.WatchDial {
-                host: root
-                windows_on: WindowState.windows_on
-                workspace_icon: dial_icon
-                workspace_drop_target: dial_drop_target
-                workspaces: root.workspace_list
-                compact: root.compact
-            }
+            sourceComponent: root.look
         }
 
         Loader {
@@ -291,8 +296,8 @@ Item {
             sourceComponent: Oasis.Constellation {
                 host: root
                 windows_on: WindowState.windows_on
-                workspace_icon: dial_icon
-                workspace_drop_target: dial_drop_target
+                workspace_icon: root.row_icon
+                workspace_drop_target: root.row_drop_target
                 workspaces: root.workspace_list
                 compact: root.compact
                 bar_height: root.bar_height
@@ -311,7 +316,7 @@ Item {
         }
 
         Repeater {
-            model: root.dial || root.stars || root.buffers ? null : pill_keys
+            model: root.look || root.stars || root.buffers ? null : pill_keys
 
             Rectangle {
                 id: pill
