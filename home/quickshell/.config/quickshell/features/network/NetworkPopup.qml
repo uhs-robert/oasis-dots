@@ -103,6 +103,8 @@ Popup {
     property string status_text: ""
     // The network that status_text's connect is about, joined by password or not.
     property var link_target: null
+    // The connect that failed, for the board's strip: { name, reason, cursor }, `cursor` being where the cursor was.
+    property var failure: null
     property string wifi_ipv4: ""
     property string wired_ipv4: ""
     // The board's header speed, read once per open and per change of link.
@@ -134,11 +136,14 @@ Popup {
         root.dns_edit_mode = false;
         root.current_sub = 0;
         root.status_text = "";
+        root.failure = null;
         // The opening scan reorders the list, so the top row is anchored before it.
         root.cursor_anchor = Rows.cursor_key(root.nav_rows, 0);
         root.start_scan();
         root.refresh_ip();
     }
+    // Not onSelectedChanged: a refresh moves the row number and leaves the cursor on its network.
+    onCursor_anchorChanged: if (root.failure && root.cursor_anchor !== root.failure.cursor) root.failure = null
     onSelectedChanged: root.cursor_anchor = Rows.cursor_key(root.nav_rows, root.selected)
     onNav_rowsChanged: {
         if (root.board_view) {
@@ -426,10 +431,12 @@ Popup {
         target: root.link_target
         function onConnectionFailed(reason) {
             root.status_text = ConnectionFailReason.toString(reason);
+            root.failure = { name: root.link_target.name, reason: root.status_text, cursor: root.cursor_anchor };
         }
         function onConnectedChanged() {
             if (root.link_target.connected) {
                 root.status_text = "Connected";
+                root.failure = null;
                 root.password_mode = false;
             } else if (root.status_text === "Connected") {
                 root.status_text = "";
@@ -448,6 +455,7 @@ Popup {
             network.disconnect();
             return;
         }
+        root.failure = null;
         if (network.known || network.security === WifiSecurityType.Open) {
             root.status_text = "Connecting…";
             root.link_target = network;
@@ -486,6 +494,10 @@ Popup {
     function toggle_wifi() {
         if (root.no_wifi_reason !== "") return;
         ThemeAudio.play("confirm");
+        // Switching the radio calls off a running attempt, which is then no failure to report.
+        root.link_target = null;
+        root.status_text = "";
+        root.failure = null;
         Networking.wifiEnabled = !Networking.wifiEnabled;
     }
 
@@ -493,6 +505,7 @@ Popup {
         if (!root.password_target) return;
         ThemeAudio.play("confirm");
         root.status_text = "Connecting…";
+        root.failure = null;
         root.link_target = root.password_target;
         root.password_target.connectWithPsk(root.password_text);
         root.password_text = "";
@@ -505,6 +518,7 @@ Popup {
         root.password_target = null;
         root.link_target = null;
         root.status_text = "";
+        root.failure = null;
     }
 
     Item {
@@ -618,6 +632,7 @@ Popup {
                         scanning: root.link_scanning
                         wifi_enabled: Networking.wifiEnabled
                         no_wifi_reason: root.no_wifi_reason
+                        failure: root.failure
                         forget_name: !root.forget_confirm ? "" : root.forget_target ? root.forget_target.name : "this network"
                         max_list_height: root.max_list_height
                         onToggle_clicked: root.click_toggle()
