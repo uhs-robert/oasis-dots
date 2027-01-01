@@ -150,12 +150,12 @@ AnimatedLook {
             NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
         }
 
-        NumberAnimation on wave {
-            from: 0
-            to: 1
-            duration: 1300
-            loops: Animation.Infinite
+        // Stepped at 30 fps: an animation would repaint the whole bar at the display's rate for as long as the mark lasts.
+        Timer {
             running: cell.alert_live
+            interval: 33
+            repeat: true
+            onTriggered: cell.wave = (cell.wave + interval / 1300) % 1
             onRunningChanged: if (!running) cell.wave = 0
         }
 
@@ -250,7 +250,7 @@ AnimatedLook {
                 rotation: cell.focused ? -24 * (1 - root.out_cubic(cell.gained)) : 0
                 preferredRendererType: Shape.CurveRenderer
 
-                // A scale, so that the alert's loop does not rebuild the path every frame.
+                // A scale, so that the alert's loop does not rebuild the path at every step.
                 transform: Scale {
                     xScale: 1 + 0.3 * cell.sway
                     yScale: 1 - 0.3 * cell.sway
