@@ -92,6 +92,16 @@ Item {
         color: Theme.bright_cyan
     }
 
+    // Zoom's plate: the small text smears over light content without one.
+    Rectangle {
+        visible: scan_readout.visible && root.clear > 0
+        x: scan_readout.x - 4
+        y: scan_readout.y - 3
+        width: scan_readout.width + 8
+        height: scan_readout.height + 6
+        color: Qt.alpha(Theme.bg_shadow, 0.85)
+    }
+
     Column {
         id: scan_readout
         visible: root.scanning
@@ -112,8 +122,6 @@ Item {
             font.family: Style.font_family
             font.pixelSize: 10
             font.letterSpacing: 1.5
-            style: root.clear > 0 ? Text.Outline : Text.Normal
-            styleColor: Theme.bg_shadow
         }
 
         Rectangle {
@@ -121,7 +129,7 @@ Item {
             height: 4
             color: Qt.alpha(Theme.bg_shadow, 0.7)
             border.width: 1
-            border.color: root.clear > 0 ? Qt.alpha(Theme.bg_shadow, 0.8) : Qt.alpha(Theme.bright_cyan, 0.4)
+            border.color: Qt.alpha(Theme.bright_cyan, 0.4)
 
             Rectangle {
                 x: 1
