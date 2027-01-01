@@ -4,7 +4,6 @@ import qs.ui.menu
 import qs.theme
 import qs.styles.ps1.widgets as Ps1
 import qs.styles.ps2.widgets as Ps2
-import qs.styles.goldeneye.widgets as Goldeneye
 
 ColumnLayout {
     id: root
@@ -14,12 +13,9 @@ ColumnLayout {
     property var wired_device: null
     property string wifi_ipv4: ""
     property string wired_ipv4: ""
-    property string link_state: ""
-    property bool link_watch: false
     property bool link_wired: false
     property bool codec: false
     property bool ps2: false
-    property string speed: ""
     property string status_text: ""
     property string no_wifi_reason: ""
     property bool wifi_enabled: false
@@ -61,42 +57,8 @@ ColumnLayout {
         }
     }
 
-    Loader {
-        active: root.link_watch
-        visible: active
-        Layout.fillWidth: true
-        Layout.bottomMargin: 4
-        sourceComponent: Goldeneye.GaugeHeader {
-            size: Style.px(100)
-            value: root.wifi ? root.wifi.signalStrength : 0
-            readout: root.wifi ? "" : "--"
-            label: "SIGNAL"
-
-            Goldeneye.ReadoutLine {
-                Layout.fillWidth: true
-                label: root.link_state
-                alert: root.link_state === "NO UPLINK"
-                text: root.wifi ? root.wifi.name : root.link_wired ? "Wired: " + root.wired_device.name : ""
-            }
-
-            Goldeneye.ReadoutLine {
-                Layout.fillWidth: true
-                visible: text !== ""
-                label: "ADDRESS"
-                text: root.wifi ? root.wifi_ipv4 : root.link_wired ? root.wired_ipv4 : ""
-            }
-
-            Goldeneye.ReadoutLine {
-                Layout.fillWidth: true
-                visible: text !== ""
-                label: "SPEED"
-                text: root.speed
-            }
-        }
-    }
-
     ToggleRow {
-        label: root.no_wifi_reason !== "" ? root.no_wifi_reason : root.link_watch ? "UPLINK" : "Wi-Fi"
+        label: root.no_wifi_reason !== "" ? root.no_wifi_reason : "Wi-Fi"
         checked: root.no_wifi_reason === "" && root.wifi_enabled
         show_state: root.no_wifi_reason === ""
         selected: root.toggle_selected
@@ -115,7 +77,7 @@ ColumnLayout {
     }
 
     Text {
-        visible: !root.codec && !!root.wifi && !root.ps2 && !root.link_watch
+        visible: !root.codec && !!root.wifi && !root.ps2
         textFormat: Text.PlainText
         text: root.wifi
             ? root.wifi.name + "  " + Math.round(root.wifi.signalStrength * 100) + "%"
@@ -127,7 +89,7 @@ ColumnLayout {
     }
 
     Text {
-        visible: root.link_wired && !root.ps2 && !root.link_watch
+        visible: root.link_wired && !root.ps2
         textFormat: Text.PlainText
         text: root.wired_device ? "Wired: " + root.wired_device.name + (root.wired_ipv4 ? "  " + root.wired_ipv4 : "") : ""
         color: root.st.text_accent
@@ -136,7 +98,7 @@ ColumnLayout {
     }
 
     Text {
-        visible: root.status_text !== "" && !root.link_watch
+        visible: root.status_text !== ""
         text: root.status_text
         color: root.st.text_muted
         font.family: root.st.font_family

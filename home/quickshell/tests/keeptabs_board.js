@@ -14,7 +14,8 @@ function load(file, names, globals) {
 }
 
 const Fmt = load("KeeptabsFormat.js", "group_of, context_hot");
-const { order, words, lines, limit_tag } = load("BoardState.js", "order, words, lines, limit_tag", { Fmt });
+const Lines = load("../../../styles/goldeneye/BoardLines.js", "lines");
+const { order, words, lines, limit_tag } = load("BoardState.js", "order, words, lines, limit_tag", { Fmt, Lines });
 
 const of = (...states) => states.map(state => ({ state }));
 const table = (...states) => lines(of(...states)).map(l => l.head ? "# " + l.state : l.index);

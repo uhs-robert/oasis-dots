@@ -2,12 +2,14 @@ import QtQuick
 import qs.theme
 import "../Watch.js" as Watch
 
-// One cell of a status board's tally: `count` in seven-segment digits over its `label`, both in `tone`. An `alarmed`
-// cell lights its frame red.
+// One cell of a status board's tally: `count` in seven-segment digits over its `label`, both in `tone`, with an optional
+// `meter` between them. `digits` replaces the count where it is a reading. An `alarmed` cell lights its frame red.
 CutFrame {
     id: root
 
     property int count: 0
+    property string digits: String(root.count).padStart(2, "0")
+    property Component meter: null
     property string label: ""
     property color tone: Style.wk.dim
     property bool alarmed: false
@@ -22,10 +24,17 @@ CutFrame {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: String(root.count).padStart(2, "0")
+            text: root.digits
             color: root.tone
             font.family: Watch.digit_font
             font.pixelSize: root.st.fs(8)
+        }
+
+        Loader {
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: !!root.meter
+            visible: active
+            sourceComponent: root.meter
         }
 
         Text {
