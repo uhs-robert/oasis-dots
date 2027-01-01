@@ -108,7 +108,7 @@ Item {
         active: root.open && PowerSource.on_ac && root.sessions.some(s => s.state === "waiting")
 
         sourceComponent: Item {
-            property real phase: 0
+            property real phase
 
             NumberAnimation on phase {
                 from: 0
