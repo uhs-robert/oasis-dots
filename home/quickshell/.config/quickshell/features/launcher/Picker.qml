@@ -498,8 +498,7 @@ Popup {
             outline_only: root.st.selection_inverse
         }
     }
-    // FF7's hand declares no room of its own, and reaches into a card's text without some.
-    readonly property real card_cursor_room: Math.max(cursor_probe.item ? cursor_probe.item.cursor_room : 0, root.st.hand_cursor ? Style.px(6) : 0)
+    readonly property real card_cursor_room: cursor_probe.item ? cursor_probe.item.cursor_room : 0
 
     FocusScope {
         id: body

@@ -116,6 +116,7 @@ Item {
     Loader {
         id: select_art
         anchors.fill: parent
+        z: item ? item.z : 0
         active: root.picked && !root.small && !root.plain && Style.grid_select_art !== ""
         source: StyleArt.widget_url(Style.grid_select_art)
         onLoaded: item.tile = root
