@@ -13,3 +13,5 @@ Each style draws its own popup layout in `features/weather/views/<token>/`; `vie
 Test data lives in `features/weather/WeatherFixture.js` (`base`, `alerts1`, `alerts3`, `aqi-good`, `aqi-gap`, `aqi-bad`, `rain`, `night`), shaped like the data `WeatherState` builds.
 
 To see a fixture in the live popup, `qs-ipc call weather preview alerts3` (then open the popup), `qs-ipc call weather previewing`, and `qs-ipc call weather preview off`. While a preview is on, weather fetches are paused; `off` restores the real data and refetches.
+
+A bar started with `QS_CANNED_WEATHER=1` shows the `base` fixture from the start, makes no request and leaves the weather cache alone; previews work over it. Shadow bars and the tests that load the whole config set it (see the shadow skill for fetching there).
