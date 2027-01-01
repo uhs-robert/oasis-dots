@@ -17,7 +17,6 @@ import qs.features.weather.views.scan
 import qs.features.weather.views.status
 import qs.features.weather.views.towers
 import qs.features.weather.views.watch
-import qs.features.weather.views.weatherstar
 import qs.features.weather.views.wttr
 import qs.styles.metroid.widgets
 import qs.styles.nes.widgets
@@ -44,8 +43,6 @@ Item {
     readonly property bool mission: Style.weather_header === "watch"
     // PS1: each column headed by its memory card save block in place of the icon.
     readonly property bool save_blocks: Style.weather_header === "memcard"
-    // CRT: WeatherStar 4000 "Extended Forecast" panels.
-    readonly property bool ws_panels: Style.weather_header === "weatherstar"
     // PS2: days as translucent towers.
     readonly property bool tower_columns: Style.weather_header === "towers"
     readonly property int tower_labels_h: Math.round(Style.font_size * 3.4)
@@ -76,7 +73,7 @@ Item {
     // Bench keeps a day marked when a shorter forecast leaves the popup's cursor past the end.
     readonly property int bench_cursor: Math.max(0, Math.min(WeatherState.days.length - 1, root.day_cursor))
 
-    readonly property bool custom_column: root.ws_panels || root.tower_columns || root.camera || root.dunes || root.pill_columns
+    readonly property bool custom_column: root.tower_columns || root.camera || root.dunes || root.pill_columns
         || root.watch_columns || root.lsp_columns || root.scan_columns || root.battle_columns || root.memcard_columns || root.mode7_columns
         || root.reticle_columns || root.bench_columns
     // NES: each column in a Dragon Quest window with a cursor on the selected day.
@@ -200,16 +197,6 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: 6
-
-        Text {
-            visible: root.ws_panels && root.window_days.length > 0
-            text: "Extended Forecast"
-            color: Style.pal.secondary
-            font.family: Style.font_family
-            font.pixelSize: Style.fs(-3)
-            style: Text.Outline
-            styleColor: Style.pal.bg_shadow
-        }
 
         BenchRule {
             visible: root.bench_columns
@@ -393,16 +380,6 @@ Item {
                             selected: day_col.day_index === root.day_cursor
                             scale_min: root.week_temp_range.min
                             scale_max: root.week_temp_range.max
-                        }
-                    }
-
-                    Loader {
-                        active: root.ws_panels
-                        anchors.fill: parent
-                        sourceComponent: WsDayPanel {
-                            day: day_col.modelData
-                            selected: day_col.day_index === root.day_cursor
-                            sub: root.sub
                         }
                     }
 

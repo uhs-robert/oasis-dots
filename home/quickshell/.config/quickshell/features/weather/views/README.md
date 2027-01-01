@@ -19,7 +19,6 @@
 | `status` | ff7 | A Final Fantasy VII status menu with Materia slots |
 | `towers` | ps2 | The PS2 clock screen: a thin glowing temperature, readings below like the system browser |
 | `watch` | goldeneye | The GoldenEye pause watch face and mission-style alerts; `WatchFace` is the dial, a paged view fills its bezel with a `WatchSlot` per hour, and `WatchWedge` draws each sector |
-| `weatherstar` | none | WeatherStar 4000 screens: yellow titles over bevelled blue panels |
 | `wttr` | terminal | wttr.in text tables with ASCII sky art |
 
-A view that another feature's code also draws lives in `styles/<style>/widgets/` (`DqWindow`, `BattleGauge`, `DexStatBar`, `ScanLock`, `TickGauge`, `WsPanel`), and a view used by more than one token lives in `shared/`.
+A view that another feature's code also draws lives in `styles/<style>/widgets/` (`DqWindow`, `BattleGauge`, `DexStatBar`, `ScanLock`, `TickGauge`), and a view used by more than one token lives in `shared/`.

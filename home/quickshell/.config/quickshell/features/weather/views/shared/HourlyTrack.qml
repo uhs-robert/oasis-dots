@@ -34,7 +34,6 @@ Item {
     property string label_font_family: Style.font_family
     property real label_px: Style.fs(-2)
     property bool label_bold_selected: false
-    property color label_outline: "transparent"
     property bool hidpi_icons: false
     // Replaces the default cell. It sits in a Repeater, so it needs `required property var modelData` and `index`, and sets its own geometry.
     property Component cell: null
@@ -223,8 +222,6 @@ Item {
                 font.family: root.label_font_family
                 font.pixelSize: root.label_px
                 font.bold: root.label_bold_selected && hour_col.selected
-                style: root.label_outline.a > 0 ? Text.Outline : Text.Normal
-                styleColor: root.label_outline
             }
         }
     }
