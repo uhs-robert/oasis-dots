@@ -488,6 +488,7 @@ Singleton {
     readonly property string clock_layout: root.active.clock_layout
     readonly property string picker_skin: root.active.picker_skin
     readonly property color picker_hud: root.active.picker_hud
+    readonly property string zoom_skin: root.active.zoom_skin
     readonly property string picker_hint_keys: ["nvimfloat", "tmux", "tvosd"].indexOf(root.active.picker_skin) >= 0 ? (root.active.picker_hint_keys || "123456789") : ""
     readonly property bool bar_pill_square: root.bar.bar_pill_square
     readonly property string bar_font_family: root.bar.bar_font_family
