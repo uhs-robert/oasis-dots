@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.ui.grid
 import qs.ui.menu
 import qs.theme
 import qs.styles.reticle.widgets as Reticle
@@ -37,6 +38,7 @@ Popup {
 
     // The Reticle look: an outlined search line, card slots and dash-and-rule group labels. Other styles keep the plain one.
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
+    readonly property bool styled: !!root.provider && root.provider.styled_surfaces
     readonly property var provider: Pickers.provider
     readonly property string verb: root.provider ? root.provider.verb : "open"
     readonly property string nesting_hint: !root.provider ? "" : root.provider.expands ? " · Tab expand" : root.provider.can_go_back ? " · Backspace back" : ""
@@ -483,6 +485,20 @@ Popup {
         id: line_slots
     }
 
+    // A style's select art may take room at the left of a card (a cursor). Every card keeps it, so picking one does not
+    // move or re-wrap its text; an unseen picked tile says how much.
+    Loader {
+        id: cursor_probe
+        active: root.styled && root.browse
+        visible: false
+
+        sourceComponent: GridTile {
+            kind: "entry"
+            picked: true
+        }
+    }
+    readonly property real card_cursor_room: cursor_probe.item ? cursor_probe.item.cursor_room : 0
+
     FocusScope {
         id: body
         anchors.fill: parent
@@ -507,9 +523,19 @@ Popup {
             width: parent.width
             height: Style.px(30)
             radius: root.reticle_layout ? 0 : Style.radius(4)
-            color: root.reticle_layout ? "transparent" : Style.pal.bg_surface
-            border.width: root.insert && !root.reticle_layout ? 1 : 0
+            color: root.reticle_layout || root.styled ? "transparent" : Style.pal.bg_surface
+            border.width: root.insert && !root.reticle_layout && !root.styled ? 1 : 0
             border.color: root.st.caret_color
+
+            Loader {
+                anchors.fill: parent
+                active: root.styled
+
+                sourceComponent: GridTile {
+                    small: true
+                    line_color: root.insert ? root.st.caret_color : base_line
+                }
+            }
 
             ReticleSearchBar {
                 id: reticle_bar
@@ -725,15 +751,15 @@ Popup {
                             anchors.right: parent.right
                             anchors.verticalCenter: header_text.verticalCenter
                             height: 1
-                            color: Qt.alpha(Theme.ui_border, 0.6)
+                            color: !root.styled ? Qt.alpha(Theme.ui_border, 0.6) : root.st.section_line.a > 0 ? root.st.section_line : root.st.section_fade.a > 0 ? root.st.section_fade : Qt.alpha(root.st.text_fg, 0.2)
                         }
                     }
 
                     Repeater {
                         model: line_slot.near && line_slot.spec.kind === "items" ? line_slot.spec.count : 0
 
-                        // Framed like the workspace overview's tiles: a card in the grid, or the whole line in the list
-                        // view. The provider's card or row, or the generic one, draws inside.
+                        // A card in the grid, or the whole line in the list view, with the provider's card or row (or the
+                        // generic one) inside.
                         Item {
                             id: tile
                             required property int index
@@ -741,32 +767,77 @@ Popup {
                             readonly property var result: root.results[tile.entry_index] || ({ item: {}, positions: [] })
                             readonly property bool is_selected: tile.entry_index === root.selected
                             readonly property bool as_row: root.browse_list
+                            // The room a styled frame takes: an inner ring round a card, a cursor at the left of a row.
+                            readonly property real ring: (frame.item && frame.item.ring) || 0
+                            readonly property real row_inset: (frame.item && frame.item.inset) || 0
+                            readonly property real card_pad: Math.max(Style.px(8), tile.ring + Style.px(4))
 
                             x: tile.index * (root.card_width + root.card_gap)
                             width: tile.as_row ? browse_flick.width : root.card_width
                             height: tile.as_row ? root.list_row_height : root.card_height
 
-                            Reticle.CardSlot {
-                                visible: root.reticle_layout
+                            Loader {
+                                id: frame
                                 anchors.fill: parent
-                                selected: tile.is_selected
+                                sourceComponent: root.reticle_layout ? reticle_frame : !root.styled ? boxed_frame : tile.as_row ? row_frame : card_frame
                             }
 
-                            Rectangle {
-                                visible: !root.reticle_layout
-                                anchors.fill: parent
-                                radius: Style.radius(tile.as_row ? 4 : 6)
-                                color: tile.is_selected ? Qt.tint(Theme.bg_crust, Qt.alpha(root.st.caret_color, 0.08)) : Theme.bg_crust
-                                border.width: tile.is_selected ? 2 : 1
-                                border.color: tile.is_selected ? root.st.caret_color : tile.as_row ? Qt.alpha(Theme.ui_border, 0.5) : Theme.ui_border
+                            Component {
+                                id: reticle_frame
+
+                                Reticle.CardSlot {
+                                    selected: tile.is_selected
+                                }
+                            }
+
+                            Component {
+                                id: boxed_frame
+
+                                Rectangle {
+                                    radius: Style.radius(tile.as_row ? 4 : 6)
+                                    color: tile.is_selected ? Qt.tint(Theme.bg_crust, Qt.alpha(root.st.caret_color, 0.08)) : Theme.bg_crust
+                                    border.width: tile.is_selected ? 2 : 1
+                                    border.color: tile.is_selected ? root.st.caret_color : tile.as_row ? Qt.alpha(Theme.ui_border, 0.5) : Theme.ui_border
+                                }
+                            }
+
+                            Component {
+                                id: card_frame
+
+                                GridTile {
+                                    kind: "entry"
+                                    picked: tile.is_selected
+                                    outline_only: root.st.selection_inverse
+                                }
+                            }
+
+                            // The provider's row cannot take an inverse selection's ink, so there the menu row stays
+                            // unpicked and an outline marks it.
+                            Component {
+                                id: row_frame
+
+                                MenuRow {
+                                    selected: tile.is_selected && !root.st.selection_inverse
+
+                                    Loader {
+                                        anchors.fill: parent
+                                        active: tile.is_selected && root.st.selection_inverse
+
+                                        sourceComponent: GridTile {
+                                            kind: "entry"
+                                            picked: true
+                                            outline_only: true
+                                        }
+                                    }
+                                }
                             }
 
                             EntryBody {
                                 anchors.fill: parent
-                                anchors.leftMargin: Style.px(root.reticle_layout ? 10 : 8)
-                                anchors.rightMargin: tile.as_row ? Style.px(14) + tile_hint.width : Style.px(root.reticle_layout ? 10 : 8)
-                                anchors.topMargin: Style.px(tile.as_row ? 3 : root.reticle_layout ? 9 : 8)
-                                anchors.bottomMargin: Style.px(tile.as_row ? 3 : root.reticle_layout ? 9 : 8)
+                                anchors.leftMargin: !root.styled ? Style.px(root.reticle_layout ? 10 : 8) : tile.as_row ? Style.px(8) + tile.row_inset : tile.card_pad + root.card_cursor_room
+                                anchors.rightMargin: tile.as_row ? Style.px(14) + tile_hint.width : root.styled ? tile.card_pad : Style.px(root.reticle_layout ? 10 : 8)
+                                anchors.topMargin: tile.as_row ? Style.px(3) : root.styled ? tile.card_pad : Style.px(root.reticle_layout ? 9 : 8)
+                                anchors.bottomMargin: anchors.topMargin
                                 sourceComponent: tile.as_row ? (root.provider && root.provider.row ? root.provider.row : generic_row) : (root.provider && root.provider.card ? root.provider.card : generic_card)
                                 result: tile.result
                                 is_selected: tile.is_selected
@@ -777,10 +848,11 @@ Popup {
                             QuickHint {
                                 id: tile_hint
                                 anchors.right: parent.right
-                                anchors.rightMargin: Style.px(tile.as_row ? 8 : root.reticle_layout ? 8 : 3)
-                                y: tile.as_row ? Math.round((parent.height - height) / 2) : root.reticle_layout ? Style.px(8) : parent.height - height - Style.px(3)
+                                anchors.rightMargin: Style.px(tile.as_row ? 8 : root.reticle_layout ? 8 : 3) + (tile.as_row ? 0 : tile.ring)
+                                y: tile.as_row ? Math.round((parent.height - height) / 2) : root.reticle_layout ? Style.px(8) : parent.height - height - Style.px(3) - tile.ring
                                 index: tile.entry_index
                                 shown: root.shown_items
+                                styled: root.styled
                             }
 
                             MouseArea {
@@ -903,11 +975,11 @@ Popup {
                 font.pixelSize: root.st.fs(-2)
             }
 
-            // The browse preview's backdrop, behind the provider's preview and alt_preview alike; the docked and island
-            // previews sit on the popup itself. bg_core is kitty's background, which the agents' terminal preview also
+            // The browse preview's backdrop; a styled picker keeps it only behind a terminal preview, and the docked and
+            // island previews sit on the popup itself. bg_core is kitty's background, which the agents' terminal preview also
             // blends its dim text toward.
             Rectangle {
-                visible: root.browse && preview_loader.active
+                visible: root.browse && preview_loader.active && (!root.styled || (root.provider.terminal_preview && !root.showing_alt))
                 anchors.fill: preview_loader
                 radius: Style.radius(4)
                 color: Theme.bg_core

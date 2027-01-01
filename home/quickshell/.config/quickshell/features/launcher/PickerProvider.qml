@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.theme
 
 // Base for a picker source. Items are { id, label, description, icon, keywords, glyph, accent }; any other fields pass through.
 Scope {
@@ -30,6 +31,10 @@ Scope {
     property string empty_text: "Nothing to pick"
     // Normal-mode keys run on the selected item: [{ key, desc }] handled by run_action. `needs_item: false` runs it with no row selected (item is null).
     property var actions: []
+    // Whether search bar, cards, badges and backdrops take the style's look; Reticle and GoldenEye keep their own.
+    readonly property bool styled_surfaces: Style.popup_layout !== "reticle" && Style.name !== "goldeneye"
+    // A terminal preview keeps its dark backdrop under styled_surfaces, as its text is drawn in the terminal's colors.
+    property bool terminal_preview: false
     // Drawn beside the list (above the cards in the browse layout) with `entry` set to the selected item. In the browse
     // layout the picker draws its backdrop, so the preview draws only its content.
     property Component preview: null

@@ -9,6 +9,7 @@ Rectangle {
 
     property int index: -1
     property var shown: ({ first: 0, end: 0 })
+    property bool styled: false
     // Reticle boxes the digit in an outline, like its key caps.
     readonly property bool reticle: Style.popup_layout === "reticle"
     readonly property string digit: BrowseLayout.hint_of(root.index, root.shown)
@@ -17,8 +18,9 @@ Rectangle {
     width: Math.max(height, digit_text.implicitWidth + 6)
     height: digit_text.implicitHeight + 2
     radius: root.reticle ? 0 : Style.radius(3)
-    color: root.reticle ? "transparent" : Qt.alpha(Theme.bg_surface, 0.9)
-    border.width: root.reticle ? 1 : 0
+    // The popup's own fill, so the digit reads over a thumbnail and over tile art alike.
+    color: root.reticle ? "transparent" : root.styled ? Style.frame_color : Qt.alpha(Theme.bg_surface, 0.9)
+    border.width: root.reticle || root.styled ? 1 : 0
     border.color: Qt.alpha(Style.text_fg, 0.4)
 
     Text {

@@ -10,6 +10,7 @@ Item {
     property string source: ""
     property bool crop: true
     property bool titled: false
+    property bool styled: false
     // A refresh keeps the tab's old image up until the new one is decoded, so a capture never blanks it to the
     // favicon tile for a frame. Only the same tab's image: a row rebound to another tab shows its tile meanwhile.
     readonly property bool shown: image.status === Image.Ready || (image.status === Image.Loading && root.ready_id !== "" && root.ready_id === String(root.entry.id || ""))
@@ -20,7 +21,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Style.radius(4)
-        color: Style.pal.bg_surface
+        color: root.styled ? Qt.alpha(Style.text_fg, 0.08) : Style.pal.bg_surface
     }
 
     Image {

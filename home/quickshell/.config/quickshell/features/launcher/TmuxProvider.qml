@@ -21,6 +21,7 @@ PickerProvider {
     start_group: "browse"
     layout: "browse"
     default_preview_size: "m"
+    terminal_preview: true
     default_browse_view: "list"
     card_size: Qt.size(300, 150)
     grouped: root.sort === "sessions"
@@ -397,9 +398,10 @@ PickerProvider {
                 width: corner_text.implicitWidth + 12
                 height: corner_text.implicitHeight + 4
                 radius: Style.radius(3)
-                color: fits_beside || fits_below ? Qt.alpha(Theme.bg_surface, 0.9) : Theme.bg_surface
+                // Styled, it stays opaque over the window it may cover: the popup's fill laid over the backdrop.
+                color: root.styled_surfaces ? Qt.tint(Theme.bg_core, Style.frame_color) : fits_beside || fits_below ? Qt.alpha(Theme.bg_surface, 0.9) : Theme.bg_surface
                 border.width: 1
-                border.color: Qt.alpha(Theme.ui_border, 0.8)
+                border.color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.3) : Qt.alpha(Theme.ui_border, 0.8)
 
                 Text {
                     id: corner_text
@@ -555,9 +557,9 @@ PickerProvider {
         width: Math.min(badge_text.implicitWidth, Style.px(160)) + 8
         height: badge_text.implicitHeight + 2
         radius: Style.radius(3)
-        color: Qt.alpha(Theme.bg_surface, 0.9)
+        color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.08) : Qt.alpha(Theme.bg_surface, 0.9)
         border.width: 1
-        border.color: Qt.alpha(Theme.ui_border, 0.8)
+        border.color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.3) : Qt.alpha(Theme.ui_border, 0.8)
 
         Text {
             id: badge_text

@@ -17,6 +17,7 @@ Top to bottom: the search bar, a preview of the selected item, and a grid of car
 - The first nine cards or rows fully on screen carry a corner number. A digit 1 to 9 selects that item and never opens it; Enter does. In INSERT the digits type into the search.
 - Clipboard: `x` deletes the entry and `C` clears the history after a yes or no. `f` cycles the type filter all, text, images (shown in the search bar corner). Binary entries show only under all. Each open starts at all.
 - When items continue past the visible area, the edge fades and a caret points on.
+- The search bar, cards and rows take the current style's look: its corner shape, card tiles, menu rows and cursor. Game Boy and Modern mark the picked card or row with an outline rather than a solid fill. Reticle keeps its own look, and GoldenEye keeps plain boxes.
 
 All six open in NORMAL by default; set each picker's start mode in Settings > Input > Typing, alone or by group.
 
@@ -75,7 +76,7 @@ The voice key answers an open choices picker however it opened: a number, a choi
 - `TmuxProvider.qml` lists, captures, kills and selects tmux windows. `TmuxWindows.js` builds the tmux commands, reads their output into one item per window, titles the session headers, sorts, filters and cycles panes, and finds the terminal that shows a session. `TmuxWindowView.qml` draws the preview: every pane's captured text in the window's cell grid, with `AnsiText.to_rich` for the colours and `TmuxLayout.js` for the pane places, borders, outline and the font size that fits. `TmuxSettings.qml` keeps the last sort in `tmux.json` under the Quickshell state dir.
 - `WindowsProvider.qml` builds its rows from `WindowState.entries()` (`core/WindowEntries.js`, shared with the overview's search, also holds the `f` filter) and draws pictures with `ui/WindowThumbnail.qml`.
 - `BrowseLayout.js` holds the preview-size and grid maths for the browse layout. It also lays out the browse view's lines: the headers of a grouped provider (`PickerProvider.grouped`), then the cards or rows.
-- `Picker.qml` draws each browse card or list row's frame. `EntryBody.qml` loads the provider's `card` or `row` inside it, or `GenericCard.qml` or `GenericRow.qml` for a provider without one, and `QuickHint.qml` is its 1-9 digit. `EntryIcon.qml` is an item's icon or glyph, in the docked list and the generic card and row.
+- `Picker.qml` draws each browse card or list row's frame: a `GridTile` or a `MenuRow`, unless `PickerProvider.styled_surfaces` is false (Reticle, GoldenEye). `EntryBody.qml` loads the provider's `card` or `row` inside it, or `GenericCard.qml` or `GenericRow.qml` for a provider without one, and `QuickHint.qml` is its 1-9 digit. `EntryIcon.qml` is an item's icon or glyph, in the docked list and the generic card and row.
 - `ProjectsProvider.qml` lists the tmuxifier layouts and hands the chosen one to `hypr/scripts/tmux-layout`, which also holds the rofi fallback. `Projects.js` holds its listing script, the names and the running-session match.
 - `ClipboardFilter.js` holds the clipboard picker's type filter (`f`).
 - `VoxtypeHistoryProvider.qml` reads `voxtype history list --json` and runs `paste`, `copy` and `delete`. `VoxtypeHistory.js` turns the list into items, titles the day headers and holds the `f` filter.

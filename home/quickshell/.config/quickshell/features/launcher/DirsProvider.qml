@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.features.settings
 import qs.theme
+import qs.ui.grid
 import qs.core
 
 // zoxide directories in zoxide's own order: Enter opens the file manager there, `t` a shell.
@@ -127,7 +128,17 @@ PickerProvider {
             Rectangle {
                 anchors.fill: parent
                 radius: Style.radius(4)
+                visible: !root.styled_surfaces
                 color: Style.pal.bg_surface
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.styled_surfaces
+
+                sourceComponent: GridTile {
+                    small: true
+                }
             }
 
             Column {
