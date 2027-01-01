@@ -67,11 +67,14 @@ AnimatedLook {
 
         // A workspace that gets its first window while shown opens its box then.
         onEmptyChanged: filled.run(cell.empty ? 0 : 1, root.lit_ms)
-        Component.onCompleted: filled.value = cell.empty ? 0 : 1
+        // Not `empty`, which the base sets only after this. A run from 1 that it started would go on past an assignment
+        // here, and flash a box round the ball of a new empty workspace.
+        Component.onCompleted: filled.value = cell.count > 0 ? 1 : 0
         onAttentionChanged: if (cell.attention) ballooning.replay(90)
 
         Progress {
             id: filled
+            value: cell.count > 0 ? 1 : 0
             live: root.live
         }
 
@@ -133,6 +136,19 @@ AnimatedLook {
 
                         Component.onDestruction: ball.rotation = 0
                     }
+                }
+            }
+
+            Rectangle {
+                x: root.vertical ? root.middle - Math.round(root.box_depth / 2) : cell.head
+                y: root.vertical ? cell.head : root.middle - Math.round(root.box_depth / 2)
+                width: root.vertical ? root.box_depth : cell.box_length
+                height: root.vertical ? cell.box_length : root.box_depth
+                color: Style.pixel_shades[3]
+                opacity: cell.hovered && !cell.focused && !cell.shown ? 0.1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 150 }
                 }
             }
         }
