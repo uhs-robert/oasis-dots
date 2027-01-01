@@ -122,7 +122,7 @@ Rectangle {
         x: 6
         anchors.verticalCenter: parent.verticalCenter
         text: root.st.row_cursor
-        color: root.st.caret_color
+        color: root.fg(root.st.caret_color)
         font.family: root.st.mono_font
         font.pixelSize: root.st.fs(-1)
         font.bold: true
