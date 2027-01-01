@@ -305,7 +305,8 @@ PY
 }
 
 start_shadow() {
-  SHADOW_SINK_LABEL="Speakers" shadow up "$name" --desktop >&2
+  # Published stills show a real forecast, not the canned one shadows default to.
+  SHADOW_REAL_WEATHER=1 SHADOW_SINK_LABEL="Speakers" shadow up "$name" --desktop >&2
   export SHADOW_APP_LABEL=Firefox
   trap 'shadow down "$name" >/dev/null 2>&1 || true' EXIT
   pin_top_bar
