@@ -12,7 +12,7 @@ function overrides(t, ctx) {
         grid_select_art: "crt/GridSelectArt.qml",
         wait_anim: "pressanykey",
         dir_anim: "flicker",
-        weather_header: "weatherstar",
+        weather_header: "bench",
         keeptabs_layout: "console",
         text_muted: Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.35)),
         text_dim: Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.6)),

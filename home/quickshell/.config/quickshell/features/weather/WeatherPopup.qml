@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.ui.menu
 import qs.theme
 import qs.features.weather.views.battle
+import qs.features.weather.views.bench
 import qs.features.weather.views.hero
 import qs.features.weather.views.lsp
 import qs.features.weather.views.oasis
@@ -32,8 +33,10 @@ Popup {
     preferred_width: 440
     fit_island: true
     // The watch dial only reaches full size at its preferred width, so that look does not shrink to a narrow island. Design px: 440 is about 520 on screen.
-    min_width: root.mission ? 440 : 360
-    title_value: WeatherState.has_data ? root.day_span + "D" : ""
+    min_width: root.mission || root.bench ? 440 : 360
+    title_value: root.bench ? location_metrics.elidedText : WeatherState.has_data ? root.day_span + "D" : ""
+    // Bench's header has no room for the place name, so the title carries it in every style.
+    title_status: root.bench || root.st.title_status
     body_height: content.implicitHeight + 24
     key_help: "Tab tabs · 1-" + root.tabs.length + " select · [ ] view · " + (root.on_alerts_tab ? "h/l alert · j/k scroll" : "h/l move") + " · H/L jump · gg/0 now · G/$ end · r refresh" + (root.has_alerts ? " · a alerts" : "")
 
@@ -45,8 +48,19 @@ Popup {
     readonly property bool threat: Style.weather_header === "scan"
     readonly property bool hev: Style.weather_header === "hev"
     readonly property bool dex: Style.weather_header === "pokedex"
+    readonly property bool bench: Style.weather_header === "bench"
     // Headers that carry their own alert (HEV banner, Pokédex alert, FF7 status panel) replace the shared banner.
-    readonly property bool own_alert: root.hev || root.dex || Style.weather_header === "status" || Style.weather_header === "hero" || Style.weather_header === "lsp" || Style.weather_header === "reticle"
+    readonly property bool own_alert: root.hev || root.dex || Style.weather_header === "status" || Style.weather_header === "hero" || Style.weather_header === "lsp" || Style.weather_header === "reticle" || root.bench
+
+    // The title hides a value that does not fit, so a long place name is cut short here instead.
+    TextMetrics {
+        id: location_metrics
+        font.family: root.st.mono_font
+        font.pixelSize: root.st.fs(-3)
+        text: WeatherState.has_data ? WeatherState.location_name.toUpperCase() : ""
+        elide: Text.ElideRight
+        elideWidth: Style.px(250)
+    }
 
     readonly property var daily_sub_names: ["Temp & Precip", "Wind", "UV", "Sunshine", "Sun & Moon"]
     readonly property int sun_moon_sub: 4
@@ -65,7 +79,7 @@ Popup {
     property int hour_cursor: 0
     property int alert_cursor: 0
 
-    readonly property int content_height: Style.px(400)
+    readonly property int content_height: Style.px(root.bench ? 300 : 400)
     readonly property bool on_air: root.current_tab === 1 && root.hourly_sub === root.air_sub
     readonly property int air_hours: Math.min(24, WeatherState.aq_hours.length)
 
@@ -114,6 +128,8 @@ Popup {
     readonly property var layout_views: ({
         battle: { prefix: "Battle", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
+        bench: { prefix: "Bench", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
+
         hero: { prefix: "Hero", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
 
         hev: { prefix: "Hev", views: ["Hourly", "SunMoon", "Air", "Alerts"] },
@@ -144,6 +160,10 @@ Popup {
 
         wttr: { prefix: "Wttr", views: ["Hourly", "SunMoon", "Air", "Alerts"] }
     })
+
+    function chip_names(names) {
+        return root.bench ? names.map(n => n.toUpperCase()) : names;
+    }
 
     function view_url(view, shared) {
         const own = root.layout_views[Style.weather_header];
@@ -322,7 +342,7 @@ Popup {
                 Layout.fillWidth: true
                 active: Style.weather_header !== ""
                 visible: active
-                sourceComponent: ({ scope: scope_header, watch: watch_header, memcard: memcard_header, battle: battle_header, mode7: mode7_header, wttr: wttr_header, weatherstar: ws_header, towers: towers_header, scan: scan_header, hev: hev_header, pokedex: dex_header, status: status_header, oasis: oasis_header, hero: hero_header, lsp: lsp_header, reticle: reticle_header })[Style.weather_header]
+                sourceComponent: ({ scope: scope_header, watch: watch_header, memcard: memcard_header, battle: battle_header, mode7: mode7_header, wttr: wttr_header, weatherstar: ws_header, towers: towers_header, scan: scan_header, hev: hev_header, pokedex: dex_header, status: status_header, oasis: oasis_header, hero: hero_header, lsp: lsp_header, reticle: reticle_header, bench: bench_header })[Style.weather_header]
 
                 Component {
                     id: scope_header
@@ -401,6 +421,13 @@ Popup {
                 Component {
                     id: reticle_header
                     ReticleHeader {
+                        onAlert_clicked: root.open_alerts()
+                    }
+                }
+
+                Component {
+                    id: bench_header
+                    BenchHeader {
                         onAlert_clicked: root.open_alerts()
                     }
                 }
@@ -536,6 +563,8 @@ Popup {
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.content_height + (root.on_alerts_tab ? sub_tabs.Layout.preferredHeight + main_column.spacing : 0)
+                // Bench's header says there is no report, in place of the view as well.
+                opacity: root.bench && !WeatherState.has_data ? 0 : 1
 
                 Loader {
                     id: daily_loader
@@ -635,9 +664,11 @@ Popup {
                     anchors.right: parent.right
                     visible: root.current_tab === 0 || root.current_tab === 1
                     chips: true
-                    labels: root.sub_views
+                    // Bench sets its chips in caps, small enough for Daily's five to fit on one row.
+                    font_size: root.st.fs(root.bench ? -5 : -3)
+                    labels: root.chip_names(root.sub_views)
                     current: root.current_sub
-                    reserve_labels: [root.daily_sub_names, root.hourly_sub_names]
+                    reserve_labels: [root.chip_names(root.daily_sub_names), root.chip_names(root.hourly_sub_names)]
                     onPicked: i => {
                         root.current_sub = i;
                         ThemeAudio.play("cursor");
@@ -646,8 +677,13 @@ Popup {
             }
 
             Text {
-                text: WeatherState.updated > 0 ? "Updated " + WeatherState.format_hour(new Date(WeatherState.updated)) : "Never updated"
-                color: Style.text_dim
+                readonly property string age: WeatherState.updated > 0 ? "Updated " + WeatherState.format_hour(new Date(WeatherState.updated)) : "Never updated"
+                // Bench has no stale line in its header: this one turns red and names the error.
+                readonly property bool warns: root.bench && (WeatherState.stale || WeatherState.failed)
+                Layout.fillWidth: root.bench
+                elide: Text.ElideRight
+                text: !root.bench ? age : (age + (warns && WeatherState.error ? " · " + WeatherState.error : "")).toUpperCase()
+                color: warns ? Style.pal.red : Style.text_dim
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-4)
             }

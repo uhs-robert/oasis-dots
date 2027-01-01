@@ -88,7 +88,7 @@ Singleton {
     // OSD layouts any style can borrow (Theme options); "" is the plain OSD. "watch" also brings the dial header to the Volume and Battery popups, which read the same token.
     readonly property var osd_layouts: ["", "hud", "rpg", "alert", "glow", "horizon", "tile", "watch", "reticle"]
     // Weather layouts any style can borrow; the header token picks the header and every Daily view that goes with it, so one choice cannot mismatch. watch, battle, scan and hev also reword the alert banner and the Alerts tab in their style's fiction, which comes along when borrowed.
-    readonly property var weather_layouts: ["", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "reticle"]
+    readonly property var weather_layouts: ["", "scope", "memcard", "mode7", "wttr", "weatherstar", "towers", "pokedex", "status", "oasis", "hero", "lsp", "watch", "battle", "scan", "hev", "reticle", "bench"]
     // KeepTabs popup layouts any style can borrow; the key is the weather layout of the same game or tool, and "" is the plain lists.
     readonly property var keeptabs_layouts: ["", "battle", "mode7", "pokedex", "status", "memcard", "towers", "watch", "scan", "hev", "scope", "oasis", "wttr", "lsp", "weatherstar", "hero", "reticle", "console"]
     // Tray popup layouts any style can borrow: "" follows grid_layout, "list" keeps the list, "grid" draws the icon grid in the style's own frame look.
@@ -140,7 +140,7 @@ Singleton {
             overview_skin: { "": "Plain", goldeneye: "Night Vision", scope: "MGS1 Scope", reticle: "Reticle" },
             workspace_art: { "": "Pills", dots: "Dots", diamonds: "Diamonds", squares: "Squares", lcd: "LCD Cells", materia: "Materia", doors: "Doors", constellation: "Constellation", buffers: "Buffers", party: "Party", slimes: "Slime Party", qblock: "? Blocks", map: "World Map", slots: "Tactics Tiles", ps2: "Memory Cubes", cells: "Boxed Cells" },
             osd_layout: { "": "Bar", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", reticle: "Reticle" },
-            weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle" },
+            weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", weatherstar: "Weather Star", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle", bench: "Bench" },
             grid_layout: { "": "Style default", list: "Lists", grid: "Grid" },
             tray_layout: { "": "Follow popup grid", list: "List", grid: "Grid" },
             open_effect: { "": "None", lockon: "Lock-on", dither: "Dither reveal", static: "Static", sweep: "Light sweep", wipe: "Scanline wipe", rows: "Dialog rows", motes: "Blue motes", mosaic: "Mosaic tiles", band: "Visor band", sync: "Rolling sync", settle: "Scale and blur settle", float: "Float open", vector: "Vector draw", scan: "Amber scan", shimmer: "Heat shimmer", print: "Print lines" },
