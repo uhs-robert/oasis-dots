@@ -20,7 +20,7 @@ Item {
     // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
     property int clear: 0
     // Zoom grows the brackets round the cleared square, still closing in by 10px.
-    readonly property int rest_half: root.clear > 0 ? Math.max(12, root.clear + 3) : 12
+    readonly property int rest_half: root.clear > 0 ? Math.max(12, root.clear + 4) : 12
     readonly property int move_half: root.clear > 0 ? Math.max(22, root.rest_half + 10) : 22
     readonly property int scan_steps: 6
     // -1 while moving; 0..scan_steps once resting and scanning.
@@ -62,16 +62,13 @@ Item {
         }
     }
 
-    CornerBrackets {
+    CasedBrackets {
         x: root.cx - root.half
         y: root.cy - root.half
         width: root.half * 2
         height: root.half * 2
-        color: Theme.bright_cyan
-        inset: 0
-        arm: 10
-        thickness: 2
-        all_corners: true
+        ink: Theme.bright_cyan
+        cased: root.clear > 0
     }
 
     Rectangle {
@@ -98,10 +95,12 @@ Item {
     Column {
         id: scan_readout
         visible: root.scanning
-        x: root.cx - scan_readout.width / 2
-        // Grown brackets can push the readout off the bottom edge, so there it goes above.
-        readonly property bool above: root.clear > 0 && root.cy + root.rest_half + 10 + scan_readout.height > root.height
-        y: scan_readout.above ? root.cy - root.rest_half - 10 - scan_readout.height : root.cy + root.rest_half + 10
+        // The loupe sits diagonally from the aim, so the readout stays clear of it above the square, or beside it.
+        // Beside it is for no room above, or near the bottom edge where the loupe may flip above; the 160px overestimates the loupe.
+        readonly property bool beside: root.cy - root.rest_half - 10 - scan_readout.height < 0 || root.cy + root.clear + Screenshot.lens_size + 160 > root.height
+        readonly property int left_of_square: root.cx - root.rest_half - 8 - scan_readout.width
+        x: root.clear === 0 || !scan_readout.beside ? root.cx - scan_readout.width / 2 : scan_readout.left_of_square >= 0 ? scan_readout.left_of_square : root.cx + root.rest_half + 8
+        y: root.clear === 0 ? root.cy + root.rest_half + 10 : scan_readout.beside ? root.cy - scan_readout.height / 2 : root.cy - root.rest_half - 10 - scan_readout.height
         width: 120
         spacing: 3
 
@@ -113,6 +112,8 @@ Item {
             font.family: Style.font_family
             font.pixelSize: 10
             font.letterSpacing: 1.5
+            style: root.clear > 0 ? Text.Outline : Text.Normal
+            styleColor: Theme.bg_shadow
         }
 
         Rectangle {
@@ -120,7 +121,7 @@ Item {
             height: 4
             color: Qt.alpha(Theme.bg_shadow, 0.7)
             border.width: 1
-            border.color: Qt.alpha(Theme.bright_cyan, 0.4)
+            border.color: root.clear > 0 ? Qt.alpha(Theme.bg_shadow, 0.8) : Qt.alpha(Theme.bright_cyan, 0.4)
 
             Rectangle {
                 x: 1

@@ -20,8 +20,8 @@ Item {
     // Half-size of the square round the aim that zoom mode magnifies, 0 for none; draw nothing inside it.
     property int clear: 0
     // Zoom grows the brackets round the cleared square.
-    readonly property int box_w: root.clear > 0 ? Math.max(44, 2 * (root.clear + 3)) : 44
-    readonly property int box_h: root.clear > 0 ? Math.max(30, 2 * (root.clear + 3)) : 30
+    readonly property int box_w: root.clear > 0 ? Math.max(44, 2 * (root.clear + 4)) : 44
+    readonly property int box_h: root.clear > 0 ? Math.max(30, 2 * (root.clear + 4)) : 30
 
     function pad4(v) {
         const n = Math.round(v);
@@ -30,16 +30,13 @@ Item {
 
     visible: Style.picker_skin === "scopeitem" && root.shown && !root.target_mode
 
-    CornerBrackets {
+    CasedBrackets {
         x: root.cx - root.box_w / 2
         y: root.cy - root.box_h / 2
         width: root.box_w
         height: root.box_h
-        color: Theme.blue
-        inset: 0
-        arm: 10
-        thickness: 2
-        all_corners: true
+        ink: Theme.blue
+        cased: root.clear > 0
     }
 
     Rectangle {
@@ -66,8 +63,8 @@ Item {
         color: Theme.blue
         font.family: Style.mono_font
         font.pixelSize: Style.fs(-6)
-        style: Text.Raised
-        styleColor: Style.text_shadow
+        style: root.clear > 0 ? Text.Outline : Text.Raised
+        styleColor: root.clear > 0 ? Theme.bg_shadow : Style.text_shadow
         x: root.cx - readout.implicitWidth / 2
         // Grown brackets can push the readout off the top edge, so there it goes below.
         readonly property int above: root.cy - root.box_h / 2 - readout.implicitHeight - 4

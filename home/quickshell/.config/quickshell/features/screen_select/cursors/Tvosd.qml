@@ -20,6 +20,8 @@ Item {
     property int clear: 0
     // Zoom moves the arms out until their glow starts past the cleared square.
     readonly property int grow: root.clear > 0 ? Math.max(0, root.clear - 3) : 0
+    // Thicker in zoom, where 1px does not carry the arms over light content.
+    readonly property int edge: root.clear > 0 ? 2 : 1
     // Arms run from 7px to 17px off-center on each axis, 3px thick.
     readonly property var arms: [
         [-17 - root.grow, -1, 10, 3],
@@ -48,10 +50,10 @@ Item {
 
         Rectangle {
             required property var modelData
-            x: root.cx + modelData[0] - 1
-            y: root.cy + modelData[1] - 1
-            width: modelData[2] + 2
-            height: modelData[3] + 2
+            x: root.cx + modelData[0] - root.edge
+            y: root.cy + modelData[1] - root.edge
+            width: modelData[2] + 2 * root.edge
+            height: modelData[3] + 2 * root.edge
             color: Theme.bg_shadow
         }
     }

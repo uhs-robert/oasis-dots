@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.theme
+import qs.ui.frames
 import qs.features.screenshot
 
 // Neovim picker skin: a cursorline/cursorcolumn band pair through the point and a
@@ -65,23 +66,13 @@ Item {
         color: Qt.alpha(Theme.fg_core, 0.85)
     }
 
-    // In zoom the block is an outline round the sampled area, cased dark so it still shows over light content.
-    Rectangle {
+    // In zoom the block is an outline round the sampled area.
+    CasedOutline {
         visible: root.clear > 0
         x: root.cx - root.clear - border.width
         y: root.cy - root.clear - border.width
         width: 2 * (root.clear + border.width) + 1
         height: width
-        color: "transparent"
-        border.width: 4
-        border.color: Qt.alpha(Theme.bg_shadow, 0.8)
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            color: "transparent"
-            border.width: 2
-            border.color: Qt.alpha(Theme.fg_core, 0.85)
-        }
+        ink: Qt.alpha(Theme.fg_core, 0.85)
     }
 }
