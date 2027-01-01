@@ -15,7 +15,6 @@ import qs.styles.ps2.widgets as Ps2
 import qs.styles.oasis.widgets as Oasis
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
-import qs.styles.goldeneye.widgets as Goldeneye
 import qs.styles.reticle.widgets as Reticle
 import qs.ui.effects
 import qs.ui.frames
@@ -576,7 +575,7 @@ PanelWindow {
 
             Component {
                 id: watch_osd
-                Goldeneye.HealthOsd {
+                HealthOsd {
                     kind: root.kind
                     level: root.raw_level
                     muted: root.muted
