@@ -24,7 +24,7 @@ Singleton {
     // Overview treatments any style can borrow (Theme options); "" is the plain look.
     readonly property var overview_skins: ["", "goldeneye", "scope", "reticle"]
     // Workspace indicator arts any style can borrow (Theme options); "" is the style's own pills.
-    readonly property var workspace_arts: ["", "dots", "diamonds", "squares", "lcd", "tubes", "materia", "doors", "constellation", "buffers", "party", "slimes", "qblock", "map", "slots", "ps2", "cells", "keycaps", "folders", "stacks"]
+    readonly property var workspace_arts: ["", "dots", "diamonds", "squares", "lcd", "tubes", "materia", "doors", "constellation", "buffers", "party", "slimes", "qblock", "map", "slots", "ps2", "cells", "keycaps", "folders", "stacks", "slider"]
     // The style whose pills each named set draws; the set is that style's native workspace_art.
     readonly property var workspace_pill_owners: ({ dots: "modern", diamonds: "tie", squares: "halflife" })
     // Pill tokens that are shape, not colour: "Pills" over a style with its own pill set or art resets them, and keeps the host's focused, active, idle and sheen colours and its ring, which is the only outline some styles (TIE, Game Boy) give a pill with no fill.
@@ -138,7 +138,7 @@ Singleton {
     readonly property var borrow_names: ({
             picker_skin: { "": "Crosshair", goldeneye: "Sniper Scope", nvimfloat: "Floating Window", scanvisor: "Scan Visor", pokemon: "Party Menu", scope: "MGS1 Scope", duckhunt: "Duck Hunt", materia: "Materia", tmux: "Tmux Panes", tvosd: "TV OSD", jrpg: "JRPG Menu", tiecomp: "Targeting Computer", scopeitem: "MGS2 Scope", reticle: "Reticle" },
             overview_skin: { "": "Plain", goldeneye: "Night Vision", scope: "MGS1 Scope", reticle: "Reticle" },
-            workspace_art: { "": "Pills", dots: "Dots", diamonds: "Diamonds", squares: "Squares", lcd: "LCD Cells", tubes: "Picture Tubes", materia: "Materia", doors: "Doors", constellation: "Constellation", buffers: "Buffers", party: "Party", slimes: "Slime Party", qblock: "? Blocks", map: "World Map", slots: "Tactics Tiles", ps2: "Memory Cubes", cells: "Boxed Cells", keycaps: "Keycaps", folders: "Folders", stacks: "Stacks" },
+            workspace_art: { "": "Pills", dots: "Dots", diamonds: "Diamonds", squares: "Squares", lcd: "LCD Cells", tubes: "Picture Tubes", materia: "Materia", doors: "Doors", constellation: "Constellation", buffers: "Buffers", party: "Party", slimes: "Slime Party", qblock: "? Blocks", map: "World Map", slots: "Tactics Tiles", ps2: "Memory Cubes", cells: "Boxed Cells", keycaps: "Keycaps", folders: "Folders", stacks: "Stacks", slider: "Slider" },
             osd_layout: { "": "Bar", hud: "HUD", rpg: "RPG", alert: "Alert Mark", glow: "Glow Ring", horizon: "Horizon", tile: "Tile", watch: "Watch Dial", reticle: "Reticle" },
             weather_header: { "": "Plain", scope: "Targeting Scope", memcard: "Memory Card", mode7: "Mode 7", wttr: "wttr.in", towers: "Towers", pokedex: "Pokedex", status: "Status Screen", oasis: "Oasis", hero: "Hero", lsp: "LSP Hover", watch: "Watch", battle: "Battle", scan: "Scan Visor", hev: "HEV Suit", reticle: "Reticle", bench: "Bench" },
             grid_layout: { "": "Style default", list: "Lists", grid: "Grid" },
