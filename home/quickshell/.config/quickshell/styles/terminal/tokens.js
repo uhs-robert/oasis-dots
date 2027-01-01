@@ -15,6 +15,7 @@ function overrides(t, ctx) {
         grid_select_art: "terminal/GridSelectArt.qml",
         meter_art: ({ grid_gauge: "terminal/GridGaugeArt.qml" }),
         signal_shape: "cells",
+        bar_island_shape: "rect",
         bar_icon_set: "terminal",
         bar_meeting_marker: "bracket_tag",
         wait_anim: "cursor",

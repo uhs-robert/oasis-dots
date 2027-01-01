@@ -56,9 +56,9 @@ Item {
     readonly property real line: root.picked && root.edge === 0 ? 2 : root.edge
     // Reticle keeps its faint ink line: its frame_border_color is fainter than the boxes always drew.
     readonly property bool own_border: !root.small && !root.plain && Style.frame_border_width > 0 && Style.frame_border_color.a > 0 && Style.popup_layout !== "reticle"
-    // The frame's corner profile where it is drawn or one was picked, else the style's own rounding (frame_radius), so
-    // Reticle's boxes stay square until a Corner style is chosen. Small boxes cap the radius.
-    readonly property bool profiled: Style.screen_frame_on || Style.corner_style_chosen
+    // The frame's corner profile where it is drawn or Style.corner_profiled, else the style's own rounding
+    // (frame_radius). Small boxes cap the radius.
+    readonly property bool profiled: Style.screen_frame_on || Style.corner_profiled
     readonly property real radius: root.plain || root.keep_square ? 0 : Math.min(Style.frame_radius > 0 ? Style.frame_radius : root.profiled && (Style.corner_style === "pixel" || Style.corner_style === "chamfer") ? 8 : 0, Math.round(Style.px(10)), Math.min(root.width, root.height) / (root.small ? 3 : 2))
     readonly property string corner: root.radius > 0 ? (root.profiled ? Style.corner_style : "round") : "square"
     // The outline runs half a pixel inside the item: on the edge itself the outer half of the stroke is clipped.

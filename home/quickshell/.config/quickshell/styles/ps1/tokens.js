@@ -72,6 +72,7 @@ function overrides(t, ctx) {
         bar_updates_body: t.theme_secondary,
         bar_updates_accent: t.theme_primary,
         bar_text_raised: true,
+        screen_frame: true,
         bar_icon_set: "ps1",
         bar_meeting_marker: "memory_card",
         meter_art: ({ grid_gauge: "ps1/GridGaugeArt.qml" })

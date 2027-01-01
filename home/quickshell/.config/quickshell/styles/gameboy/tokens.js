@@ -101,6 +101,7 @@ function overrides(t, ctx) {
             bar_fg: g3,
             bar_clock_fg: g3,
             bar_border_width: 2,
+            screen_frame: true,
             bar_island_shape: "pixel",
             screen_frame_corners: "pixel",
             screen_frame_step: 2,
