@@ -956,6 +956,7 @@ PanelWindow {
                     room_bottom: root.device_bottom
                     lcd: root.lcd
                     bar_square: root.bar_square
+                    drawer: root.drawer
                 }
             ]
 
@@ -976,6 +977,7 @@ PanelWindow {
                 device_top: root.device_top
                 wanted: root.wanted
                 layer_item: frame.layer_item
+                floating_title: root.st.border_title && !root.drawer
             }
 
             Rectangle {

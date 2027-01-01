@@ -22,6 +22,8 @@ Item {
     required property real device_top
     required property bool wanted
     required property Item layer_item
+    // Neovim's float sets the title and status into its border; a drawer has no float, so they sit inside it.
+    required property bool floating_title
     readonly property real tab_height: title_tab.height
     // A style with a title readout has no other room at the right, so a live value takes its slot while there is one.
     readonly property bool status_in_readout: root.st.title_readout !== "" && root.title_status && root.title_value !== ""
@@ -46,7 +48,7 @@ Item {
 
     Rectangle {
         id: title_tab
-        visible: root.has_title && !root.banded && !root.st.border_title
+        visible: root.has_title && !root.banded && !root.floating_title
         x: (root.st.fade_fills ? root.st.frame_border_width : 0) + root.st.inset_pad + root.st.lcd_margin * 2 + root.device_side
         y: (root.st.fade_fills ? root.st.frame_border_width : 0) + root.st.inset_pad + root.st.lcd_margin * 2 + root.device_top
         readonly property real reticle_space: root.st.title_reticle.a > 0 ? title_text.implicitHeight + 4 : 0
@@ -110,7 +112,7 @@ Item {
     // Plain sentence-case titles carry the live title value at the right, like a status line.
     // It moves left of the style's title badge where one loads.
     Text {
-        visible: root.has_title && !root.banded && root.title_status && !root.st.border_title && root.st.title_readout === "" && root.title_value !== "" && root.title_end + 12 <= parent.width - anchors.rightMargin - implicitWidth
+        visible: root.has_title && !root.banded && root.title_status && !root.floating_title && root.st.title_readout === "" && root.title_value !== "" && root.title_end + 12 <= parent.width - anchors.rightMargin - implicitWidth
         anchors.right: parent.right
         anchors.rightMargin: title_readout.anchors.rightMargin + 4 + (title_badge.item ? title_badge.width + 10 : 0)
         y: title_tab.y + (title_tab.height - height) / 2
