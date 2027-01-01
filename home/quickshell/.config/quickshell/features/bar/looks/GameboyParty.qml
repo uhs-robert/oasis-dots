@@ -67,7 +67,7 @@ AnimatedLook {
 
         // A workspace that gets its first window while shown opens its box then.
         onEmptyChanged: filled.run(cell.empty ? 0 : 1, root.lit_ms)
-        Component.onCompleted: filled.rest_at(cell.count > 0 ? 1 : 0)
+        Component.onCompleted: filled.rest_at(cell.empty ? 0 : 1)
         onAttentionChanged: if (cell.attention) ballooning.replay(90)
 
         Progress {
