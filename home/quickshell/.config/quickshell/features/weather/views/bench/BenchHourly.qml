@@ -102,12 +102,6 @@ Item {
                         readonly property var h: hour.modelData
                         readonly property real value: track.value_of(hour.h)
 
-                        // The top cell lit for `v`, -1 for none; the fill and the gust outline both go through it. Temperature
-                        // has no zero to stand on, so the coldest hour still takes a cell.
-                        function cell_for(v) {
-                            return root.sub === 0 ? ladder.cell_of(v, root.range.lo, root.range.hi) : Math.round(Math.min(1, v / root.range.hi) * ladder.count) - 1;
-                        }
-
                         x: track.left_of(hour.index) + 2
                         width: track.hour_col_w - 4
                         height: track.height
@@ -118,58 +112,72 @@ Item {
                             onClicked: root.on_select(hour.index)
                         }
 
-                        ColumnLayout {
+                        // Only cells within a view width of the visible ones are filled: building all of them stalls the switch to
+                        // Hourly. A jump fills its cells as it scrolls, so none is ever seen empty.
+                        Loader {
                             anchors.fill: parent
-                            anchors.margins: 5
-                            anchors.leftMargin: 2
-                            anchors.rightMargin: 2
-                            spacing: 3
+                            active: Math.abs(hour.x - root.scroll_x - track.width / 2) < track.width * 1.5
 
-                            BenchText {
-                                Layout.alignment: Qt.AlignHCenter
-                                size: 0
-                                text: root.sub === 0 ? Math.round(hour.value) + "°" : root.sub === 3 ? hour.value.toFixed(1) : Math.round(hour.value) + (root.sub === 2 ? "" : "%")
-                            }
+                            sourceComponent: ColumnLayout {
+                                id: body
+                                anchors.fill: parent
+                                anchors.margins: 5
+                                anchors.leftMargin: 2
+                                anchors.rightMargin: 2
+                                spacing: 3
 
-                            BenchLadder {
-                                id: ladder
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.fillHeight: true
-                                implicitWidth: 32
-                                count: 11
-                                last_lit: hour.cell_for(hour.value)
-                                hot: true
-                                mark: root.sub === 0 ? hour.cell_for(hour.h.feels) : root.sub === 2 ? hour.cell_for(hour.h.wind_gusts) : -1
-                                on_color: root.sub === 1 ? Style.pal.info : root.sub === 3 ? WeatherState.uv_color(hour.value) : Style.meter_on
-                            }
-
-                            Item {
-                                Layout.fillWidth: true
-                                implicitHeight: Style.px(22)
-
-                                WeatherIcon {
-                                    visible: root.sub !== 1 && root.sub !== 2
-                                    anchors.centerIn: parent
-                                    size: Style.px(26)
-                                    code: hour.h.code
-                                    is_day: hour.h.is_day
+                                // The top cell lit for `v`, -1 for none; the fill and the gust outline both go through it. Temperature
+                                // has no zero to stand on, so the coldest hour still takes a cell.
+                                function cell_for(v) {
+                                    return root.sub === 0 ? ladder.cell_of(v, root.range.lo, root.range.hi) : Math.round(Math.min(1, v / root.range.hi) * ladder.count) - 1;
                                 }
 
                                 BenchText {
-                                    visible: root.sub === 1 || root.sub === 2
-                                    anchors.centerIn: parent
-                                    size: -5
-                                    text: root.sub === 2 ? "▲" : hour.h.precip.toFixed(hour.h.precip < 10 ? 2 : 1)
-                                    rotation: root.sub === 2 ? hour.h.wind_dir : 0
-                                    color: root.sub === 2 ? Style.text_fg : Style.text_dim
+                                    Layout.alignment: Qt.AlignHCenter
+                                    size: 0
+                                    text: root.sub === 0 ? Math.round(hour.value) + "°" : root.sub === 3 ? hour.value.toFixed(1) : Math.round(hour.value) + (root.sub === 2 ? "" : "%")
                                 }
-                            }
 
-                            // Midnight is labelled with the day it starts, which is where the hours change day.
-                            BenchText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: hour.h.hour === 0 ? Qt.formatDate(new Date(hour.h.date + "T00:00:00"), "ddd").toUpperCase() : WeatherState.format_hour(new Date(hour.h.dt)).toUpperCase()
-                                color: hour.selected ? Style.text_accent : hour.h.hour === 0 ? Style.section_fg : Style.text_muted
+                                BenchLadder {
+                                    id: ladder
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillHeight: true
+                                    implicitWidth: 32
+                                    count: 11
+                                    last_lit: body.cell_for(hour.value)
+                                    hot: true
+                                    mark: root.sub === 0 ? body.cell_for(hour.h.feels) : root.sub === 2 ? body.cell_for(hour.h.wind_gusts) : -1
+                                    on_color: root.sub === 1 ? Style.pal.info : root.sub === 3 ? WeatherState.uv_color(hour.value) : Style.meter_on
+                                }
+
+                                Item {
+                                    Layout.fillWidth: true
+                                    implicitHeight: Style.px(22)
+
+                                    WeatherIcon {
+                                        visible: root.sub !== 1 && root.sub !== 2
+                                        anchors.centerIn: parent
+                                        size: Style.px(26)
+                                        code: hour.h.code
+                                        is_day: hour.h.is_day
+                                    }
+
+                                    BenchText {
+                                        visible: root.sub === 1 || root.sub === 2
+                                        anchors.centerIn: parent
+                                        size: -5
+                                        text: root.sub === 2 ? "▲" : hour.h.precip.toFixed(hour.h.precip < 10 ? 2 : 1)
+                                        rotation: root.sub === 2 ? hour.h.wind_dir : 0
+                                        color: root.sub === 2 ? Style.text_fg : Style.text_dim
+                                    }
+                                }
+
+                                // Midnight is labelled with the day it starts, which is where the hours change day.
+                                BenchText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: hour.h.hour === 0 ? Qt.formatDate(new Date(hour.h.date + "T00:00:00"), "ddd").toUpperCase() : WeatherState.format_hour(new Date(hour.h.dt)).toUpperCase()
+                                    color: hour.selected ? Style.text_accent : hour.h.hour === 0 ? Style.section_fg : Style.text_muted
+                                }
                             }
                         }
                     }
