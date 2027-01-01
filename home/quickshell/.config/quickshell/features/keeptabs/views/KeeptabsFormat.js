@@ -43,12 +43,23 @@ function group_of(state) {
     return group_names[state] ? state : "idle";
 }
 
+function group_label(state) {
+    return group_names[group_of(state)];
+}
+
+// { waiting, done, running, idle }: how many sessions each group holds, keys in the list's order.
+function state_counts(sessions) {
+    const counts = {};
+    for (const state in group_names) counts[state] = 0;
+    for (const x of sessions) counts[group_of(x.state)]++;
+    return counts;
+}
+
 // The section rule above row i, or null inside a group. keeptabs-pick already lists each group together, and a
 // flat list keeps the row indices equal to the popup's session indices.
 function rule_for(sessions, i) {
     if (i < 0 || i >= sessions.length) return null;
     const group = group_of(sessions[i].state);
     if (i > 0 && group_of(sessions[i - 1].state) === group) return null;
-    const count = sessions.filter(x => group_of(x.state) === group).length;
-    return { label: group_names[group] + " · " + count, waiting: group === "waiting" };
+    return { label: group_names[group] + " · " + state_counts(sessions)[group], waiting: group === "waiting" };
 }
