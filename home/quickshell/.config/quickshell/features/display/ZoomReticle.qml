@@ -71,6 +71,8 @@ PanelWindow {
                 props.box_w = Qt.binding(() => root.clear_half * 2 + 5);
                 props.box_h = Qt.binding(() => root.clear_half * 2 + 5);
             }
+            if (cursor_loader.skin === "tmux")
+                props.blink = false;
             // A screenshot would otherwise keep zoom's lines.
             if (cursor_loader.skin === "reticle")
                 props.survey = Qt.binding(() => !Screenshot.grabbing);

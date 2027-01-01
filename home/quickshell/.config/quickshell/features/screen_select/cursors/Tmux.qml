@@ -24,6 +24,8 @@ Item {
 
     visible: Style.picker_skin === "tmux" && root.shown && !root.target_mode
 
+    // Zoom turns it off: its pointer stays lit, with or without the loupe.
+    property bool blink: true
     property bool blink_on: true
 
     onAtChanged: block_blink.show()
@@ -32,8 +34,7 @@ Item {
         id: block_blink
         interval: 1000
         repeat: true
-        // Zoom's pointer stays lit.
-        running: root.visible && root.clear === 0
+        running: root.visible && root.blink
         onTriggered: root.blink_on = !root.blink_on
 
         function show() {
