@@ -66,15 +66,17 @@ PanelWindow {
     readonly property bool reticle_layout: Style.osd_layout === "reticle"
     readonly property bool banded: Style.show_title && Style.title_strip.a > 0
     readonly property bool hud_layout: Style.osd_layout === "hud" && !root.showing_vox
+    // The "watch" art draws the voice states as well as the levels.
+    readonly property var watch_entry: ({ art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true })
     // Console OSD art picked by osd_layout, with the default parts it replaces.
-    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.reticle_layout ? { art: reticle_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : null) : ({
+    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.reticle_layout ? { art: reticle_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : Style.osd_layout === "watch" ? root.watch_entry : null) : ({
             rpg: { art: rpg_osd, hides: ["glyph", "meter", "percent"] },
             alert: { art: alert_osd, hides: ["glyph"] },
             glow: { art: glow_osd, hides: ["meter", "percent"], size: Style.px(84) },
             horizon: { art: horizon_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
             tile: { art: tile_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true },
             reticle: { art: reticle_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false },
-            watch: { art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true }
+            watch: root.watch_entry
         })[Style.osd_layout] || null
 
     function replaced(part) {
@@ -574,11 +576,16 @@ PanelWindow {
 
             Component {
                 id: watch_osd
-                Goldeneye.GaugeDial {
-                    size: Style.px(96)
-                    value: root.raw_level
+                Goldeneye.HealthOsd {
+                    kind: root.kind
+                    level: root.raw_level
                     muted: root.muted
-                    label: root.kind === "brightness" ? "LIGHT" : "VOLUME"
+                    vox_phase: root.showing_vox ? root.vox_phase : ""
+                    elapsed: root.elapsed
+                    session: VoxSessionState.active ? VoxSessionState.label : ""
+                    live: root.vox_recording && root.visible
+                    sample: n => VoxtypeAudioState.averages(n)
+                    gain: VoxtypeAudioState.gain
                 }
             }
 
