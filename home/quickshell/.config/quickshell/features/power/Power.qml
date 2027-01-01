@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.theme
+import "BatteryLevel.js" as BatteryLevel
 
 Singleton {
     id: root
@@ -11,6 +12,10 @@ Singleton {
 
     function probe_ppd() {
         ppd_check_proc.running = true;
+    }
+
+    function level_icon_step(percent) {
+        return BatteryLevel.icon_step(percent);
     }
 
     function format_time(seconds) {

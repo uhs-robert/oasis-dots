@@ -332,7 +332,7 @@ ReticleSystemBody {
                                 anchors.centerIn: parent
                                 text: "M"
                                 color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : Style.text_muted
-                                font.family: Style.number_font
+                                font.family: Style.number_segmented ? Style.grid_label_font : Style.number_font
                                 font.pixelSize: Style.fs(-5)
                             }
 
