@@ -57,14 +57,24 @@ Item {
         color: Theme.fg_strong
     }
 
+    // Zoom's plate: the small text smears over light content without one.
+    Rectangle {
+        visible: root.clear > 0
+        x: readout.x - 4
+        y: readout.y - 1
+        width: readout.implicitWidth + 8
+        height: readout.implicitHeight + 2
+        color: Qt.alpha(Theme.bg_shadow, 0.85)
+    }
+
     Text {
         id: readout
         text: "- " + root.pad4(root.origin.x + root.at.x) + " -"
         color: Theme.blue
         font.family: Style.mono_font
         font.pixelSize: Style.fs(-6)
-        style: root.clear > 0 ? Text.Outline : Text.Raised
-        styleColor: root.clear > 0 ? Theme.bg_shadow : Style.text_shadow
+        style: root.clear > 0 ? Text.Normal : Text.Raised
+        styleColor: Style.text_shadow
         x: root.cx - readout.implicitWidth / 2
         // Grown brackets can push the readout off the top edge, so there it goes below.
         readonly property int above: root.cy - root.box_h / 2 - readout.implicitHeight - 4
