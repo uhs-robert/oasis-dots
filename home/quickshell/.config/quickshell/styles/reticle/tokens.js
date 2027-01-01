@@ -126,7 +126,7 @@ function overrides(t, ctx) {
     }, frame_overrides(ink, accent, accent_tint), workspace_overrides(), module_overrides(accent));
 }
 
-// The bar's workspaces: boxed app-icon cells, drawn by styles/reticle/widgets/WorkspaceCells.qml in the
+// The bar's workspaces: boxed app-icon cells, drawn by features/bar/looks/ReticleCells.qml in the
 // bar_workspace_* colours above and the hairline and accent tokens.
 function workspace_overrides() {
     return {

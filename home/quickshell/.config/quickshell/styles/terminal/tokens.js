@@ -17,6 +17,7 @@ function overrides(t, ctx) {
         signal_shape: "cells",
         bar_island_shape: "rect",
         bar_icon_set: "terminal",
+        workspace_art: "brackets",
         bar_meeting_marker: "bracket_tag",
         wait_anim: "cursor",
         dir_anim: "type",
