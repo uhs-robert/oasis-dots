@@ -875,6 +875,10 @@ Singleton {
         }
         if (o.watch_colors === "Classic" && o.watch_classic) Object.assign(o, o.watch_classic);
         if (o.controller_glyphs === false) o.controller = "";
+        // The bar paints its own glow and scanline colours, not the flags. Keyed on the saved switch: some styles colour
+        // the bar's without offering one.
+        if (opts.scanlines === false) o.bar_scanline_color = "transparent";
+        if (opts.glow === false) o.bar_glow_color = "transparent";
         // Saved only when it differs from the style's own, so the style's own shape never passes here.
         if (opts.bar_island_shape !== undefined) Object.assign(o, root.island_shape_tokens(opts.bar_island_shape, o));
         return o;

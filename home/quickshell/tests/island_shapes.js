@@ -503,6 +503,37 @@ expect(JSON.stringify(make_root().settings_for("terminal", true).find(r => r.key
   expect(drawn(reload()), "the default did not survive a reload");
 }
 
+// The real style token sets, built as Style.styles builds them, over a palette whose colours are their own names.
+const real_styles = () => {
+  const colour = c => c;
+  const channels = { r: 0.5, g: 0.4, b: 0.3, a: 1, hslHue: 0.2, hslSaturation: 0.5, hslLightness: 0.3 };
+  const Qt = { alpha: colour, tint: colour, darker: colour, lighter: colour, rgba: () => "#rgba", color: c => Object.assign({}, channels, { a: c === "transparent" ? 0 : 1 }) };
+  const script = rel => {
+    const src = read(rel);
+    const context = vm.createContext({ Qt, QtQuick: { Font: {} } });
+    for (const [, dep, name] of src.matchAll(/^\.import "([^"]+)" as (\w+)$/gm)) context[name] = script(path.join(path.dirname(rel), dep));
+    vm.runInContext(src.replace(/^\.(pragma|import).*$/gm, ""), context);
+    return context;
+  };
+  const theme = new Proxy({}, { get: (_, k) => (k === "font_size" ? 14 : Object.assign(new String(k), channels)) });
+  return script("styles/index.js").build(theme, "0.0");
+};
+const styles = real_styles();
+const qml_value = name => vm.runInNewContext("(" + style.match(new RegExp("property var " + name + ": (\\(\\{[^]*?\\}\\))\n"))[1] + ")");
+const tokens_root = { island_shape_kits: qml_value("island_shape_kits"), plain_island_shape: qml_value("plain_island_shape"), styles };
+const real_fn = name => vm.runInNewContext("(function(root, Qt, Theme) { return function" + style.match(new RegExp("function " + name + "(\\([^]*?\n    \\})"))[1] + "; })", {})(tokens_root, { color: c => ({ a: c === "transparent" ? 0 : 1 }) }, { fg_muted: "fg_muted" });
+tokens_root.island_shape_tokens = real_fn("island_shape_tokens");
+const with_options = real_fn("with_options");
+// Scanlines and Glow off clear the bar's own colours too; left on, the bar keeps the style's.
+for (const [key, token, names] of [["scanlines", "bar_scanline_color", ["crt", "nes", "snes", "tie"]], ["glow", "bar_glow_color", ["crt"]]]) {
+  const offered = Object.keys(styles).filter(n => styles[n][key] === true);
+  expect(JSON.stringify(offered.sort()) === JSON.stringify(names), key + " is offered by " + offered);
+  for (const n of names) {
+    expect(styles[n][token] !== "transparent" && with_options(styles[n], {})[token] === styles[n][token], n + " has no " + token + " of its own with " + key + " on");
+    expect(with_options(styles[n], { [key]: false })[token] === "transparent", n + " keeps " + token + " with " + key + " off");
+  }
+}
+
 // The floating strip's end profile is the kit `ends` of the style's own island shape (Style.strip_ends), so each
 // style gets the corners its islands have.
 const kit_ends = shape => (kits.match(new RegExp("\\b" + shape + ": \\{[^}]*\\bends: \"(\\w+)\"")) || [])[1];

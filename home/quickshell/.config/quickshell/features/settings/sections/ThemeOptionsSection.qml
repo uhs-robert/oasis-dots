@@ -41,8 +41,8 @@ RowsSection {
 
     readonly property var notes: ({
             device_model: "Which handheld is drawn: Color uses the palette, Original the grey shell.",
-            scanlines: "Faint horizontal lines over popups and notifications.",
-            glow: "A soft glow around text and frames.",
+            scanlines: "Faint horizontal lines over the bar, popups and notifications.",
+            glow: "A soft glow around text and frames, the bar's too.",
             glow_tint: "How strongly the glow shows, from 0 to 1.",
             dither: "A dotted pattern over the bar and cards.",
             meter_bloom: "A blurred copy of each meter drawn behind it.",
