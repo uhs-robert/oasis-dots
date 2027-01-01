@@ -20,6 +20,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        // Styled, no letterbox: the fill stands in only while there is no image.
+        visible: !root.styled || !root.shown
         radius: Style.radius(4)
         color: root.styled ? Qt.alpha(Style.text_fg, 0.08) : Style.pal.bg_surface
     }
