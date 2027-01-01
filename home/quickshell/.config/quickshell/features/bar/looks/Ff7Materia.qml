@@ -95,6 +95,7 @@ AnimatedLook {
             overhang: 8
 
             Item {
+                id: sockets
                 x: -parent.x + (root.vertical ? 0 : root.between / 2)
                 y: -parent.y + (root.vertical ? root.between / 2 : 0)
 
@@ -192,8 +193,15 @@ AnimatedLook {
                     y: root.vertical ? 0 : app.drop
                 }
 
+                // Drawn in the cell's clip, or it would overlap the next workspace while the room opens. The icon stays
+                // outside, where its clicks are not cut.
                 Ff7Socket {
-                    anchors.fill: parent
+                    parent: sockets
+                    x: app.x
+                    y: app.y
+                    width: root.slot
+                    height: root.slot
+                    visible: app.room > 0
                     opacity: app.socket
                     edge: cell.socket_ring
                     halo: cell.halo
