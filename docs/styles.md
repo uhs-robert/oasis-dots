@@ -43,7 +43,7 @@ Options worth knowing:
 
 Theme options also has skin rows for the picker, overview, workspaces, OSD, weather, KeepTabs, toasts and animations. Each defaults to the style's own, and you can borrow another style's. A borrowed skin draws in your palette.
 
-With Screen frame on, the bar becomes one full strip and the Island shape row reads Full bar (frame). Your choice returns when you turn the frame off. Settings > Appearance > Style > Flush single windows decides whether a lone window sits flush against the frame.
+With Screen frame on, the bar becomes one full strip and the Island shape row reads Full bar (frame), except on Neovim, which has no Island shape row and keeps its lualine sections. Your choice returns when you turn the frame off. Settings > Appearance > Style > Flush single windows decides whether a lone window sits flush against the frame.
 
 ## GoldenEye watch colours
 
