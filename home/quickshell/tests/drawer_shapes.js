@@ -665,7 +665,15 @@ for (const [name, corner] of [["round", "round"], ["chamfer", "chamfer"], ["pixe
     return [inside([mid, 0.5]), inside([mid, lay.cover + 0.5]), inside([b.u + 6, half]), inside([b.u + 4, half]), inside([b.u + b.w - 4, half]), inside([mid, far - 6]), inside([mid, far - 4]), inside([b.u + 5.5, far - 5.5])];
   }, [true, true, true, false, false, true, false, false]]);
 }
-
+// A popup's panel art is clipped to the body: no cover strip, fillet or pocket, and the free corners follow the profile.
+for (const [s, e] of KINDS) {
+  cases.push(["body_loop (" + s + "/" + e + "): the body less its free corners", () => {
+    const lay = lay_of({ start_kind: s, end_kind: e });
+    const loop = D.body_loop(lay), b = lay.body, r = lay.radius_eff;
+    const free = [s, e].filter(k => k !== "pocket").length;
+    return [loop.every(p => p[0] >= b.u && p[0] <= b.u + b.w && p[1] >= b.v && p[1] <= b.v + b.d), Math.abs(loop_area(loop) - (b.w * b.d - free * r * r * corner_gap)) < chord_slack(lay)];
+  }, [true, true]]);
+}
 let failed = 0;
 for (const [name, fn, expected] of cases) {
   try {

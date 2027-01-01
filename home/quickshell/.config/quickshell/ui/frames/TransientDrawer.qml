@@ -32,6 +32,9 @@ Item {
     property real window_width: 0
     property real window_height: 0
 
+    // DrawerShape.popup.
+    property bool popup: false
+
     // How far the drawer has grown, 0 to 1. The default `extent` follows it; a host that sizes the drawer in pixels
     // sets `extent` and leaves it alone.
     property real progress: 0
@@ -119,6 +122,7 @@ Item {
             translucent: root.translucent
             texture_origin: root.texture_origin
             frame: root.screen_frame
+            popup: root.popup
         }
     }
 }

@@ -159,6 +159,7 @@ PanelWindow {
 
     TransientDrawer {
         id: scaffold
+        popup: true
         screen_frame: root.screen_frame
         screen_name: root.screen ? root.screen.name : ""
         screen_width: root.screen_width
