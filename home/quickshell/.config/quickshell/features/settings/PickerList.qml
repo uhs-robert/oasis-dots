@@ -14,6 +14,8 @@ ColumnLayout {
     property var st: Style
     property string title: ""
     property var items: []
+    // Optional heading per item, parallel to `items`, equal ones adjacent.
+    property var groups: []
     property int current: -1
     property string query: ""
     property int cursor: 0
@@ -27,12 +29,19 @@ ColumnLayout {
     property real list_height: 0
     readonly property bool split: root.list_host !== null
     readonly property real row_height: Style.px(root.has_thumbs ? 40 : 28)
+    // A filtered list is ranked by score, so its groups no longer sit together.
+    readonly property int group_count: Fuzzy.terms_of(root.query).length > 0 ? 0 : root.groups.filter((g, i) => g !== "" && root.groups.indexOf(g) === i).length
+    readonly property bool has_headings: root.group_count > 1
+    readonly property real heading_gap: 8
+    // Room for every heading even while some are scrolled out, so the window's size does not depend on what it shows.
+    readonly property real headings_height: root.has_headings ? root.group_count * heading_probe.implicitHeight + (root.group_count - 1) * root.heading_gap : 0
     // Everything but the rows: title, filter box, the position counter and the gaps between them.
     readonly property real chrome_height: title_text.implicitHeight + Style.px(28) + counter_text.implicitHeight + 4 * root.spacing
     readonly property int default_window: root.has_thumbs ? 6 : 8
-    // What a host that does not fill the list should reserve for it.
-    readonly property real default_height: root.chrome_height + Math.min(root.default_window, Math.max(1, root.results.length)) * (root.row_height + root.spacing)
-    readonly property int window_size: root.split ? Math.max(3, Math.floor((root.list_height - counter_text.implicitHeight - root.spacing) / (root.row_height + root.spacing))) : root.available_height > 0 ? Math.max(3, Math.floor((root.available_height - root.chrome_height) / (root.row_height + root.spacing))) : root.default_window
+    // What a host that does not fill the list should reserve for it. With headings it never reserves more rows than fit: a
+    // pane still scrolled to a far row would stay scrolled by the excess and hide the first heading.
+    readonly property real default_height: root.chrome_height + root.headings_height + Math.min(root.default_window, root.has_headings ? root.window_size : root.default_window, Math.max(1, root.results.length)) * (root.row_height + root.spacing)
+    readonly property int window_size: root.split ? Math.max(3, Math.floor((root.list_height - counter_text.implicitHeight - root.spacing - root.headings_height) / (root.row_height + root.spacing))) : root.available_height > 0 ? Math.max(3, Math.floor((root.available_height - root.chrome_height - root.headings_height) / (root.row_height + root.spacing))) : root.default_window
 
     readonly property var results: {
         const terms = Fuzzy.terms_of(root.query);
@@ -132,6 +141,16 @@ ColumnLayout {
             } else return;
             event.accepted = true;
         }
+    }
+
+    component Heading: MenuSection {
+        bottomPadding: 2
+    }
+
+    Heading {
+        id: heading_probe
+        visible: false
+        label: "Heading"
     }
 
     Text {
@@ -242,61 +261,78 @@ ColumnLayout {
         Repeater {
             model: root.results.slice(root.first_shown, root.first_shown + root.window_size)
 
-            MenuRow {
-                id: entry
+            ColumnLayout {
+                id: row_slot
                 required property int index
                 required property var modelData
-                readonly property int at: root.first_shown + entry.index
+                readonly property int at: root.first_shown + row_slot.index
+                readonly property string group: root.has_headings ? root.groups[row_slot.modelData.index] || "" : ""
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.row_height
-                base_radius: 6
-                selected: entry.at === root.cursor
+                spacing: 0
 
-                RowLayout {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8 + entry.inset
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8 + entry.key_space
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-
-                    Text {
-                        Layout.preferredWidth: Style.px(12)
-                        text: entry.modelData.index === root.current ? "✓" : ""
-                        color: entry.fg(root.st.toggle_on)
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.font_size
-                    }
-
-                    Image {
-                        visible: root.has_thumbs
-                        Layout.preferredWidth: Style.px(56)
-                        Layout.preferredHeight: Style.px(32)
-                        source: entry.modelData.thumb
-                        // Decoding at display size keeps a few hundred full-size wallpapers from stalling the shell.
-                        sourceSize: Qt.size(Math.round(Style.px(56) * 2), Math.round(Style.px(32) * 2))
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: true
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: Fuzzy.highlight(entry.modelData.label, entry.modelData.positions, String(entry.fg(root.st.text_accent)))
-                        textFormat: Text.StyledText
-                        elide: Text.ElideRight
-                        color: entry.fg(root.st.text_fg)
-                        font.family: root.st.font_family
-                        font.pixelSize: root.st.font_size
-                    }
+                Heading {
+                    visible: row_slot.group !== "" && (row_slot.at === 0 || root.groups[root.results[row_slot.at - 1].index] !== row_slot.group)
+                    Layout.fillWidth: true
+                    topPadding: row_slot.index === 0 ? 0 : root.heading_gap
+                    label: row_slot.group
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.cursor = entry.at;
-                        root.accept();
+                MenuRow {
+                    id: entry
+                    readonly property var modelData: row_slot.modelData
+                    readonly property int at: row_slot.at
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.row_height
+                    base_radius: 6
+                    selected: entry.at === root.cursor
+
+                    RowLayout {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8 + entry.inset
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8 + entry.key_space
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+
+                        Text {
+                            Layout.preferredWidth: Style.px(12)
+                            text: entry.modelData.index === root.current ? "✓" : ""
+                            color: entry.fg(root.st.toggle_on)
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.font_size
+                        }
+
+                        Image {
+                            visible: root.has_thumbs
+                            Layout.preferredWidth: Style.px(56)
+                            Layout.preferredHeight: Style.px(32)
+                            source: entry.modelData.thumb
+                            // Decoding at display size keeps a few hundred full-size wallpapers from stalling the shell.
+                            sourceSize: Qt.size(Math.round(Style.px(56) * 2), Math.round(Style.px(32) * 2))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: Fuzzy.highlight(entry.modelData.label, entry.modelData.positions, String(entry.fg(root.st.text_accent)))
+                            textFormat: Text.StyledText
+                            elide: Text.ElideRight
+                            color: entry.fg(root.st.text_fg)
+                            font.family: root.st.font_family
+                            font.pixelSize: root.st.font_size
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            root.cursor = entry.at;
+                            root.accept();
+                        }
                     }
                 }
             }

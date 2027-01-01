@@ -759,6 +759,27 @@ Singleton {
         return out;
     }
 
+    // Looks drawn for a style that does not default to them, by row; no token records that.
+    readonly property var made_for_style: ({ workspace_art: ["qblock"] })
+    // Borrowing rows listed as one group: their values are ways of drawing, not one style's look.
+    readonly property var ungrouped_rows: ["grid_layout", "tray_layout", "corner_style"]
+
+    // "style" or "generic" for a value of a grouped row, "" on any other row. choices[0] is the plain look, generic even where styles default to it.
+    function look_group(key, choices, value) {
+        if (!root.borrow_names[key] || root.ungrouped_rows.indexOf(key) >= 0) return "";
+        if (value === choices[0]) return "generic";
+        const made = (root.made_for_style[key] || []).indexOf(value) >= 0;
+        return made || root.names.some(n => root.styles[n][key] === value) ? "style" : "generic";
+    }
+
+    // The order a row's values are listed and stepped in: style looks, the current style's own first, then the rest.
+    // Only the shown order; the source arrays stay as they are, since their first entry is the plain look.
+    function ordered_choices(key, choices) {
+        const own = (root.styles[root.saved_name] || {})[key];
+        const looks = choices.filter(v => root.look_group(key, choices, v) === "style");
+        return looks.filter(v => v === own).concat(looks.filter(v => v !== own), choices.filter(v => looks.indexOf(v) < 0));
+    }
+
     // `all_rows` keeps rows hidden by another option (the opacity under a fill-less shape), so loading never drops their saved values.
     function settings_for(style_name, all_rows) {
         const b = root.styles[style_name];

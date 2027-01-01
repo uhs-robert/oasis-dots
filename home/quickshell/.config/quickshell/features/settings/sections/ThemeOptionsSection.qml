@@ -77,6 +77,8 @@ RowsSection {
 
     readonly property string locked_note: "Set by Screen frame, which needs the full bar; your choice comes back when the frame is off."
 
+    readonly property var look_titles: ({ style: "Style looks", generic: "Generic" })
+
     function row_for(def) {
         if (def.locked !== undefined) return root.locked_row(def);
         const kind = def.type;
@@ -84,7 +86,8 @@ RowsSection {
             key: def.key,
             label: def.label,
             desc: root.notes[def.key] || "",
-            values: () => kind === "bool" ? ["on", "off"] : kind === "choice" ? def.choices : root.number_values(def),
+            values: () => kind === "bool" ? ["on", "off"] : kind === "choice" ? Style.ordered_choices(def.key, def.choices) : root.number_values(def),
+            group: v => root.look_titles[Style.look_group(def.key, def.choices || [], v)] || "",
             text: v => def.labels ? def.labels[v] : def.percent ? Math.round(v * 100) + "%" : String(v),
             value: () => kind === "bool" ? (Style.option(def.key) ? "on" : "off") : Style.option(def.key),
             set: v => Style.set_option(def.key, kind === "bool" ? v === "on" : v)

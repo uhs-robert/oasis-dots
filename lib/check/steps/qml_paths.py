@@ -194,6 +194,7 @@ OUTSIDE_REFS = [
     ("home/quickshell/tests/special_workspaces.js", "core/SpecialWorkspaces.js"),
     ("home/quickshell/tests/attention_marks.js", "core/AttentionMarks.js"),
     ("home/quickshell/tests/directory_format.js", "features/bar/DirectoryFormat.js"),
+    ("home/quickshell/tests/look_order.js", "theme/Style.qml"),
     ("home/quickshell/tests/island_shapes.js", "ui/frames/IslandOutlines.js"),
     ("home/quickshell/tests/island_shapes.js", "theme/Style.qml"),
     ("home/quickshell/tests/island_shapes.js", "ui/frames/Corners.js"),
