@@ -816,17 +816,21 @@ Popup {
                                 }
                             }
 
-                            // The provider's row cannot take an inverse selection's ink, so there the menu row stays
-                            // unpicked and an outline marks it.
+                            // A picked row takes the card's outline instead of the menu row's own mark where the provider's
+                            // row cannot take an inverse selection's ink, and where that mark is only a small hand.
                             Component {
                                 id: row_frame
 
                                 MenuRow {
-                                    selected: tile.is_selected && !root.st.selection_inverse
+                                    id: menu_row
+                                    readonly property bool tile_marked: root.st.selection_inverse || root.st.hand_cursor
+                                    selected: tile.is_selected && !menu_row.tile_marked
 
                                     Loader {
                                         anchors.fill: parent
-                                        active: tile.is_selected && root.st.selection_inverse
+                                        // The hand reaches 2px past its tile, and the view clips at a row's left edge.
+                                        anchors.leftMargin: root.st.hand_cursor ? 2 : 0
+                                        active: tile.is_selected && menu_row.tile_marked
 
                                         sourceComponent: GridTile {
                                             kind: "entry"
