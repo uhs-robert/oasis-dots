@@ -6,7 +6,7 @@ import qs.ui.menu
 import "SettingsScale.js" as SScale
 
 // A section of ChoiceRows; each row is { label, values: () => [...], text: v => string, value: () => current, set: v => void, pick?: bool }.
-// Enter or a click opens a filterable list of a row's values; `pick: false` keeps a row cycling and `cycle: false` stops H/L from stepping it, and `activate: () => void` replaces Enter or a click.
+// Enter or a click opens a filterable list of a row's values; `group: v => string` puts a heading over each run of listed values that share it; `pick: false` keeps a row cycling and `cycle: false` stops H/L from stepping it, and `activate: () => void` replaces Enter or a click.
 // `indent: n` nests a row under the one above it. `{ heading: "Name" }` is a heading row: never selected, `{`/`}` jump between them.
 // A row's `desc` (text), optional `help` (a longer explanation shown under it) and optional `keys` (hint) fill the pane's description block for the selected or hovered row; `section_keys` follow every row's keys.
 // The block shows once any row has a `desc`, so give every row one.
@@ -178,12 +178,14 @@ SettingsPane {
         const row = root.rows[index];
         const values = row.values();
         root.cursor = index;
-        root.open_list(row.label, values, values.map(v => row.text(v)), row.value(), v => row.set(v));
+        const groups = row.group ? values.map(v => row.group(v)) : [];
+        root.open_list(row.label, values, values.map(v => row.text(v)), row.value(), v => row.set(v), undefined, false, groups);
     }
 
     // Opens the list over arbitrary values (not just a row's), with an optional image url per value. `split` puts the
     // rows in the help column and a large preview of the highlighted thumb in the pane (PickerList.list_host).
-    function open_list(title, values, labels, current, on_pick, thumbs, split) {
+    function open_list(title, values, labels, current, on_pick, thumbs, split, groups) {
+        picker.groups = groups || [];
         picker.list_host = split && root.popup && root.popup.description_host ? root.popup.description_host : null;
         root.pick_values = values;
         root.show_picker(picker, title, labels, values.indexOf(current), i => {
