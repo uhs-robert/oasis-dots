@@ -505,7 +505,7 @@ Popup {
     function handle_input_key(event) {
         const ctrl = event.modifiers & Qt.ControlModifier;
         const k = event.key;
-        if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+        if (k === Qt.Key_Return || k === Qt.Key_Enter || (root.spec.submit_char && event.text === root.spec.submit_char)) {
             root.press_enter();
         } else if (k === Qt.Key_Escape) {
             root.enter_normal();
