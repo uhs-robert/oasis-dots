@@ -17,7 +17,7 @@ WorkspaceLook {
 
     readonly property bool mirrored: root.host.bar_edge === "right"
     readonly property bool small: root.compact || root.bar_height < 30
-    readonly property int thick: Math.min(root.small ? 26 : 30, root.vertical ? root.column_width : root.bar_height)
+    property int thick: Math.min(root.small ? 26 : 30, root.vertical ? root.column_width : root.bar_height)
     readonly property int number_size: Math.max(8, Math.min(16, Math.round(Style.bar_font_size * 0.7)))
     // The height a number takes on a line of its own, in a column.
     readonly property int number_line: Math.ceil(root.number_size * 1.2)
@@ -44,8 +44,18 @@ WorkspaceLook {
     readonly property color marker_fill: root.marked_focused ? Theme.theme_primary : Qt.tint(Theme.bg_surface, Qt.alpha(Theme.theme_primary, root.marker_strength))
     readonly property color marker_ink: root.marked_focused ? Theme.bg_core : Theme.fg_strong
 
+    readonly property bool on_screen: root.visible && !!root.Window.window && root.Window.window.visible
     // Whether a switch may animate: on AC and on screen. Otherwise it lands at once, a running one too.
-    readonly property bool live: PowerSource.on_ac && root.visible && !!root.Window.window && root.Window.window.visible
+    property bool live: PowerSource.on_ac && root.on_screen
+    property int switch_ms: 420
+
+    // The workspaces drawn, as a model with a `ws_key` role and as the same keys in an array.
+    property var cell_model: root.host.workspace_keys
+    property var cell_keys: root.workspaces.map(root.host.key_of)
+    readonly property alias cell_count: cells.count
+    function cell_at(index) {
+        return cells.itemAt(index);
+    }
 
     property int revision: 0
     readonly property var layout: {
@@ -117,8 +127,9 @@ WorkspaceLook {
     }
 
     function retarget() {
-        const keys = root.workspaces.map(root.host.key_of);
-        const next = Switching.retarget({ from: root.from_pos, to: root.to_index, key: root.to_key, keys: root.listed_keys, t: root.t }, keys, root.marked_key, root.live);
+        // `cell_keys` may take in a new workspace a moment after it is marked, and that change comes back here.
+        if (root.marked_key !== "" && root.cell_keys.indexOf(root.marked_key) < 0) return;
+        const next = Switching.retarget({ from: root.from_pos, to: root.to_index, key: root.to_key, keys: root.listed_keys, t: root.t }, root.cell_keys, root.marked_key, root.live && root.switch_ms > 0);
         root.retargeted(next);
         if (next.restart || next.t >= 1) switch_run.stop();
         // A switch that interrupts another starts from however far each cell had got.
@@ -143,7 +154,7 @@ WorkspaceLook {
         }
     }
 
-    onWorkspacesChanged: settle.restart()
+    onCell_keysChanged: settle.restart()
     onMarked_keyChanged: settle.restart()
     Component.onCompleted: root.retarget()
     onLiveChanged: {
@@ -171,7 +182,7 @@ WorkspaceLook {
             property: "t"
             from: 0
             to: 1
-            duration: 420
+            duration: root.switch_ms
         },
 
         Item {
@@ -184,7 +195,7 @@ WorkspaceLook {
             // Keyed by workspace, so a cell outlives a change elsewhere in the list.
             Repeater {
                 id: cells
-                model: root.host.workspace_keys
+                model: root.cell_model
                 onItemAdded: root.revision++
                 onItemRemoved: root.revision++
             }
