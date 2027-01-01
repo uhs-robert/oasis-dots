@@ -36,6 +36,8 @@ Item {
     implicitWidth: Math.max(Style.px(182), Math.ceil(widest_number.advanceWidth + 2 * (widest_stamp.advanceWidth + root.stamp_padding + Style.px(3))))
     implicitHeight: column.implicitHeight
 
+    // Not gated on battery, despite the README's polling rule, as the waveforms are not: the recording gauge needs a live
+    // level to be of use.
     Timer {
         interval: 60
         repeat: true
