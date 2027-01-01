@@ -60,7 +60,8 @@ AnimatedLook {
         readonly property color lit_ring: cell.special ? cell.mark : Theme.theme_secondary
         // Of a socket that no alert has.
         readonly property color edge: cell.special ? cell.mark : Qt.tint(cell.shown || cell.hovered && !cell.focused ? Style.frame_border_color : root.socket_edge, Qt.alpha(Theme.theme_secondary, cell.ring))
-        readonly property real breath: breathing.item ? breathing.item.breath : 1
+        // In steps, so the bar repaints on a step and not on every frame.
+        readonly property real breath: breathing.item ? Math.round(breathing.item.breath * 8) / 8 : 1
         readonly property color socket_ring: cell.attention ? root.alarm : cell.edge
         readonly property color halo: cell.attention ? Qt.alpha(root.alarm, cell.alert_live ? 0.05 + 0.95 * cell.breath : 0.35) : Qt.alpha(cell.lit_ring, 0.35 * cell.ring)
         readonly property int swell: cell.alert_live ? Math.round(2 * cell.breath) : 0
@@ -167,6 +168,8 @@ AnimatedLook {
 
                 // A closed window takes its class with it, and its orb's colour must outlast it.
                 property string app_class: ""
+                // Often still empty for a window that has just opened.
+                readonly property string live_class: app.icon.toplevel ? root.host.class_of(app.icon.toplevel) : ""
                 property string orb_name: ""
                 readonly property string named: cell.orb_names[app.index] || ""
                 readonly property color orb_color: Style.materia_palette.days[app.orb_name] || Theme.ok
@@ -183,19 +186,9 @@ AnimatedLook {
                 readonly property real glint: cell.focused ? root.unit((cell.gained * root.gain_ms - Math.min(app.index, 8) * 55) / 240) : 0
                 readonly property real shine: Math.sin(Math.PI * app.glint)
 
-                function latch_class() {
-                    if (app.icon.toplevel) app.app_class = root.host.class_of(app.icon.toplevel);
-                }
-
                 onNamedChanged: if (!app.going && app.named) app.orb_name = app.named
-                Component.onCompleted: app.latch_class()
-
-                Connections {
-                    target: app.icon
-                    function onToplevelChanged() {
-                        app.latch_class();
-                    }
-                }
+                onLive_classChanged: if (app.live_class) app.app_class = app.live_class
+                Component.onCompleted: if (app.live_class) app.app_class = app.live_class
 
                 // The whole socket takes clicks; the app sits small in the middle of its orb.
                 icon.width: root.slot
