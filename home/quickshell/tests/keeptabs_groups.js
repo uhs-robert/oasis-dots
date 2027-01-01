@@ -24,7 +24,7 @@ const cases = [
     ["NEEDS YOU · 1", "DONE · 2", null, "RUNNING · 1", "IDLE · 1"]],
   ["an empty group has no rule", () => rules("running", "running"), ["RUNNING · 2", null]],
   ["unknown and missing states count as idle", () => rules("idle", "paused", undefined), ["IDLE · 3", null, null]],
-  ["only the waiting rule is marked", () => ["waiting", "done"].map(state => rule_for([{ state }], 0).waiting), [true, false]],
+  ["a rule names its group, for its color", () => ["waiting", "paused"].map(state => rule_for([{ state }], 0).group), ["waiting", "idle"]],
   ["out of range has no rule", () => [rule_for([], 0), rule_for([{ state: "done" }], 1)], [null, null]],
   ["no sessions leaves every state at zero, in list order", () => Object.entries(state_counts([])),
     [["waiting", 0], ["done", 0], ["running", 0], ["idle", 0]]],

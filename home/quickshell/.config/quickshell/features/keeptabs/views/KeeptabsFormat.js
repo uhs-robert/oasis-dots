@@ -61,5 +61,5 @@ function rule_for(sessions, i) {
     if (i < 0 || i >= sessions.length) return null;
     const group = group_of(sessions[i].state);
     if (i > 0 && group_of(sessions[i - 1].state) === group) return null;
-    return { label: group_names[group] + " · " + state_counts(sessions)[group], waiting: group === "waiting" };
+    return { label: group_names[group] + " · " + state_counts(sessions)[group], group: group };
 }
