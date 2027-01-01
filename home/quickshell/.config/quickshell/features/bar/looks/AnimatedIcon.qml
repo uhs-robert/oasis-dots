@@ -39,12 +39,21 @@ Item {
     height: root.run.upright ? root.along : root.look.glyph
     visible: root.room > 0
 
-    onLeavingChanged: present_progress.run(root.leaving ? 0 : 1, root.look.icon_ms)
-    onHas_roomChanged: {
-        // The whole cell is closing, so its icons keep their places in it.
-        if (!root.has_room && root.cell.leaving) return;
+    readonly property bool cell_leaving: root.cell.leaving
+
+    function settle_room() {
+        // While the whole cell closes its icons keep the room they have. A leaving icon never gains any: as its
+        // neighbours leave too, its rank falls below the cap.
+        if (root.cell_leaving || (root.leaving && root.has_room)) return;
         room_progress.run(root.has_room ? 1 : 0, root.look.room_ms);
     }
+
+    onLeavingChanged: {
+        present_progress.run(root.leaving ? 0 : 1, root.look.icon_ms);
+        root.settle_room();
+    }
+    onHas_roomChanged: root.settle_room()
+    onCell_leavingChanged: root.settle_room()
     onPresentChanged: if (root.present >= 1) root.arriving = false
     Component.onCompleted: {
         room_progress.value = root.has_room ? 1 : 0;

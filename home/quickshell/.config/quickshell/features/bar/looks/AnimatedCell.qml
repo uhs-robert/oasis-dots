@@ -52,7 +52,11 @@ SwitchingCell {
     // A click on a workspace that is going would create it again.
     enabled: !root.leaving
 
-    onLeavingChanged: present_progress.run(root.leaving ? 0 : 1, root.present_ms)
+    onLeavingChanged: {
+        present_progress.run(root.leaving ? 0 : 1, root.present_ms);
+        // It may come back without its windows, after `emptied` has passed it over.
+        if (!root.leaving && root.count === 0 && !emptied.running) root.empty = true;
+    }
     onRaisedChanged: lit_progress.run(root.raised ? 1 : 0, root.raised ? root.look.lit_ms : root.look.unlit_ms)
     onFocusedChanged: {
         (root.focused ? lost_progress : gained_progress).land();

@@ -64,6 +64,9 @@ ShellRoot {
             second_icon_same: root.icon_of(root.look, "1", "b") === root.kept.second_icon,
             attention: !!alert && alert.attention,
             alert_live: !!alert && alert.alert_live,
+            previous: cells.map(cell => cell.previous ? cell.previous.ws_key : "-").join(" "),
+            last_icons: cells.map(cell => cell.last_icon ? cell.last_icon.modelData : "-").join(" "),
+            icons_with_room: cells.map(cell => cell.icon_keys.entries.filter((entry, i) => cell.run.icon_at(i).room > 0).length).join(" "),
             clicks: fake_host.clicks.splice(0).join(", "),
             empty: cells.filter(cell => cell.empty).map(cell => cell.ws_key).join(" ")
         };
@@ -78,6 +81,7 @@ ShellRoot {
         for (let i = 0; root.look && i < root.look.cell_count; i++) cells.push(root.look.cell_at(i));
         if (name === "live") return !!root.look && root.look.live;
         if (name === "settled") return root.at_rest(cells);
+        if (name === "faded out") return cells.some(cell => cell.leaving && cell.present === 0);
         if (name === "half gone") return cells.some(cell => cell.leaving && cell.present < 0.6);
         return false;
     }
@@ -167,7 +171,14 @@ ShellRoot {
             ["shown", false], ["wait", 30], ["sample", "hidden while it goes"], ["shown", true], ["until", "live"],
             ["scene", { focus: "2" }], ["wait", 30], ["shown", false], ["wait", 10], ["sample", "hidden mid switch"], ["shown", true], ["until", "live"],
             ["scene", { focus: "1", gone: "2" }], ["wait", 30], ["loaded", false], ["wait", 30], ["loaded", true], ["wait", 30], ["sample", "look changed"],
-            ["scene", { focus: "1" }], ["wait", 30], ["until", "live"], ["until", "settled"], ["sample", "filled late"]
+            ["scene", { focus: "1" }], ["wait", 30], ["until", "live"], ["until", "settled"], ["sample", "filled late"],
+            ["scene", { focus: "1", gone: "2" }], ["wait", 30], ["until", "settled"], ["scene", { focus: "1" }], ["wait", 30], ["until", "settled"], ["sample", "back in the middle"],
+            ["scene", { focus: "1", windows: { "1": ["b", "a"] } }], ["wait", 30], ["until", "settled"], ["sample", "icons swapped"],
+            // Its window is gone when it comes back, late enough that its icon would be too.
+            ["scene", { focus: "1", windows: { "5": ["e"] } }], ["wait", 30], ["until", "settled"], ["scene", { focus: "1" }], ["until", "faded out"],
+            ["scene", { focus: "1", windows: { "5": [] } }], ["wait", 30], ["until", "settled"], ["sample", "came back empty"],
+            ["scene", { focus: "1", windows: { "6": ["p", "q", "r", "s", "t", "u"] } }], ["wait", 30], ["until", "settled"], ["sample", "capped"],
+            ["scene", { focus: "1" }], ["until", "half gone"], ["sample", "capped goes"]
         ]
         onFinished: result => result_file.setText(JSON.stringify(result))
     }
