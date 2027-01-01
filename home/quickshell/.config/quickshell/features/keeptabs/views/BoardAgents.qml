@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import qs.styles.goldeneye as Watch
 import qs.styles.goldeneye.widgets as Goldeneye
 import qs.theme
+import qs.ui.frames
 import "../../../styles/goldeneye/Watch.js" as W
 import "BoardState.js" as Board
 import "KeeptabsFormat.js" as Fmt
@@ -50,59 +50,6 @@ Item {
     // Also covers the popup reopening on the first session with the list still scrolled.
     onSelectedChanged: root.ensure_visible(root.selected)
 
-    // A cut-corner tile outline; `dashed` marks an empty slot.
-    component CutFrame: Shape {
-        id: frame
-        property color line: "transparent"
-        property color fill: "transparent"
-        property bool dashed: false
-        readonly property real cut: 6
-
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: 1
-            strokeColor: frame.line
-            strokeStyle: frame.dashed ? ShapePath.DashLine : ShapePath.SolidLine
-            dashPattern: [3, 3]
-            fillColor: frame.fill
-            PathPolyline {
-                path: [Qt.point(frame.cut, 0.5), Qt.point(frame.width - frame.cut, 0.5), Qt.point(frame.width - 0.5, frame.cut), Qt.point(frame.width - 0.5, frame.height - frame.cut), Qt.point(frame.width - frame.cut, frame.height - 0.5), Qt.point(frame.cut, frame.height - 0.5), Qt.point(0.5, frame.height - frame.cut), Qt.point(0.5, frame.cut), Qt.point(frame.cut, 0.5)]
-            }
-        }
-    }
-
-    // Targeting brackets at all four corners of the picked line.
-    component Brackets: Item {
-        id: brackets
-        readonly property real arm: 5
-
-        Repeater {
-            model: [[0, 0], [1, 0], [0, 1], [1, 1]]
-
-            Item {
-                id: corner
-                required property var modelData
-                x: corner.modelData[0] * (brackets.width - brackets.arm)
-                y: corner.modelData[1] * (brackets.height - brackets.arm)
-
-                Rectangle {
-                    y: corner.modelData[1] * (brackets.arm - 1)
-                    width: brackets.arm
-                    height: 1
-                    color: Style.text_accent
-                }
-
-                Rectangle {
-                    x: corner.modelData[0] * (brackets.arm - 1)
-                    width: 1
-                    height: brackets.arm
-                    color: Style.text_accent
-                }
-            }
-        }
-    }
-
     component MonoText: Text {
         textFormat: Text.PlainText
         elide: Text.ElideRight
@@ -136,39 +83,19 @@ Item {
                 required property string modelData
                 required property int index
                 readonly property int n: root.counts[cell.modelData]
-                readonly property bool alarmed: cell.modelData === "waiting" && cell.n > 0
-                readonly property color tone: cell.n > 0 ? root.state_colors[cell.modelData] : Style.wk.dim
 
                 width: tally_row.width / Board.order.length
                 height: tally_row.height
 
-                CutFrame {
+                Goldeneye.TallyCell {
                     anchors.fill: parent
                     anchors.leftMargin: cell.index === 0 ? 0 : 3
                     anchors.rightMargin: cell.index === Board.order.length - 1 ? 0 : 3
-                    line: cell.alarmed ? Style.pal.error : Qt.alpha(Style.wk.mid, 0.4)
-                    fill: cell.alarmed ? Qt.alpha(Style.pal.error, 0.12) : "transparent"
-                }
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: String(cell.n).padStart(2, "0")
-                        color: cell.tone
-                        font.family: W.digit_font
-                        font.pixelSize: root.st.fs(8)
-                    }
-
-                    MonoText {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Board.words[cell.modelData]
-                        color: cell.tone
-                        font.pixelSize: root.st.fs(-5)
-                        font.letterSpacing: 1
-                    }
+                    st: root.st
+                    count: cell.n
+                    label: Board.words[cell.modelData]
+                    tone: cell.n > 0 ? root.state_colors[cell.modelData] : Style.wk.dim
+                    alarmed: cell.modelData === "waiting" && cell.n > 0
                 }
             }
         }
@@ -252,9 +179,13 @@ Item {
                     sourceComponent: Rectangle {
                         color: line.picked ? root.picked_fill : "transparent"
 
-                        Brackets {
+                        CornerBrackets {
                             anchors.fill: parent
                             visible: line.picked
+                            color: Style.text_accent
+                            all_corners: true
+                            inset: 0
+                            arm: 5
                         }
 
                         RowLayout {
@@ -277,12 +208,27 @@ Item {
                                 font.pixelSize: root.st.fs(-2)
                             }
 
-                            MonoText {
+                            // Only the project elides: the tmux target is how the row's session is found.
+                            Item {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 4
                                 Layout.minimumWidth: 0
-                                text: ((line.session.project || "") + " · " + (line.session.where || "")).toUpperCase()
-                                color: Style.wk.soft
+                                implicitHeight: project_name.implicitHeight
+
+                                MonoText {
+                                    id: project_name
+                                    width: Math.min(implicitWidth, parent.width - tmux_target.width)
+                                    text: (line.session.project || "").toUpperCase()
+                                    color: Style.wk.soft
+                                }
+
+                                MonoText {
+                                    id: tmux_target
+                                    anchors.left: project_name.right
+                                    elide: Text.ElideNone
+                                    text: " · " + (line.session.where || "").toUpperCase()
+                                    color: Style.wk.soft
+                                }
                             }
 
                             MonoText {
@@ -360,7 +306,7 @@ Item {
         readonly property bool has_context: !!root.current && typeof root.current.context_pct === "number"
         readonly property bool hot: detail.has_context && Fmt.context_hot(root.current.context_pct)
 
-        CutFrame {
+        Goldeneye.CutFrame {
             anchors.fill: parent
             line: !root.current ? Qt.alpha(Style.wk.dim, 0.6) : Fmt.group_of(root.current.state) === "waiting" ? Style.pal.error : Qt.alpha(Style.wk.mid, 0.45)
             dashed: !root.current
