@@ -626,7 +626,9 @@ Popup {
             GridView {
                 id: grid
                 // Whole rows only. The half pixel keeps the anchored list, exactly N rows tall, from rounding down to N-1.
-                height: Math.floor((parent.height + 0.5) / root.cell_height) * root.cell_height
+                // With no room for one row, keep the cut one rather than show nothing.
+                height: Math.floor((parent.height + 0.5) / root.cell_height) * root.cell_height || parent.height
+                snapMode: GridView.SnapToRow
                 width: preview_loader.active ? parent.width * 0.62 : parent.width
                 visible: !root.browse
                 clip: true
