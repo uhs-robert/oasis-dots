@@ -12,7 +12,7 @@ AnimatedLook {
     readonly property int icon_cell: root.vertical ? 20 : Math.max(root.glyph + 2, 2 * root.cw)
     // The room one bracket takes along the bar, and the blank cell before each key.
     readonly property int edge: root.vertical ? 10 : root.cw
-    readonly property int gap: root.vertical ? 6 : root.cw
+    readonly property int blank: root.vertical ? 6 : root.cw
     // A column has no blank cell beside a key, so an alerted one makes room above itself for its "!".
     readonly property int alert_gap: 16
     readonly property int key_depth: Math.min(24, root.thick)
@@ -49,7 +49,7 @@ AnimatedLook {
     delegate: AnimatedCell {
         id: cell
 
-        readonly property int before: root.vertical && cell.attention ? root.alert_gap : root.gap
+        readonly property int before: root.vertical && cell.attention ? root.alert_gap : root.blank
         readonly property int run: icons.length > 0 ? Math.round(icons.length) + root.icon_gap : 0
         // The key's length along the bar, and how much of it has been printed yet, in whole cells.
         readonly property int full: 2 * root.edge + Math.max(root.vertical ? 12 : root.cw, cell.run)
@@ -124,7 +124,7 @@ AnimatedLook {
             color: root.bell
             x: 0
             y: root.vertical ? 0 : (root.thick - height) / 2
-            width: root.vertical ? root.thick : root.gap
+            width: root.vertical ? root.thick : root.blank
             height: root.vertical ? cell.before : root.key_depth
         }
 
