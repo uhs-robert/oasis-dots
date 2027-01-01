@@ -36,7 +36,17 @@ Item {
     property bool beat: false
     readonly property color low_color: Style.pal.warning
 
-    readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.st.text_primary, text_dim: root.st.text_dim })
+    // RUNNING takes the accent, except in a palette whose accent is a red that reads as NEEDS YOU. Hue, not RGB distance:
+    // an orange accent sits nearer the error color in RGB than a pure red one does.
+    readonly property color running_color: root.same_hue(root.st.text_primary, Style.pal.error) ? Style.pal.info : root.st.text_primary
+    readonly property var colors: ({ error: Style.pal.error, ok: Style.pal.ok, warning: Style.pal.warning, text_primary: root.running_color, text_dim: root.st.text_dim })
+
+    // Within 10 degrees on the color wheel; a grey has no hue (-1) and matches nothing.
+    function same_hue(a: color, b: color): bool {
+        if (a.hslHue < 0 || b.hslHue < 0) return false;
+        const turn = Math.abs(a.hslHue - b.hslHue);
+        return Math.min(turn, 1 - turn) * 360 < 10;
+    }
 
     readonly property var verbs: ({
         waiting: "awaits orders.",
