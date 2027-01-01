@@ -187,12 +187,16 @@ AnimatedLook {
                     color: Qt.alpha(cell.hue, cell.attention ? 0.22 : (0.18 + 0.2 * cell.bloom) * cell.shine)
                 }
 
-                Ps2Cube {
+                // Loaded only while it shows, since its five paths are slow to build and most workspaces are blocks.
+                Loader {
                     anchors.fill: parent
-                    turn: 90 * Switching.ease(cell.sweep)
-                    lit: cell.focused
-                    tone: cell.special ? cell.mark : cell.focused ? Theme.theme_primary_light : Theme.theme_primary
-                    opacity: cell.shown ? 1 : 0.6 + 0.4 * cell.glow_in
+                    active: cell.filled < 1
+                    sourceComponent: Ps2Cube {
+                        turn: 90 * Switching.ease(cell.sweep)
+                        lit: cell.focused
+                        tone: cell.special ? cell.mark : cell.focused ? Theme.theme_primary_light : Theme.theme_primary
+                        opacity: cell.shown ? 1 : 0.6 + 0.4 * cell.glow_in
+                    }
                 }
             }
 
