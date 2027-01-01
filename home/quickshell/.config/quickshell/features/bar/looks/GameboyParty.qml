@@ -136,17 +136,13 @@ AnimatedLook {
                 }
             }
 
-            Rectangle {
+            HoverTint {
+                cell: cell
                 x: root.vertical ? root.middle - Math.round(root.box_depth / 2) : cell.head
                 y: root.vertical ? cell.head : root.middle - Math.round(root.box_depth / 2)
                 width: root.vertical ? root.box_depth : cell.box_length
                 height: root.vertical ? cell.box_length : root.box_depth
                 color: Style.pixel_shades[3]
-                opacity: cell.hovered && !cell.focused && !cell.shown ? 0.1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 150 }
-                }
             }
         }
 

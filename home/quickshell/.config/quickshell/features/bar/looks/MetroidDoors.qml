@@ -245,10 +245,10 @@ AnimatedLook {
                 color: Qt.alpha(Theme.fg_strong, 0.35 * shield.dense)
             }
 
-            Rectangle {
+            HoverTint {
+                cell: cell
                 anchors.fill: parent
                 radius: shield.round
-                color: Qt.alpha(Theme.fg_core, cell.hovered && !cell.active ? 0.15 : 0)
             }
 
             // The light crossing an alerted door: a hairline in a faint glow, so the icon under it stays legible. A

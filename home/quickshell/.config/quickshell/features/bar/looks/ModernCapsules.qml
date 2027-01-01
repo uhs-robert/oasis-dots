@@ -155,11 +155,11 @@ AnimatedLook {
                 color: Theme.fg_strong
             }
 
-            Rectangle {
+            HoverTint {
+                cell: cell
                 anchors.fill: parent
                 radius: shape.round
-                visible: cell.hovered && !cell.focused && !cell.is_dot
-                color: Qt.alpha(Theme.fg_core, 0.1)
+                visible: !cell.is_dot
             }
 
             // A hovered dot grows and lights a core, the only hint that it can be clicked.

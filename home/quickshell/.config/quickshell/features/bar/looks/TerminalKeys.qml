@@ -151,10 +151,9 @@ AnimatedLook {
                     opacity: cell.lit
                 }
 
-                Rectangle {
+                HoverTint {
+                    cell: cell
                     anchors.fill: parent
-                    visible: cell.hovered && !cell.focused
-                    color: Qt.alpha(Theme.fg_core, 0.1)
                 }
 
                 Brackets {
