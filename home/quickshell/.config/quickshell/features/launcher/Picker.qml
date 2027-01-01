@@ -497,7 +497,8 @@ Popup {
             picked: true
         }
     }
-    readonly property real card_cursor_room: cursor_probe.item ? cursor_probe.item.cursor_room : 0
+    // FF7's hand declares no room of its own, and reaches into a card's text without some.
+    readonly property real card_cursor_room: Math.max(cursor_probe.item ? cursor_probe.item.cursor_room : 0, root.st.hand_cursor ? Style.px(6) : 0)
 
     FocusScope {
         id: body
@@ -770,7 +771,10 @@ Popup {
                             // The room a styled frame takes: an inner ring round a card, a cursor at the left of a row.
                             readonly property real ring: (frame.item && frame.item.ring) || 0
                             readonly property real row_inset: (frame.item && frame.item.inset) || 0
-                            readonly property real card_pad: Math.max(Style.px(8), tile.ring + Style.px(4))
+                            // A styled card sits just inside its slot, so select art and glow that reach past it are not
+                            // clipped at the edges of the view.
+                            readonly property int bleed: root.styled && !tile.as_row ? 2 : 0
+                            readonly property real card_pad: tile.bleed + Math.max(Style.px(8), tile.ring + Style.px(4))
 
                             x: tile.index * (root.card_width + root.card_gap)
                             width: tile.as_row ? browse_flick.width : root.card_width
@@ -779,6 +783,7 @@ Popup {
                             Loader {
                                 id: frame
                                 anchors.fill: parent
+                                anchors.margins: tile.bleed
                                 sourceComponent: root.reticle_layout ? reticle_frame : !root.styled ? boxed_frame : tile.as_row ? row_frame : card_frame
                             }
 
@@ -848,8 +853,8 @@ Popup {
                             QuickHint {
                                 id: tile_hint
                                 anchors.right: parent.right
-                                anchors.rightMargin: Style.px(tile.as_row ? 8 : root.reticle_layout ? 8 : 3) + (tile.as_row ? 0 : tile.ring)
-                                y: tile.as_row ? Math.round((parent.height - height) / 2) : root.reticle_layout ? Style.px(8) : parent.height - height - Style.px(3) - tile.ring
+                                anchors.rightMargin: Style.px(tile.as_row ? 8 : root.reticle_layout ? 8 : 3) + (tile.as_row ? 0 : tile.ring + tile.bleed)
+                                y: tile.as_row ? Math.round((parent.height - height) / 2) : root.reticle_layout ? Style.px(8) : parent.height - height - Style.px(3) - tile.ring - tile.bleed
                                 index: tile.entry_index
                                 shown: root.shown_items
                                 styled: root.styled
