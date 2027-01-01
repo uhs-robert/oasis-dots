@@ -26,6 +26,9 @@ Item {
     readonly property bool is_open: Popups.open_name === "keeptabs"
     readonly property var target: root.sessions[root.selected] || null
     readonly property bool has_context: !!root.target && root.target.context_pct !== null && root.target.context_pct !== undefined
+    readonly property var counts: Fmt.state_counts(root.sessions)
+    // The full words do not fit beside CONTACTS once the counts reach two digits.
+    readonly property var tally_words: ({ waiting: "WAIT", done: "DONE", running: "RUN", idle: "IDLE" })
     readonly property real remaining: root.has_context ? Math.max(0, Math.min(100, 100 - root.target.context_pct)) : 0
 
     // 0 while the brackets stand wide of the CMD window, 1 once they are locked on.
@@ -216,12 +219,34 @@ Item {
             }
         }
 
-        Text {
-            text: "CONTACTS"
-            color: root.st.text_muted
-            font.family: root.st.font_family
-            font.pixelSize: root.st.fs(-4)
-            font.letterSpacing: 2
+        RowLayout {
+            Layout.fillWidth: true
+            // Lines the last count up with the contacts' percentages.
+            Layout.rightMargin: 6
+            spacing: 6
+
+            Text {
+                Layout.fillWidth: true
+                text: "CONTACTS"
+                color: root.st.text_muted
+                font.family: root.st.font_family
+                font.pixelSize: root.st.fs(-4)
+                font.letterSpacing: 2
+            }
+
+            Repeater {
+                model: Object.keys(root.counts)
+
+                Text {
+                    required property string modelData
+
+                    text: root.tally_words[modelData] + " " + root.counts[modelData]
+                    color: root.iff_color(modelData)
+                    opacity: root.counts[modelData] > 0 ? 1 : 0.35
+                    font.family: root.st.font_family
+                    font.pixelSize: root.st.fs(-4)
+                }
+            }
         }
 
         ListView {
