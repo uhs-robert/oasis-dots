@@ -8,7 +8,6 @@ Popup {
     id: root
 
     popup_name: "screenshot"
-    title: "Screenshot"
     // Wide fonts widen the menu rather than elide a label. preferred_width is in design px, the columns are not.
     preferred_width: Math.max(460, Math.ceil((columns.implicitWidth + 24) / Style.scale))
     title_value: Screenshot.recording ? "REC" : "IDLE"

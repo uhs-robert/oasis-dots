@@ -48,6 +48,7 @@ function overrides(t, ctx) {
         frame_border_width: 1,
         frame_border_color: edge,
         accent_color: rim,
+        whichkey_group_fg: t.theme_primary,
         accent_height: 1,
         accent_full_width: false,
         sheen: Qt.alpha(t.theme_primary_light, 0.34),

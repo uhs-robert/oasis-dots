@@ -334,6 +334,7 @@ var tokens = [
     tok("key_size", "int", 0, "Key cap and tab jump key text size in px; 0 keeps fs(-5)."),
     tok("whichkey_arrow", "string", "", ""),
     tok("whichkey_size", "int", 0, "Which-key keys and labels in px; 0 keeps the popup-derived sizes."),
+    tok("whichkey_group_fg", "color", null, "Which-key group names and the hint bar's bare keys, for a style whose accent_color is too faint for text; unset keeps accent_color.", {expr: "root.active.whichkey_group_fg || root.accent_color"}),
     tok("type_scale", "var", () => ({}), "Maps a text role's offset from font_size to the style's own (e.g. {\"-2\": 0} lifts -2 text to full size); unlisted offsets pass through.", {expr: "root.active.type_scale || ({})"}),
     tok("meter_gap", "real", 2, ""),
     tok("meter_palette", "string", "", '"bezel" colours a level meter warm for its first half and blue for the second, dim when unlit.'),

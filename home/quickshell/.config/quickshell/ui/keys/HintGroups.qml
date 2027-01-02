@@ -84,7 +84,7 @@ Flow {
                             key: KeyHints.with_glyphs(item.modelData[0])
                             font_px: Style.fs(-1)
                             footer: true
-                            bare_color: Style.accent_color
+                            bare_color: Style.whichkey_group_fg
                             bare_bold: true
                         }
                         Text {

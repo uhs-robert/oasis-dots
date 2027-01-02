@@ -10,12 +10,12 @@ Popup {
     id: root
 
     popup_name: "confirm"
-    title: "Confirm"
+    title: "CONFIRM"
     // Sized to the question on one line beside Yes and No, wrapping past the cap.
     title_value: root.reticle_layout ? "CONFIRM" : ""
     title_status: root.reticle_layout || root.st.title_status
-    footer_override: root.reticle_layout ? "y/Enter yes · n/Esc no" : ""
-    preferred_width: root.reticle_layout ? 420 : Math.min(440, Math.max(root.watch ? 260 : 200, question_metrics.width / Style.scale + (root.watch ? 24 : 110)))
+    footer_override: root.reticle_layout || root.tiles ? root.footer_hint : ""
+    preferred_width: root.reticle_layout ? 420 : root.tiles ? Style.grid_width("power", 360) : Math.min(440, Math.max(root.watch ? 260 : 200, question_metrics.width / Style.scale + (root.watch ? 24 : 110)))
     footer_hint: "y/Enter yes · n/Esc no"
     body_height: content.implicitHeight + 24
     // Exclusive for as long as the card asks: a grab that let go once the card was active handed the keyboard back to
@@ -24,6 +24,8 @@ Popup {
 
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
     readonly property bool watch: root.st.confirm_layout === "watch"
+    // The power confirm's tiles, gated as PowerPopup gates them.
+    readonly property bool tiles: Style.grid && !root.reticle_layout && !root.watch
 
     TextMetrics {
         id: question_metrics
@@ -53,6 +55,7 @@ Popup {
                 id: confirm_row
                 Layout.fillWidth: true
                 st: root.st
+                grid: root.tiles
                 question: Confirm.question
                 onConfirmed: Confirm.answer(true, true)
                 onCancelled: Confirm.answer(false, true)

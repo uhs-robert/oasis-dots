@@ -24,7 +24,7 @@ function overrides(t, ctx) {
         keeptabs_layout: "status",
         picker_skin: "materia",
         transport_shape: "orb",
-        text_muted: Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.5)),
+        text_muted: Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.7)),
         text_dim: t.theme_primary_light,
         text_fg: label,
         text_primary: t.theme_primary_light,

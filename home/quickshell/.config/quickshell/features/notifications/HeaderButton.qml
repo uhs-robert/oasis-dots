@@ -4,7 +4,7 @@ import qs.ui.effects
 import qs.theme
 import "../../ui/keys/KeyHints.js" as KeyHints
 
-// A pill button for the notifications header: icon + label + a keycap-style key hint.
+// A notifications header button (icon, label, key cap), drawn like a notification card's action chip.
 Rectangle {
     id: root
 
@@ -13,14 +13,19 @@ Rectangle {
     property string key_hint: ""
     property bool active: false
 
+    // The card chip's picked fill. An outline style's chip_pick is too faint to fill with, and the card's hand would read
+    // as a cursor on a latched button.
+    readonly property color latched_fill: Style.chip_outline ? Style.text_accent : Style.chip_pick
+    readonly property color ink: root.active ? Style.pal.bg_crust : Style.chip_fg.a > 0 ? Style.chip_fg : Style.pal.secondary
+
     signal activated()
 
     implicitWidth: row.implicitWidth + 28
     implicitHeight: row.implicitHeight + 16
-    radius: Style.pill_chips ? height / 2 : Style.radius(8)
-    color: root.active ? Style.pal.primary : mouse_area.pressed ? Qt.darker(Style.pal.bg_surface, 1.3) : mouse_area.containsMouse ? Style.pal.visual_bg : Style.pill_chips ? "transparent" : Style.tab_outline.a > 0 ? Style.tab_active_bg : Style.pal.bg_surface
-    border.width: 1
-    border.color: Style.pill_chips || Style.tab_outline.a > 0 ? Style.chip_border : Style.pal.border
+    radius: Style.pill_chips ? height / 2 : Style.radius(13)
+    color: root.active ? root.latched_fill : Style.boxed_cards ? "transparent" : Style.card_layout === "tile" ? Style.tab_active_bg : Style.pal.bg_surface
+    border.width: Style.boxed_cards || root.active || mouse_area.containsMouse ? 1 : 0
+    border.color: root.active ? root.latched_fill : mouse_area.containsMouse ? Style.text_accent : Style.chip_border.a > 0 ? Style.chip_border : Style.key_border
 
     RowLayout {
         id: row
@@ -29,14 +34,14 @@ Rectangle {
 
         Text {
             text: root.icon
-            color: root.active ? Style.pal.bg_core : Style.pal.fg
+            color: root.ink
             font.family: Style.font_family
             font.pixelSize: Style.font_size
         }
 
         Text {
             text: root.label
-            color: root.active ? Style.pal.bg_core : Style.pal.fg
+            color: root.ink
             font.bold: root.active
             font.family: Style.font_family
             font.pixelSize: Style.fs(-2)
@@ -54,12 +59,13 @@ Rectangle {
             // Other styles keep the fixed 16px cap; a pixel ring's 16px text needs more.
             implicitHeight: key_cap.pixel_ring ? Math.max(16, key_label.implicitHeight + key_cap.ring_width * 2) : 16
             radius: Style.key_round ? height / 2 : Style.radius(3)
-            color: key_cap.orb ? "transparent" : root.active ? Style.pal.bg_core : Style.key_bg
+            color: key_cap.orb || root.active ? "transparent" : Style.key_bg
             border.width: key_cap.orb ? 0 : key_cap.ring_width
-            border.color: root.active ? Style.pal.border : Style.key_border
+            border.color: root.active ? root.ink : Style.key_border
 
             MateriaOrb {
-                visible: key_cap.orb
+                // The orb is the accent color, so it would vanish into a latched fill.
+                visible: key_cap.orb && !root.active
                 anchors.fill: parent
                 color: key_cap.orb ? Style.materia.key : "transparent"
             }
@@ -68,7 +74,7 @@ Rectangle {
                 id: key_label
                 anchors.centerIn: parent
                 text: root.key_hint
-                color: root.active && !key_cap.orb ? Style.pal.primary : Style.key_fg
+                color: root.active ? root.ink : Style.key_fg
                 font.bold: key_cap.orb || Style.mono_font === Style.font_family
                 font.family: KeyHints.cap_font_family(Style)
                 font.pixelSize: KeyHints.cap_font_px(Style)

@@ -117,7 +117,8 @@ Item {
 
         ShapePath {
             strokeWidth: 1
-            strokeColor: Theme.bg_shadow
+            // The same light rim as the round buttons, and for the same reason.
+            strokeColor: Qt.alpha(Theme.fg_strong, 0.35)
             fillGradient: LinearGradient {
                 x1: 0
                 y1: 0
@@ -139,7 +140,7 @@ Item {
             fillColor: Theme.theme_primary_light
             PathSvg {
                 path: {
-                    const s = root.size, c = s / 2, w = s * 0.1, n = s * 0.07, f = s * 0.24;
+                    const s = root.size, c = s / 2, w = s * 0.16, n = s * 0.07, f = s * 0.3;
                     const up = root.button === "dpad_up" || root.button === "dpad_v", down = root.button === "dpad_down" || root.button === "dpad_v";
                     const left = root.button === "dpad_left" || root.button === "dpad_h", right = root.button === "dpad_right" || root.button === "dpad_h";
                     return (up ? "M" + (c - w) + " " + f + "L" + c + " " + n + "L" + (c + w) + " " + f + "Z" : "")
