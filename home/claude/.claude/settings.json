@@ -332,13 +332,13 @@
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": false,
     "cc-plugin-plugin-authoring@builtin": true,
-    "images@claude-mod-images": true
+    "inline-images@claude-inline-images": true
   },
   "extraKnownMarketplaces": {
-    "claude-mod-images": {
+    "claude-inline-images": {
       "source": {
         "source": "github",
-        "repo": "uhs-robert/claude-mod-images"
+        "repo": "uhs-robert/claude-inline-images"
       }
     }
   },
@@ -351,7 +351,7 @@
         "instructionFiles": "claude-md-or-agents-md"
       }
     },
-    "images@claude-mod-images": {
+    "inline-images@claude-inline-images": {
       "options": {
         "open_command": "imv-dir"
       }
