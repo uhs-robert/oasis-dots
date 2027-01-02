@@ -169,11 +169,13 @@ Item {
 
         Text {
             id: tall_key
+            readonly property bool in_label_font: Style.number_segmented && /[A-Za-z]/.test(root.key)
             anchors.centerIn: parent
             text: root.key
             color: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : Style.text_accent
-            font.family: Style.number_segmented && /[A-Za-z]/.test(root.key) ? Style.grid_label_font : Style.number_font
-            font.pixelSize: Style.fs(-5)
+            font.family: tall_key.in_label_font ? Style.grid_label_font : Style.number_font
+            // The label font draws smaller than the segment face at one size.
+            font.pixelSize: Style.fs(tall_key.in_label_font ? -4 : -5)
             font.bold: Style.grid_key_bold
         }
     }
