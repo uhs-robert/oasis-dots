@@ -17,18 +17,19 @@ Transient notifications (`notify-send --transient`) are shown as toasts but neve
 `NotificationToasts.qml` shows the newest five toasts at the top right. With the frame on, the screen is the one focused when the stack opens and stays through the show; floating cards follow the focused screen.
 
 - **Frame on:** the stack is one drawer (`ui/frames/TransientDrawer.qml`, pocketed against the right band) that grows to the stack's height over 190 ms and folds over 120 ms. A card added or removed, or one arriving mid-fold, retargets the same depth (`Behavior on extent`) rather than restarting it. Cards take no arrival art (`in_drawer` in `NotificationToastCard.qml`), fade out when closed, and share the drawer's material, split by a rule, except in the styles that give each toast a face of its own (below). The window is five tall cards deep, or what the frame leaves; a stack taller than that clips its last card and drops none. It may overlap the OSD at the top right, with no offset. A switch of the frame or the bar edge while shown restarts the drawer from closed.
-- **Frame off:** floating cards at 8 px from the corner. In most styles a card plays the style's arrival (`toast_enter`), fades out when closed and jumps when the stack changes. Two styles move the whole stack (below).
+- **Frame off:** floating cards at 8 px from the corner. In most styles a card plays the style's arrival (`toast_enter`), fades out when closed and jumps when the stack changes. Three styles move the whole stack (below).
 - **Input:** the window's mask is the drawer body, so clicks and hover reach the cards while the rest of the window is click-through. Cards slide under a still cursor while the drawer moves, so hover is ignored then and settled once afterwards (`ToastExtent.hover_action`): a card still hovered pauses its countdown, and one the cursor has left resumes it from the full interval.
 - **Keys:** `toast_focus` holds the keyboard only while the window is shown; the fold ends it.
 
 ### Floating motion
 
-Two `toast_enter` values also set how a floating toast leaves and how the others make room. They play on AC power; on battery these toasts only fade, as in the other styles. Any style can borrow one in Theme options.
+Three `toast_enter` values also set how a floating toast leaves and how the others make room. They play on AC power; on battery these toasts only fade, as in the other styles. Any style can borrow one in Theme options.
 
 | Value | Style | Arrives | Leaves | Others move |
 | --- | --- | --- | --- | --- |
 | `window` | FF7 | opens from its middle, empty, then the text at once | the same, backwards | straight, 110 ms |
 | `hud` | Half-Life | at once and lit, the light drains off | dims in one step, then its place closes | 140 ms |
+| `drift` | Modern | drifts in from the screen edge | drifts back out | 260 ms |
 
 The state drops a toast at once, however it goes (a click, a key, its timer, its app). Only its card stays until it has played its way out, and that card takes no clicks or keys. A new toast waits until the others have cleared its place. A style switch, the frame or a pulled plug mid-motion puts every card in its place at once.
 

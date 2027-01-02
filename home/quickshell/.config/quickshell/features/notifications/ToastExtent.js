@@ -45,7 +45,8 @@ function hover_action(moving, hovered, held) {
 // new or a gone one take to move, `wait` how long a new one holds back while they clear its place.
 const MOTIONS = {
     window: { push: 110, ease: "Linear", wait: 100 },
-    hud: { push: 140, ease: "OutQuad", wait: 120 }
+    hud: { push: 140, ease: "OutQuad", wait: 120 },
+    drift: { push: 260, ease: "OutCubic", wait: 160 }
 };
 
 // The places of the stack, newest first, after it changed to `entries`. Each is { key, entry, leaving }: the key is the

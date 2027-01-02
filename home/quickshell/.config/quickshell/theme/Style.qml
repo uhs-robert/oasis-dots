@@ -124,7 +124,7 @@ Singleton {
     readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep", "degauss", "check", "lsp", "ok_stamp"]
     readonly property var wait_anims: ["bubble", "cursor", "pressanykey", "advance", "hand", "alert", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "exclaim", "atb", "mirage", "sweep"]
     // Toast arrivals any style can borrow (Theme options); "" is the plain fade-in.
-    readonly property var toast_enters: ["", "type", "mode7", "wobble", "bloom", "window", "hud"]
+    readonly property var toast_enters: ["", "type", "mode7", "wobble", "bloom", "window", "hud", "drift"]
     // Directory module animations any style can borrow (Theme options); "fade" is the plain look.
     readonly property var dir_anims: ["fade", "slide", "type", "stepped", "flicker", "scramble", "wipe", "none"]
     // Pixel icon sets any style can borrow (Theme options); "" is the Nerd Font glyphs.
@@ -147,7 +147,7 @@ Singleton {
             bar_icon_set: { "": "Nerd Font", gameboy: "Game Boy", nes: "NES", snes: "SNES", ps1: "PS1", oasis: "Oasis", goldeneye: "GoldenEye", metroid: "Metroid", ff7: "FF7", crt: "CRT", ps2: "PS2", halflife: "Half-Life", tie: "TIE", reticle: "Reticle", modern: "Modern", terminal: "Terminal" },
             bar_meeting_marker: MarkerTokens.labels,
             bar_island_shape: { slant: "Slant", octagon: "Octagon", watch: "Watch", window: "Window", rect: "Rectangle", capsule: "Capsule", visor: "Visor", chevron: "Chevron", lean: "Lean", hex: "Hex", ticket: "Ticket", tab: "Tab", pixel: "Pixel", notch: "Notch", none: "None", underline: "Underline", brackets: "Brackets", full: "Full bar", strip: "Floating strip" },
-            toast_enter: { "": "Fade", type: "Typewriter", mode7: "Mode 7", wobble: "Wobble", bloom: "Bloom", window: "Window", hud: "HUD Light" },
+            toast_enter: { "": "Fade", type: "Typewriter", mode7: "Mode 7", wobble: "Wobble", bloom: "Bloom", window: "Window", hud: "HUD Light", drift: "Drift" },
             dir_anim: { fade: "Fade", slide: "Slide", type: "Typewriter", stepped: "Palette Fade", flicker: "Flicker", scramble: "Decode", wipe: "Scan Wipe", none: "Off" },
             corner_style: { round: "Round", chamfer: "Chamfer", pixel: "Pixel", square: "Square" }
         })

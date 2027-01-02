@@ -124,6 +124,9 @@ Rectangle {
     border.width: root.in_drawer ? 0 : Style.frame_visor || Style.custom_frame || root.own_surface ? 0 : root.highlighted && !Style.boxed_cards ? 2 : 1
     border.color: root.highlighted ? Style.pal.secondary : root.light_up(root.notify ? Qt.tint(Style.frame_color, Qt.alpha(root.accent, 0.7)) : Style.boxed_cards ? root.accent : Style.pal.border)
     clip: true
+    // Drawn into a texture while it is scaled, or its 1 px border shimmers from frame to frame.
+    layer.enabled: root.motion === "drift" && enter_zoom.xScale !== 1
+    layer.smooth: true
     enabled: !root.leaving
 
     x: root.cut_left
@@ -189,7 +192,8 @@ Rectangle {
     // By motion: [arrival, leaving].
     readonly property var motion_anims: ({
         window: [window_enter, window_leave],
-        hud: [hud_enter, hud_leave]
+        hud: [hud_enter, hud_leave],
+        drift: [drift_enter, drift_leave]
     })
 
     // Opens from its middle, empty, and is filled in the frame it is full size; closes the same way.
@@ -215,6 +219,23 @@ Rectangle {
         PropertyAction { target: root; property: "opacity"; value: 0.35 }
         PauseAnimation { duration: 90 }
         NumberAnimation { target: root; property: "folded"; to: 1; duration: 170; easing.type: Easing.InQuad }
+        ScriptAction { script: root.gone() }
+    }
+
+    // Drifts in from the screen edge, a touch small, and back out the way it came.
+    ParallelAnimation {
+        id: drift_enter
+        NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutQuad }
+        NumberAnimation { target: enter_shift; property: "x"; from: 24; to: 0; duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { target: enter_zoom; properties: "xScale,yScale"; from: 0.96; to: 1; duration: 280; easing.type: Easing.OutCubic }
+    }
+    SequentialAnimation {
+        id: drift_leave
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "opacity"; to: 0; duration: 170; easing.type: Easing.InCubic }
+            NumberAnimation { target: enter_shift; property: "x"; to: 24; duration: 170; easing.type: Easing.InCubic }
+            NumberAnimation { target: enter_zoom; properties: "xScale,yScale"; to: 0.97; duration: 170; easing.type: Easing.InCubic }
+        }
         ScriptAction { script: root.gone() }
     }
 
@@ -261,6 +282,8 @@ Rectangle {
         root.folded = 0;
         root.empty = false;
         root.lit = 0;
+        enter_zoom.xScale = enter_zoom.yScale = 1;
+        enter_shift.x = 0;
         root.due = false;
         if (root.placed && !enter_anim.running && !exit_anim.running) root.opacity = 1;
     }
@@ -295,7 +318,7 @@ Rectangle {
         },
         Scale {
             id: enter_zoom
-            origin.x: root.width / 2
+            origin.x: root.motion === "drift" ? root.width : root.width / 2
             origin.y: root.height / 2
         },
         Translate {
