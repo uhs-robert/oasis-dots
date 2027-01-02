@@ -98,6 +98,7 @@ ColumnLayout {
                 visible: button.modelData.on || button.modelData.glyph.length <= 2
                 opacity: button.modelData.on ? 1 : 0.4
                 lit: button.modelData.lit
+                hoverable: button.modelData.on
                 radius: 3
                 implicitWidth: Math.max(Style.px(30), glyph_text.implicitWidth + 14)
                 implicitHeight: Style.px(24)

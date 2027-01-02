@@ -49,7 +49,7 @@ Item {
 
     readonly property bool inverted: root.selected && Style.selection_inverse
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
-    readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
+    readonly property color muted: root.inverted ? Style.selection_fg : tile.muted_ink
     readonly property int value_size: root.in_grid && Style.grid_number_cap > 0 ? Math.min(Style.fs(9), Style.grid_number_cap) : Style.fs(9)
 
     // A segmented reading holds the number font's line height and baseline whatever the label font's letters measure,
