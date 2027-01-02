@@ -39,6 +39,8 @@ Rectangle {
     readonly property bool reticle: Style.card_layout === "reticle"
     // Card layouts that draw their own surface behind the toast.
     readonly property bool own_surface: root.dq || root.oasis || root.tile || root.reticle
+    // Its floating face has no urgency text, so the frame itself has to carry the critical cue.
+    readonly property bool oasis_critical: root.oasis && root.notification !== null && root.notification.urgency === NotificationUrgency.Critical
     property real typed: 1
     readonly property string summary: root.notification ? root.notification.summary : ""
 
@@ -253,7 +255,7 @@ Rectangle {
     CustomFrame {
         visible: !root.in_drawer
         anchors.fill: parent
-        chamfer_edge: root.highlighted ? Style.pal.secondary : Style.frame_border_color
+        chamfer_edge: root.highlighted ? Style.pal.secondary : root.oasis_critical ? root.accent : Style.frame_border_color
         octagon_edge: root.highlighted ? Style.pal.secondary : root.accent
         octagon_cut: Math.min(Style.frame_octagon, 10)
         struts: false
@@ -271,11 +273,16 @@ Rectangle {
         bottom_radius: root.radius
     }
 
+    // A highlighted Oasis frame turns to the focus color, so this bar keeps a critical one marked.
     Rectangle {
-        visible: !Style.boxed_cards && !root.own_surface
+        readonly property bool on_oasis_frame: root.oasis_critical && root.highlighted && !root.in_drawer
+        visible: on_oasis_frame || !Style.boxed_cards && !root.own_surface
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
+        // Clear of the slanted frame's edge and its cut bottom corner.
+        anchors.leftMargin: on_oasis_frame ? 1 : 0
+        anchors.bottomMargin: on_oasis_frame ? 10 : 0
         width: 3
         radius: 1.5
         color: root.accent
