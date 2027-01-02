@@ -96,7 +96,7 @@ Item {
             readonly property int diameter: root.primary ? 44 : 32
             implicitWidth: disc.diameter
             implicitHeight: disc.diameter
-            radius: disc.diameter / 2
+            radius: root.st.transport_shape === "square" ? 0 : disc.diameter / 2
             color: root.primary
                 ? (root.pressed ? Qt.darker(Style.pal.primary, 1.3) : root.hovered ? Qt.lighter(Style.pal.primary, 1.15) : Style.pal.primary)
                 : (root.hovered ? Style.pal.bg_surface : "transparent")

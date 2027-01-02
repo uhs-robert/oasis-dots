@@ -10,6 +10,7 @@ function overrides(t, ctx) {
         grid_width_scale: 1.2,
         wait_anim: "advance",
         open_effect: "rows",
+        transport_shape: "square",
         dir_anim: "type",
         done_anim: "pixel",
         weather_header: "battle",
