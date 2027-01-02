@@ -16,6 +16,7 @@ Voice drives the open overview through two things only: a snapshot file it publi
 ## Code
 
 - `Overview.qml` is the workspace overview: the full-screen window, its model, keys, marks, search, help and the share and save modes. `OverviewIpc.qml` is its `overview` IPC target. `OverviewFrame.qml` draws the style's panel around it. `SessionNamePopup.qml` is the save mode's name field.
+- Under `console_views: "snes"` each monitor group is a blue SNES window (`styles/snes/widgets/SnesTallWindow.qml`), with a yellow border on the selected one when there are several. The filmstrip view has no group box.
 - `Layout.js` places the groups like the real monitors, or in the filmstrip view. `WorkspaceTile.qml` draws one workspace with its windows. `SearchList.qml` is the ranked match list for `/`.
 - `OverviewWindow.qml` and `MonitorGroup.qml` are the Reticle skin's window rectangle and monitor panel, drawn only here.
 - `ScopeAim.qml` (PS1), `LockAim.qml` and `AmmoCounter.qml` (GoldenEye) are the style overlays on the selected window.

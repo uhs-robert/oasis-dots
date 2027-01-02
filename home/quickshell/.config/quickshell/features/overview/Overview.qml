@@ -23,6 +23,7 @@ import "../../core/Fuzzy.js" as Fuzzy
 import "../../core/WindowEntries.js" as WindowEntries
 import qs.features.voice
 import qs.features.audio
+import qs.styles.snes.widgets as Snes
 import qs.features.windows
 
 // Every monitor's workspaces in one full-screen view on the focused monitor: pick, focus and move windows by key.
@@ -1424,8 +1425,22 @@ PanelWindow {
                         label_height: root.metrics.label
                     }
 
+                    Loader {
+                        id: snes_card
+                        active: Style.console_views === "snes" && !root.reticle_skin && !root.filmstrip
+                        anchors.fill: parent
+                        // The window keeps its shadow's room inside itself; let it fall outside the group.
+                        anchors.rightMargin: item ? -item.drop : 0
+                        anchors.bottomMargin: item ? -item.drop : 0
+
+                        sourceComponent: Snes.SnesTallWindow {
+                            // With one monitor there is nothing to tell apart, so the border stays white.
+                            lit: group.holds_selection && root.groups.length > 1
+                        }
+                    }
+
                     Rectangle {
-                        visible: !root.reticle_skin && !root.filmstrip
+                        visible: !root.reticle_skin && !root.filmstrip && !snes_card.active
                         anchors.fill: parent
                         radius: Style.radius(8)
                         color: Qt.alpha(Theme.bg_mantle, 0.5)

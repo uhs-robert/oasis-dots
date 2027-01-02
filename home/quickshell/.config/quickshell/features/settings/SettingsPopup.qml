@@ -24,7 +24,7 @@ Popup {
     readonly property real height_fraction: 0.8
     readonly property real max_width: Style.px(1900)
     // Extra font pixels on screens taller than 1080p; the panes and rows below read it through SScale.bump_of.
-    readonly property int text_bump: SScale.fitted_bump(SScale.text_bump(root.screen ? root.screen.height : 0), Sections.list.length, root.group_count, Style.px(28), root.st.fs(-3) * 1.4 + 6, root.body_height - 24)
+    readonly property int text_bump: SScale.fitted_bump(SScale.text_bump(root.screen ? root.screen.height : 0), Sections.list.length, root.group_count, Style.px(28), root.st.fs(-3) * 1.4 + 6, root.body_height - 2 * root.body_margin)
     readonly property int group_count: new Set(Sections.list.map(s => s.group)).size
     readonly property real row_extra: SScale.pitch_extra(root.text_bump)
     // Group headings move halfway to the text color (the style's own section_fg is the dimmest tier, and Game Boy's equals text_dim).
@@ -32,11 +32,11 @@ Popup {
         const c = SScale.lifted(root.st.section_fg, root.st.text_fg, 0.5);
         return Qt.rgba(c[0], c[1], c[2], c[3]);
     }
-    // The section list, the pane and help column at their widest, their gaps and the body's 12px margins.
+    // The section list, the pane and help column at their widest, their gaps and the body's margins.
     // The 1380 is the pane and help columns together, which keeps the drawer at its established width.
-    readonly property real natural_width: nav.width + Style.px(12 + 24 + 48 + 1380) + 24
+    readonly property real natural_width: nav.width + Style.px(12 + 24 + 48 + 1380) + 2 * root.body_margin
     preferred_width: (root.screen ? Math.min(root.natural_width, root.screen.width * root.max_width_fraction, root.max_width) : Math.min(root.natural_width, root.max_width)) / Style.scale
-    body_height: root.screen ? Math.min(root.screen.height * root.height_fraction - root.header_height - root.footer_height, root.content_cap + 24) : 600
+    body_height: root.screen ? Math.min(root.screen.height * root.height_fraction - root.header_height - root.footer_height, root.content_cap + 2 * root.body_margin) : 600
     jumps_enabled: true
     // Only on the section list: panes hold sliders and fields with wheel behavior of their own.
     wheel_steps: !root.in_pane
@@ -82,8 +82,10 @@ Popup {
         const bar = BarSettings.height_for(BarSettings.rule_for(root.screen)) + (Style.strip_floats ? Style.bar_strip_inset : 0);
         return root.screen.height - BarSettings.vertical_reserve(root.edge, bar, root.floating ? root.st.frame_float : 0) - root.header_height - root.footer_height - root.drop_room;
     }
-    // The body adds a 12px margin on each side.
-    readonly property real content_cap: Math.max(0, root.free_height - 24)
+    // The body's margin on each side, wider for a skin that frames the columns, whose cards reach into it.
+    readonly property bool framed_columns: !!root.skin && root.skin.framed_columns === true
+    readonly property real body_margin: root.framed_columns ? Style.px(16) : 12
+    readonly property real content_cap: Math.max(0, root.free_height - 2 * root.body_margin)
 
     search_rows: root.in_pane && root.pane ? root.pane.search_rows : Sections.list.map(s => s.label + " " + s.group + " " + s.keywords)
     search_cursor: root.in_pane && root.pane ? root.pane.search_cursor : root.nav_index
@@ -114,7 +116,11 @@ Popup {
         nav_index: root.nav_index,
         body_width: body.width,
         body_height: body.height,
-        help_below: body.help_below
+        help_below: body.help_below,
+        nav_width: nav.width,
+        pane_x: pane_flick.x,
+        panel_x: panel.x,
+        panel_y: panel.y
     })
 
     Loader {
@@ -297,8 +303,8 @@ Popup {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 12
-        height: root.body_height - 24
+        anchors.margins: root.body_margin
+        height: root.body_height - 2 * root.body_margin
         focus: true
 
         // Runs after the section: Esc, h and Tab it did not use go back to the sidebar.
@@ -439,6 +445,7 @@ Popup {
 
         Rectangle {
             id: nav_divider
+            visible: !root.framed_columns
             x: nav.width + Style.px(12)
             width: 1
             height: body.height
@@ -503,6 +510,7 @@ Popup {
 
         Rectangle {
             id: help_divider
+            visible: !root.framed_columns
             x: body.help_below ? pane_flick.x : body.width - body.help_width - Style.px(12)
             y: body.help_below ? body.height - body.help_height - Style.px(12) : 0
             width: body.help_below ? body.help_width : 1
