@@ -17,7 +17,9 @@ const family_files = {
     "Saira": ["Saira-Variable.ttf"],
     "Barlow Condensed": ["BarlowCondensed-Regular.ttf", "BarlowCondensed-Medium.ttf", "BarlowCondensed-SemiBold.ttf", "BarlowCondensed-Bold.ttf"],
     "Chakra Petch": ["ChakraPetch-Medium.ttf", "ChakraPetch-Bold.ttf"],
-    "Nunito": ["Nunito-Variable.ttf"],
+    // Static files: from a local variable font Qt registers only the default weight (Nunito's is ExtraLight). Medium is the
+    // lightest, so it also answers Normal and Light.
+    "Nunito": ["Nunito-Medium.ttf", "Nunito-SemiBold.ttf", "Nunito-Bold.ttf", "Nunito-ExtraBold.ttf"],
     "Inter": ["Inter-Light.ttf", "Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf"],
     "Geist": ["Geist-Variable.ttf"],
     "Geist Mono": ["GeistMono-Variable.ttf"],
