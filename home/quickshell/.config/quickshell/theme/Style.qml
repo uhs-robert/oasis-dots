@@ -121,7 +121,7 @@ Singleton {
         return own > 0 ? own : Math.round(base * root.grid_width_scale);
     }
     // Keeptabs animations any style can borrow (Theme options), drawn in the bar's colours and fonts.
-    readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep"]
+    readonly property var done_anims: ["hearts", "pixel", "lcd", "hev_pickup", "levelup", "fanfare", "item", "lock", "ring", "shooting_star", "sweep", "degauss", "check", "lsp", "ok_stamp"]
     readonly property var wait_anims: ["bubble", "cursor", "pressanykey", "advance", "hand", "alert", "rumble", "transmission", "scan", "comms", "ping", "hev_alert", "exclaim", "atb", "mirage", "sweep"]
     // Toast arrivals any style can borrow (Theme options); "" is the plain fade-in.
     readonly property var toast_enters: ["", "type", "mode7", "wobble", "bloom"]
@@ -142,7 +142,7 @@ Singleton {
             tray_layout: { "": "Follow popup grid", list: "List", grid: "Grid" },
             open_effect: { "": "None", lockon: "Lock-on", dither: "Dither reveal", static: "Static", sweep: "Light sweep", wipe: "Scanline wipe", rows: "Dialog rows", motes: "Blue motes", mosaic: "Mosaic tiles", band: "Visor band", sync: "Rolling sync", settle: "Scale and blur settle", float: "Float open", vector: "Vector draw", scan: "Amber scan", shimmer: "Heat shimmer", print: "Print lines" },
             keeptabs_layout: { "": "Plain", battle: "Party", mode7: "Battle", pokedex: "Party", status: "Menu", memcard: "Condition Screen", towers: "Browser", watch: "Status Board", scan: "Logbook", hev: "Weapon Select", scope: "Targeting", oasis: "Caravan", wttr: "htop", lsp: "Trouble", hero: "Live Activities", reticle: "Reticle Saves", console: "Job Console" },
-            done_anim: { hearts: "Hearts", pixel: "Pixel", lcd: "LCD", hev_pickup: "Health Pickup", levelup: "Level Up", fanfare: "Victory Fanfare", item: "Item Acquired", lock: "Target Lock", ring: "Ring Lock", shooting_star: "Shooting Star", sweep: "Scan Sweep" },
+            done_anim: { hearts: "Hearts", pixel: "Pixel", lcd: "LCD", hev_pickup: "Health Pickup", levelup: "Level Up", fanfare: "Victory Fanfare", item: "Item Acquired", lock: "Target Lock", ring: "Ring Lock", shooting_star: "Shooting Star", sweep: "Scan Sweep", degauss: "Degauss", check: "Check Morph", lsp: "LSP Progress", ok_stamp: "[OK] Stamp" },
             wait_anim: { bubble: "Bubble", cursor: "Blinking Cursor", pressanykey: "Press Any Key", advance: "Text Advance", hand: "Pointing Hand", alert: "Alert", rumble: "Rumble", transmission: "Transmission", scan: "Scan", comms: "Comms", ping: "Radar Ping", hev_alert: "HEV Alert", exclaim: "Exclamation", atb: "ATB Gauge", mirage: "Mirage", sweep: "Scan Sweep" },
             bar_icon_set: { "": "Nerd Font", gameboy: "Game Boy", nes: "NES", snes: "SNES", ps1: "PS1", oasis: "Oasis", goldeneye: "GoldenEye", metroid: "Metroid", ff7: "FF7", crt: "CRT", ps2: "PS2", halflife: "Half-Life", tie: "TIE", reticle: "Reticle", modern: "Modern", terminal: "Terminal" },
             bar_meeting_marker: MarkerTokens.labels,

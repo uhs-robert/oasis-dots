@@ -52,6 +52,7 @@ function overrides(t, ctx) {
         accent_color: t.theme_primary,
         accent_height: 0,
         open_effect: "settle",
+        done_anim: "check",
         selection_bg: accent,
         selection_shade: accent_top,
         selection_inverse: true,

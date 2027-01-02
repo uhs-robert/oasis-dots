@@ -4,7 +4,8 @@ import QtQuick.Shapes
 import qs.theme
 import qs.ui.frames
 
-// A one-shot celebration centred on this item's origin: the glyph pops with a ring and hearts float up; `nudge` is a quieter pass.
+// A one-shot celebration centred on this item's origin; `nudge` is a quieter pass. The older modes are drawn here, each of the
+// newer ones in its own Done*.qml, loaded below and given this item as `pulse`.
 Item {
     id: root
 
@@ -12,7 +13,7 @@ Item {
     property color color: Style.pal.primary
     property string font_family: Style.bar_font_family
     property int glyph_size: Theme.glyph_size
-    // hearts, pixel (stepped, integer motion), lcd (pixel-styled, then the glyph blinks twice at the end), hev_pickup, levelup (inverted flash, then pixel sparkles), fanfare, item (the glyph flashes and an energy tank rises off it), lock (brackets close on the glyph and flash once), ring (a thin ring draws round the glyph, ticks flash, then it fades) or shooting_star (a sparkle arcs off the glyph's upper left).
+    // hearts, pixel (stepped, integer motion), lcd (pixel-styled, then the glyph blinks twice at the end), hev_pickup, levelup (inverted flash, then pixel sparkles), fanfare, item (the glyph flashes and an energy tank rises off it), lock (brackets close on the glyph and flash once), ring (a thin ring draws round the glyph, ticks flash, then it fades), shooting_star (a sparkle arcs off the glyph's upper left), sweep, or one with its own file (`own_modes`).
     property string mode: Style.done_anim
     // How far the hearts climb; defaults to the window's top edge.
     property real rise: 12
@@ -28,6 +29,15 @@ Item {
     readonly property real peak: Math.max(1, Math.min(root.nudge ? 1.15 : 1.4, (root.side - 0.5) / root.glyph_half, (root.room - 0.5) / (root.glyph_size / 2)))
     readonly property real ring_max: Math.max(8, 2 * Math.min(root.side, root.room) - 2)
     readonly property real ring_min: Math.min(root.glyph_size * 0.9, root.ring_max * 0.7)
+
+    // Opt-in, so a mode added later gets no ring, hearts or pop on top unless it is listed here.
+    readonly property bool plain: ["hearts", "pixel", "lcd"].indexOf(root.mode) !== -1
+    readonly property bool pops: root.plain || root.mode === "shooting_star"
+    // Modes drawn by their own file, with the full and nudge durations.
+    readonly property var own_modes: ({ degauss: [1200, 700], check: [1200, 800], lsp: [1100, 750], ok_stamp: [1100, 750] })
+    readonly property var own: root.own_modes[root.mode] || null
+    // ok_stamp is wider than the glyph and would collide with the count.
+    readonly property bool hides_count: root.mode === "ok_stamp"
 
     // fanfare: the glyph hops, gold stars twinkle round it and the count flashes gold.
     readonly property bool fanfare: root.mode === "fanfare"
@@ -51,7 +61,7 @@ Item {
     readonly property bool hides_glyph: !root.sweep
     // lcd reuses the pixel stepping/snapping machinery, just on a coarser refresh.
     readonly property bool stepped: root.pixel || root.lcd || root.levelup
-    readonly property int duration: root.hev || root.acquired || root.sweep ? (root.nudge ? 700 : 1000) : root.levelup ? (root.nudge ? 500 : 800) : root.target_lock ? (root.nudge ? 600 : 900) : (root.shooting ? 1000 : root.lcd ? 1300 : 1100) - (root.nudge ? 400 : 0)
+    readonly property int duration: root.own ? root.own[root.nudge ? 1 : 0] : root.hev || root.acquired || root.sweep ? (root.nudge ? 700 : 1000) : root.levelup ? (root.nudge ? 500 : 800) : root.target_lock ? (root.nudge ? 600 : 900) : (root.shooting ? 1000 : root.lcd ? 1300 : 1100) - (root.nudge ? 400 : 0)
     property real elapsed
     readonly property real t: root.pixel ? Math.floor(root.elapsed / 80) * 80 : root.lcd ? Math.floor(root.elapsed / 100) * 100 : root.elapsed
     // lcd's final blink phase fills the last 200ms, once the hearts are done.
@@ -77,7 +87,7 @@ Item {
     }
 
     readonly property real pop_scale: {
-        if (root.levelup || root.target_lock || root.ring_lock || root.acquired) return 1;
+        if (!root.pops) return 1;
         const p = root.phase(0, 450);
         if (p <= 0 || p >= 1) return 1;
         if (p < 1 / 3) return 1 + (root.peak - 1) * root.out_quad(p * 3);
@@ -101,7 +111,7 @@ Item {
 
     Rectangle {
         readonly property real p: root.phase(0, 600)
-        visible: !root.hev && !root.levelup && !root.fanfare && !root.acquired && !root.target_lock && !root.ring_lock && !root.shooting && !root.sweep && p > 0 && p < 1
+        visible: root.plain && p > 0 && p < 1
         width: root.stepped ? 2 * Math.round((root.ring_min + (root.ring_max - root.ring_min) * p) / 2) : root.ring_min + (root.ring_max - root.ring_min) * root.out_quad(p)
         height: width
         x: -width / 2
@@ -114,7 +124,7 @@ Item {
     }
 
     Repeater {
-        model: root.hev || root.levelup || root.fanfare || root.acquired || root.target_lock || root.ring_lock || root.shooting || root.sweep ? [] : root.nudge ? [{ dx: 0, delay: 100 }] : [{ dx: -3, delay: 120 }, { dx: 3, delay: 260 }, { dx: 0, delay: 400 }]
+        model: !root.plain ? [] : root.nudge ? [{ dx: 0, delay: 100 }] : [{ dx: -3, delay: 120 }, { dx: 3, delay: 260 }, { dx: 0, delay: 400 }]
 
         Item {
             id: heart
@@ -364,7 +374,32 @@ Item {
         style: root.hev_flash || root.acq_flash ? Text.Outline : Style.bar_text_style
         styleColor: root.hev_flash ? Qt.alpha(Style.pal.ok, 0.7) : root.acq_flash ? Qt.alpha(root.color, 0.8) : Style.bar_glow_color
         scale: root.hev || root.fanfare || root.acquired ? 1 : root.pop_scale
-        visible: root.hides_glyph && (!root.lcd || root.elapsed < root.blink_start || root.blink_step % 2 === 1)
+        visible: root.hides_glyph && !root.own && (!root.lcd || root.elapsed < root.blink_start || root.blink_step % 2 === 1)
+    }
+
+    Loader {
+        active: !!root.own
+        sourceComponent: ({ degauss: degauss_c, check: check_c, lsp: lsp_c, ok_stamp: ok_stamp_c })[root.mode] || null
+    }
+
+    Component {
+        id: degauss_c
+        DoneDegauss { pulse: root }
+    }
+
+    Component {
+        id: check_c
+        DoneCheck { pulse: root }
+    }
+
+    Component {
+        id: lsp_c
+        DoneLsp { pulse: root }
+    }
+
+    Component {
+        id: ok_stamp_c
+        DoneOkStamp { pulse: root }
     }
 
     // Above the pickup + and the energy tank, which come to rest over the badge.
