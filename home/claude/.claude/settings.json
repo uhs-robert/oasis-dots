@@ -339,7 +339,8 @@
       "source": {
         "source": "github",
         "repo": "uhs-robert/claude-inline-images"
-      }
+      },
+      "autoUpdate": true
     }
   },
   "alwaysThinkingEnabled": true,
