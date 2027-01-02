@@ -62,6 +62,7 @@ function overrides(t, ctx) {
         title_bg: "transparent",
         title_fg: t.theme_secondary,
         chip_brackets: false,
+        chip_outline: true,
         chip_active_bg: Qt.alpha(t.fg_strong, 0.12),
         chip_active_fg: t.theme_secondary,
         toggle_brackets: false,
