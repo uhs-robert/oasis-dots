@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import qs.theme
 import "Switching.js" as Switching
+import "../Effects.js" as Effects
 
 // PS1's tactics map: an isometric slab per workspace with its apps standing on it as units. The focused slab climbs a
 // step and the blue move grid spreads over it; an alert puts the red attack grid on it under an "!". Everything moves
@@ -17,14 +18,8 @@ AnimatedLook {
     readonly property int column: Math.min(30, root.thick)
     readonly property int between: 6
 
-    // Ordered dithers in 2px squares, keeping 0, 4, 8 and 12 of each 16, as tiling masks a unit dissolves through.
-    readonly property var dithers: [0, 4, 8, 12].map(level => {
-        const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-        let d = "M0 0";
-        for (let i = 0; i < 16; i++)
-            if (bayer[i] < level) d += "M" + (i % 4) * 2 + " " + Math.floor(i / 4) * 2 + "h2v2h-2z";
-        return "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='" + d + "' fill='#fff'/></svg>");
-    })
+    // Keeping 0, 4, 8 and 12 of each 16, as tiling masks a unit dissolves through.
+    readonly property var dithers: [0, 4, 8, 12].map(level => Effects.dither_tile(level))
 
     thick: root.vertical ? root.column_width : root.row_height
     // A row shrinks the units on a short bar, such as one that borrows this look, so a lifted slab keeps them on it.

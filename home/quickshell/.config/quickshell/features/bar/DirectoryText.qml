@@ -81,6 +81,12 @@ Item {
         easing.type: root.mode === "fade" || root.mode === "slide" ? Easing.OutCubic : root.mode === "wipe" ? Easing.InOutQuad : Easing.Linear
     }
 
+    // A style switch mid-way leaves the rest of the old style's animation undrawn.
+    onModeChanged: {
+        run.stop();
+        root.progress = 1;
+    }
+
     // On battery, or once the label hides, a running animation jumps to its end.
     onAnimatesChanged: if (!root.animates && run.running) {
         run.stop();
@@ -101,17 +107,12 @@ Item {
         width: root.mode === "wipe" && root.running ? root.width * root.progress : root.width
         clip: root.mode === "wipe" && root.running
 
-        Text {
+        DirectoryLabel {
             id: label
+            host: root
             x: root.mode === "slide" && root.running ? -8 * (1 - root.progress) : 0
-            width: root.width
-            anchors.verticalCenter: parent.verticalCenter
-            elide: root.elide
             text: root.drawn_text
             opacity: root.drawn_opacity
-            color: root.color
-            font.family: root.font_family
-            font.pixelSize: root.font_size
         }
     }
 

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.theme
 import "Switching.js" as Switching
+import "../Effects.js" as Effects
 
 // The PS2 browser: a save cube per empty workspace, a glass block per occupied one. The focused block floats up a
 // little while a highlight crosses its glass and its halo blooms; an empty cube makes a quarter turn.
@@ -37,7 +38,7 @@ AnimatedLook {
         readonly property color hue: cell.attention ? root.alarm : cell.special ? cell.mark : Theme.theme_primary
         // The bloom, the sweep and the cube's turn, which play once as the focus comes.
         readonly property real since: pick_progress.value * 430
-        readonly property real bloom: cell.since >= 430 ? 0 : cell.since < 130 ? 0.3 + 0.7 * (1 - Math.pow(1 - cell.since / 130, 2)) : 0.5 + 0.5 * Math.cos(Math.PI * (cell.since - 130) / 300)
+        readonly property real bloom: Effects.bloom(cell.since)
         readonly property real sweep: root.unit(cell.since / 420)
         // How much of the halo's and the glass's focus strength it has.
         readonly property real shine: cell.focused ? Math.max(0.6, cell.glow_in) : cell.glow_in
