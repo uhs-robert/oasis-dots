@@ -26,7 +26,7 @@ Item {
     // The width before a change: noted a turn late, so it is still the old one when the new text arrives.
     property real last_width: 0
 
-    readonly property var durations: ({ fade: 180, slide: 220, stepped: 240, flicker: 260, scramble: 360, wipe: 260, crumb: 260, dither: 180 })
+    readonly property var durations: ({ fade: 180, slide: 220, stepped: 240, flicker: 260, scramble: 360, wipe: 260, crumb: 260, dither: 180, bloom: 430 })
     // Long paths type faster, so no change takes more than 400 ms.
     readonly property int duration: root.mode === "type" ? Math.min(400, 25 * root.text.length) : (root.durations[root.mode] || 0)
     readonly property bool animates: PowerSource.on_ac && root.visible && root.duration > 0
@@ -95,6 +95,8 @@ Item {
     readonly property real drawn_opacity: {
         if (!root.running) return 1;
         if (root.mode === "fade" || root.mode === "slide") return root.progress;
+        // In full 130 ms into the bloom.
+        if (root.mode === "bloom") return Math.min(1, root.progress * 430 / 130);
         // Four shades, like a palette fade on a console with no alpha.
         if (root.mode === "stepped") return Math.min(3, Math.floor(root.progress * 4)) / 3;
         if (root.mode === "flicker") return [0.15, 1, 0.3, 1, 0.6, 1][Math.min(5, Math.floor(root.progress * 6))];
@@ -131,24 +133,6 @@ Item {
         font.pixelSize: root.font_size
     }
 
-    // The effects that draw more than the one label, each alive only while it plays.
-    Loader {
-        id: effect
-        anchors.fill: parent
-        active: root.running
-        sourceComponent: root.mode === "crumb" ? crumb : root.mode === "dither" ? dither : null
-    }
-
-    Component {
-        id: crumb
-        DirectoryCrumb { host: root }
-    }
-
-    Component {
-        id: dither
-        DirectoryDither { host: root }
-    }
-
     Item {
         id: clipper
         visible: !(effect.item && effect.item.replaces_label)
@@ -163,6 +147,29 @@ Item {
             text: root.drawn_text
             opacity: root.drawn_opacity
         }
+    }
+
+    // The effects that draw more than the one label, each alive only while it plays.
+    Loader {
+        id: effect
+        anchors.fill: parent
+        active: root.running
+        sourceComponent: root.mode === "crumb" ? crumb : root.mode === "dither" ? dither : root.mode === "bloom" ? bloom : null
+    }
+
+    Component {
+        id: crumb
+        DirectoryCrumb { host: root }
+    }
+
+    Component {
+        id: dither
+        DirectoryDither { host: root }
+    }
+
+    Component {
+        id: bloom
+        DirectoryBloom { host: root }
     }
 
     Rectangle {
