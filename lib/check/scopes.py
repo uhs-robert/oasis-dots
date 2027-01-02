@@ -56,7 +56,7 @@ LOCK_WALK_DIRS = [
     "system/etc/greetd/quickshell/",
     ".claude/skills/lock-preview/",
 ]
-LOCK_WALK_FILES = ["lib/common/greeter-files.sh", "lib/install/greeter.sh", ".claude/skills/shadow/shadow.sh"]
+LOCK_WALK_FILES = ["lib/common/greeter-files.sh", "lib/install/greeter.sh", ".claude/skills/shadow/shadow.sh", ".claude/skills/shadow/no-x11.sh"]
 LOCK_WALK_EXTENSIONS = ["qml", "js", "json", "frag", "qsb", "sh", "baseline", "ttf", "otf", "png", "svg", "wav", "ogg"]
 
 # Every matching entry adds its scope, ahead of the PATH_SCOPES one. Any `.py` edit and each ruff script reaches ruff.
@@ -104,6 +104,7 @@ PATH_SCOPES = [
     ("home/hypr/.config/hypr/keymaps/submaps/screenshot/*", "hypr quickshell docsgen"),
     ("home/hypr/*", "hypr docsgen"),
     (".claude/skills/shadow/shadow.sh", "hypr"),
+    (".claude/skills/shadow/no-x11.sh", "hypr"),
     ("demo/style-pictures.sh", "hypr"),
     # The pictures script appends to the fixture, and its test runs the result.
     ("home/quickshell/.config/quickshell/features/weather/WeatherFixture.js", "hypr quickshell"),
@@ -413,7 +414,7 @@ STEPS = [
     Step("system-files", "tree", "bash ./lib/check/steps/system-files.sh"),
 ]
 # Found by naming convention: a new test in one of these places is a step without an entry above.
-STEPS += discovered("home/hypr/tests/*.sh", "hypr", "bash %s", maybe_needs=("lua", "jq"), extra_needs={"shadow-action": ("lua", "jq"), "shadow-player": ("python3",), "shadow-audio": ("python3", "jq"), "cursor-drag": ("lua", "python3", "jq"), "frame-exit-watch": ("lua", "flock", "waitpid")})
+STEPS += discovered("home/hypr/tests/*.sh", "hypr", "bash %s", maybe_needs=("lua", "jq"), extra_needs={"shadow-action": ("lua", "jq"), "shadow-no-x11": ("lua", "labwc", "unshare"), "shadow-player": ("python3",), "shadow-audio": ("python3", "jq"), "cursor-drag": ("lua", "python3", "jq"), "frame-exit-watch": ("lua", "flock", "waitpid")})
 STEPS += discovered("home/quickshell/tests/*.js", "quickshell", "node %s", always_needs=("node",), maybe_needs=("jq",))
 STEPS += discovered("home/quickshell/tests/*/run.sh", "quickshell", "bash %s", maybe_needs=("qs", "python3"))
 STEPS += discovered("lib/install/tests/*.sh", "install", "bash %s", "install-", maybe_needs=("jq", "zsh", "gpg"), extra_needs={"install-greeter-stage-zsh": ("jq",)})
