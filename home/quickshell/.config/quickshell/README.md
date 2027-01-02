@@ -286,7 +286,7 @@ Starting it through Hyprland rather than from a shell keeps the terminal's envir
 
 The live log is at `$XDG_RUNTIME_DIR/quickshell/by-id/<id>/log.log`, or read it with `qs log -p <path>` (`-f` to follow). A QML error there means the config didn't load. `qmllint` doesn't catch these reliably, so check the log after every change.
 
-One rule for new code: nothing animates or polls on battery or while it isn't visible. Gate timers and animations on `PowerSource.on_ac` and on the item being shown. One exception is `SysStats`, which also polls while the system popup is open, because the popup shows the numbers; it shows n/a until the first sample.
+One rule for new code: nothing animates or polls on battery or while it isn't visible. Gate timers and animations on `PowerSource.on_ac` and on the item being shown. One exception is `SysStats`, which also polls while the system popup is open, because the popup shows the numbers; it shows n/a until the first sample. The recording waves (`ui/gauges/Waveform.qml` and Reticle's `WaveColumns.qml`) also move on battery while the recording card shows, since the card needs a live wave to be of use.
 
 The styles' animated workspace looks (`features/bar/looks/AnimatedLook.qml`) also move on battery: a switch, a window or a workspace that comes or goes plays whenever the bar is on screen, since each is short and answers something the user did. Their alert loops need AC, like every loop.
 

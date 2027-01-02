@@ -63,7 +63,7 @@ PanelWindow {
     readonly property bool visor_wave: Style.level_layout === "visor" && !root.showing_vox && root.kind === "volume"
     readonly property bool vox_recording: root.showing_vox && root.vox_phase === "recording"
     readonly property bool reticle_layout: Style.osd_layout === "reticle"
-    readonly property bool banded: Style.show_title && Style.title_strip.a > 0
+    readonly property bool banded: Style.show_title && Style.title_strip.a > 0 && !(root.console_osd && root.console_osd.untitled)
     readonly property bool hud_layout: Style.osd_layout === "hud" && !root.showing_vox
     // The "watch" art draws the voice states as well as the levels.
     readonly property var watch_entry: ({ art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true })
