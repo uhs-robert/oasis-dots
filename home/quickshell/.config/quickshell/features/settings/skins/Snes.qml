@@ -7,7 +7,11 @@ import qs.theme
 QtObject {
     id: skin
 
-    readonly property bool framed_columns: true
+    // How far the outer cards reach past the body, and the gap between two cards. The 3 is the window's shadow and the
+    // 4 the three lines of its border.
+    readonly property real pad: Style.px(13)
+    readonly property real gap: Style.px(6)
+    readonly property var column_frame: ({ reach: skin.pad + 3, clear: skin.pad - 4, stack_gap: 2 * skin.pad + skin.gap })
 
     // Rows and panel art are Default's. It is built by URL because Quickshell does not register this folder's types,
     // and held as var so settings-skins reads Default's nav_item, not a second one here.
@@ -20,9 +24,8 @@ QtObject {
             id: art
             property var ctx
             visible: !!art.ctx
-            // How far the outer cards reach past the body, into the margin SettingsPopup widens for a framed skin.
-            readonly property real pad: Style.px(13)
-            readonly property real gap: Style.px(6)
+            readonly property real pad: skin.pad
+            readonly property real gap: skin.gap
             // The section list and the pane split their gutter evenly. The pane's card then runs up to the panel's, so
             // its scroll carets stay inside it.
             readonly property real split: art.ctx ? Math.round((art.ctx.nav_width + art.ctx.pane_x - art.gap) / 2) : 0
@@ -36,6 +39,7 @@ QtObject {
                 property real from_y: 0
                 property real to_x: 0
                 property real to_y: 0
+                drop: 3
                 // The shadow falls outside the edges given here.
                 x: from_x
                 y: from_y

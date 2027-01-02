@@ -6,9 +6,10 @@ import qs.theme
 // The look every style gets unless it has its own skin file. A skin holds three parts as Components, and SettingsPopup
 // loads each with a `ctx` property (st, text_bump, row_extra, group_fg, portrait, in_pane, nav_index, body_width,
 // body_height, help_below (the help text sits under the pane, not beside it), nav_width, pane_x, panel_x, panel_y (the
-// columns within the body); nav_item adds section, index and selected). A skin that sets `framed_columns` draws its own
-// edge round each column, so SettingsPopup widens the body's margin and drops the dividers. A skin never takes focus or
-// keys: SettingsPopup owns them.
+// columns within the body); nav_item adds section, index and selected). A skin that draws its own edge round each
+// column sets `column_frame`, and SettingsPopup drops the dividers and makes room: `reach` is how far the edges and
+// their shadow go past the body, `clear` the free space inside an edge past the body's right, and `stack_gap` the
+// pane-to-help gap when the help sits under it. A skin never takes focus or keys: SettingsPopup owns them.
 QtObject {
     // One section row. Sets `need`, the width the row wants, which SettingsPopup takes the widest of for the list.
     // The row's height is the popup's pitch, not the skin's.

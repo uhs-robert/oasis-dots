@@ -82,9 +82,10 @@ Popup {
         const bar = BarSettings.height_for(BarSettings.rule_for(root.screen)) + (Style.strip_floats ? Style.bar_strip_inset : 0);
         return root.screen.height - BarSettings.vertical_reserve(root.edge, bar, root.floating ? root.st.frame_float : 0) - root.header_height - root.footer_height - root.drop_room;
     }
-    // The body's margin on each side, wider for a skin that frames the columns, whose cards reach into it.
-    readonly property bool framed_columns: !!root.skin && root.skin.framed_columns === true
-    readonly property real body_margin: root.framed_columns ? Style.px(16) : 12
+    // Set by a skin that frames each column (Default.qml has the fields). Its cards reach into the body's margin, which
+    // also has to stay clear of the drawer's inset ring.
+    readonly property var column_frame: root.skin && root.skin.column_frame || null
+    readonly property real body_margin: root.column_frame ? root.st.inset_pad + root.column_frame.reach : 12
     readonly property real content_cap: Math.max(0, root.free_height - 2 * root.body_margin)
 
     search_rows: root.in_pane && root.pane ? root.pane.search_rows : Sections.list.map(s => s.label + " " + s.group + " " + s.keywords)
@@ -445,7 +446,7 @@ Popup {
 
         Rectangle {
             id: nav_divider
-            visible: !root.framed_columns
+            visible: !root.column_frame
             x: nav.width + Style.px(12)
             width: 1
             height: body.height
@@ -468,7 +469,10 @@ Popup {
         readonly property real gallery_share: body.height * 0.55 < Style.px(360) ? 0.72 : 0.55
         readonly property real help_height: body.help_below ? Math.round(body.height * (body.gallery ? body.gallery_share : 0.3)) : body.height
         readonly property real pane_width: body.help_below ? body.side_room : body.side_room - body.help_width - Style.px(48)
-        readonly property real pane_height: body.help_below ? body.height - body.help_height - Style.px(24) : body.height
+        readonly property real stack_gap: root.column_frame ? root.column_frame.stack_gap : Style.px(24)
+        readonly property real pane_height: body.help_below ? body.height - body.help_height - body.stack_gap : body.height
+        // Clear space right of the body, for the scroll carets of what reaches its edge.
+        readonly property real edge_room: root.column_frame ? root.column_frame.clear : root.body_margin
 
         Column {
             id: pinned_host
@@ -504,13 +508,13 @@ Popup {
             id: pane_cue
             target: pane_flick
             st: root.st
-            // Up to the help column's divider, or (help below) the body's own margin at the popup's edge.
-            gutter: body.help_below ? body.anchors.rightMargin : help_divider.x - pane_flick.x - pane_flick.width
+            // Up to the help column's divider, or (help below) the clear space at the body's edge.
+            gutter: body.help_below ? body.edge_room : help_divider.x - pane_flick.x - pane_flick.width
         }
 
         Rectangle {
             id: help_divider
-            visible: !root.framed_columns
+            visible: !root.column_frame
             x: body.help_below ? pane_flick.x : body.width - body.help_width - Style.px(12)
             y: body.help_below ? body.height - body.help_height - Style.px(12) : 0
             width: body.help_below ? body.help_width : 1
@@ -522,7 +526,7 @@ Popup {
             id: panel
             st: root.st
             stacked: body.help_below
-            right_room: body.anchors.rightMargin
+            right_room: body.edge_room
             band_height: root.gallery_band
             x: body.width - body.help_width
             y: body.height - body.help_height
