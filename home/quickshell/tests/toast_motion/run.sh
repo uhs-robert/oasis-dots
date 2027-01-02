@@ -17,12 +17,18 @@ toasts="$tmp/cfg/features/notifications/NotificationToasts.qml"
 sed -i -E 's/^PanelWindow \{/FloatingWindow {/; /^    (WlrLayershell|exclusionMode|anchors|margins)[.:]/d' "$toasts"
 grep -q '^FloatingWindow {' "$toasts"
 mkdir -m 700 "$tmp/run" "$tmp/home"
-out="$(env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" QT_QPA_PLATFORM=offscreen RESULT="$tmp/result" timeout 120 qs -p "$tmp/cfg" 2>&1)" || true
+status=0
+out="$(env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" QT_QPA_PLATFORM=offscreen RESULT="$tmp/result" timeout 120 qs -p "$tmp/cfg" 2>&1)" || status=$?
 if [[ ! -s "$tmp/result" ]]; then
   echo "toast-motion: no result"
   echo "$out" | tail -30
   exit 1
 fi
 cat "$tmp/result"
+if ((status != 0)); then
+  echo "toast-motion: qs exited with $status"
+  echo "$out" | tail -30
+  exit 1
+fi
 if grep -E "Notification(Toasts|ToastCard).qml.*Error" <<<"$out"; then exit 1; fi
 if grep -q "^FAIL" "$tmp/result"; then exit 1; fi

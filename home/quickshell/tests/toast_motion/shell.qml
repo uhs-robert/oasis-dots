@@ -84,7 +84,7 @@ ShellRoot {
             if (card.x !== 0 || card.width !== card.full_width || card.height !== card.implicitHeight) return card.summary + " is not fully open";
             if (card.transform.some(part => part.xScale !== undefined && part.xScale !== 1)) return card.summary + " is scaled";
             if (Math.abs(card.y - y) > 0.5) return card.summary + " at " + card.y + " instead of " + y;
-            if (card.click_region.height < card.height - 1 || card.click_region.y !== Math.round(card.y)) return card.summary + " does not take clicks";
+            if (card.click_region.x !== Math.round(card.x) || card.click_region.width < card.width - 1 || card.click_region.height < card.height - 1 || card.click_region.y !== Math.round(card.y)) return card.summary + " does not take clicks";
             y += card.height + 8;
         }
         return "";
@@ -127,7 +127,7 @@ ShellRoot {
         leaving: summary => {
             const card = root.card_of(summary);
             root.expect(card && card.leaving, summary + " does not play its leaving");
-            root.expect(!card || card.click_region.width === 0 && !card.enabled, summary + " takes clicks while it leaves");
+            root.expect(!card || card.click_region.width === 0 && card.click_region.height === 0 && !card.enabled, summary + " takes clicks while it leaves");
             root.expect(!card || !card.selected, summary + " is selected while it leaves");
         },
         unpaused: summary => root.expect(!root.entry_of(summary).paused, summary + " would never expire"),
