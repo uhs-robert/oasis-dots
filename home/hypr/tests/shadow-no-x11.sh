@@ -105,7 +105,10 @@ xwayland_after() {
 set_name config
 write_hypr_config 1920x1080 0 /nonexistent
 [[ $(xwayland_after "$base/hypr/hyprland.lua") == false ]] || fail "a runtime error in the Hyprland config leaves its Xwayland on"
-echo 'local x = = 1' >>"$base/hypr/main.lua"
+# Whichever file holds the settings gets the error, so moving them into the --config file fails here.
+settings_file=$(grep -l hl.monitor "$base"/hypr/*.lua)
+[[ -f $settings_file ]] || fail "not exactly one Hyprland config file calls hl.monitor: $settings_file"
+echo 'local x = = 1' >>"$settings_file"
 [[ $(xwayland_after "$base/hypr/hyprland.lua") == false ]] || fail "a syntax error in the Hyprland config leaves its Xwayland on"
 
 # shellcheck disable=SC2034 # read by set_name
