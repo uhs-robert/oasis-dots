@@ -225,10 +225,12 @@ Rectangle {
         onFinished: root.finish_close()
     }
 
-    VisorGlass {
-        visible: !root.in_drawer
+    Loader {
+        active: Style.frame_visor && !root.in_drawer
         anchors.fill: parent
-        border_color: root.highlighted ? Style.pal.secondary : Qt.alpha(root.accent, 0.5)
+        sourceComponent: VisorGlass {
+            border_color: root.highlighted ? Style.pal.secondary : Qt.alpha(root.accent, 0.5)
+        }
     }
 
     FrameShade {
