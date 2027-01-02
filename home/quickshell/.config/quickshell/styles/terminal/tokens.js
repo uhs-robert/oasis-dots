@@ -20,6 +20,7 @@ function overrides(t, ctx) {
         workspace_art: "brackets",
         bar_meeting_marker: "bracket_tag",
         wait_anim: "cursor",
+        done_anim: "ok_stamp",
         dir_anim: "type",
         weather_header: "wttr",
         keeptabs_layout: "wttr",

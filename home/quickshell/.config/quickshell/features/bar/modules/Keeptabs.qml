@@ -68,6 +68,15 @@ BarModule {
     }
 
     Component.onCompleted: root.sync_nudge()
+    onVisibleChanged: if (!root.visible) pulse_loader.active = false
+
+    // A running animation keeps the old mode's duration, so a changed choice ends it instead.
+    Connections {
+        target: Style
+        function onDone_animChanged() {
+            pulse_loader.active = false;
+        }
+    }
 
     Connections {
         target: KeeptabsState
@@ -166,6 +175,8 @@ BarModule {
                     const cy = glyph_text.y + glyph_text.height / 2;
                     const pad_left = group.index === 0 ? root.edge_room : row.spacing / 2;
                     const pad_right = group.index === root.groups.length - 1 ? root.edge_room : row.spacing / 2;
+                    // A drawing wider than the glyph gets the whole slot, and on a side bar no more than the column.
+                    const stamp_w = cx + pad_left + group.implicitWidth - cx + pad_right - 1;
                     return {
                         x: row.x + group.x + cx,
                         y: row.y + group.y + cy,
@@ -174,6 +185,8 @@ BarModule {
                         right: group.implicitWidth - cx + pad_right,
                         glyph_half: glyph_text.width / 2,
                         content_right: group.content_width - cx,
+                        stamp_x: root.vertical ? group.content_width / 2 - cx : (group.implicitWidth - 2 * cx + pad_right - pad_left) / 2,
+                        stamp_w: root.vertical ? Math.min(stamp_w, root.cross) : stamp_w,
                         badge: count_text.visible,
                         badge_bottom: count_text.y + count_text.height - cy,
                         badge_x: count_text.x - cx,
@@ -203,6 +216,14 @@ BarModule {
                     target: root
                     property: "wait_anchor"
                     value: group.slot
+                }
+
+                // A Binding rather than an empty count, which would change the module's width mid-play.
+                Binding {
+                    when: group.is_done && !!pulse_loader.item && pulse_loader.item.hides_count
+                    target: badge.count_item
+                    property: "opacity"
+                    value: 0
                 }
 
                 BadgedGlyph {
