@@ -31,6 +31,10 @@ function build(t, version) {
         theme_tokens: WatchTokens.tokens(pal, WatchTokens.theme_ramp(t))
     };
     ctx.defaults = Schema.defaults(t, ctx);
+    // CRT's line, every scanline_period px (default 3). A style that only spreads offered_scanlines draws none until its
+    // Scanlines option is turned on, and has them cut to the popup's outline; CRT's own stay a rectangle.
+    ctx.crt_scanlines = { scanline_color: Qt.alpha(t.bg_shadow, 0.3), bar_scanline_color: Qt.alpha(t.theme_primary, 0.07) };
+    ctx.offered_scanlines = Object.assign({ scanline_clip: true }, ctx.crt_scanlines);
     const style = (s, extra) => Object.assign({}, ctx.defaults, s.overrides(t, ctx), extra);
     return {
         "terminal": style(Terminal),

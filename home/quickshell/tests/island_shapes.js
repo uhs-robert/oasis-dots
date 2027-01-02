@@ -534,6 +534,42 @@ for (const [key, token, names] of [["scanlines", "bar_scanline_color", ["crt", "
   }
 }
 
+// The styles that only offer Scanlines: off until turned on, through the real Style functions over the real tokens.
+{
+  const offering = ["ff7", "goldeneye", "metroid", "ps1", "ps2"];
+  const qt = { color: c => ({ a: c === "transparent" ? 0 : 1 }) };
+  const untouched = () => {
+    const r = make_root();
+    r.styles = styles;
+    r.island_shape_kits = tokens_root.island_shape_kits;
+    r.island_shape_tokens = tokens_root.island_shape_tokens;
+    const real = name => vm.runInNewContext("(function(root, Qt, FrameTokens, options_file) { return function" + style.match(new RegExp("function " + name + "(\\([^]*?\n    \\})"))[1] + "; })", {})(r, qt, FT, { setText: t => { r.file = t; } });
+    for (const name of ["settings_for", "option_default", "drops_default", "valid_option", "option", "set_option", "save_options", "with_options", "squared", "chosen_tokens"]) r[name] = real(name);
+    r.options_version = 7;
+    Object.defineProperty(r, "settings", { get: () => r.settings_for(r.saved_name) });
+    return r;
+  };
+  const row_of = (r, n) => r.settings_for(n).find(d => d.key === "scanlines");
+  const rows = Object.keys(styles).filter(n => row_of(untouched(), n));
+  expect(JSON.stringify(rows.sort()) === JSON.stringify(offering.concat(["crt", "nes", "snes", "tie"]).sort()), "the Scanlines row is on " + rows);
+  for (const n of ["crt", "nes", "snes", "tie"]) expect(row_of(untouched(), n).default === true, n + "'s Scanlines row defaults off");
+  for (const n of offering) {
+    const r = untouched();
+    r.saved_name = n;
+    expect(row_of(r, n) && row_of(r, n).default === false && r.option("scanlines") === false, n + "'s Scanlines row does not default off");
+    expect(r.chosen_tokens(n).bar_scanline_color === "transparent" && !r.chosen_tokens(n).scanlines, n + " draws lines with nothing saved");
+    expect(r.set_option("scanlines", true) && r.theme_values[n].scanlines === true, n + " does not store Scanlines On");
+    const again = untouched();
+    const body = load.slice(0, load.indexOf("\n    }\n") + 6).replace(/^function load_options/, "(function");
+    vm.runInNewContext(body + ")", { root: again, Migrations: M })(JSON.parse(r.file));
+    // Another style being applied leaves the stored value alone.
+    again.saved_name = "crt";
+    const on = again.chosen_tokens(n);
+    expect(on.scanlines === true && String(on.scanline_color) === String(styles.crt.scanline_color) && String(on.bar_scanline_color) === String(styles.crt.bar_scanline_color) && on.scanline_period === styles.crt.scanline_period, n + "'s stored On does not draw CRT's line after a reload");
+    expect(r.set_option("scanlines", false) && !r.theme_values[n], n + "'s Off did not return to the default");
+  }
+}
+
 // What each style draws with nothing saved, read from the real token files.
 {
   const defaults = {

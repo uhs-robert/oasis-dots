@@ -8,7 +8,7 @@ function overrides(t, ctx) {
     const win_mid = Qt.tint(t.bg_crust, Qt.alpha(t.ui_visual_bg, 0.55));
     const win_end = Qt.tint(t.bg_crust, Qt.alpha(t.ui_visual_bg, 0.14));
     const label = Qt.tint(t.fg_strong, Qt.alpha(t.theme_primary_light, 0.15));
-    return {
+    return Object.assign({
         blurb: "Final Fantasy VII materia menus: blue gradient windows in a light rim, orbs and a pointing hand.",
         grid_layout: "grid",
         grid_text_weight: QtQuick.Font.Bold,
@@ -131,5 +131,5 @@ function overrides(t, ctx) {
         bar_hover_bg: Qt.alpha(t.fg_strong, 0.12),
         bar_glow_color: t.bg_crust,
         bar_text_raised: true
-    };
+    }, ctx.offered_scanlines);
 }

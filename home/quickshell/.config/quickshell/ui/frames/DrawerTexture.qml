@@ -4,7 +4,8 @@ import qs.ui.effects
 import "DrawerGeometry.js" as Drawer
 
 // A drawer's dither and scanlines, cut row by row to `loop` since a drawer is not a rectangle. DrawerShape draws one
-// under the content in the bar's material, and StyledFrame one over it in the panel's.
+// under the content in the bar's material, and StyledFrame one over it in the panel's. StyledFrame also cuts an unframed
+// popup's lines with it (scanline_clip).
 Item {
     id: root
 

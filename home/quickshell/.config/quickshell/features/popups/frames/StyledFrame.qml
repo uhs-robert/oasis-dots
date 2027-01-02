@@ -88,14 +88,18 @@ Item {
     }
     // The outline of the area the open effect fills: the frame's, inside its border and `open_inset`, built only while an effect plays.
     readonly property var open_outline: root.open_running ? Outline.area_outline(root.open_shape, Math.max(root.open_inset, root.drawer ? 0 : root.st.frame_border_width)) : []
+    // open_shape with the radii the fill itself draws.
+    function silhouette() {
+        const shape = root.open_shape;
+        return shape.kind === "round" ? Object.assign({}, shape, { radii: { top_left: root.top_left_radius, top_right: root.top_right_radius, bottom_right: root.bottom_right_radius, bottom_left: root.bottom_left_radius } }) : shape;
+    }
     // The border the open effect cools, as the centre line of the ring the frame's own border draws, in the host's
     // coordinates. A round frame's border takes the fill's outer radii, which differ from the open shape's inner-plus-border
     // radii where a popup squares its top.
     readonly property var open_border_outline: {
         if (!root.open_running || root.border_width <= 0) return [];
-        const bw = root.border_width, shape = root.open_shape;
-        const ring = shape.kind === "round" ? Object.assign({}, shape, { radii: { top_left: root.top_left_radius, top_right: root.top_right_radius, bottom_right: root.bottom_right_radius, bottom_left: root.bottom_left_radius } }) : shape;
-        return Outline.area_outline(ring, bw / 2).map(p => [p[0] - bw / 2, p[1] - bw / 2]);
+        const bw = root.border_width;
+        return Outline.area_outline(root.silhouette(), bw / 2).map(p => [p[0] - bw / 2, p[1] - bw / 2]);
     }
     // The frame's outline 1 px inside the host's edge, in the host's coordinates, for an effect that traces it. The
     // host sits `margin` inside the frame's silhouette, so the outline starts 1 px in from the host's origin.
@@ -262,11 +266,23 @@ Item {
         anchors.fill: parent
 
         Scanlines {
-            visible: root.st.scanlines && root.st.frame_octagon <= 0
+            visible: root.st.scanlines && !root.st.scanline_clip && root.st.frame_octagon <= 0
             anchors.fill: parent
             anchors.margins: root.radius > 0 ? root.st.frame_border_width : 0
             color: root.st.scanline_color
             period: root.st.scanline_period
+        }
+
+        Loader {
+            active: !root.drawer && root.st.scanlines && root.st.scanline_clip && root.st.frame_octagon <= 0
+            sourceComponent: DrawerTexture {
+                layout: ({ surface: { width: root.width, height: root.height } })
+                loop: Outline.fill_outline(root.silhouette(), root.st.frame_border_width)
+                matrix: Qt.matrix4x4()
+                phase: ({ dither_x: 0, dither_y: 0, first_scanline: root.st.frame_border_width })
+                period: root.st.scanline_period
+                scanline_color: root.st.scanline_color
+            }
         }
 
         Dither {

@@ -201,7 +201,7 @@ Singleton {
     function chosen_tokens(style_name) {
         const base = root.styles[style_name] || root.styles["oasis"];
         const opts = root.theme_values[root.styles[style_name] ? style_name : "oasis"];
-        const chosen = root.squared(opts ? root.with_options(base, opts) : base);
+        const chosen = root.squared(root.with_options(base, opts || {}));
         // A frame's bar edge is the full strip, whatever shape is saved; the saved shape stays for when it goes.
         if (root.frame_kit_for(chosen) === null || !FrameTokens.forces_full_bar(chosen)) return chosen;
         return root.squared(root.with_options(base, Object.assign({}, opts, { bar_island_shape: "full" })));
@@ -432,6 +432,7 @@ Singleton {
     readonly property color frame_glow: root.active.frame_glow
     readonly property bool scanlines: root.active.scanlines
     readonly property color scanline_color: root.active.scanline_color
+    readonly property bool scanline_clip: root.active.scanline_clip
     readonly property int scanline_period: root.active.scanline_period
     readonly property bool glow: root.active.glow
     readonly property color glow_color: root.active.glow_color
@@ -784,7 +785,7 @@ Singleton {
         const out = [];
         const flag = (key, label) => out.push({ key: key, label: label, type: "bool", default: true });
         if (b.models) out.push({ key: "device_model", label: "Model", type: "choice", default: b.device_model, choices: Object.keys(b.model_labels), labels: b.model_labels });
-        if (b.scanlines === true) flag("scanlines", "Scanlines");
+        if (b.scanlines === true || (b.scanline_color !== undefined && Qt.color(b.scanline_color).a > 0)) out.push({ key: "scanlines", label: "Scanlines", type: "bool", default: b.scanlines === true });
         if (b.glow === true) {
             flag("glow", "Glow");
             out.push({ key: "glow_tint", label: "Glow strength", type: "number", default: b.glow_tint, min: 0, max: 1, step: 0.05 });
@@ -894,9 +895,10 @@ Singleton {
         }
         if (o.watch_colors === "Classic" && o.watch_classic) Object.assign(o, o.watch_classic);
         if (o.controller_glyphs === false) o.controller = "";
-        // The bar paints its own glow and scanline colours, not the flags. Keyed on the saved switch: some styles colour
-        // the bar's without offering one.
-        if (opts.scanlines === false) o.bar_scanline_color = "transparent";
+        // The bar paints its own glow and scanline colours, not the flags. Glow is keyed on the saved switch: a style may
+        // colour the bar's without offering one. Scanlines also reads the style's own default, which can be off with the
+        // colour set; the base token, not the model's, so TIE small keeps its bar lines.
+        if ((opts.scanlines ?? base.scanlines) === false) o.bar_scanline_color = "transparent";
         if (opts.glow === false) o.bar_glow_color = "transparent";
         // Saved only when it differs from the style's own, so the style's own shape never passes here.
         if (opts.bar_island_shape !== undefined) Object.assign(o, root.island_shape_tokens(opts.bar_island_shape, o));
