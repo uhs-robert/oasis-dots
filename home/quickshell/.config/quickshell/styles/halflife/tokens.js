@@ -18,6 +18,7 @@ function overrides(t, ctx) {
         open_effect: "scan",
         wait_anim: "hev_alert",
         dir_anim: "scramble",
+        toast_enter: "hud",
         done_anim: "hev_pickup",
         weather_header: "hev",
         keeptabs_layout: "hev",

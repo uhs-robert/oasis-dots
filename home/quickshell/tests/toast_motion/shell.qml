@@ -12,7 +12,7 @@ import qs.features.notifications
 ShellRoot {
     id: root
 
-    readonly property var styles: ["ff7"]
+    readonly property var styles: ["ff7", "halflife"]
     property string tested: ""
     property int last_id: 0
     property string report: ""
@@ -80,7 +80,7 @@ ShellRoot {
             const card = cards[i];
             if (card.summary !== wanted[i]) return card.summary + " in the place of " + wanted[i];
             if (card.leaving || card.due || card.sliding || !card.enabled) return card.summary + " is still moving";
-            if (card.opacity !== 1 || card.empty) return card.summary + " is not fully drawn";
+            if (card.opacity !== 1 || card.empty || card.lit !== 0) return card.summary + " is not fully drawn";
             if (card.x !== 0 || card.width !== card.full_width || card.height !== card.implicitHeight) return card.summary + " is not fully open";
             if (card.transform.some(part => part.xScale !== undefined && part.xScale !== 1)) return card.summary + " is scaled";
             if (Math.abs(card.y - y) > 0.5) return card.summary + " at " + card.y + " instead of " + y;

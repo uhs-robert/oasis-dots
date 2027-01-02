@@ -39,7 +39,7 @@ Rectangle {
     // Waiting for its place to clear, or for the window, and not drawn yet.
     property bool due: false
     // What it takes of the stack, its gap included.
-    readonly property real room: root.implicitHeight + ToastExtent.SPACING
+    readonly property real room: (root.implicitHeight + ToastExtent.SPACING) * (1 - root.folded)
     readonly property alias click_region: input_region
 
     property bool hover_held: false
@@ -122,7 +122,7 @@ Rectangle {
         ? (root.selected ? Qt.tint(Style.frame_color, Qt.alpha(Style.caret_color, 0.08)) : Style.frame_color)
         : (root.selected ? Style.pal.bg_surface : Style.pal.bg_mantle)
     border.width: root.in_drawer ? 0 : Style.frame_visor || Style.custom_frame || root.own_surface ? 0 : root.highlighted && !Style.boxed_cards ? 2 : 1
-    border.color: root.highlighted ? Style.pal.secondary : root.notify ? Qt.tint(Style.frame_color, Qt.alpha(root.accent, 0.7)) : Style.boxed_cards ? root.accent : Style.pal.border
+    border.color: root.highlighted ? Style.pal.secondary : root.light_up(root.notify ? Qt.tint(Style.frame_color, Qt.alpha(root.accent, 0.7)) : Style.boxed_cards ? root.accent : Style.pal.border)
     clip: true
     enabled: !root.leaving
 
@@ -145,11 +145,20 @@ Rectangle {
     readonly property real cut_left: root.cut_right
     readonly property real cut_right: Math.round(root.full_width * (1 - root.opened) / 2)
     readonly property real cut_top: Math.round(root.implicitHeight * (1 - root.opened) / 2)
-    readonly property real cut_bottom: root.cut_top
+    readonly property real cut_bottom: root.cut_top + Math.round(root.implicitHeight * root.folded)
     // How far it is open from its middle, 0 to 1.
     property real opened: 1
+    // How far its place has closed over it, 0 to 1.
+    property real folded: 0
     // Only the frame shows.
     property bool empty: false
+    // How much light the frame and the text still hold, 1 to 0.
+    property real lit: 0
+
+    function light_up(color) {
+        return root.lit > 0 ? Qt.tint(color, Qt.alpha(Style.pal.primary_light, root.lit)) : color;
+    }
+
     // Where the stack wants it, and how far it still is from there.
     property real place_y: 0
     property real distance: 0
@@ -179,7 +188,8 @@ Rectangle {
 
     // By motion: [arrival, leaving].
     readonly property var motion_anims: ({
-        window: [window_enter, window_leave]
+        window: [window_enter, window_leave],
+        hud: [hud_enter, hud_leave]
     })
 
     // Opens from its middle, empty, and is filled in the frame it is full size; closes the same way.
@@ -193,6 +203,18 @@ Rectangle {
         id: window_leave
         PropertyAction { target: root; property: "empty"; value: true }
         NumberAnimation { target: root; property: "opened"; to: 0.05; duration: 120; easing.type: Easing.InQuad }
+        ScriptAction { script: root.gone() }
+    }
+
+    // There at once and lit, like a HUD number that just changed, and the light drains off. It leaves by dropping to the
+    // HUD's dim level in one step, like a number gone stale, and its place closes over it.
+    NumberAnimation { id: hud_enter; target: root; property: "lit"; from: 1; to: 0; duration: 520; easing.type: Easing.OutCubic }
+    SequentialAnimation {
+        id: hud_leave
+        PropertyAction { target: root; property: "lit"; value: 0 }
+        PropertyAction { target: root; property: "opacity"; value: 0.35 }
+        PauseAnimation { duration: 90 }
+        NumberAnimation { target: root; property: "folded"; to: 1; duration: 170; easing.type: Easing.InQuad }
         ScriptAction { script: root.gone() }
     }
 
@@ -236,7 +258,9 @@ Rectangle {
         slide.stop();
         root.distance = 0;
         root.opened = 1;
+        root.folded = 0;
         root.empty = false;
+        root.lit = 0;
         root.due = false;
         if (root.placed && !enter_anim.running && !exit_anim.running) root.opacity = 1;
     }
@@ -430,8 +454,8 @@ Rectangle {
     CustomFrame {
         visible: !root.in_drawer && !root.covers_chrome
         anchors.fill: parent
-        chamfer_edge: root.highlighted ? Style.pal.secondary : root.oasis_critical ? root.accent : Style.frame_border_color
-        octagon_edge: root.highlighted ? Style.pal.secondary : root.accent
+        chamfer_edge: root.highlighted ? Style.pal.secondary : root.light_up(root.oasis_critical ? root.accent : Style.frame_border_color)
+        octagon_edge: root.highlighted ? Style.pal.secondary : root.light_up(root.accent)
         octagon_cut: Math.min(Style.frame_octagon, 10)
         struts: false
     }
@@ -549,8 +573,16 @@ Rectangle {
             anchors.bottom: parent.bottom
             width: parent.width
             height: 1
-            color: Style.hairline.a > 0 ? Style.hairline : Style.frame_border_color
+            color: root.light_up(Style.hairline.a > 0 ? Style.hairline : Style.frame_border_color)
         }
+    }
+
+    // Under the text, so the text gains contrast from the light instead of losing it.
+    Rectangle {
+        visible: root.lit > 0
+        anchors.fill: parent
+        radius: root.radius
+        color: Qt.alpha(Style.pal.primary, 0.3 * root.lit)
     }
 
     Loader {
@@ -681,7 +713,7 @@ Rectangle {
                         : Style.boxed_cards
                         ? "[" + (root.notification ? root.notification.appName : "") + "] " + root.relative_time + root.urgency_tag
                         : (root.notification ? root.notification.appName : "") + "  ·  " + root.relative_time
-                    color: root.dialogue ? (root.critical ? Style.pal.label : Style.pal.secondary) : Style.boxed_cards ? root.accent : Style.text_muted
+                    color: root.light_up(root.dialogue ? (root.critical ? Style.pal.label : Style.pal.secondary) : Style.boxed_cards ? root.accent : Style.text_muted)
                     font.family: Style.font_family
                     font.pixelSize: Style.font_size - (Style.boxed_cards ? 3 : 4)
                     style: root.text_style
@@ -700,7 +732,7 @@ Rectangle {
 
                 Text {
                     text: "×"
-                    color: Style.text_dim
+                    color: root.light_up(Style.text_dim)
                     font.family: Style.font_family
                     font.pixelSize: Style.fs(2)
 
@@ -740,7 +772,7 @@ Rectangle {
                 textFormat: Text.StyledText
                 text: root.notification ? NotificationState.clean_body(root.notification.body) : ""
                 // Muted text is lost on the speech box under a light palette.
-                color: root.dialogue ? Style.pal.fg : Style.text_muted
+                color: root.light_up(root.dialogue ? Style.pal.fg : Style.text_muted)
                 // The NES pixel font's own line height leaves wrapped lines touching.
                 lineHeight: root.in_drawer && root.dq ? 1.3 : 1
                 lineHeightMode: Text.ProportionalHeight
