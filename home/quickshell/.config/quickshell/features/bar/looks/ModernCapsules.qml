@@ -40,6 +40,8 @@ AnimatedLook {
         readonly property real slot: Math.max(root.dot_room, cell.len)
         readonly property real settle: 0.94 + 0.06 * settling.value
         property real breath: 1
+        // Not hover alone: focus can leave a cell under a resting pointer.
+        readonly property bool hover_on: cell.hovered && !cell.focused
 
         look: root
         extent: (cell.slot + root.spacing) * cell.grown
@@ -57,7 +59,7 @@ AnimatedLook {
             lift.run(cell.focused ? 1 : 0, root.move_ms / Math.max(0.01, Math.abs((cell.focused ? 1 : 0) - lift.value)));
         }
         onIs_dotChanged: capsule.run(cell.is_dot ? 0 : 1, root.move_ms)
-        onHoveredChanged: hover.run(cell.hovered && !cell.focused ? 1 : 0, 140)
+        onHover_onChanged: hover.run(cell.hover_on ? 1 : 0, 140)
         Component.onCompleted: {
             lift.value = cell.focused ? 1 : 0;
             wide.value = cell.focused ? 1 : 0;
