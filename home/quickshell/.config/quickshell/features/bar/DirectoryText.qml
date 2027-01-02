@@ -4,7 +4,8 @@ import qs.theme
 import "Effects.js" as Effects
 
 // One label of the window segment (the app or the path) that plays Style.dir_anim when its text changes. The width
-// takes the new text at once, so neighbouring islands never slide; only the drawing inside it animates.
+// takes the new text at once (but see holds_old_width), so neighbouring islands never slide; only the drawing inside it
+// animates.
 Item {
     id: root
 
@@ -32,7 +33,11 @@ Item {
     readonly property bool animates: PowerSource.on_ac && root.visible && root.duration > 0
     readonly property bool running: root.progress < 1
 
-    implicitWidth: measure.implicitWidth
+    // While a breadcrumb's old end is still fading, the label keeps room for it, so it never draws over what follows
+    // and the neighbours move once, just after.
+    readonly property bool holds_old_width: root.running && root.mode === "crumb" && Effects.crumb_out(root.progress) > 0
+
+    implicitWidth: root.holds_old_width ? Math.max(measure.implicitWidth, root.old_width) : measure.implicitWidth
     implicitHeight: measure.implicitHeight
 
     onTextChanged: root.play()

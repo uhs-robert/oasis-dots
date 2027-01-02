@@ -43,7 +43,6 @@ Item {
         DirectoryLabel { host: root.host }
     }
 
-    // Not clipped to the host's width: going up a level, the end that leaves lies beyond it.
     Item {
         x: root.split
         width: Math.max(0, root.host.old_width - root.split)
