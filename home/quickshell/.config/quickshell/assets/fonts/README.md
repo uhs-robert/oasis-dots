@@ -18,10 +18,20 @@ Every `.ttf`/`.otf` here is registered for the whole qs process by `theme/Bundle
 | Saira-Variable.ttf | Saira | google/fonts ofl/saira | OFL-Saira.txt |
 | BarlowCondensed-Regular.ttf, -Medium, -SemiBold, -Bold | Barlow Condensed | google/fonts ofl/barlowcondensed | OFL-BarlowCondensed.txt |
 | ChakraPetch-Medium.ttf, ChakraPetch-Bold.ttf | Chakra Petch | google/fonts ofl/chakrapetch | OFL-ChakraPetch.txt |
-| Nunito-Variable.ttf | Nunito | google/fonts ofl/nunito | OFL-Nunito.txt |
+| Nunito-Medium.ttf, Nunito-SemiBold.ttf, Nunito-Bold.ttf, Nunito-ExtraBold.ttf | Nunito | google/fonts ofl/nunito 3.602, cut to static weights (below) | OFL-Nunito.txt |
 | Inter-Light.ttf, Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf | Inter | rsms/inter v4.1 (extras/ttf) | OFL-Inter.txt |
 | Geist-Variable.ttf, GeistMono-Variable.ttf | Geist, Geist Mono | vercel/geist-font v1.7.2 | OFL-Geist.txt |
 | CormorantSC-SemiBold.ttf | Cormorant SC | google/fonts ofl/cormorantsc, Latin subset | OFL-CormorantSC.txt |
 | Cinzel-Variable.ttf | Cinzel | google/fonts ofl/cinzel | OFL-Cinzel.txt |
 | Belleza-Regular.ttf | Belleza | google/fonts ofl/belleza | OFL-Belleza.txt |
 | MPLUSRounded1c-Medium.ttf, MPLUSRounded1c-ExtraBold.ttf | Rounded Mplus 1c | google/fonts ofl/mplusrounded1c, Latin subset | OFL-MPLUSRounded1c.txt |
+
+## Nunito's static files
+
+Qt registers only the default instance of a variable font loaded from a file, and Nunito's is ExtraLight. The files here are static instances instead, and there is no Regular one on purpose: FF7's body text is Medium, which Qt then picks for Normal and Light too. Before adding a variable font, check that its default instance is the only weight you need.
+
+They were made with fontTools 4.69.1 from `Nunito[wght].ttf` (sha256 `bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207`), once per weight (`Medium` 500, `SemiBold` 600, `Bold` 700, `ExtraBold` 800):
+
+```
+fonttools varLib.instancer 'Nunito[wght].ttf' wght=500 --update-name-table --no-recalc-timestamp -o Nunito-Medium.ttf
+```

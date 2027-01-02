@@ -246,12 +246,11 @@ Item {
     // Menu text with the game's hard drop shadow.
     component SText: Text {
         id: st
-        property int wght: 700
+        property int wght: 800
         color: root.white
         font.family: root.ui_font
         font.pixelSize: 24
         font.weight: st.wght
-        font.variableAxes: ({ wght: st.wght })
         renderType: Text.QtRendering
         Text {
             x: 2.4
