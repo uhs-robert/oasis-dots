@@ -11,8 +11,7 @@ Row {
     property bool carrying: false
     property bool vertical: false
     // The width the bar may take, for Reticle's group wrapping: the screen less the plate's two edge gaps (24 each, as
-    // HintDrawer.edge_gap) and the 28 of padding of a plate with no ring. HintBox, whose plate may have one, and the floating
-    // monitor box set their own.
+    // HintDrawer.edge_gap) and its 28 of padding, the same as SubmapHintBar.room. The floating monitor box sets its own.
     property real room: Screen.width - 2 * 24 - 28
     readonly property bool reticle: Style.popup_layout === "reticle"
     readonly property var groups: HintData.groups(BarEditor.mode, root.carrying, root.vertical, BarEditor.can_forget, BarEditor.mode === "visual" ? (BarEditor.bar_compact ? "on" : "off") : BarEditor.selected_compact, BarEditor.other_bar_edge)

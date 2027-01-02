@@ -17,7 +17,6 @@ HintPlate {
     height: root.implicitHeight
     HintContent {
         anchors.centerIn: parent
-        room: Screen.width - 2 * 24 - 2 * root.pad_x
         carrying: root.carrying
         vertical: root.vertical
     }
