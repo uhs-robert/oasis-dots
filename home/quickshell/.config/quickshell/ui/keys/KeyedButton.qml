@@ -42,7 +42,9 @@ Item {
     readonly property bool tall_lit: root.focused || root.active
     readonly property bool tall_inverted: root.tall_lit && Style.selection_inverse
     readonly property bool marked: root.tall && root.mark_active && root.active
-    readonly property color tall_ink: root.marked ? Theme.fg_strong : root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active ? Style.text_accent : Style.text_fg
+    // The edge color is too faint on a tile whose art fills it blue, so its glyph, label and key cap take a paler one.
+    readonly property color tall_edge: tall_tile.ink_lifted ? Qt.tint(root.edge, Qt.alpha(Theme.fg_core, 0.5)) : root.edge
+    readonly property color tall_ink: root.marked ? Theme.fg_strong : root.tall_inverted ? Style.selection_fg : root.has_edge ? root.tall_edge : root.active ? Style.text_accent : Style.text_fg
     readonly property color tall_muted: root.tall_inverted ? Style.selection_fg : tall_tile.muted_ink
 
     signal activated()
@@ -165,14 +167,14 @@ Item {
         height: implicitHeight
         small: true
         plain: !root.in_grid
-        line_color: root.tall_inverted ? Style.selection_fg : Qt.alpha(root.has_edge ? root.edge : Style.text_accent, 0.7)
+        line_color: root.tall_inverted ? Style.selection_fg : Qt.alpha(root.has_edge ? root.tall_edge : Style.text_accent, 0.7)
 
         Text {
             id: tall_key
             readonly property bool in_label_font: Style.number_segmented && /[A-Za-z]/.test(root.key)
             anchors.centerIn: parent
             text: root.key
-            color: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : Style.text_accent
+            color: root.tall_inverted ? Style.selection_fg : root.has_edge ? root.tall_edge : Style.text_accent
             font.family: tall_key.in_label_font ? Style.grid_label_font : Style.number_font
             // The label font draws smaller than the segment face at one size.
             font.pixelSize: Style.fs(tall_key.in_label_font ? -4 : -5)
