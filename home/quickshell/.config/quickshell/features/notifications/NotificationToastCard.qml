@@ -25,8 +25,23 @@ Rectangle {
     // Set when the card sits in the toast drawer (NotificationToasts.qml): the drawer's own growth is the entrance, so
     // the card skips its arrival art and shows at once.
     property bool in_drawer: false
-    // The drawer is growing or folding; see `reconcile_hover`.
+    // The drawer is growing or folding, or the card is sliding to a new place; see `reconcile_hover`.
     property bool moving: false
+
+    // The stack's side of a floating card's motion (NotificationToasts.qml). `motion` is a key of ToastExtent.MOTIONS, or
+    // "" for a card that plays its arrival and its fade by itself.
+    property string motion: ""
+    property real full_width: 400
+    property bool on_screen: false
+    property bool leaving: false
+    // Plays once the card has finished leaving.
+    signal gone
+    // Waiting for its place to clear, or for the window, and not drawn yet.
+    property bool due: false
+    // What it takes of the stack, its gap included.
+    readonly property real room: root.implicitHeight + ToastExtent.SPACING
+    readonly property alias click_region: input_region
+
     property bool hover_held: false
     readonly property bool highlighted: root.selected || hover_handler.hovered
     readonly property var notification: root.entry ? root.entry.notification : null
@@ -109,6 +124,107 @@ Rectangle {
     border.width: root.in_drawer ? 0 : Style.frame_visor || Style.custom_frame || root.own_surface ? 0 : root.highlighted && !Style.boxed_cards ? 2 : 1
     border.color: root.highlighted ? Style.pal.secondary : root.notify ? Qt.tint(Style.frame_color, Qt.alpha(root.accent, 0.7)) : Style.boxed_cards ? root.accent : Style.pal.border
     clip: true
+    enabled: !root.leaving
+
+    x: root.cut_left
+    y: root.place_y + root.behind + root.cut_top
+    width: Math.max(0, root.full_width - root.cut_left - root.cut_right)
+    height: Math.max(0, root.implicitHeight - root.cut_top - root.cut_bottom)
+
+    Region {
+        id: input_region
+        readonly property bool live: !root.leaving && !root.due
+        x: root.x
+        y: root.y
+        width: input_region.live ? root.width : 0
+        height: input_region.live ? root.height : 0
+    }
+
+    // How much of the card's box is not drawn on each side. The box itself shrinks, rather than a clip or a scale over
+    // it, so the frame keeps its line width and corners at every size; the content stays put.
+    readonly property real cut_left: 0
+    readonly property real cut_right: 0
+    readonly property real cut_top: 0
+    readonly property real cut_bottom: 0
+
+    // Where the stack wants it, and how far it still is from there.
+    property real place_y: 0
+    property real distance: 0
+    readonly property real behind: root.distance
+    property bool placed: false
+    readonly property alias sliding: slide.running
+
+    function move_to(y, slides) {
+        if (root.placed && slides && root.motion !== "" && y !== root.place_y) {
+            slide.from = root.place_y + root.behind - y;
+            root.distance = slide.from;
+            slide.restart();
+        }
+        root.place_y = y;
+        root.placed = true;
+    }
+
+    NumberAnimation {
+        id: slide
+        readonly property var move: ToastExtent.MOTIONS[root.motion] || null
+        target: root
+        property: "distance"
+        to: 0
+        duration: slide.move ? slide.move.push : 0
+        easing.type: slide.move ? Easing[slide.move.ease] : Easing.Linear
+    }
+
+    // By motion: [arrival, leaving].
+    readonly property var motion_anims: ({})
+
+    function arrive(wait_ms) {
+        arrival_wait.interval = wait_ms;
+        root.due = true;
+    }
+
+    // The clock starts once the window is up, or the first card's arrival would be over before its first frame.
+    Timer {
+        id: arrival_wait
+        running: root.due && root.on_screen
+        onTriggered: {
+            root.due = false;
+            root.opacity = 1;
+            root.motion_anims[root.motion][0].start();
+        }
+    }
+
+    onLeavingChanged: if (root.leaving) root.leave()
+    function leave() {
+        // The cursor can no longer leave this card, and a toast that only lost its slot to newer ones must count down
+        // when it is shown again.
+        if (root.hover_held) root.entry.paused = false;
+        root.hover_held = false;
+        enter_anim.stop();
+        if (root.due || root.opacity === 0) {
+            root.due = false;
+            // Not from here: the stack is still taking in the change that made this card leave.
+            Qt.callLater(root.gone);
+            return;
+        }
+        const [arrival, leaving] = root.motion_anims[root.motion];
+        arrival.stop();
+        leaving.start();
+    }
+
+    // The motion changed or was switched off while the card was moving: it stands where it belongs, in full.
+    onMotionChanged: {
+        for (const anims of Object.values(root.motion_anims)) anims.forEach(anim => anim.stop());
+        slide.stop();
+        root.distance = 0;
+        root.due = false;
+        if (root.placed && !enter_anim.running && !exit_anim.running) root.opacity = 1;
+    }
+
+    // A dismissed notification is gone from the server at once, while its card still has to draw it leaving.
+    RetainableLock {
+        object: root.notification
+        locked: root.motion !== ""
+    }
 
     // Not bound to in_drawer: a card made in the drawer must stay shown when the frame goes off.
     opacity: 0
@@ -117,6 +233,7 @@ Rectangle {
             root.opacity = 1;
             return;
         }
+        if (root.motion !== "") return;
         enter_anim.start();
         if (Style.toast_enter === "type") root.typed = 0;
         const arrival = ({ type: type_enter, mode7: mode7_enter, wobble: wobble_enter })[Style.toast_enter];
@@ -238,10 +355,12 @@ Rectangle {
         }
     }
 
-    // Closes with a short fade, then tells the state to actually drop the entry.
+    // Closes with a short fade, then tells the state to actually drop the entry. With a motion the state drops it at once
+    // and the card plays its way out after, like every other toast that leaves.
     function close_animated(action) {
         exit_anim.action = action;
-        exit_anim.start();
+        if (root.motion !== "") root.finish_close();
+        else exit_anim.start();
     }
 
     function finish_close() {
@@ -439,9 +558,9 @@ Rectangle {
         id: reticle_face
         active: root.reticle
         visible: active
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
+        x: -root.cut_left
+        y: -root.cut_top
+        width: root.full_width
         sourceComponent: Reticle.ReticleToast {
             app_name: root.notification ? root.notification.appName : ""
             summary: root.summary
@@ -462,13 +581,11 @@ Rectangle {
     RowLayout {
         id: layout
         visible: !root.reticle
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: (root.tile ? 14 : 8) + Style.inset_pad
-        anchors.topMargin: (root.tile ? 14 : 8) + Style.inset_pad + root.head_room
-        anchors.leftMargin: (root.tile ? 14 : Style.row_cursor !== "" ? 16 : 12) + Style.inset_pad + (root.dialogue ? 14 : 0)
-        anchors.rightMargin: (root.tile ? 14 : 8) + Style.inset_pad + Style.slant_room + (root.dialogue ? 8 : 0)
+        readonly property real left_pad: (root.tile ? 14 : Style.row_cursor !== "" ? 16 : 12) + Style.inset_pad + (root.dialogue ? 14 : 0)
+        readonly property real right_pad: (root.tile ? 14 : 8) + Style.inset_pad + Style.slant_room + (root.dialogue ? 8 : 0)
+        x: layout.left_pad - root.cut_left
+        y: (root.tile ? 14 : 8) + Style.inset_pad + root.head_room - root.cut_top
+        width: root.full_width - layout.left_pad - layout.right_pad
         spacing: root.tile ? 12 : 8
 
         Loader {
@@ -705,10 +822,10 @@ Rectangle {
 
     onMovingChanged: root.reconcile_hover()
 
-    // Pauses or resumes the countdown to match the cursor, but only once the drawer has settled: cards slide under a
+    // Pauses or resumes the countdown to match the cursor, but only once the stack has settled: cards slide under a
     // still cursor while it moves, and each false enter or leave would restart the full interval.
     function reconcile_hover() {
-        if (!root.entry) return;
+        if (!root.entry || root.leaving) return;
         const action = ToastExtent.hover_action(root.moving, hover_handler.hovered, root.hover_held);
         if (action === "pause") NotificationState.pause_toast(root.entry);
         else if (action === "resume") NotificationState.resume_toast(root.entry);

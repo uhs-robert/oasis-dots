@@ -1,4 +1,5 @@
-// Runs ToastExtent.js under node: the toast drawer's window depth, stack height and hover settling.
+// Runs ToastExtent.js under node: the toast drawer's window depth, stack height and hover settling, and the places of
+// a floating stack that moves.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -7,10 +8,25 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/notifications/ToastExtent.js"), "utf8");
 const T = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { window_depth, stack_height, opening, duration, hover_action };", T);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { window_depth, stack_height, opening, duration, hover_action, next_places };", T);
 const X = T.api;
 
+// Places as "key:id", a leaving one with a "-"; `steps` are the ids shown after each change.
+function places_after(keeps_leaving, ...steps) {
+  let last_key = 0;
+  let places = [];
+  for (const ids of steps) places = X.next_places(places, ids.map(id => ({ id })), keeps_leaving, () => ++last_key);
+  return places.map(place => place.key + ":" + place.entry.id + (place.leaving ? "-" : "")).join(" ");
+}
+
 const cases = [
+  ["next_places: a new one goes on top, the rest keep their card", () => places_after(true, ["a"], ["b", "a"]), "2:b 1:a"],
+  ["next_places: a gone one keeps its place", () => places_after(true, ["c", "b", "a"], ["c", "a"]), "1:c 2:b- 3:a"],
+  ["next_places: a new one goes over a leaving top one", () => places_after(true, ["b", "a"], ["a"], ["c", "a"]), "3:c 1:b- 2:a"],
+  ["next_places: the last one leaves from the end", () => places_after(true, ["b", "a"], ["c", "b"]), "3:c 1:b 2:a-"],
+  ["next_places: all leave in order", () => places_after(true, ["b", "a"], []), "1:b- 2:a-"],
+  ["next_places: one that returns gets a new card, and the old one is dropped", () => places_after(true, ["b", "a"], ["b"], ["a", "b"]), "3:a 1:b"],
+  ["next_places: without a motion a gone one is gone", () => places_after(false, ["b", "a"], ["a"]), "2:a"],
   ["window_depth: five tall cards on a tall screen", () => X.window_depth(5000), 5 * 226 + 4 * 8 + 16],
   ["window_depth: a short screen caps it", () => X.window_depth(500), 500],
   ["window_depth: never negative", () => X.window_depth(-4), 0],

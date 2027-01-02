@@ -1,6 +1,7 @@
 .pragma library
 
-// Pure helpers for the toast drawer's single animated depth (NotificationToasts.qml), kept here so node can test them.
+// Pure helpers for the toast stack (NotificationToasts.qml), kept here so node can test them: the drawer's single
+// animated depth, and who holds a place in a floating stack that moves.
 
 // What a tall card is allowed to measure when the drawer's window is sized; a taller one is clipped, not grown into.
 // That is 200 for a plain card plus the 26 a title strip adds (ToastHead.qml).
@@ -38,4 +39,27 @@ function duration(target, extent) {
 function hover_action(moving, hovered, held) {
     if (moving || hovered === held) return "none";
     return hovered ? "pause" : "resume";
+}
+
+// The toast_enter values that also set how a floating card leaves and moves over. `push` is how long the cards under a
+// new or a gone one take to move, `wait` how long a new one holds back while they clear its place.
+const MOTIONS = {};
+
+// The places of the stack, newest first, after it changed to `entries`. Each is { key, entry, leaving }: the key is the
+// card's identity, so a notification that replaces another under the same id gets a card of its own. With
+// `keeps_leaving` an entry that is gone keeps its place, marked leaving, until its card has played its way out.
+function next_places(places, entries, keeps_leaving, new_key) {
+    const next = entries.map(entry => {
+        const held = places.find(place => !place.leaving && place.entry.id === entry.id);
+        return { key: held ? held.key : new_key(), entry: entry, leaving: false };
+    });
+    if (!keeps_leaving) return next;
+    // From the last up, so the place under each leaving one is already in the list.
+    for (let i = places.length - 1; i >= 0; i--) {
+        const place = places[i];
+        if (next.some(other => other.entry.id === place.entry.id)) continue;
+        const under = i + 1 < places.length ? next.findIndex(other => other.key === places[i + 1].key) : -1;
+        next.splice(under < 0 ? next.length : under, 0, { key: place.key, entry: place.entry, leaving: true });
+    }
+    return next;
 }
