@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import qs.theme
 import qs.ui.keys
 import qs.features.bar
+import qs.features.popups.frames
 import "../../ui/keys/KeyHints.js" as KeyHints
 
 // The compact key hints of the submap Hyprland is in (Submap.define `hint`, sent over `submap_hints set`), on the
@@ -38,7 +39,18 @@ HintDrawer {
     // third block after the groups.
     readonly property bool reticle: Style.popup_layout === "reticle"
     // The room the plate's contents have on this screen: its width less the edge gaps and the plate's padding.
-    readonly property real room: (root.screen ? root.screen.width : 1920) - 2 * root.edge_gap - 28
+    readonly property real room: (root.screen ? root.screen.width : 1920) - 2 * root.edge_gap - 2 * root.pad_x
+    // A style with a window title strip (Half-Life) heads the floating plate with it, in place of the name chip; the strip's
+    // right end takes the chip's other lines.
+    readonly property bool headed: !root.drawer && !root.reticle && Style.title_strip.a > 0
+    readonly property string header_readout: {
+        const parts = root.held_status_text !== "" ? [root.held_status_text.toUpperCase()] : [];
+        // A single letter keeps its case, which says whether it takes Shift.
+        for (const [key, label] of root.held_hint ? root.held_hint.footer || [] : []) {
+            parts.push((key.length > 1 ? key.toUpperCase() : key) + " " + label.toUpperCase());
+        }
+        return parts.join(" · ");
+    }
     // The name chip goes above the groups, on one line, when that saves the groups a row: on a narrow screen or with a
     // large font its column costs more than the line it takes on top.
     readonly property bool stacked: groups.fill(root.room - root.gap - mode_block.stacked_width).rows > groups.fill(root.room).rows
@@ -55,8 +67,23 @@ HintDrawer {
     // The plate sizes itself to its first child, so both branches sit in one item that follows the one showing.
     Item {
         anchors.centerIn: parent
-        width: root.reticle ? reticle_bar.width : generic_bar.width
-        implicitHeight: root.reticle ? reticle_bar.implicitHeight : generic_bar.implicitHeight
+        width: root.reticle ? reticle_bar.width : Math.max(generic_bar.width, header.item ? header.item.min_width - 2 * (root.pad_x - Style.frame_border_width) : 0)
+        implicitHeight: root.reticle ? reticle_bar.implicitHeight : generic_bar.y + generic_bar.implicitHeight
+
+        // Out over the plate's padding, flush inside its border.
+        Loader {
+            id: header
+            active: root.headed
+            x: Style.frame_border_width - root.pad_x
+            y: Style.frame_border_width - root.pad_y
+            width: parent.width - 2 * x
+            height: item ? item.implicitHeight : 0
+            sourceComponent: TitleStrip {
+                title: root.held_hint ? root.held_hint.name : ""
+                readout_value: root.header_readout
+                closable: false
+            }
+        }
 
         ReticleHintBar {
             id: reticle_bar
@@ -78,12 +105,16 @@ HintDrawer {
         Grid {
             id: generic_bar
             visible: !root.reticle
-            columns: root.stacked ? 1 : 2
+            // Under the header, as far below it as the plate's bottom edge is below the groups.
+            y: header.item ? header.y + header.height + root.pad_y : 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            columns: root.stacked || root.headed ? 1 : 2
             columnSpacing: root.gap
             rowSpacing: 10
             verticalItemAlignment: Grid.AlignVCenter
             HintModeBlock {
                 id: mode_block
+                visible: !root.headed
                 inline: root.stacked
                 title: root.held_hint ? root.held_hint.name : ""
                 Text {
@@ -127,7 +158,7 @@ HintDrawer {
                 id: groups
                 groups: root.held_hint ? root.held_hint.groups : []
                 // Wraps whole groups before the plate outgrows the screen.
-                max_width: root.stacked ? root.room : root.room - root.gap - mode_block.width
+                max_width: root.stacked || root.headed ? root.room : root.room - root.gap - mode_block.width
             }
         }
     }

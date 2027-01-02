@@ -30,6 +30,9 @@ PanelWindow {
     // How far the drawer has grown, 0 to 1; a caller that swaps content waits for 0.
     readonly property real progress: scaffold.progress
     readonly property int edge_gap: 24
+    // The plate's padding on each side, for a caller that fits its content to the screen or draws up to the plate's edge.
+    readonly property int pad_x: plate.pad_x
+    readonly property int pad_y: plate.pad_y
 
     screen: root.modelData
     // A drawer stays mapped until its fold ends.
