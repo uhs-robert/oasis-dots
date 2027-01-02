@@ -41,6 +41,8 @@ function crumb_drop(progress) {
 // The leading folders two drawn paths share, as a prefix of the new one. It compares what is on screen, so paths
 // elided to different starts share nothing and move whole.
 function shared_folders(before, after) {
+    // A path that has just appeared or gone shares nothing, not even the root slash that "" would match.
+    if (before === "" || after === "") return "";
     const a = before.split("/");
     const b = after.split("/");
     let n = 0;

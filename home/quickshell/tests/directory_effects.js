@@ -17,6 +17,8 @@ const cases = [
   ["a folder that only starts alike is not shared", "~/site", "~/site-old", "~/"],
   ["paths elided to different starts keep nothing", "…ite/src/app", "…e/src/lib", ""],
   ["an empty path keeps nothing", "", "~/site", ""],
+  ["a path that first appears keeps no root slash", "", "/etc", ""],
+  ["the root keeps its slash", "/", "/etc", "/"],
 ];
 
 let failed = 0;
