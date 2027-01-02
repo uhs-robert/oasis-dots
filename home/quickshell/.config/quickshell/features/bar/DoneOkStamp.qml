@@ -12,7 +12,7 @@ Item {
     readonly property real span: root.pulse.slot ? root.pulse.slot.stamp_w : root.pulse.glyph_size + 10
     // Four equal cells, so a proportional bar font lines up like a terminal's.
     readonly property real advance: Math.max(metrics.advanceWidth("O"), metrics.advanceWidth("K")) / 100
-    readonly property int size: Math.max(8, Math.min(Style.bar_font_size, Math.floor(root.span / 4 / root.advance)))
+    readonly property int size: Math.max(8, Math.min(Style.bar_font_size, Math.floor(Math.floor(root.span / 4) / root.advance)))
     readonly property int cell: Math.min(Math.floor(root.span / 4), Math.ceil(root.size * root.advance))
     readonly property real t: root.pulse.elapsed
     readonly property real ok_at: root.pulse.nudge ? 200 : 300
@@ -32,6 +32,7 @@ Item {
         id: metrics
         font.family: root.pulse.font_family
         font.pixelSize: 100
+        font.bold: true
     }
 
     Rectangle {

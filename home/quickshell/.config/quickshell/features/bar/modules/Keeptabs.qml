@@ -43,7 +43,7 @@ BarModule {
     }
 
     function play_done(nudge) {
-        if (!root.groups.some(g => g.glyph === KeeptabsState.done_glyph)) return;
+        if (!root.visible || !root.groups.some(g => g.glyph === KeeptabsState.done_glyph)) return;
         pulse_loader.nudge = nudge;
         pulse_loader.active = false;
         pulse_loader.active = true;
@@ -176,7 +176,7 @@ BarModule {
                     const pad_left = group.index === 0 ? root.edge_room : row.spacing / 2;
                     const pad_right = group.index === root.groups.length - 1 ? root.edge_room : row.spacing / 2;
                     // A drawing wider than the glyph gets the whole slot, and on a side bar no more than the column.
-                    const stamp_w = cx + pad_left + group.implicitWidth - cx + pad_right - 1;
+                    const stamp_w = pad_left + group.implicitWidth + pad_right - 1;
                     return {
                         x: row.x + group.x + cx,
                         y: row.y + group.y + cy,
