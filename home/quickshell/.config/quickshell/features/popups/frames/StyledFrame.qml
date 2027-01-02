@@ -275,11 +275,9 @@ Item {
 
         Loader {
             active: !root.drawer && root.st.scanlines && root.st.scanline_clip && root.st.frame_octagon <= 0
-            sourceComponent: DrawerTexture {
-                layout: ({ surface: { width: root.width, height: root.height } })
-                loop: Outline.fill_outline(root.silhouette(), root.st.frame_border_width)
-                matrix: Qt.matrix4x4()
-                phase: ({ dither_x: 0, dither_y: 0, first_scanline: root.st.frame_border_width })
+            sourceComponent: OutlineScanlines {
+                shape: root.silhouette()
+                border: root.st.frame_border_width
                 period: root.st.scanline_period
                 scanline_color: root.st.scanline_color
             }

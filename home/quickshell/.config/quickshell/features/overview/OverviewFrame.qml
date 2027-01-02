@@ -50,6 +50,7 @@ Rectangle {
     }
 
     VisorGlass {
+        id: visor_glass
         anchors.fill: parent
     }
 
@@ -110,12 +111,22 @@ Rectangle {
 
     // Static scanlines under the content; nothing animates them.
     Scanlines {
-        visible: Style.scanlines && Style.frame_octagon <= 0
+        visible: Style.scanlines && !Style.scanline_clip && Style.frame_octagon <= 0
         anchors.fill: parent
         anchors.margins: root.radius > 0 ? Style.frame_border_width : 0
         clip: true
         color: Style.scanline_color
         period: Style.scanline_period
+    }
+
+    Loader {
+        active: Style.scanlines && Style.scanline_clip && Style.frame_octagon <= 0
+        sourceComponent: OutlineScanlines {
+            shape: Style.frame_visor ? { kind: "visor", w: root.width, h: root.height, top_cut: visor_glass.top_cut, square: visor_glass.square } : { kind: "round", w: root.width, h: root.height, radii: { top_left: root.radius, top_right: root.radius, bottom_right: root.radius, bottom_left: root.radius } }
+            border: Style.frame_border_width
+            period: Style.scanline_period
+            scanline_color: Style.scanline_color
+        }
     }
 
     Dither {
