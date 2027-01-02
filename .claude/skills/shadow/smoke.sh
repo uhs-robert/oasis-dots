@@ -3,6 +3,7 @@
 set -euo pipefail
 
 shadow="$(dirname "$0")/shadow.sh"
+no_x11="$(dirname "$0")/no-x11.sh"
 name=smoke
 fail_pattern='ERROR|TypeError|ReferenceError|Binding loop|is not a type|Could not set initial property|File not found|is not installed|Cannot assign'
 out=""
@@ -91,7 +92,7 @@ PY
     echo '<labwc_config/>' >"$shadow_root/$n/labwc/rc.xml"
     setsid env -i HOME="$shadow_root/$n" PATH="$PATH" XDG_RUNTIME_DIR="$runtime" WLR_BACKENDS=headless \
       WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 LABWC_UPDATE_ACTIVATION_ENV=0 \
-      labwc -C "$shadow_root/$n/labwc" >/dev/null 2>&1 </dev/null &
+      "$no_x11" "$runtime" labwc -C "$shadow_root/$n/labwc" >/dev/null 2>&1 </dev/null &
     echo "$!" >"$shadow_root/$n/host.sid"
     for _ in $(seq 100); do
       pgrep -fx "labwc -C $shadow_root/$n/labwc" >/dev/null && return 0
