@@ -8,9 +8,10 @@ Rectangle {
     id: root
 
     property string run_state: ""
+    property color dim_ink: Style.text_dim
     readonly property var look: AgentSessions.badge_style(root.run_state)
     readonly property bool reticle: Style.popup_layout === "reticle"
-    readonly property color tone: root.look.tone === "primary" ? Theme.theme_primary : root.look.tone === "ok" ? Theme.ok : root.look.tone === "warning" ? Theme.warning : Style.text_dim
+    readonly property color tone: root.look.tone === "primary" ? Theme.theme_primary : root.look.tone === "ok" ? Theme.ok : root.look.tone === "warning" ? Theme.warning : root.dim_ink
 
     visible: root.run_state !== ""
     width: badge_text.implicitWidth + (root.reticle ? 0 : 12)
