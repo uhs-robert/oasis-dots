@@ -26,7 +26,7 @@ Item {
     // The width before a change: noted a turn late, so it is still the old one when the new text arrives.
     property real last_width: 0
 
-    readonly property var durations: ({ fade: 180, slide: 220, stepped: 240, flicker: 260, scramble: 360, wipe: 260, crumb: 260 })
+    readonly property var durations: ({ fade: 180, slide: 220, stepped: 240, flicker: 260, scramble: 360, wipe: 260, crumb: 260, dither: 180 })
     // Long paths type faster, so no change takes more than 400 ms.
     readonly property int duration: root.mode === "type" ? Math.min(400, 25 * root.text.length) : (root.durations[root.mode] || 0)
     readonly property bool animates: PowerSource.on_ac && root.visible && root.duration > 0
@@ -136,12 +136,17 @@ Item {
         id: effect
         anchors.fill: parent
         active: root.running
-        sourceComponent: root.mode === "crumb" ? crumb : null
+        sourceComponent: root.mode === "crumb" ? crumb : root.mode === "dither" ? dither : null
     }
 
     Component {
         id: crumb
         DirectoryCrumb { host: root }
+    }
+
+    Component {
+        id: dither
+        DirectoryDither { host: root }
     }
 
     Item {

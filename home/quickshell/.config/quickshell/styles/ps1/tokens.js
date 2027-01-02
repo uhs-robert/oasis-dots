@@ -12,6 +12,7 @@ function overrides(t, ctx) {
         grid_select_art: "ps1/GridSelectArt.qml",
         controller: "ps1",
         toast_enter: "wobble",
+        dir_anim: "dither",
         toast_head: "strip",
         console_views: "ps1",
         workspace_art: "slots",
