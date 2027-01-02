@@ -67,7 +67,7 @@ Rectangle {
         }
     }
 
-    // Built only while drawn: it is a Rectangle per dash, hundreds on a list row as wide as a picker.
+    // Built only while drawn: most styles never draw it, and a list builds a row per scroll step.
     Loader {
         active: root.selected && root.st.selection_outline.a > 0
         anchors.fill: parent
