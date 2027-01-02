@@ -5,6 +5,7 @@ import qs.styles.modern.widgets as Modern
 import qs.ui.gauges
 
 // The oasis OSD: an icon in a well, the level in light numerals, and the 20-segment meter with a sand sun at the level.
+// For voxtype it is the same card, with the elapsed time as the numeral and the mic wave in the meter's row.
 ColumnLayout {
     id: root
 
@@ -18,7 +19,16 @@ ColumnLayout {
     property bool wave: false
     property var node: null
     property bool peaks_on: false
+    // "recording" or "transcribing" on the voxtype card, empty on a level card.
+    property string vox_phase: ""
+    property string elapsed: ""
+    property bool wave_running: false
+    // The mic level source for the wave, supplied by the OSD so this widget stays out of features/voice.
+    property var sample: null
+    property real gain: 1
 
+    readonly property bool vox: root.vox_phase !== ""
+    readonly property bool recording: root.vox_phase === "recording"
     readonly property color sand: Theme.theme_secondary
     readonly property int count: 20
     readonly property int lit: Math.round(Math.max(0, Math.min(1, root.level)) * root.count)
@@ -76,7 +86,7 @@ ColumnLayout {
 
             Text {
                 id: numeral
-                text: String(root.percent)
+                text: root.vox ? root.elapsed : String(root.percent)
                 color: root.muted ? Theme.fg_dim : Theme.fg_strong
                 font.family: Style.number_font
                 font.pixelSize: Style.px(38)
@@ -87,6 +97,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: numeral.baseline
+                visible: !root.vox
                 text: "%"
                 color: Theme.fg_dim
                 font.family: Style.number_font
@@ -117,7 +128,7 @@ ColumnLayout {
 
         Meter {
             id: meter
-            visible: !root.wave
+            visible: !root.wave && !root.vox
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter
             art_key: "osd"
@@ -126,8 +137,23 @@ ColumnLayout {
             hot_from: 0.9
         }
 
+        // Loaded only for voxtype, so a level card carries no wave. Live, it stands taller than the meter's row; frozen,
+        // it keeps to the row because its glow already spreads past it.
+        Loader {
+            active: root.vox
+            anchors.fill: parent
+            anchors.topMargin: root.recording ? -8 : 0
+            anchors.bottomMargin: anchors.topMargin
+            sourceComponent: Waveform {
+                frozen: !root.recording
+                running: root.wave_running
+                sample: root.sample
+                gain: root.gain
+            }
+        }
+
         Rectangle {
-            visible: !root.wave
+            visible: !root.wave && !root.vox
             readonly property real at: root.lit > 0 ? root.lit * (meter.segment_width + meter.gap) - meter.gap : 0
             x: at - width / 2
             anchors.verticalCenter: parent.verticalCenter
@@ -158,7 +184,7 @@ ColumnLayout {
 
         Text {
             id: scale_zero
-            text: "0"
+            text: root.vox ? "" : "0"
             color: Theme.fg_muted
             font.family: Style.number_font
             font.pixelSize: Style.fs(-5)
@@ -166,14 +192,14 @@ ColumnLayout {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "50"
+            text: !root.vox ? "50" : root.recording ? "live" : ""
             color: Theme.fg_muted
             font: scale_zero.font
         }
 
         Text {
             anchors.right: parent.right
-            text: "100"
+            text: root.vox ? "" : "100"
             color: Theme.fg_muted
             font: scale_zero.font
         }

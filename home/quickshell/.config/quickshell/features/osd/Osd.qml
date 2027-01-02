@@ -68,7 +68,7 @@ PanelWindow {
     // The "watch" art draws the voice states as well as the levels.
     readonly property var watch_entry: ({ art: watch_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true })
     // Console OSD art picked by osd_layout, with the default parts it replaces.
-    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.reticle_layout ? { art: reticle_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : Style.osd_layout === "watch" ? root.watch_entry : null) : ({
+    readonly property var console_osd: root.showing_vox ? (Style.osd_layout === "tile" ? { art: tile_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : root.reticle_layout ? { art: reticle_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: false } : Style.osd_layout === "horizon" ? { art: horizon_vox_osd, hides: ["glyph", "meter", "percent"], framed: true, untitled: true } : Style.osd_layout === "watch" ? root.watch_entry : null) : ({
             rpg: { art: rpg_osd, hides: ["glyph", "meter", "percent"] },
             alert: { art: alert_osd, hides: ["glyph"] },
             glow: { art: glow_osd, hides: ["meter", "percent"], size: Style.px(84) },
@@ -573,6 +573,21 @@ PanelWindow {
                     wave: root.kind === "volume"
                     node: root.sink
                     peaks_on: root.wanted && root.visible && PowerSource.on_ac
+                }
+            }
+
+            Component {
+                id: horizon_vox_osd
+                Oasis.HorizonOsd {
+                    glyph: root.glyph
+                    label: root.vox_recording ? "Recording" : "Transcribing"
+                    // The card has no title strip, so an open voice session is named here.
+                    detail: VoxSessionState.active ? VoxSessionState.label : "Microphone"
+                    vox_phase: root.vox_phase
+                    elapsed: root.elapsed
+                    wave_running: root.showing_vox && root.visible
+                    sample: n => VoxtypeAudioState.averages(n)
+                    gain: VoxtypeAudioState.gain
                 }
             }
 
