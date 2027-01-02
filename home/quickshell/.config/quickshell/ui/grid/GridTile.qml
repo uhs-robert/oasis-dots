@@ -15,6 +15,8 @@ import "../frames/Corners.js" as Corners
 // PlainBlock. Its art also gets the block's inputs below, and may declare a `trail_room` beside `lead_room`.
 // The caller hands the tile its `label` and `key`; the tile draws them only when the style sets them into the top border
 // (grid_label_place "border", see label_in_border), and the caller then leaves its own label and key out.
+// A picker builds tiles as it scrolls, and a hidden Shape or Text still costs its creation, so a part most tiles hide
+// (the border labels here, the dashed edge in the tile art) sits in a Loader.
 // `small` is a box inside a tile (a glyph box, a key cap): a one pixel line, no ring, and the corner radius capped to the box.
 // `plain` is the square one pixel Reticle box in any style, for a tile drawn outside the grid popups (an overview slot, a launcher card).
 // `outline_only` marks a picked tile by its edge and cursor alone, for content whose text cannot follow an inverse fill.
@@ -154,17 +156,25 @@ Item {
         }
     }
 
-    BorderText {
+    Loader {
+        active: root.label_in_border
         x: Math.round(Style.px(10)) + root.ring
-        text: root.label
-        ink: root.label_color
-        chip: root.picked
+
+        sourceComponent: BorderText {
+            text: root.label
+            ink: root.label_color
+            chip: root.picked
+        }
     }
 
-    BorderText {
+    Loader {
+        active: root.label_in_border
         x: root.width - width - Math.round(Style.px(8)) - root.ring
-        text: root.key === "" ? "" : Style.chip_brackets ? "[" + root.key + "]" : root.key
-        // A caller's repainted line (Power Off's red edge) colors the key too.
-        ink: root.picked || !Qt.colorEqual(root.line_color, root.base_line) ? root.line_color : Style.text_accent
+
+        sourceComponent: BorderText {
+            text: root.key === "" ? "" : Style.chip_brackets ? "[" + root.key + "]" : root.key
+            // A caller's repainted line (Power Off's red edge) colors the key too.
+            ink: root.picked || !Qt.colorEqual(root.line_color, root.base_line) ? root.line_color : Style.text_accent
+        }
     }
 }
