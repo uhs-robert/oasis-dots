@@ -29,7 +29,7 @@ Popup {
 
     readonly property int content_height: Style.px(460)
     readonly property bool reticle_layout: Style.popup_layout === "reticle"
-    readonly property string reticle_footer: "J K MOVE / ENTER OPEN / D DISMISS / Q CLOSE"
+    readonly property string reticle_footer: "j/k move · Enter open · d dismiss · q close"
     tabs: ["All", "Apps", "Critical"]
     // The sub-view is the tab's sort order; Popup keeps each tab's choice across tab switches.
     readonly property var app_sort_names: ["Latest activity", "By name"]
