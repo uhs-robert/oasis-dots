@@ -91,16 +91,29 @@ Item {
     height: implicitHeight
     clip: true
 
+    readonly property color muted_ink: codec_card.item ? codec_card.item.muted_ink : Style.text_muted
+
     Rectangle {
         id: card
         anchors.left: parent.left
         anchors.right: parent.right
         implicitHeight: layout.implicitHeight + 20 + (({ dq: 8, dialogue: 3 })[Style.card_layout] || 0)
         radius: Style.radius(8)
-        color: Style.card_layout !== "" ? "transparent" : Style.boxed_cards ? (root.selected ? Qt.alpha(Style.caret_color, 0.08) : "transparent") : root.selected ? Style.pal.bg_surface : Style.pal.bg_mantle
-        border.width: Style.card_layout !== "" ? 0 : 1
+        color: root.codec || Style.card_layout !== "" ? "transparent" : Style.boxed_cards ? (root.selected ? Qt.alpha(Style.caret_color, 0.08) : "transparent") : root.selected ? Style.pal.bg_surface : Style.pal.bg_mantle
+        border.width: root.codec || Style.card_layout !== "" ? 0 : 1
         border.color: !Style.boxed_cards ? Style.pal.border : root.selected && Style.selection_brackets.a <= 0 ? Style.caret_color : Qt.alpha(root.accent, 0.6)
         clip: true
+
+        Loader {
+            id: codec_card
+            anchors.fill: parent
+            z: -1
+            active: root.codec
+            sourceComponent: Ps1.BiosPanel {
+                lit: root.selected
+                hoverable: true
+            }
+        }
 
         LockBrackets {
             shown: root.selected
@@ -291,7 +304,7 @@ Item {
                     Layout.leftMargin: root.dialogue ? 12 : 0
                     text: root.notification ? NotificationState.clean_body(root.notification.body) : ""
                     lineHeight: root.dq ? 1.2 : 1
-                    color: root.dialogue ? Style.pal.fg : Style.text_muted
+                    color: root.dialogue ? Style.pal.fg : root.muted_ink
                     style: root.dialogue ? Text.Raised : Text.Normal
                     styleColor: Style.text_shadow
                     font.family: Style.font_family

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.ui.effects
 import qs.theme
+import qs.styles.ps1.widgets as Ps1
 import qs.features.weather
 
 // The PS1 memory card screen: a location strip over the current conditions as the selected save's info panel.
@@ -62,13 +63,9 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
+    Ps1.BiosPanel {
         Layout.fillWidth: true
         Layout.preferredHeight: info.implicitHeight + 16
-        radius: 6
-        color: Qt.alpha(Theme.bg_shadow, 0.35)
-        border.width: 2
-        border.color: Style.frame_border_color
 
         RowLayout {
             id: info

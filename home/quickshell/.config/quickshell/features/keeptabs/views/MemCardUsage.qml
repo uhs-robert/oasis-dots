@@ -55,7 +55,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             model: ClaudeUsageState.rows
 
-            delegate: Rectangle {
+            delegate: Ps1.BiosPanel {
                 id: slot
                 required property var modelData
                 readonly property int used_blocks: root.blocks_used(slot.modelData.percent)
@@ -64,10 +64,6 @@ Item {
 
                 width: ListView.view.width
                 height: slot_col.implicitHeight + 12
-                radius: 6
-                color: Qt.alpha(Theme.bg_shadow, 0.35)
-                border.width: 2
-                border.color: Style.frame_border_color
 
                 ColumnLayout {
                     id: slot_col

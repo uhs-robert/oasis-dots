@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.theme
+import qs.styles.ps1.widgets as Ps1
 import "../../styles/IconSets.js" as IconSets
 import "PackageNote.js" as PackageNote
 
@@ -139,19 +140,18 @@ Item {
             id: slots
             model: slot_grid.items
 
-            Rectangle {
+            Ps1.BiosPanel {
                 id: slot
 
                 required property var modelData
                 required property int index
-                readonly property bool lit: slot_grid.active && slot.index === root.selected
+                lit: slot_grid.active && slot.index === root.selected
 
                 width: root.slot_width
                 height: root.slot_height
                 radius: 4
-                color: slot.lit ? root.st.selection_bg : Qt.alpha(Theme.bg_shadow, 0.3)
-                border.width: 2
-                border.color: slot.lit ? Theme.yellow : Qt.alpha(root.st.frame_border_color, 0.6)
+                hoverable: true
+                edge: slot.lit ? Theme.yellow : "transparent"
 
                 Loader {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -184,7 +184,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: slot.modelData.name
-                    color: slot.lit ? root.st.text_strong : root.st.text_muted
+                    color: slot.lit ? root.st.text_strong : slot.muted_ink
                     font.family: root.st.font_family
                     font.pixelSize: root.st.fs(-4)
                 }
@@ -205,13 +205,9 @@ Item {
             text: "Item box"
         }
 
-        Rectangle {
+        Ps1.BiosPanel {
             Layout.fillWidth: true
             Layout.preferredHeight: examine.implicitHeight + 16
-            radius: 6
-            color: Qt.alpha(Theme.bg_shadow, 0.35)
-            border.width: 2
-            border.color: root.st.frame_border_color
 
             RowLayout {
                 id: examine
