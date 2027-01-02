@@ -12,11 +12,13 @@ cp -RL "$here/../../.config/quickshell" "$tmp/cfg"
 cp "$here/shell.qml" "$here/../Sequencer.qml" "$tmp/cfg/"
 mkdir -m 700 "$tmp/run" "$tmp/home"
 mkdir -p "$tmp/home/.local/state/quickshell"
-printf '{"location_name": "Canned Place"}\n' >"$tmp/home/.local/state/quickshell/weather.local.json"
-# A cache the real bar would load: its settings_key is the settings merged from the shipped and local files.
+# The value equals the shipped default, so the merged settings, and with them the cache key, are the same whether or not
+# this file is in when the cache loads. Either order happens.
+printf '{"unit": "fahrenheit"}\n' >"$tmp/home/.local/state/quickshell/weather.local.json"
+# A cache the real bar would load under those settings.
 cache="$tmp/home/.cache/quickshell/weather.json"
 mkdir -p "${cache%/*}"
-key='{\"latitude\":\"auto\",\"longitude\":\"auto\",\"unit\":\"fahrenheit\",\"days\":7,\"location_name\":\"Canned Place\"}'
+key='{\"latitude\":\"auto\",\"longitude\":\"auto\",\"unit\":\"fahrenheit\",\"days\":7}'
 printf '{"settings_key":"%s","current":{"temp":1},"hours":[],"days":[],"location_name":"Cached City","updated":1000,"sunrise":"","sunset":"","moon":{"phase":0.5,"name":"Full Moon"},"utc_offset":0,"data_unit":"fahrenheit","geo_ms":12345}\n' "$key" >"$cache"
 cp "$cache" "$tmp/seeded.json"
 # Where it is allowed, no network at all, so a broken switch cannot spend the weather services' daily quota.
