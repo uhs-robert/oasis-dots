@@ -138,7 +138,6 @@ Item {
         property string text: ""
         property color ink: Style.text_muted
         property bool chip: false
-        visible: root.label_in_border && patch.text !== ""
         y: Math.round((root.line - patch.height) / 2)
         width: border_text.implicitWidth + Math.round(Style.px(8))
         height: border_text.implicitHeight
@@ -157,7 +156,7 @@ Item {
     }
 
     Loader {
-        active: root.label_in_border
+        active: root.label_in_border && root.label !== ""
         x: Math.round(Style.px(10)) + root.ring
 
         sourceComponent: BorderText {
@@ -168,11 +167,11 @@ Item {
     }
 
     Loader {
-        active: root.label_in_border
+        active: root.label_in_border && root.key !== ""
         x: root.width - width - Math.round(Style.px(8)) - root.ring
 
         sourceComponent: BorderText {
-            text: root.key === "" ? "" : Style.chip_brackets ? "[" + root.key + "]" : root.key
+            text: Style.chip_brackets ? "[" + root.key + "]" : root.key
             // A caller's repainted line (Power Off's red edge) colors the key too.
             ink: root.picked || !Qt.colorEqual(root.line_color, root.base_line) ? root.line_color : Style.text_accent
         }
