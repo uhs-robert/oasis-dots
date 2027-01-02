@@ -2,7 +2,7 @@
 
 function overrides(t, ctx) {
     const bar_fg_dim = Qt.tint(t.fg_dim, Qt.alpha(t.theme_primary_light, 0.3));
-    return {
+    return Object.assign({
         blurb: "Memory card menus: rounded grey windows, domed pad buttons and block meters.",
         toggle_form: "pill",
         grid_layout: "grid",
@@ -76,5 +76,5 @@ function overrides(t, ctx) {
         bar_icon_set: "ps1",
         bar_meeting_marker: "memory_card",
         meter_art: ({ grid_gauge: "ps1/GridGaugeArt.qml" })
-    };
+    }, ctx.offered_scanlines);
 }

@@ -1,7 +1,7 @@
 .pragma library
 
 function overrides(t, ctx) {
-    return {
+    return Object.assign({
         blurb: "Metroid Prime's combat visor: notched glass panes and scan readouts.",
         system_layout: "dials",
         grid_layout: "grid",
@@ -88,5 +88,5 @@ function overrides(t, ctx) {
         small: {
             title_readout: "COMBAT VISOR"
         }
-    };
+    }, ctx.offered_scanlines);
 }

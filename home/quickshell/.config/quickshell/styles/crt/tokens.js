@@ -1,7 +1,7 @@
 .pragma library
 
 function overrides(t, ctx) {
-    return {
+    return Object.assign({
         blurb: "A phosphor tube: VT323 text, scanlines and a glow around every glyph.",
         toggle_form: "brackets",
         toggle_off_selected: t.fg_core,
@@ -48,7 +48,6 @@ function overrides(t, ctx) {
         title_suffix: "_",
         chip_active_fg: t.theme_secondary,
         scanlines: true,
-        scanline_color: Qt.alpha(t.bg_shadow, 0.3),
         glow: true,
         glow_color: t.theme_primary,
         glow_tint: 0.25,
@@ -61,7 +60,6 @@ function overrides(t, ctx) {
         bar_meeting_marker: "vt100_led",
         screen_frame: true,
         bar_icon_set: "crt",
-        bar_meeting_separator: true,
-        bar_scanline_color: Qt.alpha(t.theme_primary, 0.07)
-    };
+        bar_meeting_separator: true
+    }, ctx.crt_scanlines);
 }

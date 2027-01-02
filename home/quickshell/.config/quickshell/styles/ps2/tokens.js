@@ -1,7 +1,7 @@
 .pragma library
 
 function overrides(t, ctx) {
-    return {
+    return Object.assign({
         blurb: "The PlayStation 2 browser: borderless glass, glowing selection and glossy buttons.",
         grid_layout: "grid",
         grid_tile_art: ({ tile: "ps2/GridTileArt.qml" }),
@@ -85,5 +85,5 @@ function overrides(t, ctx) {
         toast_enter: "bloom",
         picker_skin: "scopeitem",
         meter_art: ({ grid_gauge: "ps2/GridGaugeArt.qml" })
-    };
+    }, ctx.offered_scanlines);
 }
