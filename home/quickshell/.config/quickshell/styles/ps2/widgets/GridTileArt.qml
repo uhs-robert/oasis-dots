@@ -13,19 +13,22 @@ Item {
     readonly property bool overridden: root.tile ? !Qt.colorEqual(root.tile.line_color, root.tile.base_line) && root.tile.line_color.a > 0 : false
 
     // A dashed slot draws nothing of its own, so the art draws its muted dashed edge.
-    Shape {
-        visible: root.tile && root.tile.dashed
+    Loader {
+        active: !!root.tile && root.tile.dashed
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
-        ShapePath {
-            strokeWidth: 1
-            strokeColor: root.overridden ? root.tile.line_color : Style.text_muted
-            fillColor: "transparent"
-            strokeStyle: ShapePath.DashLine
-            dashPattern: [4, 3]
-            PathPolyline {
-                path: [Qt.point(0.5, 0.5), Qt.point(root.width - 0.5, 0.5), Qt.point(root.width - 0.5, root.height - 0.5), Qt.point(0.5, root.height - 0.5), Qt.point(0.5, 0.5)]
+        sourceComponent: Shape {
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 1
+                strokeColor: root.overridden ? root.tile.line_color : Style.text_muted
+                fillColor: "transparent"
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [4, 3]
+                PathPolyline {
+                    path: [Qt.point(0.5, 0.5), Qt.point(root.width - 0.5, 0.5), Qt.point(root.width - 0.5, root.height - 0.5), Qt.point(0.5, root.height - 0.5), Qt.point(0.5, 0.5)]
+                }
             }
         }
     }

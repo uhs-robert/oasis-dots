@@ -67,11 +67,15 @@ Rectangle {
         }
     }
 
-    DashedOutline {
-        visible: root.selected && root.st.selection_outline.a > 0
+    // Built only while drawn: it is a Rectangle per dash, hundreds on a list row as wide as a picker.
+    Loader {
+        active: root.selected && root.st.selection_outline.a > 0
         anchors.fill: parent
         anchors.margins: 1
-        color: root.st.selection_outline
+
+        sourceComponent: DashedOutline {
+            color: root.st.selection_outline
+        }
     }
 
     LockBrackets {
