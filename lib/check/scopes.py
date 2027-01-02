@@ -489,6 +489,7 @@ SHELL_GROUPS = {
         "home/quickshell/tests/animated_looks/run.sh",
         "home/quickshell/tests/picker_list/run.sh",
         "home/quickshell/tests/power_confirm/run.sh",
+        "home/quickshell/tests/toast_motion/run.sh",
     ],
     # Linted with -x, which follows `source`, so each is checked together with its libraries.
     "sourcing": [

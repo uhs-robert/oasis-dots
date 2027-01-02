@@ -43,7 +43,9 @@ function hover_action(moving, hovered, held) {
 
 // The toast_enter values that also set how a floating card leaves and moves over. `push` is how long the cards under a
 // new or a gone one take to move, `wait` how long a new one holds back while they clear its place.
-const MOTIONS = {};
+const MOTIONS = {
+    window: { push: 110, ease: "Linear", wait: 100 }
+};
 
 // The places of the stack, newest first, after it changed to `entries`. Each is { key, entry, leaving }: the key is the
 // card's identity, so a notification that replaces another under the same id gets a card of its own. With

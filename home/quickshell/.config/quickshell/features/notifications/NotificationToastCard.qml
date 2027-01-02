@@ -142,11 +142,14 @@ Rectangle {
 
     // How much of the card's box is not drawn on each side. The box itself shrinks, rather than a clip or a scale over
     // it, so the frame keeps its line width and corners at every size; the content stays put.
-    readonly property real cut_left: 0
-    readonly property real cut_right: 0
-    readonly property real cut_top: 0
-    readonly property real cut_bottom: 0
-
+    readonly property real cut_left: root.cut_right
+    readonly property real cut_right: Math.round(root.full_width * (1 - root.opened) / 2)
+    readonly property real cut_top: Math.round(root.implicitHeight * (1 - root.opened) / 2)
+    readonly property real cut_bottom: root.cut_top
+    // How far it is open from its middle, 0 to 1.
+    property real opened: 1
+    // Only the frame shows.
+    property bool empty: false
     // Where the stack wants it, and how far it still is from there.
     property real place_y: 0
     property real distance: 0
@@ -175,7 +178,23 @@ Rectangle {
     }
 
     // By motion: [arrival, leaving].
-    readonly property var motion_anims: ({})
+    readonly property var motion_anims: ({
+        window: [window_enter, window_leave]
+    })
+
+    // Opens from its middle, empty, and is filled in the frame it is full size; closes the same way.
+    SequentialAnimation {
+        id: window_enter
+        PropertyAction { target: root; property: "empty"; value: true }
+        NumberAnimation { target: root; property: "opened"; from: 0.05; to: 1; duration: 150; easing.type: Easing.OutQuad }
+        PropertyAction { target: root; property: "empty"; value: false }
+    }
+    SequentialAnimation {
+        id: window_leave
+        PropertyAction { target: root; property: "empty"; value: true }
+        NumberAnimation { target: root; property: "opened"; to: 0.05; duration: 120; easing.type: Easing.InQuad }
+        ScriptAction { script: root.gone() }
+    }
 
     function arrive(wait_ms) {
         arrival_wait.interval = wait_ms;
@@ -216,6 +235,8 @@ Rectangle {
         for (const anims of Object.values(root.motion_anims)) anims.forEach(anim => anim.stop());
         slide.stop();
         root.distance = 0;
+        root.opened = 1;
+        root.empty = false;
         root.due = false;
         if (root.placed && !enter_anim.running && !exit_anim.running) root.opacity = 1;
     }
@@ -535,6 +556,7 @@ Rectangle {
     Loader {
         id: head
         active: Style.toast_head !== "" && root.app_name !== "" && !root.reticle
+        opacity: root.empty ? 0 : 1
         anchors.fill: parent
         sourceComponent: ToastHead {
             app_name: root.app_name
@@ -558,6 +580,7 @@ Rectangle {
         id: reticle_face
         active: root.reticle
         visible: active
+        opacity: root.empty ? 0 : 1
         x: -root.cut_left
         y: -root.cut_top
         width: root.full_width
@@ -581,6 +604,7 @@ Rectangle {
     RowLayout {
         id: layout
         visible: !root.reticle
+        opacity: root.empty ? 0 : 1
         readonly property real left_pad: (root.tile ? 14 : Style.row_cursor !== "" ? 16 : 12) + Style.inset_pad + (root.dialogue ? 14 : 0)
         readonly property real right_pad: (root.tile ? 14 : 8) + Style.inset_pad + Style.slant_room + (root.dialogue ? 8 : 0)
         x: layout.left_pad - root.cut_left

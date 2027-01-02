@@ -19,6 +19,7 @@ function overrides(t, ctx) {
         wait_anim: "atb",
         open_effect: "sweep",
         dir_anim: "slide",
+        toast_enter: "window",
         done_anim: "fanfare",
         weather_header: "status",
         keeptabs_layout: "status",
