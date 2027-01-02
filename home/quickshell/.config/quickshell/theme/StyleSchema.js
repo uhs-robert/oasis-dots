@@ -21,7 +21,7 @@ var tokens = [
     tok("font_size", "int", t => t.popup_font_size + 2, ""),
     tok("wrap_leading", "real", 1, "Line height, as a multiple, of a value that wraps in Wi-Fi details; above 1 for a font with no leading of its own."),
     tok("number_font", "string", "", "Big readouts (weather temperature, OSD percentage); empty uses font_family.", {expr: 'root.active.number_font !== "" ? root.active.number_font : root.font_family'}),
-    tok("number_segmented", "bool", false, "number_font is a segment face with no usable letters, so a reading tile draws the letters of its value and unit in grid_label_font."),
+    tok("number_segmented", "bool", false, "number_font is a segment face with no usable letters, so the letters of a reading tile's value and unit, a tall button's key badge and the volume popup's per-app mute mark are drawn in grid_label_font."),
     tok("title_font_family", "string", "", "", {expr: "root.active.title_font_family || root.font_family"}),
     tok("rounded", "bool", false, ""),
     tok("frame_follows_island", "bool", false, ""),
