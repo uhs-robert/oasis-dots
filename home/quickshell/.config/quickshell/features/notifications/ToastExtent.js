@@ -3,7 +3,8 @@
 // Pure helpers for the toast drawer's single animated depth (NotificationToasts.qml), kept here so node can test them.
 
 // What a tall card is allowed to measure when the drawer's window is sized; a taller one is clipped, not grown into.
-const TALL_CARD = 200;
+// That is 200 for a plain card plus the 26 a title strip adds (ToastHead.qml).
+const TALL_CARD = 226;
 const SPACING = 8;
 // The toasts' own inset from the drawer body's edges.
 const PAD = 8;

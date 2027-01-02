@@ -16,10 +16,24 @@ Transient notifications (`notify-send --transient`) are shown as toasts but neve
 
 `NotificationToasts.qml` shows the newest five toasts at the top right. With the frame on, the screen is the one focused when the stack opens and stays through the show; floating cards follow the focused screen.
 
-- **Frame on:** the stack is one drawer (`ui/frames/TransientDrawer.qml`, pocketed against the right band) that grows to the stack's height over 190 ms and folds over 120 ms. A card added or removed, or one arriving mid-fold, retargets the same depth (`Behavior on extent`) rather than restarting it. Cards take no arrival art (`in_drawer` in `NotificationToastCard.qml`), fade out when closed, and share the drawer's material, split by a rule. The window is five tall cards deep, or what the frame leaves; a stack taller than that clips its last card and drops none. It may overlap the OSD at the top right, with no offset. A switch of the frame or the bar edge while shown restarts the drawer from closed.
+- **Frame on:** the stack is one drawer (`ui/frames/TransientDrawer.qml`, pocketed against the right band) that grows to the stack's height over 190 ms and folds over 120 ms. A card added or removed, or one arriving mid-fold, retargets the same depth (`Behavior on extent`) rather than restarting it. Cards take no arrival art (`in_drawer` in `NotificationToastCard.qml`), fade out when closed, and share the drawer's material, split by a rule, except in the styles that give each toast a face of its own (below). The window is five tall cards deep, or what the frame leaves; a stack taller than that clips its last card and drops none. It may overlap the OSD at the top right, with no offset. A switch of the frame or the bar edge while shown restarts the drawer from closed.
 - **Frame off:** floating cards at 8 px from the corner, each with its own arrival and fade, as before.
 - **Input:** the window's mask is the drawer body, so clicks and hover reach the cards while the rest of the window is click-through. Cards slide under a still cursor while the drawer moves, so hover is ignored then and settled once afterwards (`ToastExtent.hover_action`): a card still hovered pauses its countdown, and one the cursor has left resumes it from the full interval.
 - **Keys:** `toast_focus` holds the keyboard only while the window is shown; the fold ends it.
+
+### Style faces
+
+Some styles draw a toast the way their own windows look, floating and in the drawer alike:
+
+| Style | Toast | Critical |
+| --- | --- | --- |
+| NES | the double-border window | thicker red rings |
+| SNES | the center's blue speech box, with the app as the speaker | red border |
+| Game Boy | the center's pixel-bordered box | header text |
+| PSX | a title strip with the app name | header text, and a red outline when floating |
+| Terminal | the app name in a title tab | red tab |
+
+In the drawer, a critical Oasis toast also has a red bar on its left edge. On a keyboard-selected Modern or Neovim toast the unfocused actions get a dark fill.
 
 ### Reticle toasts
 
@@ -38,7 +52,8 @@ On a focused stack, `1` to `9` run the selected toast's nth app action, `h` and 
 ## Code
 
 - `NotificationState.qml`: history, toasts, the toast timers and focus, Do Not Disturb and the digit-key action (`invoke_toast_action_at`).
-- `NotificationToasts.qml`, `NotificationToastCard.qml`, `ToastExtent.js`: the toast window, one card, and the drawer's depth math. The card loads `ReticleToast` for the Reticle layout.
+- `NotificationToasts.qml`, `NotificationToastCard.qml`, `ToastExtent.js`: the toast window, one card, and the drawer's depth math. The card picks its face by `card_layout` and loads `ReticleToast` for the Reticle one.
+- `ToastHead.qml`: the title strip or tab of a style with `toast_head`.
 - `NotificationsPopup.qml`: the center, its rows, keys and clear sequence. `NotificationsReticle.qml` is its Reticle body.
 - `NotificationRows.js`: the digit-key action lookup and the Reticle center's rows, tested by `tests/notification_rows.js`.
 - `ui/keys/ActionKind.js`: the action color kind for the Reticle buttons, shared with the style layer.

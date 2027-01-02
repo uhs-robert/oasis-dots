@@ -22,6 +22,7 @@ function overrides(t, ctx) {
         wait_anim: "cursor",
         done_anim: "ok_stamp",
         dir_anim: "type",
+        toast_head: "tab",
         weather_header: "wttr",
         keeptabs_layout: "wttr",
         picker_skin: "tmux",

@@ -462,6 +462,7 @@ Singleton {
     readonly property string osd_layout: root.active.osd_layout
     readonly property string level_layout: root.active.level_layout
     readonly property string card_layout: root.active.card_layout
+    readonly property string toast_head: root.active.toast_head
     readonly property string weather_header: root.active.weather_header
     readonly property string system_layout: root.active.system_layout
     readonly property string popup_layout: root.active.popup_layout
