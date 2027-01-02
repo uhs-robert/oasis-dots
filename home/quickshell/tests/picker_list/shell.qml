@@ -12,6 +12,7 @@ ShellRoot {
 
     property string report: ""
     readonly property var long_list: Array.from({ length: 60 }, (_, i) => "row " + i)
+    readonly property var long_groups: root.long_list.map((_, i) => i < 30 ? "One" : "Two")
     readonly property var other_list: Array.from({ length: 40 }, (_, i) => "other " + i)
 
     function find(item, matches) {
@@ -77,46 +78,68 @@ ShellRoot {
         root.record("scroll by " + delta, problem);
     }
 
+    // Spelled out rather than read from the list, so a filter that finds nothing fails too. The best match comes first:
+    // a number that starts with the query, then one that only holds it.
+    readonly property var matches: ({
+            "1": [1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 31, 41, 51],
+            "59": [59],
+            "no such row": []
+        })
+
     function check_filter(query) {
         const list = root.picker();
         list.query = query;
         list.cursor = 0;
-        root.record("filter '" + query + "'", root.fault(list.results.map(r => root.long_list[r.index]), []));
+        root.record("filter '" + query + "'", root.fault(root.matches[query].map(i => root.long_list[i]), []));
     }
 
     function open(options, groups) {
         section.open_list("List", options, options, options[0], () => {}, undefined, false, groups);
     }
 
-    Component.onCompleted: opening.start()
+    // The list fills its window and every row has its height and its place under the one before.
+    function rows_laid_out() {
+        const rows = root.shown_rows().map(r => r.row);
+        if (rows.length === 0 || rows.length !== root.picker().window_size) return false;
+        const tops = rows.map(row => row.mapToItem(section, 0, 0).y);
+        return rows.every((row, i) => row.height > 0 && (i === 0 || tops[i] >= tops[i - 1] + rows[i - 1].height));
+    }
 
-    // The pane needs a laid out window before it knows how many rows fit.
-    Timer {
-        id: opening
-        interval: 500
-        onTriggered: {
-            root.open(root.long_list, root.long_list.map((_, i) => i < 30 ? "One" : "Two"));
-            checking.start();
+    function check(name) {
+        return name === "window shown" ? win.backingWindowVisible && section.visible : root.rows_laid_out();
+    }
+
+    function act(name, value) {
+        const list = root.picker();
+        switch (name) {
+        case "open": return root.open(root.long_list, root.long_groups);
+        case "check open": return root.record("open", root.fault(root.long_list, root.long_groups));
+        case "cursor": list.cursor = value; return;
+        case "scroll": return root.check_scroll(value, root.long_groups);
+        case "filter": return root.check_filter(value);
+        case "clear filter":
+            list.query = "";
+            return root.record("filter cleared", root.fault(root.long_list, root.long_groups));
+        case "open another":
+            section.hide_picker();
+            root.open(root.other_list, []);
+            return root.record("another list", root.fault(root.other_list, []));
         }
     }
 
-    Timer {
-        id: checking
-        interval: 500
-        onTriggered: {
-            const list = root.picker();
-            const groups = list.groups;
-            root.record("open", root.fault(root.long_list, groups));
-            // From here each step moves the first group's end, and with it a heading, through the page.
-            list.cursor = 30;
-            for (const delta of [1, 1, -1, -1]) root.check_scroll(delta, groups);
-            for (const query of ["1", "59", "no such row", "1"]) root.check_filter(query);
-            list.query = "";
-            root.record("filter cleared", root.fault(root.long_list, groups));
-            list.cursor = 45;
-            section.hide_picker();
-            root.open(root.other_list, []);
-            root.record("another list", root.fault(root.other_list, []));
+    Sequencer {
+        active: true
+        act: (name, value) => root.act(name, value)
+        check: name => root.check(name)
+        steps: [
+            ["until", "window shown"], ["open"], ["until", "rows laid out"], ["check open"],
+            // From row 30 each step moves the first group's end, and with it a heading, through the page.
+            ["cursor", 30], ["scroll", 1], ["scroll", 1], ["scroll", -1], ["scroll", -1],
+            ["filter", "1"], ["filter", "59"], ["filter", "no such row"], ["filter", "1"], ["clear filter"],
+            ["cursor", 45], ["open another"]
+        ]
+        onFinished: result => {
+            if (result.missed) root.record("wait for " + result.missed.until, "not within " + result.missed.limit_ms + " ms");
             out.setText(root.report);
         }
     }
@@ -132,6 +155,7 @@ ShellRoot {
     }
 
     FloatingWindow {
+        id: win
         visible: true
         implicitWidth: 900
         implicitHeight: 1000

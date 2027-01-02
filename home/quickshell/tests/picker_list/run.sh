@@ -9,7 +9,7 @@ base="${XDG_RUNTIME_DIR:-}"
 tmp="$(mktemp -d "$base/df-pl.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 cp -RL "$here/../../.config/quickshell" "$tmp/cfg"
-cp "$here/shell.qml" "$tmp/cfg/shell.qml"
+cp "$here/shell.qml" "$here/../Sequencer.qml" "$tmp/cfg/"
 mkdir -m 700 "$tmp/run" "$tmp/home"
 out="$(env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" QT_QPA_PLATFORM=offscreen RESULT="$tmp/result" timeout 60 qs -p "$tmp/cfg" 2>&1)" || true
 if [[ ! -s "$tmp/result" ]]; then
