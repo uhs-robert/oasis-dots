@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.theme
 import qs.styles.reticle.widgets as Reticle
 import qs.features.bar
+import qs.ui.keys
 import qs.ui.menu
 import qs.features.popups.frames
 
@@ -389,14 +390,12 @@ PanelWindow {
         visible: root.keyboard_owner && BarEditor.mode === "monitor" && !root.hints_in_drawer && !SubmapState.hints_hidden
         anchors.centerIn: parent
         // Reticle's hint bar has its footer keys beside the pick keys, so the box is wider.
-        width: Math.min(parent.width - 16, monitor_hints.reticle ? 720 : 560)
-        height: monitor_map.map_height + 130
-        Rectangle {
+        // A ringed style's box grows to fit its hints, which would otherwise cross the ring.
+        width: Math.min(parent.width - 16, monitor_plate.ringed ? Math.max(560, monitor_hints.implicitWidth + 2 * monitor_plate.pad_x) : monitor_hints.reticle ? 720 : 560)
+        height: monitor_map.map_height + (monitor_plate.ringed ? 62 + monitor_hints.implicitHeight + monitor_plate.pad_y : 130)
+        HintPlate {
+            id: monitor_plate
             anchors.fill: parent
-            radius: Style.frame_radius
-            color: Style.frame_color
-            border.width: Style.frame_border_width
-            border.color: Style.frame_border_color
         }
         Text {
             x: 20
@@ -414,10 +413,10 @@ PanelWindow {
         }
         HintContent {
             id: monitor_hints
-            x: 10
+            x: monitor_plate.ringed ? monitor_plate.pad_x : 10
             y: monitor_map.map_height + 62
-            width: parent.width - 20
-            room: parent.width - 20
+            width: parent.width - 2 * x
+            room: parent.width - 2 * x
             box_titled: true
         }
     }
