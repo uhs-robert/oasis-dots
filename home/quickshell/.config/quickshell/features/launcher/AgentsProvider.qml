@@ -348,7 +348,8 @@ PickerProvider {
                 elide: Text.ElideRight
                 text: card.entry.agent || ""
                 textFormat: Text.PlainText
-                color: Style.text_primary
+                // A lifted muted_ink means a blue tile, where the plain accent is too faint.
+                color: Qt.colorEqual(card.muted_ink, Style.text_muted) ? Style.text_primary : Qt.tint(Style.text_primary, Qt.alpha(Theme.fg_core, 0.5))
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)
             }
