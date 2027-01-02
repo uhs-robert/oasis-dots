@@ -62,9 +62,9 @@ Item {
     }
 
     readonly property color accent: {
-        if (!root.notification) return Style.text_dim;
+        if (!root.notification) return root.dim_ink;
         if (root.notification.urgency === NotificationUrgency.Critical) return Style.pal.error;
-        if (root.notification.urgency === NotificationUrgency.Low) return Style.text_dim;
+        if (root.notification.urgency === NotificationUrgency.Low) return root.dim_ink;
         return root.notify ? Style.pal.info : Style.text_primary;
     }
 
@@ -92,6 +92,7 @@ Item {
     clip: true
 
     readonly property color muted_ink: codec_card.item ? codec_card.item.muted_ink : Style.text_muted
+    readonly property color dim_ink: codec_card.item ? codec_card.item.dim_ink : Style.text_dim
 
     Rectangle {
         id: card
@@ -104,14 +105,23 @@ Item {
         border.color: !Style.boxed_cards ? Style.pal.border : root.selected && Style.selection_brackets.a <= 0 ? Style.caret_color : Qt.alpha(root.accent, 0.6)
         clip: true
 
+        // On the card, above its text: a rich-text body keeps the pointer from a panel behind it.
+        HoverHandler {
+            id: card_hover
+            enabled: root.codec
+        }
+
         Loader {
             id: codec_card
             anchors.fill: parent
             z: -1
             active: root.codec
             sourceComponent: Ps1.BiosPanel {
+                id: codec_panel
                 lit: root.selected
-                hoverable: true
+                hovered: card_hover.hovered
+                // A critical card keeps its red outline in every state, stronger when picked or hovered.
+                edge: root.critical ? Qt.alpha(root.accent, codec_panel.blue ? 1 : 0.6) : "transparent"
             }
         }
 

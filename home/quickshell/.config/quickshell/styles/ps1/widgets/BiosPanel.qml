@@ -14,8 +14,10 @@ Rectangle {
     property color edge: "transparent"
     readonly property bool under_pointer: root.hovered || pointer.hovered
     readonly property bool blue: root.lit || root.under_pointer
-    // The muted grey is too faint at the top of the blue shading, so text there takes this instead.
-    readonly property color muted_ink: root.blue ? Qt.tint(Theme.fg_dim, Qt.alpha(Theme.fg_core, 0.75)) : Style.text_muted
+    // The theme's greys are too faint on the blue shading, so text on a card takes these. The amounts keep the muted
+    // one near 4:1 on the palette with the least contrast.
+    readonly property color muted_ink: root.blue ? Qt.tint(Theme.fg_dim, Qt.alpha(Theme.fg_core, 0.8)) : Style.text_muted
+    readonly property color dim_ink: root.blue ? Qt.tint(Theme.fg_dim, Qt.alpha(Theme.fg_core, 0.92)) : Style.text_dim
 
     radius: 6
     color: Qt.alpha(Theme.bg_shadow, 0.35)
@@ -28,7 +30,7 @@ Rectangle {
         enabled: root.hoverable
     }
 
-    // Kept dim enough for the theme's greys to stay readable on it.
+    // Kept dim so that text stays readable on it.
     Gradient {
         id: shading
         GradientStop { position: 0; color: Qt.tint(Theme.bg_surface, Qt.alpha(Theme.blue, root.lit ? 0.26 : 0.2)) }

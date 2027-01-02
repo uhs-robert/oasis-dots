@@ -221,6 +221,7 @@ PickerProvider {
             property var entry: ({})
             property var positions: []
             property bool selected: false
+            property color muted_ink: Style.text_muted
 
             Text {
                 id: card_meta
@@ -228,7 +229,7 @@ PickerProvider {
                 elide: Text.ElideRight
                 text: [card.entry.time || "", card.entry.app || ""].filter(s => s !== "").join(" · ")
                 textFormat: Text.PlainText
-                color: Style.text_muted
+                color: card.muted_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-4)
             }

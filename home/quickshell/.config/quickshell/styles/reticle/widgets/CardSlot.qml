@@ -11,7 +11,7 @@ Item {
     id: root
 
     property string label: ""
-    property color label_color: Style.text_muted
+    property color label_color: tile.muted_ink
     property string name: ""
     property string mark: ""
     property Component mark_art: null
@@ -26,7 +26,7 @@ Item {
     // Inverse-selection styles repaint a selected slot's text in one color.
     readonly property bool inverted: root.selected && Style.selection_inverse
     readonly property color ink: root.inverted ? Style.selection_fg : Style.text_fg
-    readonly property color muted: root.inverted ? Style.selection_fg : Style.text_muted
+    readonly property color muted: root.inverted ? Style.selection_fg : tile.muted_ink
     default property alias content: content_area.data
     readonly property alias content_box: content_area
 
@@ -51,6 +51,12 @@ Item {
         label: root.in_grid ? root.label : ""
         label_color: root.inverted ? Style.selection_fg : root.label_color
         key: root.in_grid ? root.key : ""
+        pointer_over: slot_hover.hovered
+    }
+
+    HoverHandler {
+        id: slot_hover
+        enabled: !root.dashed
     }
 
     // A dashed edge is short segments along each side.

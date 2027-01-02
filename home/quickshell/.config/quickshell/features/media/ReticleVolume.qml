@@ -281,7 +281,7 @@ ReticleSystemBody {
                             elide: Text.ElideRight
                             label: root.row_label(root.rows[app.modelData])
                             font.capitalization: Style.grid_sub_upper ? Font.AllUppercase : Font.MixedCase
-                            color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.text_muted : Style.text_fg
+                            color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? app_tile.muted_ink : Style.text_fg
                             font.family: Style.grid_label_font
                             font.pixelSize: Style.fs(-3)
                             font.letterSpacing: Style.grid_sub_tracking / 2
@@ -317,7 +317,7 @@ ReticleSystemBody {
                             Layout.preferredWidth: Math.round(Style.px(44))
                             horizontalAlignment: Text.AlignRight
                             text: app.muted ? Style.grid_cased("Mute") : Math.round(root.level_of(app.modelData) * 100) + "%"
-                            color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : Style.text_muted
+                            color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : app_tile.muted_ink
                             font.family: Style.grid_label_font
                             font.pixelSize: Style.fs(-4)
                         }
@@ -331,7 +331,7 @@ ReticleSystemBody {
                             Text {
                                 anchors.centerIn: parent
                                 text: "M"
-                                color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : Style.text_muted
+                                color: app.is_selected && Style.selection_inverse ? Style.selection_fg : app.muted ? Style.pal.error : app_tile.muted_ink
                                 font.family: Style.number_segmented ? Style.grid_label_font : Style.number_font
                                 font.pixelSize: Style.fs(-5)
                             }

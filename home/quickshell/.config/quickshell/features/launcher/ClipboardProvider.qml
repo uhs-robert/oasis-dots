@@ -319,6 +319,7 @@ PickerProvider {
             property var entry: ({})
             property var positions: []
             property bool selected: false
+            property color muted_ink: Style.text_muted
             readonly property bool is_image: card.entry.kind === "image"
             readonly property bool decoded: card.entry.kind === "text" && root.texts[card.entry.id] !== undefined
             readonly property string image_source: card.is_image ? root.images[card.entry.id] || "" : ""
@@ -340,7 +341,7 @@ PickerProvider {
                 anchors.centerIn: parent
                 text: card.entry.label || ""
                 textFormat: Text.PlainText
-                color: Style.text_muted
+                color: card.muted_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)
             }
@@ -354,7 +355,7 @@ PickerProvider {
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 maximumLineCount: 3
                 elide: Text.ElideRight
-                color: card.decoded ? Style.text_fg : Style.text_muted
+                color: card.decoded ? Style.text_fg : card.muted_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)
             }

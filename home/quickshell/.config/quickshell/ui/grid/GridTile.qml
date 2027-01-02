@@ -25,6 +25,9 @@ Item {
 
     property bool picked: false
     property bool hovered: false
+    // The pointer is over a clickable tile, for tile art that marks it; unlike `hovered` it leaves the tile's line alone.
+    // The caller tracks it on a parent of the tile's content, since rich text over a tile keeps the pointer from it.
+    property bool pointer_over: false
     property bool small: false
     property bool plain: false
     property bool outline_only: false
@@ -79,8 +82,11 @@ Item {
 
     readonly property real art_room: art_loader.item && art_loader.item.lead_room > 0 ? art_loader.item.lead_room : 0
 
-    // The muted ink for text on this tile; tile art with a fill of its own may declare a brighter `muted_ink`.
-    readonly property color muted_ink: art_loader.item && art_loader.item.muted_ink !== undefined ? art_loader.item.muted_ink : Style.text_muted
+    // The greys for text on this tile. Tile art whose fill is too strong for them sets `ink_lifted` and gives brighter
+    // `muted_ink` and `dim_ink`.
+    readonly property bool ink_lifted: !!(art_loader.item && art_loader.item.ink_lifted)
+    readonly property color muted_ink: root.ink_lifted ? art_loader.item.muted_ink : Style.text_muted
+    readonly property color dim_ink: root.ink_lifted ? art_loader.item.dim_ink : Style.text_dim
 
     readonly property real trail_room: art_loader.item && art_loader.item.trail_room > 0 ? art_loader.item.trail_room : 0
 

@@ -99,7 +99,7 @@ ReticleSystemBody {
                         Layout.alignment: Qt.AlignLeft
                         visible: root.hints[launch.index] !== ""
                         text: Style.grid_sub_cased(root.hints[launch.index] || "")
-                        color: launch.inverted ? Style.selection_fg : Style.text_muted
+                        color: launch.inverted ? Style.selection_fg : tile.muted_ink
                         font.family: Style.grid_label_font
                         font.pixelSize: Style.fs(-5)
                         font.letterSpacing: Style.grid_sub_tracking / 2
@@ -116,7 +116,7 @@ ReticleSystemBody {
                     Text {
                         anchors.centerIn: parent
                         text: root.keys[launch.index] || ""
-                        color: launch.inverted ? Style.selection_fg : Style.text_muted
+                        color: launch.inverted ? Style.selection_fg : tile.muted_ink
                         font.family: Style.number_font
                         font.pixelSize: Style.fs(-4)
                     }

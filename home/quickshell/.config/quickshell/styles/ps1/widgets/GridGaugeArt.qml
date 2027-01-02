@@ -55,6 +55,7 @@ Item {
     Component {
         id: blocks
         Meter {
+            id: meter
             width: root.width
             implicitHeight: root.height
             value: root.level
@@ -62,6 +63,23 @@ Item {
             on_selection: root.gauge ? root.gauge.on_selection : false
             segment_count: root.gauge ? root.gauge.blocks : 10
             art_key: "grid_gauge_default"
+
+            // The style's unlit fill is all but the card's own, so unlit blocks take an outline.
+            Repeater {
+                model: meter.segment_count
+
+                Rectangle {
+                    required property int index
+                    visible: index >= Math.round(meter.value * meter.segment_count)
+                    x: index * (meter.segment_width + meter.gap)
+                    width: meter.segment_width
+                    height: meter.implicitHeight
+                    radius: Style.meter_radius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(Style.frame_border_color, 0.6)
+                }
+            }
         }
     }
 }

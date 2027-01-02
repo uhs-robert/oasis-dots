@@ -313,10 +313,13 @@ PickerProvider {
             property var entry: ({})
             property var positions: []
             property bool selected: false
+            property color muted_ink: Style.text_muted
+            property color dim_ink: Style.text_dim
 
             TabThumbnail {
                 styled: root.styled_surfaces
                 id: card_thumb
+                muted_ink: card.muted_ink
                 width: parent.width
                 height: parent.height - card_title.height - card_host.height - 10
                 entry: card.entry
@@ -347,7 +350,7 @@ PickerProvider {
                 elide: Text.ElideRight
                 textFormat: Text.StyledText
                 text: Fuzzy.highlight(card.entry.label || "", card.positions, String(Style.text_accent))
-                color: card.entry.discarded ? Style.text_muted : Style.text_fg
+                color: card.entry.discarded ? card.muted_ink : Style.text_fg
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-2)
                 font.bold: true
@@ -362,7 +365,7 @@ PickerProvider {
                 elide: Text.ElideRight
                 text: [card.entry.host || "", card.entry.discarded ? "unloaded" : ""].filter(s => s !== "").join(" · ")
                 textFormat: Text.PlainText
-                color: Style.text_dim
+                color: card.dim_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-4)
             }

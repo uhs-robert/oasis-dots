@@ -162,6 +162,7 @@ PickerProvider {
             property var entry: ({})
             property var positions: []
             property bool selected: false
+            property color dim_ink: Style.text_dim
 
             WindowThumbnail {
                 id: card_thumb
@@ -206,7 +207,7 @@ PickerProvider {
                 elide: Text.ElideRight
                 textFormat: Text.StyledText
                 text: Fuzzy.highlight(card.entry.label || "", card.positions, String(Style.text_accent)) + " · " + Fuzzy.escape_html(card.entry.place || "")
-                color: Style.text_dim
+                color: card.dim_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-4)
             }

@@ -64,8 +64,8 @@ Flickable {
         return device.state === QsBt.BluetoothDeviceState.Connecting ? "connecting" : device.state === QsBt.BluetoothDeviceState.Disconnecting ? "disconnecting" : "";
     }
 
-    function label_color(label) {
-        return label === "CONNECTED" ? Style.pal.ok : label === "FAILED" ? Style.pal.error : label === "PAIRING" || label === "CONNECTING" || label === "DISCONNECTING" ? Style.pal.warning : Style.text_muted;
+    function label_color(label, muted) {
+        return label === "CONNECTED" ? Style.pal.ok : label === "FAILED" ? Style.pal.error : label === "PAIRING" || label === "CONNECTING" || label === "DISCONNECTING" ? Style.pal.warning : muted;
     }
 
     component SlotGrid: GridLayout {
@@ -96,7 +96,7 @@ Flickable {
                 dashed: slot.modelData.kind === "empty"
                 // The state words are the keys label_color matches, in caps; a style without label_caps shows them in sentence case.
                 label: Style.grid_upper ? slot.state_text : slot.state_text.charAt(0) + slot.state_text.slice(1).toLowerCase()
-                label_color: root.label_color(slot.state_text)
+                label_color: root.label_color(slot.state_text, slot.muted)
                 name: slot.device ? slot.device.name : slot.modelData.text
                 mark: slot.device && slot.device.paired && slot.device.trusted ? "\u{f0565}" : ""
                 // The style's own shield where its icon set draws one (grid_icons); BarIcon falls back to the glyph.

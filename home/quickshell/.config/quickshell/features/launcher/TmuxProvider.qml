@@ -424,6 +424,8 @@ PickerProvider {
             property var entry: ({})
             property var positions: []
             property bool selected: false
+            property color muted_ink: Style.text_muted
+            property color dim_ink: Style.text_dim
 
             Text {
                 id: card_title
@@ -458,7 +460,7 @@ PickerProvider {
                 elide: Text.ElideMiddle
                 text: [card.entry.cmd || "", card.entry.short_path || ""].filter(s => s !== "").join(" · ")
                 textFormat: Text.PlainText
-                color: Style.text_muted
+                color: card.muted_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)
             }
@@ -472,7 +474,7 @@ PickerProvider {
                 clip: true
                 text: root.tails[card.entry.active_pane] || ""
                 textFormat: Text.PlainText
-                color: Style.text_dim
+                color: card.dim_ink
                 font.family: Style.mono_font
                 font.pixelSize: Style.fs(-4)
             }
