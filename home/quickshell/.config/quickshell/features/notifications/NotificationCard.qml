@@ -315,6 +315,8 @@ Item {
                     elide: Text.ElideRight
                     // StyledText (unlike RichText) elides correctly; clean_body leaves it only b, i, u, a and br.
                     textFormat: Text.StyledText
+                    // Qt's default is a dark blue. The SNES speech box and Game Boy's single hue keep the body color.
+                    linkColor: root.dialogue || Style.card_layout === "pixel" ? color : Style.pal.info
                     Layout.leftMargin: root.dialogue ? 12 : 0
                     text: root.notification ? NotificationState.clean_body(root.notification.body) : ""
                     lineHeight: root.dq ? 1.2 : 1

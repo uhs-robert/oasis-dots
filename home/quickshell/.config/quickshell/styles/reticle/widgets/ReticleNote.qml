@@ -107,6 +107,7 @@ Item {
             textFormat: Text.StyledText
             text: root.body
             color: root.muted
+            linkColor: Style.pal.info
             font.family: Style.font_family
             font.pixelSize: Style.fs(-2)
         }
