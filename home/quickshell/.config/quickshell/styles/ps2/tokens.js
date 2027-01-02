@@ -9,6 +9,7 @@ function overrides(t, ctx) {
         grid_caps: true,
         wait_anim: "rumble",
         open_effect: "motes",
+        dir_anim: "bloom",
         weather_header: "towers",
         keeptabs_layout: "towers",
         done_anim: "pixel",
