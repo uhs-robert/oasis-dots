@@ -371,6 +371,12 @@ Popup {
                     picked: root.selected === -1
                     line_color: root.selected === -1 ? power_tile.base_line : Style.hairline
                     kind: "adapter"
+                    pointer_over: power_hover.hovered
+                }
+
+                HoverHandler {
+                    id: power_hover
+                    enabled: root.has_adapter
                 }
 
                 ToggleRow {
@@ -385,6 +391,7 @@ Popup {
                     checked: root.has_adapter && root.adapter.enabled
                     show_state: root.has_adapter
                     ink_selected: root.selected === -1
+                    off_ink: power_tile.ink_lifted ? power_tile.muted_ink : reticle_power.st.toggle_off
                     onToggled: {
                         root.selected = -1;
                         root.toggle_power();

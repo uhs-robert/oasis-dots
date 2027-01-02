@@ -11,6 +11,7 @@ Item {
     property bool crop: true
     property bool titled: false
     property bool styled: false
+    property color muted_ink: Style.text_muted
     // A refresh keeps the tab's old image up until the new one is decoded, so a capture never blanks it to the
     // favicon tile for a frame. Only the same tab's image: a row rebound to another tab shows its tile meanwhile.
     readonly property bool shown: image.status === Image.Ready || (image.status === Image.Loading && root.ready_id !== "" && root.ready_id === String(root.entry.id || ""))
@@ -65,7 +66,7 @@ Item {
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             maximumLineCount: 2
             elide: Text.ElideRight
-            color: Style.text_muted
+            color: root.muted_ink
             font.family: Style.font_family
             font.pixelSize: Style.fs(0)
         }

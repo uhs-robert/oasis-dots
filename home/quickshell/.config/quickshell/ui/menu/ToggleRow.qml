@@ -12,6 +12,8 @@ MenuRow {
     property string toggle_key: "t"
     // Replaces On/Off for rows with more than two states.
     property string state_label: ""
+    // A caller drawing its own fill behind the row may need a stronger OFF ink.
+    property color off_ink: root.st.toggle_off
     // Keeps the text off the selection fill and clear of the row cursor.
     readonly property real pad: 6
     // A caller whose rows should stand taller than their text asks for it.
@@ -41,7 +43,7 @@ MenuRow {
         Text {
             visible: root.show_state
             text: root.state_label !== "" ? (root.st.toggle_brackets ? "[" + root.state_label.toUpperCase() + "]" : root.state_label) : root.st.toggle_brackets ? (root.checked ? "[ ON ]" : "[OFF]") : (root.checked ? "On" : "Off")
-            color: root.fg(root.checked ? root.st.toggle_on : root.st.toggle_off)
+            color: root.fg(root.checked ? root.st.toggle_on : root.off_ink)
             font.family: root.st.font_family
             font.pixelSize: root.st.fs(-2)
         }

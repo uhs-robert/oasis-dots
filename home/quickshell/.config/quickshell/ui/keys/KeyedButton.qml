@@ -43,7 +43,7 @@ Item {
     readonly property bool tall_inverted: root.tall_lit && Style.selection_inverse
     readonly property bool marked: root.tall && root.mark_active && root.active
     readonly property color tall_ink: root.marked ? Theme.fg_strong : root.tall_inverted ? Style.selection_fg : root.has_edge ? root.edge : root.active ? Style.text_accent : Style.text_fg
-    readonly property color tall_muted: root.tall_inverted ? Style.selection_fg : Style.text_muted
+    readonly property color tall_muted: root.tall_inverted ? Style.selection_fg : tall_tile.muted_ink
 
     signal activated()
 

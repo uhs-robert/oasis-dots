@@ -48,6 +48,7 @@ Scope {
     // Preview size each browse open starts at: "off", "s", "m" or "l" (BrowseLayout.js).
     property string default_preview_size: "m"
     // One browse card, given `entry` (the item), `positions` (its query match) and `selected`; null draws the generic card.
+    // A card that declares `muted_ink` or `dim_ink` is given the greys that read on the tile behind it.
     property Component card: null
     // Card size in unscaled pixels; the picker fits as many columns as the width allows.
     property size card_size: Qt.size(280, 112)

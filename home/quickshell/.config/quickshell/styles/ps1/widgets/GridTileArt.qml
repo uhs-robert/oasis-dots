@@ -12,10 +12,9 @@ Item {
     // A caller's explicit line color (Power Off's red edge) wins over the style's own colors.
     readonly property bool overridden: root.tile ? !Qt.colorEqual(root.tile.line_color, root.tile.base_line) && root.tile.line_color.a > 0 : false
 
-    // The kinds that can be clicked but whose caller does not track the pointer (picker cards, Bluetooth blocks and the
-    // adapter row). Every other clickable tile sets `hovered` itself.
-    readonly property bool art_tracks_hover: !!root.tile && ["entry", "bt_device", "bt_nearby", "adapter"].indexOf(root.tile.kind) >= 0
-    readonly property color muted_ink: card.visible ? card.muted_ink : Style.text_muted
+    readonly property bool ink_lifted: card.visible && card.blue
+    readonly property color muted_ink: card.muted_ink
+    readonly property color dim_ink: card.dim_ink
 
     // A dashed slot draws nothing of its own, so the art draws its muted dashed edge.
     Loader {
@@ -43,8 +42,7 @@ Item {
         visible: !(root.tile && root.tile.dashed) && !root.day
         anchors.fill: parent
         lit: root.picked
-        hovered: !!root.tile && root.tile.hovered
-        hoverable: root.art_tracks_hover
+        hovered: !!root.tile && (root.tile.hovered || root.tile.pointer_over)
         edge: root.overridden ? root.tile.line_color : "transparent"
     }
 

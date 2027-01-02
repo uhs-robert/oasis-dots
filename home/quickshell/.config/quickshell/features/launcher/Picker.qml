@@ -780,6 +780,10 @@ Popup {
                             width: tile.as_row ? browse_flick.width : root.card_width
                             height: tile.as_row ? root.list_row_height : root.card_height
 
+                            HoverHandler {
+                                id: card_hover
+                            }
+
                             Loader {
                                 id: frame
                                 anchors.fill: parent
@@ -812,6 +816,7 @@ Popup {
                                 GridTile {
                                     kind: "entry"
                                     picked: tile.is_selected
+                                    pointer_over: card_hover.hovered
                                     outline_only: root.st.selection_inverse
                                 }
                             }
@@ -850,6 +855,8 @@ Popup {
                                 sourceComponent: tile.as_row ? (root.provider && root.provider.row ? root.provider.row : generic_row) : (root.provider && root.provider.card ? root.provider.card : generic_card)
                                 result: tile.result
                                 is_selected: tile.is_selected
+                                // Only a GridTile frame has greys of its own.
+                                tile: frame.item && frame.item.muted_ink !== undefined ? frame.item : null
                             }
 
                             // Placed by y, not anchors: `v` flips the view under a live tile, and anchors would have to

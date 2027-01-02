@@ -69,6 +69,7 @@ GridLayout {
             implicitHeight: Math.round(Style.px(84))
 
             GridTile {
+                id: box
                 anchors.fill: parent
                 picked: cell.picked
                 hovered: area.containsMouse
@@ -110,7 +111,7 @@ GridLayout {
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     text: root.popup.detail(cell.modelData)
-                    color: cell.inverted ? Style.selection_fg : Style.text_muted
+                    color: cell.inverted ? Style.selection_fg : box.muted_ink
                     font.family: Style.number_font
                     font.pixelSize: Style.fs(-4)
                 }

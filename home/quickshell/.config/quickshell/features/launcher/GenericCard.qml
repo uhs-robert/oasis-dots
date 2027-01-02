@@ -11,6 +11,7 @@ Item {
     property var entry: ({})
     property var positions: []
     property bool selected: false
+    property color muted_ink: root.st.text_muted
     property string glyph_font: root.st.font_family
 
     EntryIcon {
@@ -43,7 +44,7 @@ Item {
         elide: Text.ElideRight
         text: root.entry.description || ""
         textFormat: Text.PlainText
-        color: root.st.text_muted
+        color: root.muted_ink
         font.family: root.st.font_family
         font.pixelSize: root.st.fs(-3)
     }
