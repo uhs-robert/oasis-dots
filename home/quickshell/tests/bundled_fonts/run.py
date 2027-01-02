@@ -1,4 +1,4 @@
-"""Checks which Nunito file each font weight draws from, in a headless qs.
+"""Checks which Nunito and Oxanium file each font weight draws from, in a headless qs.
 
 Qt registers only the default instance of a variable font loaded from a file, without a warning, so every weight then
 draws the same face. The files and their list are the real ones; shell.qml loads them as BundledFonts does.
@@ -18,15 +18,26 @@ from xml.sax.saxutils import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "..", "..", ".config", "quickshell")
 
-# QFont weight to the style name of the file that has to draw it.
+# Family, then QFont weight to the style name of the file that has to draw it.
 WANT = {
-    "300": "Medium",
-    "400": "Medium",
-    "500": "Medium",
-    "600": "SemiBold",
-    "700": "Bold",
-    "800": "ExtraBold",
-    "900": "ExtraBold",
+    "Nunito": {
+        "300": "Medium",
+        "400": "Medium",
+        "500": "Medium",
+        "600": "SemiBold",
+        "700": "Bold",
+        "800": "ExtraBold",
+        "900": "ExtraBold",
+    },
+    "Oxanium": {
+        "300": "Regular",
+        "400": "Regular",
+        "500": "Regular",
+        "600": "Bold",
+        "700": "Bold",
+        "800": "Bold",
+        "900": "Bold",
+    },
 }
 
 
@@ -45,13 +56,14 @@ def run_qs(root_dir):
     shutil.copytree(os.path.join(CONFIG, "assets", "fonts"), os.path.join(cfg, "fonts"))
     shutil.copy(os.path.join(CONFIG, "theme", "FontFiles.js"), cfg)
     shutil.copy(os.path.join(HERE, "shell.qml"), cfg)
-    # A Fontconfig with no font directories: a system-wide Nunito would otherwise answer weights the bundled files lack.
+    # A Fontconfig with no font directories: a system-wide copy of a family would otherwise answer weights the bundled files lack.
     fonts_conf = os.path.join(root_dir, "fonts.conf")
     with open(fonts_conf, "w") as f:
         f.write("<fontconfig><cachedir>%s</cachedir></fontconfig>\n" % escape(os.path.join(root_dir, "fc-cache")))
     hidden = ("DISPLAY", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "FONTCONFIG_SYSROOT")
     env = {k: v for k, v in os.environ.items() if k not in hidden}
     env.update(
+        FONT_FAMILIES=json.dumps(list(WANT)),
         QT_QPA_PLATFORM="offscreen",
         FONTCONFIG_FILE=fonts_conf,
         XDG_STATE_HOME=os.path.join(root_dir, "state"),

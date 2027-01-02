@@ -11,7 +11,8 @@ const family_files = {
     "Orbitron": ["Orbitron-Variable.ttf"],
     "Michroma": ["Michroma-Regular.ttf"],
     "B612 Mono": ["B612Mono-Regular.ttf", "B612Mono-Bold.ttf"],
-    "Oxanium": ["Oxanium-Variable.ttf"],
+    // Static files, as for Nunito below: the variable Oxanium's default weight is ExtraLight.
+    "Oxanium": ["Oxanium-Regular.ttf", "Oxanium-Bold.ttf"],
     "DSEG7 Classic": ["DSEG7Classic-Regular.ttf", "DSEG7Classic-Bold.ttf"],
     "Jura": ["Jura-Variable.ttf"],
     "Saira": ["Saira-Variable.ttf"],

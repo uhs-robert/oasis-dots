@@ -12,7 +12,7 @@ Every `.ttf`/`.otf` here is registered for the whole qs process by `theme/Bundle
 | Orbitron-Variable.ttf | Orbitron | google/fonts ofl/orbitron | OFL-Orbitron.txt |
 | Michroma-Regular.ttf | Michroma | google/fonts ofl/michroma | OFL-Michroma.txt |
 | B612Mono-Regular.ttf, B612Mono-Bold.ttf | B612 Mono | google/fonts ofl/b612mono | OFL-B612Mono.txt |
-| Oxanium-Variable.ttf | Oxanium | google/fonts ofl/oxanium | OFL-Oxanium.txt |
+| Oxanium-Regular.ttf, Oxanium-Bold.ttf | Oxanium | google/fonts ofl/oxanium 2.000, cut to static weights (below) | OFL-Oxanium.txt |
 | DSEG7Classic-Regular.ttf, DSEG7Classic-Bold.ttf | DSEG7 Classic | keshikan/DSEG v0.46 | OFL-DSEG.txt |
 | Jura-Variable.ttf | Jura | google/fonts ofl/jura | OFL-Jura.txt |
 | Saira-Variable.ttf | Saira | google/fonts ofl/saira | OFL-Saira.txt |
@@ -34,4 +34,14 @@ They were made with fontTools 4.69.1 from `Nunito[wght].ttf` (sha256 `bb55a5ca5c
 
 ```
 fonttools varLib.instancer 'Nunito[wght].ttf' wght=500 --update-name-table --no-recalc-timestamp -o Nunito-Medium.ttf
+```
+
+## Oxanium's static files
+
+Oxanium's variable file also defaults to ExtraLight (see above). TIE sets headings and figures in Regular and Bold, so those are the two files.
+
+They were made with fontTools 4.69.1 from `Oxanium[wght].ttf` (sha256 `2ce01d946e1e1ffc8d7eecfffbda8623bedd63eaf811a20488c4b69af45babb0`), once per weight (`Regular` 400, `Bold` 700):
+
+```
+fonttools varLib.instancer 'Oxanium[wght].ttf' wght=400 --update-name-table --no-recalc-timestamp -o Oxanium-Regular.ttf
 ```
