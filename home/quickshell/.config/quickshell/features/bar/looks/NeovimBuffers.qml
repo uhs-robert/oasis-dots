@@ -22,7 +22,7 @@ AnimatedLook {
     readonly property color hover_fill: Qt.tint(Style.bar_side_bg, Qt.alpha(Theme.ui_visual_bg, 0.75))
     readonly property color wrong: Theme.red
 
-    readonly property string fill_key: !root.vertical && root.host.bar_edge ? LualineState.key_of(root.host.screen_name, root.host.bar_edge) : ""
+    readonly property string fill_key: root.host.bar_edge ? LualineState.key_of(root.host.screen_name, root.host.bar_edge) : ""
     readonly property color last_fill: {
         const cell = root.cell_at(root.cell_count - 1);
         return cell ? cell.end_fill : "transparent";
