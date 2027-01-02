@@ -45,7 +45,8 @@ Item {
 
     Item {
         x: root.split
-        width: Math.max(0, root.host.old_width - root.split)
+        // The room can shrink in this same change (a longer app name), below the width the old path had.
+        width: Math.max(0, Math.min(root.host.old_width, root.host.width) - root.split)
         height: parent.height
         clip: true
         opacity: root.host.old_opacity * Effects.crumb_out(root.host.progress)
