@@ -45,6 +45,8 @@ ColumnLayout {
 
             Text {
                 Layout.fillWidth: true
+                // Without a cap the full name sets the card's implicit width and never elides.
+                Layout.maximumWidth: Style.px(160)
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: root.session || "Voxtype"
