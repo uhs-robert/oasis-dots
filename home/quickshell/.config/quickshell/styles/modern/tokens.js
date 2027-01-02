@@ -18,6 +18,7 @@ function overrides(t, ctx) {
     return {
         blurb: "Layered surfaces in Geist: floating cards, capsule bar and gradient selection.",
         grid_layout: "grid",
+        dir_anim: "crumb",
         zoom_skin: "focusring",
         grid_label_font: "Geist",
         meter_art: ({ grid_gauge: "modern/GridGaugeArt.qml" }),

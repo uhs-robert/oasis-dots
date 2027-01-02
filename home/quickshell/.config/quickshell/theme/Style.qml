@@ -126,7 +126,7 @@ Singleton {
     // Toast arrivals any style can borrow (Theme options); "" is the plain fade-in.
     readonly property var toast_enters: ["", "type", "mode7", "wobble", "bloom"]
     // Directory module animations any style can borrow (Theme options); "fade" is the plain look.
-    readonly property var dir_anims: ["fade", "slide", "type", "stepped", "flicker", "scramble", "wipe", "none"]
+    readonly property var dir_anims: ["fade", "slide", "type", "stepped", "flicker", "scramble", "wipe", "crumb", "none"]
     // Pixel icon sets any style can borrow (Theme options); "" is the Nerd Font glyphs.
     readonly property var bar_icon_sets: [""].concat(IconSets.names)
     // Meeting markers any style can borrow (Theme options); "" is the dot.
@@ -148,7 +148,7 @@ Singleton {
             bar_meeting_marker: MarkerTokens.labels,
             bar_island_shape: { slant: "Slant", octagon: "Octagon", watch: "Watch", window: "Window", rect: "Rectangle", capsule: "Capsule", visor: "Visor", chevron: "Chevron", lean: "Lean", hex: "Hex", ticket: "Ticket", tab: "Tab", pixel: "Pixel", notch: "Notch", none: "None", underline: "Underline", brackets: "Brackets", full: "Full bar", strip: "Floating strip" },
             toast_enter: { "": "Fade", type: "Typewriter", mode7: "Mode 7", wobble: "Wobble", bloom: "Bloom" },
-            dir_anim: { fade: "Fade", slide: "Slide", type: "Typewriter", stepped: "Palette Fade", flicker: "Flicker", scramble: "Decode", wipe: "Scan Wipe", none: "Off" },
+            dir_anim: { fade: "Fade", slide: "Slide", type: "Typewriter", stepped: "Palette Fade", flicker: "Flicker", scramble: "Decode", wipe: "Scan Wipe", crumb: "Breadcrumb", none: "Off" },
             corner_style: { round: "Round", chamfer: "Chamfer", pixel: "Pixel", square: "Square" }
         })
     readonly property var labels: ({ crt: "CRT", nes: "NES", snes: "SNES", gameboy: "Gameboy", goldeneye: "Goldeneye", ps1: "PSX", ff7: "FFVII", ps2: "PS2", halflife: "Half Life", tie: "Tie Fighter", modern: "Modern" })

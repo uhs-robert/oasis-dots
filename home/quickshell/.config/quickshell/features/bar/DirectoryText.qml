@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import qs.theme
+import "Effects.js" as Effects
 
 // One label of the window segment (the app or the path) that plays Style.dir_anim when its text changes. The width
 // takes the new text at once, so neighbouring islands never slide; only the drawing inside it animates.
@@ -17,8 +18,15 @@ Item {
     // 0 to 1 through the animation; every mode draws from it, and 1 is the plain label.
     property real progress: 1
     property string last_text: ""
+    // What the label showed before the change, for an effect that draws it leaving: its text, the width it had and
+    // how opaque it was.
+    property string old_text: ""
+    property real old_width: 0
+    property real old_opacity: 1
+    // The width before a change: noted a turn late, so it is still the old one when the new text arrives.
+    property real last_width: 0
 
-    readonly property var durations: ({ fade: 180, slide: 220, stepped: 240, flicker: 260, scramble: 360, wipe: 260 })
+    readonly property var durations: ({ fade: 180, slide: 220, stepped: 240, flicker: 260, scramble: 360, wipe: 260, crumb: 260 })
     // Long paths type faster, so no change takes more than 400 ms.
     readonly property int duration: root.mode === "type" ? Math.min(400, 25 * root.text.length) : (root.durations[root.mode] || 0)
     readonly property bool animates: PowerSource.on_ac && root.visible && root.duration > 0
@@ -28,17 +36,39 @@ Item {
     implicitHeight: measure.implicitHeight
 
     onTextChanged: root.play()
-    Component.onCompleted: root.last_text = root.text
+    onWidthChanged: Qt.callLater(root.note_width)
+    Component.onCompleted: {
+        root.last_text = root.text;
+        root.note_width();
+    }
+
+    function note_width() {
+        root.last_width = root.width;
+    }
 
     function play() {
         // A refresh can hand back the same text; only a change plays.
         if (root.text === root.last_text) return;
+        root.note_leaving();
         root.last_text = root.text;
         run.stop();
         root.progress = 1;
         if (!root.animates || root.text === "") return;
         root.progress = 0;
         run.start();
+    }
+
+    // A change that cuts into another starts from what is on screen. Before the new end of a breadcrumb change has
+    // shown, that is still the text already leaving.
+    function note_leaving() {
+        const crumbing = root.running && root.mode === "crumb";
+        if (crumbing && root.progress < Effects.crumb_rise_start) {
+            root.old_opacity *= Effects.crumb_out(root.progress);
+            return;
+        }
+        root.old_opacity = crumbing ? Effects.crumb_in(root.progress) : 1;
+        root.old_text = root.last_text;
+        root.old_width = root.last_width;
     }
 
     // The scramble's random characters change twelve times through the animation rather than every frame, so each
@@ -101,8 +131,22 @@ Item {
         font.pixelSize: root.font_size
     }
 
+    // The effects that draw more than the one label, each alive only while it plays.
+    Loader {
+        id: effect
+        anchors.fill: parent
+        active: root.running
+        sourceComponent: root.mode === "crumb" ? crumb : null
+    }
+
+    Component {
+        id: crumb
+        DirectoryCrumb { host: root }
+    }
+
     Item {
         id: clipper
+        visible: !(effect.item && effect.item.replaces_label)
         height: root.height
         width: root.mode === "wipe" && root.running ? root.width * root.progress : root.width
         clip: root.mode === "wipe" && root.running

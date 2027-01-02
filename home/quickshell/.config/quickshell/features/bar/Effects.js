@@ -16,3 +16,35 @@ function bloom(ms) {
     if (ms >= 430) return 0;
     return ms < 130 ? 0.3 + 0.7 * (1 - Math.pow(1 - ms / 130, 2)) : 0.5 + 0.5 * Math.cos(Math.PI * (ms - 130) / 300);
 }
+
+function out_cubic(t) {
+    const u = 1 - Math.max(0, Math.min(1, t));
+    return 1 - u * u * u;
+}
+
+// The Modern directory change, over its progress: the old end has faded by 0.3 and the new one starts rising at 0.2.
+var crumb_rise_start = 0.2;
+
+function crumb_out(progress) {
+    return Math.max(0, 1 - progress / 0.3);
+}
+
+function crumb_in(progress) {
+    return out_cubic((progress - crumb_rise_start) / 0.6);
+}
+
+// How far below its place the new end is, in half pixels.
+function crumb_drop(progress) {
+    return Math.round(3 * (1 - out_cubic((progress - crumb_rise_start) / 0.8)) * 2) / 2;
+}
+
+// The leading folders two drawn paths share, as a prefix of the new one. It compares what is on screen, so paths
+// elided to different starts share nothing and move whole.
+function shared_folders(before, after) {
+    const a = before.split("/");
+    const b = after.split("/");
+    let n = 0;
+    while (n < a.length && n < b.length && a[n] === b[n]) n++;
+    if (n === 0) return "";
+    return b.slice(0, n).join("/") + (n < b.length ? "/" : "");
+}
