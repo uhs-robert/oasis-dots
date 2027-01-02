@@ -16,7 +16,10 @@ Popup {
     size_class: "large"
     preferred_width: root.reticle_layout ? 480 : 420
     fit_island: true
-    min_width: root.reticle_layout ? 460 : 360
+    // Modern asks for the width that keeps the header buttons beside the count, which otherwise drop to their own row on a
+    // narrow island. Only Modern: wider fonts would grow the popup in styles that stack them.
+    readonly property real inline_header_width: Math.ceil((header.info_width + header.columnSpacing + header.pair_width + 30) / Style.scale)
+    min_width: root.reticle_layout ? 460 : Style.name === "modern" ? Math.min(root.preferred_width, Math.max(360, root.inline_header_width)) : 360
     title_value: root.reticle_layout ? root.counts_text : String(NotificationState.unread).padStart(2, "0") + "/" + String(NotificationState.history.length).padStart(2, "0")
     title_status: root.reticle_layout || root.st.title_status
     footer_hint: root.reticle_layout ? root.reticle_footer : ""
