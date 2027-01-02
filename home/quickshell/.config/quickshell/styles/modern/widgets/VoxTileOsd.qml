@@ -10,6 +10,8 @@ ColumnLayout {
     property bool recording: true
     property string elapsed: "0:00"
     property string glyph: ""
+    // The open voice session's name. The card has no title strip, so it is shown here.
+    property string session: ""
     property bool running: false
     // The mic level source for the wave, supplied by the OSD so this widget stays out of features/voice.
     required property var sample
@@ -42,7 +44,10 @@ ColumnLayout {
             }
 
             Text {
-                text: "Voxtype"
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: root.session || "Voxtype"
                 color: Style.text_muted
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)

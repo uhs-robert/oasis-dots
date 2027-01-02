@@ -624,6 +624,7 @@ PanelWindow {
                 id: tile_vox_osd
                 Modern.VoxTileOsd {
                     recording: root.vox_recording
+                    session: VoxSessionState.active ? VoxSessionState.label : ""
                     elapsed: root.elapsed
                     glyph: "󰍬"
                     running: root.showing_vox && root.visible
