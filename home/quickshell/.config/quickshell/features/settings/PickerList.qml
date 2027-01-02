@@ -262,12 +262,13 @@ ColumnLayout {
         spacing: root.spacing
 
         Repeater {
-            model: root.page
+            // The page's length, not the page: a changed array rebuilds every row, and each step that scrolls changes it.
+            model: root.page.length
 
             ColumnLayout {
                 id: row_slot
                 required property int index
-                required property var modelData
+                readonly property var modelData: root.page[row_slot.index]
                 readonly property int at: root.first_shown + row_slot.index
 
                 Layout.fillWidth: true

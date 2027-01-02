@@ -487,6 +487,7 @@ SHELL_GROUPS = {
         "home/quickshell/tests/canned_weather/run.sh",
         "home/quickshell/tests/tab_rows/run.sh",
         "home/quickshell/tests/animated_looks/run.sh",
+        "home/quickshell/tests/picker_list/run.sh",
         "home/quickshell/tests/power_confirm/run.sh",
     ],
     # Linted with -x, which follows `source`, so each is checked together with its libraries.
