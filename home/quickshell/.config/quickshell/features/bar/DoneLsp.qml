@@ -49,7 +49,7 @@ Item {
             startX: -root.reach * 0.85
             startY: root.reach * 0.05
             PathLine { x: -root.reach * 0.35; y: root.reach * 0.55 }
-            PathLine { x: root.reach * 0.6; y: -root.reach * 0.4 }
+            PathLine { x: root.reach * 0.5; y: -root.reach * 0.3 }
         }
     }
 }

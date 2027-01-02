@@ -34,7 +34,12 @@ Item {
     readonly property bool plain: ["hearts", "pixel", "lcd"].indexOf(root.mode) !== -1
     readonly property bool pops: root.plain || root.mode === "shooting_star"
     // Modes drawn by their own file, with the full and nudge durations.
-    readonly property var own_modes: ({ degauss: [1200, 700], check: [1200, 800], lsp: [1100, 750], ok_stamp: [1100, 750] })
+    readonly property var own_modes: ({
+            degauss: { ms: [1200, 700], drawing: degauss_c },
+            check: { ms: [1200, 800], drawing: check_c },
+            lsp: { ms: [1100, 750], drawing: lsp_c },
+            ok_stamp: { ms: [1100, 750], drawing: ok_stamp_c }
+        })
     readonly property var own: root.own_modes[root.mode] || null
     // ok_stamp is wider than the glyph and would collide with the count.
     readonly property bool hides_count: root.mode === "ok_stamp"
@@ -61,7 +66,7 @@ Item {
     readonly property bool hides_glyph: !root.sweep
     // lcd reuses the pixel stepping/snapping machinery, just on a coarser refresh.
     readonly property bool stepped: root.pixel || root.lcd || root.levelup
-    readonly property int duration: root.own ? root.own[root.nudge ? 1 : 0] : root.hev || root.acquired || root.sweep ? (root.nudge ? 700 : 1000) : root.levelup ? (root.nudge ? 500 : 800) : root.target_lock ? (root.nudge ? 600 : 900) : (root.shooting ? 1000 : root.lcd ? 1300 : 1100) - (root.nudge ? 400 : 0)
+    readonly property int duration: root.own ? root.own.ms[root.nudge ? 1 : 0] : root.hev || root.acquired || root.sweep ? (root.nudge ? 700 : 1000) : root.levelup ? (root.nudge ? 500 : 800) : root.target_lock ? (root.nudge ? 600 : 900) : (root.shooting ? 1000 : root.lcd ? 1300 : 1100) - (root.nudge ? 400 : 0)
     property real elapsed
     readonly property real t: root.pixel ? Math.floor(root.elapsed / 80) * 80 : root.lcd ? Math.floor(root.elapsed / 100) * 100 : root.elapsed
     // lcd's final blink phase fills the last 200ms, once the hearts are done.
@@ -378,8 +383,7 @@ Item {
     }
 
     Loader {
-        active: !!root.own
-        sourceComponent: ({ degauss: degauss_c, check: check_c, lsp: lsp_c, ok_stamp: ok_stamp_c })[root.mode] || null
+        sourceComponent: root.own ? root.own.drawing : null
     }
 
     Component {
