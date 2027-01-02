@@ -9,6 +9,7 @@ import qs.styles.ps1.widgets as Ps1
 import qs.styles.modern.widgets as Modern
 import qs.styles.neovim.widgets as Neovim
 import qs.styles.reticle.widgets as Reticle
+import qs.styles.snes.widgets as Snes
 import qs.ui.effects
 import qs.ui.frames
 import qs.ui.menu
@@ -37,10 +38,21 @@ Rectangle {
     readonly property bool notify: Style.card_layout === "notify"
     // A mini bracket popup with keyed buttons (styles/reticle/widgets/ReticleToast.qml); it draws the whole card face.
     readonly property bool reticle: Style.card_layout === "reticle"
+    // The notifications popup's blue speech box and its pixel-ringed text box.
+    readonly property bool dialogue: Style.card_layout === "dialogue"
+    readonly property bool pixel: Style.card_layout === "pixel"
     // Card layouts that draw their own surface behind the toast.
-    readonly property bool own_surface: root.dq || root.oasis || root.tile || root.reticle
+    readonly property bool own_surface: root.dq || root.oasis || root.tile || root.reticle || root.dialogue || root.pixel
+    // Surfaces drawn in the drawer too, where they stand in for its rules and hover outline.
+    readonly property bool drawer_face: root.dq || root.dialogue || root.pixel
+    // Surfaces that replace the shading and rules a boxed card lays over itself.
+    readonly property bool covers_chrome: root.dialogue || root.pixel
+    readonly property bool critical: root.notification !== null && root.notification.urgency === NotificationUrgency.Critical
+    readonly property int head_room: head.item ? head.item.room : 0
+    // The speech box is inset for its drop shadow and hand cursor.
+    readonly property int speech_indent: root.dialogue ? 12 : 0
     // Its floating face has no urgency text, so the frame itself has to carry the critical cue.
-    readonly property bool oasis_critical: root.oasis && root.notification !== null && root.notification.urgency === NotificationUrgency.Critical
+    readonly property bool oasis_critical: root.oasis && root.critical
     property real typed: 1
     readonly property string summary: root.notification ? root.notification.summary : ""
 
@@ -88,9 +100,9 @@ Rectangle {
         onTriggered: root.time_tick += 1
     }
 
-    implicitHeight: root.reticle ? reticle_face.implicitHeight : layout.implicitHeight + (root.tile ? 28 : 16) + Style.inset_pad * 2 + Style.slant_room
+    implicitHeight: root.reticle ? reticle_face.implicitHeight : layout.implicitHeight + (root.tile ? 28 : 16) + Style.inset_pad * 2 + Style.slant_room + root.head_room + (root.dialogue ? 3 : 0)
     radius: root.in_drawer ? 0 : root.tile ? Style.frame_radius : root.notify ? 6 : Style.radius(8)
-    color: root.in_drawer ? (root.selected ? Qt.alpha(Style.pal.bg_surface, 0.6) : "transparent") : Style.frame_visor || Style.custom_frame || root.own_surface ? "transparent" : Style.boxed_cards
+    color: root.in_drawer && !root.drawer_face ? (root.selected ? Qt.alpha(Style.pal.bg_surface, 0.6) : "transparent") : Style.frame_visor || Style.custom_frame || root.own_surface ? "transparent" : Style.boxed_cards
         ? (root.selected ? Qt.tint(Style.frame_color, Qt.alpha(Style.caret_color, 0.08)) : Style.frame_color)
         : (root.selected ? Style.pal.bg_surface : Style.pal.bg_mantle)
     border.width: root.in_drawer ? 0 : Style.frame_visor || Style.custom_frame || root.own_surface ? 0 : root.highlighted && !Style.boxed_cards ? 2 : 1
@@ -165,11 +177,33 @@ Rectangle {
         }
     }
 
+    // A critical one turns its rings red and thickens them.
     Loader {
-        active: root.dq && !root.in_drawer
+        active: root.dq
         anchors.fill: parent
         sourceComponent: Nes.DqWindow {
-            border.color: root.highlighted ? Style.pal.secondary : Style.pal.fg_strong
+            border.width: root.critical ? 4 : 2
+            border.color: root.highlighted ? Style.pal.secondary : root.critical ? Style.pal.error : Style.pal.fg_strong
+            ring_color: root.critical ? Style.pal.error : Style.pal.fg_strong
+            inner_gap: root.critical ? 2 : 3
+        }
+    }
+
+    Loader {
+        active: root.dialogue
+        anchors.fill: parent
+        sourceComponent: Snes.SnesWindow {
+            lit: root.highlighted
+            line_color: root.highlighted ? Style.pal.secondary : root.critical ? Style.pal.error : Style.pal.fg_strong
+        }
+    }
+
+    Loader {
+        active: root.pixel
+        anchors.fill: parent
+        sourceComponent: PixelBox {
+            fill: Style.shade_0
+            rings: [root.highlighted ? Style.shade_3 : Style.shade_2, Style.shade_0, Style.shade_3]
         }
     }
 
@@ -236,7 +270,7 @@ Rectangle {
     }
 
     FrameShade {
-        visible: !root.in_drawer && Style.boxed_cards && Style.frame_shade.a > 0 && !Style.custom_frame
+        visible: !root.in_drawer && !root.covers_chrome && Style.boxed_cards && Style.frame_shade.a > 0 && !Style.custom_frame
         anchors.fill: parent
         anchors.margins: root.border.width
         top_radius: Math.max(0, root.radius - root.border.width)
@@ -253,7 +287,7 @@ Rectangle {
     }
 
     CustomFrame {
-        visible: !root.in_drawer
+        visible: !root.in_drawer && !root.covers_chrome
         anchors.fill: parent
         chamfer_edge: root.highlighted ? Style.pal.secondary : root.oasis_critical ? root.accent : Style.frame_border_color
         octagon_edge: root.highlighted ? Style.pal.secondary : root.accent
@@ -267,16 +301,17 @@ Rectangle {
     }
 
     FrameInset {
-        visible: !root.in_drawer && Style.boxed_cards && Style.frame_inset_width > 0 && !root.dq
+        visible: !root.in_drawer && !root.covers_chrome && Style.boxed_cards && Style.frame_inset_width > 0 && !root.dq
         edge: root.border.width
         top_radius: root.radius
         bottom_radius: root.radius
     }
 
-    // A highlighted Oasis frame turns to the focus color, so this bar keeps a critical one marked.
+    // Keeps a critical Oasis toast marked where its frame cannot: highlighted, the frame turns to the focus color, and in
+    // the drawer there is none.
     Rectangle {
         readonly property bool on_oasis_frame: root.oasis_critical && root.highlighted && !root.in_drawer
-        visible: on_oasis_frame || !Style.boxed_cards && !root.own_surface
+        visible: on_oasis_frame || root.oasis_critical && root.in_drawer || !Style.boxed_cards && !root.own_surface
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -290,7 +325,7 @@ Rectangle {
 
     Rectangle {
         // Not in the drawer: the rule between cards and the frame's own edge already close each card.
-        visible: Style.frame_top_rule && !root.in_drawer && !root.reticle
+        visible: Style.frame_top_rule && !root.in_drawer && !root.reticle && !root.covers_chrome
         x: root.border.width
         y: root.border.width
         width: root.width - root.border.width * 2
@@ -333,7 +368,7 @@ Rectangle {
     }
 
     Text {
-        visible: root.selected && Style.row_cursor !== "" && Style.caret_phase && !root.reticle
+        visible: root.selected && Style.row_cursor !== "" && Style.caret_phase && !root.reticle && !root.dialogue
         x: 3 + Style.inset_pad
         y: layout.y + 1
         text: Style.row_cursor
@@ -352,7 +387,7 @@ Rectangle {
     }
 
     Dither {
-        visible: !root.in_drawer && Style.boxed_cards && Style.dither.a > 0
+        visible: !root.in_drawer && !root.covers_chrome && Style.boxed_cards && Style.dither.a > 0
         anchors.fill: parent
         anchors.margins: root.border.width
         color: Style.dither
@@ -374,6 +409,28 @@ Rectangle {
             width: parent.width
             height: 1
             color: Style.hairline.a > 0 ? Style.hairline : Style.frame_border_color
+        }
+    }
+
+    Loader {
+        id: head
+        active: Style.toast_head !== "" && !root.reticle
+        anchors.fill: parent
+        sourceComponent: ToastHead {
+            app_name: root.notification ? root.notification.appName : ""
+            critical: root.critical
+            in_drawer: root.in_drawer
+        }
+    }
+
+    // The popup card's cursor, in place of the row_cursor glyph.
+    Loader {
+        active: root.dialogue && root.selected
+        x: 5
+        y: layout.y + 2
+        sourceComponent: HandCursor {
+            width: 19
+            height: 12
         }
     }
 
@@ -408,8 +465,9 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: (root.tile ? 14 : 8) + Style.inset_pad
-        anchors.leftMargin: (root.tile ? 14 : Style.row_cursor !== "" ? 16 : 12) + Style.inset_pad
-        anchors.rightMargin: (root.tile ? 14 : 8) + Style.inset_pad + Style.slant_room
+        anchors.topMargin: (root.tile ? 14 : 8) + Style.inset_pad + root.head_room
+        anchors.leftMargin: (root.tile ? 14 : Style.row_cursor !== "" ? 16 : 12) + Style.inset_pad + (root.dialogue ? 14 : 0)
+        anchors.rightMargin: (root.tile ? 14 : 8) + Style.inset_pad + Style.slant_room + (root.dialogue ? 8 : 0)
         spacing: root.tile ? 12 : 8
 
         Loader {
@@ -474,14 +532,25 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     elide: Text.ElideRight
-                    text: Style.boxed_cards
+                    // The speech box names its speaker and puts age and urgency apart; a head already has the name.
+                    text: root.dialogue ? (root.notification ? root.notification.appName : "") + ":"
+                        : root.head_room > 0 ? root.relative_time + root.urgency_tag
+                        : Style.boxed_cards
                         ? "[" + (root.notification ? root.notification.appName : "") + "] " + root.relative_time + root.urgency_tag
                         : (root.notification ? root.notification.appName : "") + "  ·  " + root.relative_time
-                    color: Style.boxed_cards ? root.accent : Style.text_muted
+                    color: root.dialogue ? (root.critical ? Style.pal.label : Style.pal.secondary) : Style.boxed_cards ? root.accent : Style.text_muted
                     font.family: Style.font_family
                     font.pixelSize: Style.font_size - (Style.boxed_cards ? 3 : 4)
                     style: root.text_style
                     styleColor: root.glow_color
+                }
+
+                Text {
+                    visible: root.dialogue
+                    text: root.relative_time + root.urgency_tag
+                    color: Style.text_muted
+                    font.family: Style.font_family
+                    font.pixelSize: Style.fs(-5)
                 }
 
                 Text {
@@ -502,6 +571,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 elide: Text.ElideRight
+                Layout.leftMargin: root.speech_indent
                 // Text defaults to AutoText, which would render a summary like "<img ...>" as rich text.
                 textFormat: Text.PlainText
                 text: root.typed < 1 ? root.summary.slice(0, Math.ceil(root.typed * root.summary.length)) : root.summary
@@ -516,6 +586,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                Layout.leftMargin: root.speech_indent
                 visible: root.notification && NotificationState.clean_body(root.notification.body) !== ""
                 maximumLineCount: 4
                 wrapMode: Text.Wrap
@@ -523,7 +594,8 @@ Rectangle {
                 // StyledText (unlike RichText) elides correctly; clean_body leaves it only b, i, u, a and br.
                 textFormat: Text.StyledText
                 text: root.notification ? NotificationState.clean_body(root.notification.body) : ""
-                color: Style.text_muted
+                // Muted text is lost on the speech box under a light palette.
+                color: root.dialogue ? Style.pal.fg : Style.text_muted
                 // The NES pixel font's own line height leaves wrapped lines touching.
                 lineHeight: root.in_drawer && root.dq ? 1.3 : 1
                 lineHeightMode: Text.ProportionalHeight
@@ -551,7 +623,8 @@ Rectangle {
                         implicitWidth: Math.min(action_label.implicitWidth + 16 + (action_chip.hand ? 20 : 0), layout.width)
                         implicitHeight: 22
                         radius: Style.pill_chips ? height / 2 : Style.radius(11)
-                        color: action_chip.hand ? "transparent" : action_chip.focused ? Style.chip_pick : Style.boxed_cards ? "transparent" : root.tile ? Style.tab_active_bg : Style.pal.bg_surface
+                        // A selected Modern or Neovim card is light enough to swallow their unfocused fill.
+                        color: action_chip.hand ? "transparent" : action_chip.focused ? Style.chip_pick : root.selected && (root.tile || root.notify) ? Style.pal.bg_crust : Style.boxed_cards ? "transparent" : root.tile ? Style.tab_active_bg : Style.pal.bg_surface
                         border.width: Style.boxed_cards || action_chip.focused ? 1 : 0
                         border.color: action_chip.focused ? Style.chip_pick : Style.chip_border.a > 0 ? Style.chip_border : Style.key_border
 
@@ -602,10 +675,10 @@ Rectangle {
         border.color: Style.pal.secondary
     }
 
-    // Cards share the drawer's material, so a rule between them stands in for each one's own border; a hovered card
-    // gets its outline back.
+    // Cards with no face of their own share the drawer's material, so a rule between them stands in for each one's border;
+    // a hovered card gets its outline back.
     Rectangle {
-        visible: root.in_drawer && !root.reticle
+        visible: root.in_drawer && !root.reticle && !root.drawer_face
         anchors.fill: parent
         z: 3
         color: "transparent"
@@ -614,7 +687,7 @@ Rectangle {
     }
 
     Rectangle {
-        visible: root.in_drawer && (!root.highlighted || root.reticle)
+        visible: root.in_drawer && !root.drawer_face && (!root.highlighted || root.reticle)
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1

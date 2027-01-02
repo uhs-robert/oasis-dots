@@ -11,7 +11,7 @@ vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { window_dep
 const X = T.api;
 
 const cases = [
-  ["window_depth: five tall cards on a tall screen", () => X.window_depth(5000), 5 * 200 + 4 * 8 + 16],
+  ["window_depth: five tall cards on a tall screen", () => X.window_depth(5000), 5 * 226 + 4 * 8 + 16],
   ["window_depth: a short screen caps it", () => X.window_depth(500), 500],
   ["window_depth: never negative", () => X.window_depth(-4), 0],
   ["stack_height: follows the content", () => X.stack_height(300, 2, 10, 900), 300],
@@ -19,7 +19,7 @@ const cases = [
   ["stack_height: an empty stack holds the last height", () => X.stack_height(0, 0, 240, 900), 240],
   ["stack_height: a removed card shrinks it below the last height", () => X.stack_height(100, 1, 220, 900), 100],
   ["stack_height: just under, at and over the cap", () => [X.stack_height(899, 5, 0, 900), X.stack_height(900, 5, 0, 900), X.stack_height(901, 5, 0, 900)], [899, 900, 900]],
-  ["window_depth: just under, at and over five tall cards", () => [X.window_depth(1047), X.window_depth(1048), X.window_depth(1049)], [1047, 1048, 1048]],
+  ["window_depth: just under, at and over five tall cards", () => [X.window_depth(1177), X.window_depth(1178), X.window_depth(1179)], [1177, 1178, 1178]],
   ["duration: opening takes longer than folding or holding", () => [X.duration(100, 0), X.duration(0, 100), X.duration(50, 50)], [190, 120, 120]],
   ["hover_action: ignored while moving", () => [X.hover_action(true, true, false), X.hover_action(true, false, true)], ["none", "none"]],
   ["hover_action: settles after the move", () => [X.hover_action(false, true, false), X.hover_action(false, false, true)], ["pause", "resume"]],
