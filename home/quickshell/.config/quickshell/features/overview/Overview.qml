@@ -1483,9 +1483,11 @@ PanelWindow {
                     Rectangle {
                         visible: !root.reticle_skin && root.screen_pick && group.holds_selection
                         anchors.fill: parent
-                        radius: Style.radius(8)
-                        color: Qt.alpha(Style.caret_color, 0.08)
-                        border.width: 2
+                        // Over a SNES window the frame alone marks the pick: wide enough to tell from a lit window's
+                        // border, on that window's radius, and with no fill to dim the monitor's label.
+                        radius: snes_card.active ? snes_card.item.radius : Style.radius(8)
+                        color: snes_card.active ? "transparent" : Qt.alpha(Style.caret_color, 0.08)
+                        border.width: snes_card.active ? 5 : 2
                         border.color: Style.caret_color
 
                         CornerBrackets {
