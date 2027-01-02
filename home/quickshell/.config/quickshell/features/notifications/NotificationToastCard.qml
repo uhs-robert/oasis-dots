@@ -641,7 +641,10 @@ Rectangle {
         id: head
         active: Style.toast_head !== "" && root.app_name !== "" && !root.reticle
         opacity: root.empty ? 0 : 1
-        anchors.fill: parent
+        x: -root.cut_left
+        y: -root.cut_top
+        width: root.full_width
+        height: root.implicitHeight
         sourceComponent: ToastHead {
             app_name: root.app_name
             critical: root.critical
