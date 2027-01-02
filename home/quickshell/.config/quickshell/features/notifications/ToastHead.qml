@@ -12,14 +12,16 @@ Item {
     // A strip stays inside the card's border; a floating card draws that border and its selection marks further in.
     property bool in_drawer: false
     readonly property bool tab: Style.toast_head === "tab"
-    // How far the card pushes its content down to clear this.
-    readonly property int room: root.tab ? 16 : 26
+    // How far the card pushes its content down to clear this. It follows the title's height, so a larger text size does
+    // not run into the content.
+    readonly property int room: root.tab ? face.height - 9 : face.height + 2
 
     Item {
+        id: face
         x: root.tab ? 0 : root.in_drawer ? 1 : 3
         y: x
         width: root.tab ? Math.min(root.width, title.implicitWidth + 20) : root.width - x * 2
-        height: root.tab ? title.implicitHeight + 6 : 24
+        height: root.tab ? title.implicitHeight + 6 : Math.max(24, title.implicitHeight + 2)
 
         Rectangle {
             visible: root.tab

@@ -55,6 +55,7 @@ Rectangle {
     readonly property bool oasis_critical: root.oasis && root.critical
     property real typed: 1
     readonly property string summary: root.notification ? root.notification.summary : ""
+    readonly property string app_name: root.notification ? root.notification.appName : ""
 
     readonly property var actions: {
         if (!root.notification || !root.notification.actions) return [];
@@ -414,10 +415,10 @@ Rectangle {
 
     Loader {
         id: head
-        active: Style.toast_head !== "" && !root.reticle
+        active: Style.toast_head !== "" && root.app_name !== "" && !root.reticle
         anchors.fill: parent
         sourceComponent: ToastHead {
-            app_name: root.notification ? root.notification.appName : ""
+            app_name: root.app_name
             critical: root.critical
             in_drawer: root.in_drawer
         }
@@ -531,10 +532,11 @@ Rectangle {
                     visible: !root.notify
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    elide: Text.ElideRight
+                    // The NES font is wide enough to lose the urgency tag off the end, so it gives up the app name instead.
+                    elide: root.dq && root.urgency_tag !== "" ? Text.ElideMiddle : Text.ElideRight
                     // The speech box names its speaker and puts age and urgency apart; a head already has the name.
-                    text: root.dialogue ? (root.notification ? root.notification.appName : "") + ":"
-                        : root.head_room > 0 ? root.relative_time + root.urgency_tag
+                    text: root.dialogue ? (root.app_name === "" ? "" : root.app_name + ":")
+                        : Style.toast_head !== "" ? root.relative_time + root.urgency_tag
                         : Style.boxed_cards
                         ? "[" + (root.notification ? root.notification.appName : "") + "] " + root.relative_time + root.urgency_tag
                         : (root.notification ? root.notification.appName : "") + "  ·  " + root.relative_time
@@ -548,7 +550,9 @@ Rectangle {
                 Text {
                     visible: root.dialogue
                     text: root.relative_time + root.urgency_tag
-                    color: Style.text_muted
+                    // Muted text is lost on the speech box. The pale red keeps a critical one marked while hover or selection
+                    // has the border.
+                    color: root.critical ? Qt.tint(Style.pal.fg_strong, Qt.alpha(Style.pal.error, 0.5)) : Style.pal.fg
                     font.family: Style.font_family
                     font.pixelSize: Style.fs(-5)
                 }
