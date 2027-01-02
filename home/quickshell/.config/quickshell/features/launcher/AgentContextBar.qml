@@ -13,6 +13,7 @@ Item {
     property var context: null
     property real bar_width: Style.px(64)
     property bool fill: false
+    property color muted_ink: Style.text_muted
     readonly property string tone_name: root.context ? AgentSessions.context_tone(root.context.pct) : "ok"
     readonly property bool reticle: Style.popup_layout === "reticle"
     readonly property color tone: root.reticle && root.tone_name === "ok" ? Style.text_accent : root.tone_name === "error" ? Theme.error : root.tone_name === "warning" ? Theme.warning : Theme.ok
@@ -35,7 +36,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.context ? AgentSessions.context_label(root.context) : ""
         textFormat: Text.PlainText
-        color: Style.text_muted
+        color: root.muted_ink
         font.family: Style.mono_font
         font.pixelSize: Style.fs(-5)
     }

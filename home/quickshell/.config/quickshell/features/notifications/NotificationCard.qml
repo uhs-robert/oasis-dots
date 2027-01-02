@@ -68,6 +68,10 @@ Item {
         return root.notify ? Style.pal.info : Style.text_primary;
     }
 
+    // The header's accent is too faint on a blue card. Critical stays red, paled until it reads there.
+    readonly property color header_ink: !(codec_card.item && codec_card.item.blue) ? root.accent
+        : root.critical ? Qt.tint(root.accent, Qt.alpha(Theme.fg_core, 0.5)) : root.muted_ink
+
     readonly property string urgency_tag: {
         if (!root.notification) return "";
         if (root.notification.urgency === NotificationUrgency.Critical) return " !! critical";
@@ -269,7 +273,7 @@ Item {
                         ? "[" + (root.notification ? root.notification.appName : "") + "] " + (root.entry ? root.relative_time(root.entry.time) : "") + root.urgency_tag
                         : (root.notification ? root.notification.appName : "") + "  ·  " + (root.entry ? root.relative_time(root.entry.time) : "")
                     rightPadding: root.dialogue ? speaker_time.implicitWidth + 8 : 0
-                    color: root.dialogue ? (root.critical ? Style.pal.label : Style.pal.secondary) : Style.boxed_cards ? root.accent : Style.text_muted
+                    color: root.dialogue ? (root.critical ? Style.pal.label : Style.pal.secondary) : Style.boxed_cards ? root.header_ink : Style.text_muted
                     style: root.dialogue ? Text.Raised : Text.Normal
                     styleColor: Style.text_shadow
                     font.family: Style.font_family

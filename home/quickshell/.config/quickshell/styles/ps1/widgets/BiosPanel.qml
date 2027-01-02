@@ -19,10 +19,13 @@ Rectangle {
     readonly property color muted_ink: root.blue ? Qt.tint(Theme.fg_dim, Qt.alpha(Theme.fg_core, 0.8)) : Style.text_muted
     readonly property color dim_ink: root.blue ? Qt.tint(Theme.fg_dim, Qt.alpha(Theme.fg_core, 0.92)) : Style.text_dim
 
+    // A style borrowing a PS1 view may leave its frames unbordered, and a flat card is only its outline.
+    readonly property color rim: Style.frame_border_color.a > 0 ? Style.frame_border_color : Qt.alpha(Theme.blue, 0.55)
+
     radius: 6
     color: Qt.alpha(Theme.bg_shadow, 0.35)
     border.width: 2
-    border.color: root.edge.a > 0 ? root.edge : root.lit ? Theme.theme_primary_light : root.under_pointer ? Qt.alpha(Theme.theme_primary_light, 0.7) : Style.frame_border_color
+    border.color: root.edge.a > 0 ? root.edge : root.lit ? Theme.theme_primary_light : root.under_pointer ? Qt.alpha(Theme.theme_primary_light, 0.7) : root.rim
     gradient: root.blue ? shading : null
 
     HoverHandler {

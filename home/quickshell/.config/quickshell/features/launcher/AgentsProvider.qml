@@ -305,6 +305,8 @@ PickerProvider {
             property var entry: ({})
             property var positions: []
             property bool selected: false
+            property color muted_ink: Style.text_muted
+            property color dim_ink: Style.text_dim
 
             Text {
                 id: title
@@ -323,6 +325,7 @@ PickerProvider {
                 anchors.top: title.bottom
                 anchors.topMargin: 5
                 run_state: card.entry.state || ""
+                dim_ink: card.dim_ink
             }
 
             // On the badge's line, not the card's foot, where the quick-pick number sits.
@@ -333,6 +336,7 @@ PickerProvider {
                 // A styled card has wider margins, and the agent name beside the bar is what gives way to them.
                 bar_width: Style.px(root.styled_surfaces ? 40 : 64)
                 context: card.entry.context || null
+                muted_ink: card.muted_ink
             }
 
             Text {
@@ -357,7 +361,7 @@ PickerProvider {
                 elide: Text.ElideMiddle
                 text: card.entry.cwd_short || ""
                 textFormat: Text.PlainText
-                color: Style.text_muted
+                color: card.muted_ink
                 font.family: Style.font_family
                 font.pixelSize: Style.fs(-3)
             }
@@ -369,7 +373,7 @@ PickerProvider {
                 elide: Text.ElideRight
                 text: root.tails[card.entry.id] || ""
                 textFormat: Text.PlainText
-                color: Style.text_dim
+                color: card.dim_ink
                 font.family: Style.mono_font
                 font.pixelSize: Style.fs(-4)
             }

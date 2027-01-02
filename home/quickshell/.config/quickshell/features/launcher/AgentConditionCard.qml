@@ -14,6 +14,8 @@ Item {
     // The last line the session's pane printed (AgentsProvider.tails).
     property string tail: ""
     property bool animating: false
+    property color muted_ink: Style.text_muted
+    property color dim_ink: Style.text_dim
 
     readonly property var cond: monitor_trace.look
 
@@ -69,6 +71,7 @@ Item {
         anchors.verticalCenter: monitor.verticalCenter
         bar_width: Style.px(32)
         context: card.entry.context || null
+        muted_ink: card.muted_ink
     }
 
     Text {
@@ -79,7 +82,7 @@ Item {
         elide: Text.ElideMiddle
         text: [card.entry.agent || "", card.entry.cwd_short || ""].filter(s => s !== "").join(" · ")
         textFormat: Text.PlainText
-        color: Style.text_muted
+        color: card.muted_ink
         font.family: Style.font_family
         font.pixelSize: Style.fs(-3)
     }
@@ -91,7 +94,7 @@ Item {
         elide: Text.ElideRight
         text: card.tail
         textFormat: Text.PlainText
-        color: Style.text_dim
+        color: card.dim_ink
         font.family: Style.mono_font
         font.pixelSize: Style.fs(-4)
     }
