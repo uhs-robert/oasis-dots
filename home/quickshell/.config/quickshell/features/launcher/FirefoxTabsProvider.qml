@@ -441,7 +441,8 @@ PickerProvider {
         width: badge_text.implicitWidth + 8
         height: badge_text.implicitHeight + 2
         radius: Style.radius(3)
-        color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.08) : Qt.alpha(Theme.bg_surface, 0.9)
+        // The popup's own fill, so the number reads over a page picture.
+        color: root.styled_surfaces ? Style.frame_color : Qt.alpha(Theme.bg_surface, 0.9)
         border.width: 1
         border.color: root.styled_surfaces ? Qt.alpha(Style.text_fg, 0.3) : Qt.alpha(Theme.ui_border, 0.8)
 
