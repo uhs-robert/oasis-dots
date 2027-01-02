@@ -17,6 +17,7 @@ function overrides(t, ctx) {
         wait_anim: "cursor",
         done_anim: "lsp",
         dir_anim: "type",
+        toast_enter: "cells",
         font_family: "Maple Mono NF",
         // One 16px scale like the notification panel: -1/-2 text is primary, -3/-4 meta, -5 and smaller tags.
         font_size: t.popup_font_size + 1,

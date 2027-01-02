@@ -61,7 +61,7 @@ RowsSection {
             keeptabs_layout: "KeepTabs Agents and Usage screens, from any style, drawn in your palette.",
             done_anim: "The keeptabs celebration when a session finishes, from any style.",
             wait_anim: "The keeptabs cue when a session waits on you, from any style.",
-            toast_enter: "How notification toasts arrive, from any style. Window, HUD Light and Drift also set how a toast leaves and makes room for a new one.",
+            toast_enter: "How notification toasts arrive, from any style. Window, HUD Light, Drift and Cell Slide also set how a toast leaves and makes room for a new one.",
             dir_anim: "How the bar's Directory module shows a new app or path, from any style.",
             screen_frame: "Bands in the bar's colour round the rest of the screen, joined to the bar. Window borders and gaps follow it; Settings > Style says whether a lone window sits flush against it.",
             corner_style: "The shape of the screen's corners, with the frame on or off: the frame's hole, popups, a floating strip's ends and Hyprland and Firefox window corners (Pixel's windows are chamfered). Firefox and yazi read it at start-up. With the frame off, window corners change once you pick one, or from the start on Oasis, Neovim, GoldenEye and Reticle.",

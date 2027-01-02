@@ -1,5 +1,5 @@
-// Runs ToastExtent.js under node: the toast drawer's window depth, stack height and hover settling, and the places of
-// a floating stack that moves.
+// Runs ToastExtent.js under node: the toast drawer's window depth, stack height and hover settling, and the places and
+// steps of a floating stack that moves.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -8,7 +8,7 @@ const assert = require("assert");
 
 const source = fs.readFileSync(path.join(__dirname, "../.config/quickshell/features/notifications/ToastExtent.js"), "utf8");
 const T = vm.createContext({});
-vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { window_depth, stack_height, opening, duration, hover_action, next_places };", T);
+vm.runInContext(source.replace(/^\.pragma.*$/m, "") + "\nthis.api = { window_depth, stack_height, opening, duration, hover_action, next_places, stepped };", T);
 const X = T.api;
 
 // Places as "key:id", a leaving one with a "-"; `steps` are the ids shown after each change.
@@ -27,6 +27,9 @@ const cases = [
   ["next_places: all leave in order", () => places_after(true, ["b", "a"], []), "1:b- 2:a-"],
   ["next_places: one that returns gets a new card, and the old one is dropped", () => places_after(true, ["b", "a"], ["b"], ["a", "b"]), "3:a 1:b"],
   ["next_places: without a motion a gone one is gone", () => places_after(false, ["b", "a"], ["a"]), "2:a"],
+  ["stepped: even steps near the asked size, from the whole way to none", () => [100, 80, 60, 20, 8, 0].map(distance => X.stepped(distance, 100, 24)), [100, 75, 50, 25, 0, 0]],
+  ["stepped: the same the other way", () => [X.stepped(-100, -100, 24), X.stepped(-40, -100, 24)], [-100, -50]],
+  ["stepped: no way to go", () => X.stepped(0, 0, 24), 0],
   ["window_depth: five tall cards on a tall screen", () => X.window_depth(5000), 5 * 226 + 4 * 8 + 16],
   ["window_depth: a short screen caps it", () => X.window_depth(500), 500],
   ["window_depth: never negative", () => X.window_depth(-4), 0],

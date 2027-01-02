@@ -46,7 +46,8 @@ function hover_action(moving, hovered, held) {
 const MOTIONS = {
     window: { push: 110, ease: "Linear", wait: 100 },
     hud: { push: 140, ease: "OutQuad", wait: 120 },
-    drift: { push: 260, ease: "OutCubic", wait: 160 }
+    drift: { push: 260, ease: "OutCubic", wait: 160 },
+    cells: { push: 130, ease: "Linear", wait: 120 }
 };
 
 // The places of the stack, newest first, after it changed to `entries`. Each is { key, entry, leaving }: the key is the
@@ -66,4 +67,10 @@ function next_places(places, entries, keeps_leaving, new_key) {
         next.splice(under < 0 ? next.length : under, 0, { key: place.key, entry: place.entry, leaving: true });
     }
     return next;
+}
+
+// `distance` still to go, in equal steps of about `step`, `total` being the whole way.
+function stepped(distance, total, step) {
+    const even_step = Math.abs(total) / Math.max(1, Math.round(Math.abs(total) / step));
+    return even_step > 0 ? Math.round(Math.round(distance / even_step) * even_step) : 0;
 }

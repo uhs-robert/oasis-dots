@@ -12,7 +12,7 @@ import qs.features.notifications
 ShellRoot {
     id: root
 
-    readonly property var styles: ["ff7", "halflife", "modern"]
+    readonly property var styles: ["ff7", "halflife", "modern", "neovim"]
     property string tested: ""
     property int last_id: 0
     property string report: ""

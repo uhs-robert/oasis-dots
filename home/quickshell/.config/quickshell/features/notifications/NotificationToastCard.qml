@@ -145,18 +145,26 @@ Rectangle {
 
     // How much of the card's box is not drawn on each side. The box itself shrinks, rather than a clip or a scale over
     // it, so the frame keeps its line width and corners at every size; the content stays put.
-    readonly property real cut_left: root.cut_right
+    readonly property real cut_left: Math.min(root.full_width, Math.max(root.cut_right, Math.round(Math.round(root.full_width * (1 - root.uncovered) / metrics.averageCharacterWidth) * metrics.averageCharacterWidth)))
     readonly property real cut_right: Math.round(root.full_width * (1 - root.opened) / 2)
     readonly property real cut_top: Math.round(root.implicitHeight * (1 - root.opened) / 2)
     readonly property real cut_bottom: root.cut_top + Math.round(root.implicitHeight * root.folded)
     // How far it is open from its middle, 0 to 1.
     property real opened: 1
+    // How far it is open from its right edge, by character cells, 0 to 1.
+    property real uncovered: 1
     // How far its place has closed over it, 0 to 1.
     property real folded: 0
     // Only the frame shows.
     property bool empty: false
     // How much light the frame and the text still hold, 1 to 0.
     property real lit: 0
+
+    FontMetrics {
+        id: metrics
+        font.family: Style.font_family
+        font.pixelSize: Style.font_size
+    }
 
     function light_up(color) {
         return root.lit > 0 ? Qt.tint(color, Qt.alpha(Style.pal.primary_light, root.lit)) : color;
@@ -165,7 +173,7 @@ Rectangle {
     // Where the stack wants it, and how far it still is from there.
     property real place_y: 0
     property real distance: 0
-    readonly property real behind: root.distance
+    readonly property real behind: root.motion === "cells" ? ToastExtent.stepped(root.distance, slide.from, metrics.height) : root.distance
     property bool placed: false
     readonly property alias sliding: slide.running
 
@@ -193,7 +201,8 @@ Rectangle {
     readonly property var motion_anims: ({
         window: [window_enter, window_leave],
         hud: [hud_enter, hud_leave],
-        drift: [drift_enter, drift_leave]
+        drift: [drift_enter, drift_leave],
+        cells: [cells_enter, cells_leave]
     })
 
     // Opens from its middle, empty, and is filled in the frame it is full size; closes the same way.
@@ -239,6 +248,15 @@ Rectangle {
         ScriptAction { script: root.gone() }
     }
 
+    // nvim-notify's slide: the window opens leftward from the screen edge and closes back to it, over text that stands
+    // still.
+    NumberAnimation { id: cells_enter; target: root; property: "uncovered"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
+    SequentialAnimation {
+        id: cells_leave
+        NumberAnimation { target: root; property: "uncovered"; to: 0; duration: 150; easing.type: Easing.InCubic }
+        ScriptAction { script: root.gone() }
+    }
+
     function arrive(wait_ms) {
         arrival_wait.interval = wait_ms;
         root.due = true;
@@ -279,6 +297,7 @@ Rectangle {
         slide.stop();
         root.distance = 0;
         root.opened = 1;
+        root.uncovered = 1;
         root.folded = 0;
         root.empty = false;
         root.lit = 0;
