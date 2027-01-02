@@ -99,6 +99,8 @@ PanelWindow {
     property var places: []
     property int last_key: 0
     property bool updating: false
+    // A leaving card's place is closing, which moves the cards under it without a slide of their own.
+    property bool folding: false
 
     // A style switch, a frame or a pulled plug mid-motion: leaving cards go at once and the rest settle (the card's own
     // onMotionChanged).
@@ -134,6 +136,10 @@ PanelWindow {
     // them in one frame. `slides` is false where they ride on another card's own motion.
     function stack_cards(slides) {
         if (root.updating) return;
+        root.folding = root.places.some(place => {
+            const card = root.card_for(place.key);
+            return card !== null && card.folded > 0;
+        });
         let y = 0;
         for (const place of root.places) {
             const card = root.card_for(place.key);
@@ -291,7 +297,7 @@ PanelWindow {
                     motion: root.motion
                     on_screen: root.backingWindowVisible
                     in_drawer: root.drawer
-                    moving: root.moving || toast_card.sliding
+                    moving: root.moving || root.folding || toast_card.sliding
                     selected: NotificationState.toast_focus && !toast_card.leaving && toast_card.entry !== null && toast_card.entry.id === NotificationState.toast_selected_id
                     focused_action: toast_card.selected ? NotificationState.toast_action : -1
                     onRoomChanged: root.stack_cards(toast_card.due)

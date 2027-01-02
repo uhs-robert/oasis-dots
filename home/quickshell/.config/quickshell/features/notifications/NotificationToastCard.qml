@@ -177,8 +177,15 @@ Rectangle {
     property bool placed: false
     readonly property alias sliding: slide.running
 
+    function stop_sliding() {
+        slide.stop();
+        root.distance = 0;
+    }
+
+    onOn_screenChanged: if (!root.on_screen) root.stop_sliding()
+
     function move_to(y, slides) {
-        if (root.placed && slides && root.motion !== "" && y !== root.place_y) {
+        if (root.placed && slides && root.on_screen && root.motion !== "" && y !== root.place_y) {
             slide.from = root.place_y + root.behind - y;
             root.distance = slide.from;
             slide.restart();
@@ -294,8 +301,11 @@ Rectangle {
     // The motion changed or was switched off while the card was moving: it stands where it belongs, in full.
     onMotionChanged: {
         for (const anims of Object.values(root.motion_anims)) anims.forEach(anim => anim.stop());
-        slide.stop();
-        root.distance = 0;
+        // A style without a motion may still be playing its own arrival; `exit_anim` goes on, since it ends in a close.
+        for (const arrival of [type_enter, mode7_enter, wobble_enter]) arrival.stop();
+        root.typed = 1;
+        enter_tilt.angle = 0;
+        root.stop_sliding();
         root.opened = 1;
         root.uncovered = 1;
         root.folded = 0;

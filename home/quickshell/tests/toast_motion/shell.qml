@@ -130,6 +130,16 @@ ShellRoot {
             root.expect(!card || card.click_region.width === 0 && card.click_region.height === 0 && !card.enabled, summary + " takes clicks while it leaves");
             root.expect(!card || !card.selected, summary + " is selected while it leaves");
         },
+        // Offscreen windows map at once, so the card is told it has none.
+        unmap: summary => root.card_of(summary).on_screen = false,
+        map: summary => root.card_of(summary).on_screen = true,
+        still: summary => root.expect(!root.card_of(summary).sliding && root.card_of(summary).distance === 0, summary + " slides while it is not on screen"),
+        undisturbed: summary => {
+            const card = root.card_of(summary);
+            root.expect(card.typed === 1, summary + " is still being typed");
+            root.expect(card.transform.every(part => !part.angle && !part.x), summary + " is still moved by its old arrival");
+        },
+        ignores_hover: summary => root.expect(root.card_of(summary).moving, summary + " heeds the cursor while it rides up"),
         unpaused: summary => root.expect(!root.entry_of(summary).paused, summary + " would never expire"),
         check: name => {
             root.report += (root.problems.length ? "FAIL " : "PASS ") + root.tested + ": " + name + root.problems.map(problem => "\n  " + problem).join("") + "\n";
@@ -148,6 +158,8 @@ ShellRoot {
             ["test", style],
             ["wait", 50],
             ...root.case_of("hidden before its first frame", [["add", "a"], ["hide", "a"]]),
+            ...root.case_of("pushed while the window is not up", [["add", "a"], ["until", "at rest"], ["unmap", "a"], ["add", "b"], ["still", "a"], ["map", "a"]]),
+            ...root.case_of("the window goes mid-push", [["add", "a"], ["until", "at rest"], ["add", "b"], ["wait", 30], ["unmap", "a"], ["still", "a"], ["map", "a"]]),
             ...root.case_of("hidden while it arrives", [["add", "a"], ["wait", 50], ["hide", "a"], ["leaving", "a"]]),
             ...root.case_of("dismissed while it arrives", [["add", "a"], ["wait", 50], ["dismiss", "a"]]),
             ...root.case_of("hidden while it waits for its place", [["add", "a"], ["until", "at rest"], ["add", "b"], ["wait", 20], ["hide", "b"]]),
@@ -162,6 +174,9 @@ ShellRoot {
             ...root.case_of("focused while one leaves", [["burst", ["a", "b"]], ["until", "at rest"], ["focus"], ["hide", "b"], ["leaving", "b"]]),
             ...root.case_of("a style switch mid-motion", [["burst", ["a", "b"]], ["until", "at rest"], ["hide", "b"], ["add", "c"], ["wait", 40], ["style", next]]),
             ["style", style],
+            ["style", "nes"],
+            ...root.case_of("a switch from a style that is still typing", [["add", "a"], ["wait", 60], ["style", style], ["wait", 30], ["undisturbed", "a"]]),
+            ...(style === "halflife" ? root.case_of("another rides up as one folds", [["burst", ["a", "b"]], ["until", "at rest"], ["hide", "b"], ["until", "folding"], ["ignores_hover", "a"]]) : []),
             ...root.case_of("a switch to a style without a motion", [["burst", ["a", "b"]], ["until", "at rest"], ["hide", "b"], ["add", "c"], ["wait", 40], ["style", "metroid"]]),
             ["style", style],
             ...root.case_of("unplugged mid-motion", [["burst", ["a", "b"]], ["until", "at rest"], ["hide", "b"], ["add", "c"], ["wait", 40], ["power", false]]),
@@ -180,7 +195,7 @@ ShellRoot {
         active: true
         steps: root.styles.reduce((steps, style) => steps.concat(root.cases(style)), [])
         act: (name, arg) => root.acts[name](arg)
-        check: () => root.fault() === ""
+        check: name => name === "folding" ? root.cards().some(card => card.folded > 0) : root.fault() === ""
         onFinished: result => {
             if (result.missed) root.report += "FAIL " + root.tested + ": never came to rest at step " + JSON.stringify(result.log.slice(-6).map(step => step.slice(1))) + ": " + root.fault() + "\n";
             result_file.setText(root.report);
