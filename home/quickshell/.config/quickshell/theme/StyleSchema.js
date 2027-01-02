@@ -123,7 +123,7 @@ var tokens = [
     tok("frame_glow", "color", "transparent", ""),
     tok("scanlines", "bool", false, "Static lines over popups and the bar. True makes the Scanlines theme option default on."),
     tok("scanline_color", "color", "transparent", "The popup line's colour. Setting one offers the Scanlines option, off unless `scanlines` is true."),
-    tok("scanline_clip", "bool", false, "Cut an unframed popup's lines row by row to its outline, so none show past a rounded or notched corner."),
+    tok("scanline_clip", "bool", false, "Cut an unframed popup's or the overview's lines row by row to its outline, so none show past a rounded or notched corner."),
     tok("scanline_period", "int", 3, "Rows per scanline; 2 cuts every row of a 2x pixel font alike."),
     tok("glow", "bool", false, ""),
     tok("glow_color", "color", "transparent", ""),
