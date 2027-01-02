@@ -636,6 +636,7 @@ Singleton {
     readonly property int key_size: root.active.key_size
     readonly property string whichkey_arrow: root.active.whichkey_arrow
     readonly property int whichkey_size: root.active.whichkey_size
+    readonly property color whichkey_group_fg: root.active.whichkey_group_fg || root.accent_color
     readonly property var type_scale: root.active.type_scale || ({})
     readonly property real meter_gap: root.active.meter_gap
     readonly property string meter_palette: root.active.meter_palette

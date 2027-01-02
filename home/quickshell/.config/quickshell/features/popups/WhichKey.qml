@@ -465,7 +465,7 @@ PanelWindow {
                                 width: Math.min(implicitWidth, root.desc_max_width)
                                 elide: Text.ElideRight
                                 text: row.modelData.desc
-                                color: root.watch && row.modelData.destructive ? Style.pal.error : row.modelData.group && !root.reticle_layout ? Style.accent_color : Style.pal.fg
+                                color: root.watch && row.modelData.destructive ? Style.pal.error : row.modelData.group && !root.reticle_layout ? Style.whichkey_group_fg : Style.pal.fg
                                 font.family: root.watch && row.modelData.group ? Style.title_font_family : Style.font_family
                                 font.pixelSize: root.watch && row.modelData.group ? Style.fs(-6) : root.text_size
                                 font.capitalization: root.watch && row.modelData.group ? Font.AllUppercase : Font.MixedCase
